@@ -17,7 +17,8 @@ Repo-Settings, projektübergreifende Discovery, Sichtbarkeitswechsel. Wer GitHub
 oder nicht nutzen will, verliert genau diese Teile; der Arbeitszyklus (Planen, Bauen,
 Abschließen) läuft rein lokal über git und just weiter. Was das im Einzelnen heißt: [Ohne
 GitHub](#ohne-github-nur-git) und die Spalte **GitHub** in der
-[Skill-Tabelle](#tägliche-nutzung).
+[Skill-Tabelle](#tägliche-nutzung). Mit welchen Git-Diensten das Kit arbeitet, zeigt die
+Übersicht [Unterstützte Git-Dienste](#unterstützte-git-dienste).
 
 ## Einrichtung
 
@@ -165,6 +166,31 @@ Frisch installierte Skills sind ggf. erst nach einem Session-Neustart sichtbar.
 > gilt in Git Bash, PowerShell und für Windows-Programme; liegt die Git Bash nicht unter
 > `C:\Program Files\Git`, nennt er den Eintrag `CLAUDE_CODE_GIT_BASH_PATH` dafür.
 
+### Unterstützte Git-Dienste
+
+Jedes Projekt hat einen Git-Host. Er bestimmt, was das Kit bei Repo, CI und Renovate
+übernimmt; der Arbeitszyklus mit git und just läuft mit jedem Dienst.
+
+| Git-Dienst | Host | Was das Kit übernimmt | Für die Blocklist, wenn privat |
+|---|---|---|---|
+| GitHub (`github.com`) | `github` | Repo und Einstellungen, Dateien für CI und Renovate | Organisationen, Konten, Repos |
+| Azure DevOps Services (`dev.azure.com`, `ssh.dev.azure.com`, `*.visualstudio.com`) | `azure` | Dateien für CI und Renovate; Repo und Pipeline legst du im Web an, siehe [Auf Azure DevOps](#auf-azure-devops) | Organisationen, Azure-Projekte, Repos |
+| GitLab (`gitlab.com`) | `git` | nur Git | Gruppen, Untergruppen, Konten, Projekte |
+| Codeberg (`codeberg.org`, Forgejo) | `git` | nur Git | Organisationen, Konten, Repos |
+| Bitbucket (`bitbucket.org`) | `git` | nur Git | Workspaces, Repos |
+| Andere Dienste und eigene Server, etwa GitHub Enterprise Server, Azure DevOps Server, GitLab, Forgejo, Gitea oder ein Bare-Repo auf einem NAS | `git` | nur Git | Servername, dazu Organisationen, Gruppen, Konten, Projekte und Repos |
+| Ohne Remote, nur auf dem Rechner | `git` | nur Git | Namen von Firmen, Kunden und Personen |
+
+**Nur Git** heißt: Das Kit legt kein Repo beim Dienst an und bringt keine Dateien für CI
+und Renovate mit. Den Remote richtest du selbst ein, siehe [Ohne
+GitHub](#ohne-github-nur-git). GitLab und Codeberg erkennt das Kit an der Adresse, eine
+eigene Unterstützung ist geplant.
+
+**Private Namen:** Git-Adressen enthalten oft den Namen einer Firma, eines Kunden oder
+einer Person, und der Privacy-Lint erkennt Namen nicht von selbst. Die letzte Spalte
+zeigt, welche Teile der Adresse du prüfen solltest; wie du sie einträgst, steht unter
+[Private Namen sperren](#private-namen-sperren-blocklist).
+
 ### Ohne GitHub (nur Git)
 
 Für Rechner ohne GitHub-Konto oder mit dem Verbot, Code dorthin zu pushen — etwa
@@ -248,6 +274,11 @@ zu fragen; verbunden wird nur ein erreichbares, leeres Repo. Azure-Projekte sind
 privat — Azure DevOps legt keine öffentlichen Projekte mehr an. Das Projekt bekommt
 `azure-pipelines.yml`, die PR-Vorlage unter `.azuredevops/` und `renovate.json`, aber kein
 `.github/`.
+
+**Private Namen sperren:** Organisation und Azure-Projekt heißen oft wie eine Firma oder
+ein Kunde. Das Template schreibt beide in keine Datei. Muss sie auch sonst keine Datei
+im Projekt nennen, trag sie gleich nach dem Anlegen in die
+[Blocklist](#private-namen-sperren-blocklist) ein.
 
 **Danach im Web** (der Abschlussbericht nennt die Klicks):
 
@@ -348,6 +379,75 @@ prüft `just check` die Lizenzen der Laufzeit-Abhängigkeiten gegen `license-pol
 im Projekt — keine GPL, AGPL oder LGPL, MPL ist erlaubt. Eine bewusste Ausnahme steht
 dort als Zeile `except <Paket> <Grund>`; ein Paket, das ein Bundler mit ausliefert,
 gehört in die Laufzeit-Abhängigkeiten.
+
+### Private Namen sperren (Blocklist)
+
+Der Privacy-Lint eines Projekts prüft vor jedem Commit die vorgemerkten Dateien
+(`just setup` richtet den Hook ein). Lokale Pfade, IP- und E-Mail-Adressen findet er
+selbst, Namen nicht: Die Firma in `https://github.com/<firma>/<repo>` fällt nur auf, wenn
+sie in der Blocklist steht. Leg dafür im Projekt die Datei `private/blocklist.txt` an,
+mit einem Begriff je Zeile:
+
+```text
+# Firma oder Kunde, auch so geschrieben wie in Git-Adressen
+Muster GmbH
+muster-gmbh
+# Organisation, Gruppe oder Azure-Projekt
+muster-org
+# Zusatz in einem SSH-Alias, hier github.com-musterkunde
+musterkunde
+# eigener Git-Server
+git.muster.example
+```
+
+- **Eintragen:** Namen von Firmen, Kunden und Personen, interne Projektnamen, die
+  privaten Teile der Git-Adressen aus der Übersicht [Unterstützte
+  Git-Dienste](#unterstützte-git-dienste), eigene Server und Namen in SSH-Aliasen.
+- **Nicht eintragen:**
+  - Namen, die im Projekt stehen müssen, etwa dein öffentliches GitHub-Konto in einem
+    Link. Sonst lässt sich keine Datei mehr committen, die den Namen enthält; die
+    `privacy-allowlist.txt` hebt die Blocklist nicht auf.
+  - Passwörter und Tokens: Der Lint zeigt gefundene Begriffe im Klartext an.
+- **Schreibweise:** Groß- und Kleinschreibung ist egal, sonst muss der Begriff genau
+  stimmen. `Muster GmbH` findet also nicht `muster-gmbh`. Er zählt auch mitten im Wort:
+  `kunde` sperrt auch „Kundendaten“, sehr kurze oder allgemeine Begriffe passen deshalb
+  nicht. Alles nach einem `#` ist ein Kommentar.
+- **Nach dem Anlegen:** `sh scripts/privacy-lint.sh --all` im Projekt prüft den aktuellen
+  Inhalt aller Dateien, die Git schon verwaltet.
+- **Grenzen:** Der Lint prüft Textdateien, aber keine Dateinamen, Commit-Messages und
+  früheren Commits. Git ignoriert die Blocklist: Leg sie auf jedem Rechner an. In der CI
+  fehlt sie.
+
+**Beispiele je Git-Dienst** — alle Namen sind erfunden. Trag nur die Teile ein, die
+privat sind und im Projekt nicht vorkommen müssen:
+
+| Git-Dienst | Beispieladresse | Mögliche Einträge |
+|---|---|---|
+| GitHub | `https://github.com/muster-gmbh/muster-portal` | `muster-gmbh`, `muster-portal` |
+| GitHub, Host-Alias in der SSH-Konfiguration | `github.com-musterkunde` | `musterkunde` |
+| Azure DevOps über HTTPS | `https://dev.azure.com/muster-org/Muster%20Projekt/_git/muster-abrechnung` | `muster-org`, `Muster%20Projekt`, `Muster Projekt`, `muster-abrechnung` |
+| Azure DevOps über SSH | `git@ssh.dev.azure.com:v3/muster-org/Muster%20Projekt/muster-abrechnung` | wie über HTTPS |
+| Azure DevOps, ältere Adresse | `https://muster-org.visualstudio.com/Muster%20Projekt/_git/muster-abrechnung` | wie über HTTPS |
+| GitLab | `git@gitlab.com:muster-gruppe/muster-team/muster-shop.git` | `muster-gruppe`, `muster-team`, `muster-shop` |
+| Codeberg | `https://codeberg.org/erika-mustermann/muster-notizen` | `erika-mustermann`, `Erika Mustermann`, `muster-notizen` |
+| Bitbucket | `https://bitbucket.org/muster-workspace/muster-app` | `muster-workspace`, `muster-app` |
+| Eigener Server | `https://git.muster.example/muster-intern/muster-tool` | `muster.example` (sperrt auch `git.muster.example`), `muster-intern`, `muster-tool` |
+
+In Adressen steht für ein Leerzeichen oft `%20` oder ein Bindestrich, im Text der Name
+selbst. Deshalb stehen `Muster Projekt` und `Erika Mustermann` oben in zwei
+Schreibweisen.
+
+**Beispiel für einen blockierten Commit:** Steht `muster-gmbh` in der Blocklist und in
+Zeile 12 der README, bricht der Commit mit dieser Meldung ab:
+
+```text
+README.md:12: blocklisted term leaked — muster-gmbh
+privacy-lint: 1 finding(s) — fix or move to private/ before committing
+```
+
+Ersetze den Namen dann durch einen Platzhalter wie `<firma>` oder verschiebe den privaten
+Text nach `private/`. Danach merkst du die Datei mit `git add README.md` neu vor und
+committest noch einmal.
 
 ### Projektwissen: Graphiti oder `docs/notes.md`
 
