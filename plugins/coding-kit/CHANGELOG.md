@@ -15,7 +15,13 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.8.4 — unveröffentlicht
+## 3.9.0 — unveröffentlicht
+
+Das Kit erkennt unter Windows, ob mise aktiv ist, und trägt dessen Shim-Ordner auf
+Wunsch in den Benutzer-PATH ein (F-097); eine Personal-Config mit CRLF behält dort ihre
+Zeilenenden (F-095). Der Installer schlägt den Projekte-Ordner nicht mehr unter den
+Dokumenten vor, und das Kit weist auf einen Projekte-Ordner in einem Sync-Ordner hin
+(F-096).
 
 - **`template-sync.sh synced-folder`** (neu, F-096): meldet, ob ein Ordner — oder mit
   `--config` der Projekte-Ordner der Personal-Config — im Ordner eines Sync-Dienstes
@@ -28,32 +34,24 @@ hier.
 - **`/coding-kit:update-conventions global` (G1)** weist ebenso darauf hin, wenn der
   Projekte-Ordner der Personal-Config in einem Sync-Ordner liegt, auch im Modus
   `status`; er verschiebt nichts und schreibt nichts (F-096).
-
-## 3.8.3 — unveröffentlicht
-
-- **`template-sync.sh set-mise-path`** (neu, F-097): trägt unter Windows den Shim-Ordner
-  von mise vorn in den Benutzer-PATH ein. Die übrigen Einträge bleiben in Reihenfolge und
-  Schreibweise (`%USERPROFILE%`-Einträge bleiben variabel); steht der Ordner schon in
-  anderer Schreibweise drin (etwa `%LOCALAPPDATA%\mise\shims`), rückt dieser Eintrag so
-  nach vorn. Der Wert behält seinen Typ, und Windows bekommt die Änderung mitgeteilt. Installer (Schritt 6) und `/coding-kit:update-conventions global` (G8)
-  bieten das bei `offer-path` an und rufen den Befehl erst nach Zustimmung auf; die
-  README beschreibt den Windows-Weg.
-
-## 3.8.2 — unveröffentlicht
-
 - **`template-sync.sh mise-check` unter Windows** (F-097): Er findet die Shims von mise
   jetzt unter `%LOCALAPPDATA%\mise` (bzw. `MISE_DATA_DIR`, `XDG_DATA_HOME`, auch in
   Windows-Schreibweise), erkennt die Shell auch als `bash.exe` und prüft per PowerShell,
   ob der Ordner im Benutzer-PATH steht (neue Zeile `userpath`). Statt einer Zeile für eine
   Startdatei urteilt er `offer-path` (Ordner vorn in den Benutzer-PATH), `restart` oder
-  `manual` (überdeckt aus dem System-PATH). Bisher meldete er die Shims als fehlend, auch
-  wenn sie im PATH standen. `tool-check` nutzt denselben Ordner und zählt einen Shim ohne
-  Version unter Windows nicht mehr als vorhanden; `set-mise` lehnt Windows ab.
-- **Installer (Schritt 6) und `/coding-kit:update-conventions global` (G8)** nennen unter
-  Windows den Weg in den Benutzer-PATH statt einer Zeile für eine Startdatei.
-
-## 3.8.1 — unveröffentlicht
-
+  `manual` (Benutzer-PATH nicht lesbar oder überdeckt von außerhalb, etwa aus dem
+  System-PATH). Bisher meldete er die Shims als fehlend, auch wenn sie im PATH standen.
+  `tool-check` nutzt denselben Ordner und zählt einen Shim ohne Version unter Windows
+  nicht mehr als vorhanden; `set-mise` lehnt Windows ab.
+- **`template-sync.sh set-mise-path`** (neu, F-097): trägt unter Windows den Shim-Ordner
+  von mise vorn in den Benutzer-PATH ein. Die übrigen Einträge bleiben in Reihenfolge und
+  Schreibweise (`%USERPROFILE%`-Einträge bleiben variabel); steht der Ordner schon in
+  anderer Schreibweise drin (etwa `%LOCALAPPDATA%\mise\shims`), rückt dieser Eintrag so
+  nach vorn. Der Wert behält seinen Typ, und Windows bekommt die Änderung mitgeteilt.
+- **Installer (Schritt 6) und `/coding-kit:update-conventions global` (G8)** bieten das
+  Eintragen unter Windows bei `offer-path` an statt einer Zeile für eine Startdatei. Sie
+  rufen `set-mise-path` erst nach Zustimmung auf und nennen sonst den Weg von Hand; die
+  README beschreibt den Windows-Weg (F-097).
 - **`template-sync.sh set-global`:** Eine Personal-Config mit CRLF-Zeilenenden behält
   sie jetzt auch unter Windows in jeder Zeile (F-095). Bisher entfernte das gawk der Git
   Bash das `\r` beim Lesen; die gesetzten Zeilen bekamen kein CRLF, die übrigen verloren
