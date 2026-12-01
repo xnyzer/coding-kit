@@ -113,7 +113,7 @@ Stand 2026-12-01.
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
 | [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und auf die Blocklist hinweisen | BACKLOG |  |
-| [F-100](F-100-doppellizenzen-fuer-projekte.md) | Doppellizenzen für Projekte unterstützen | BACKLOG |  |
+| [F-100](F-100-doppellizenzen-fuer-projekte.md) | Doppellizenzen für Projekte unterstützen | PLANNED |  |
 
 ### Closed
 

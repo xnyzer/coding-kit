@@ -2,8 +2,8 @@
 id: F-100
 title: Doppellizenzen für Projekte unterstützen
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-12-01
 done:
 depends-on:
@@ -38,23 +38,38 @@ und Skills dazu stimmen.
     Text ist im Render geprüft).
 
 **Lösungsskizze:**
-- Zwei Lizenzen zur Wahl (`A OR B`), für alle Module und nicht nur für MIT und Apache.
-- Eine Datei je Lizenz und keine `LICENSE`. Bei MIT und Apache heißen sie `LICENSE-MIT`
-  und `LICENSE-APACHE`, wie bei serde, rust, anyhow und regex.
+- Doppellizenz ist genau `MIT OR Apache-2.0` oder `Apache-2.0 OR MIT`, für alle Module.
+  Andere Ausdrücke behandelt der Render wie heute.
+- Eine Datei je Lizenz und keine `LICENSE`: `LICENSE-MIT` und `LICENSE-APACHE`, wie bei
+  serde, rust, anyhow und regex. Beide Texte liegen in der Vorlage, der Render legt sie
+  an. Bei „TBD“ entsteht keine Lizenzdatei.
+- Die Urheberzeile im MIT-Text heißt `Copyright (c) The <Projektname> contributors`, ohne
+  Jahr und Personennamen.
 - README und CONTRIBUTING verweisen auf beide Dateien. Sie sagen, dass Nutzer eine der
-  beiden Lizenzen wählen können und Beiträge unter beiden stehen.
+  beiden Lizenzen wählen können; laut CONTRIBUTING stehen Beiträge unter beiden.
+- `pyproject.toml` bekommt `license-files`, auch bei nur einer Lizenz, weil die Vorlage
+  bisher keine Lizenzdatei ins Python-Paket legt. Bei „TBD“ lässt der Render diese Zeile
+  und `license` in `pyproject.toml` und `Cargo.toml` weg.
+- Die `MODULE.md` von rust und ts-node nennt die Einträge, mit denen Cargo- und
+  npm-Pakete beide Texte enthalten und keine fremden Dateien.
 - Die Skills kennen beide Varianten:
-  - `choose-license` bietet die Doppellizenz an, und `new-project` legt beide Texte an.
+  - `choose-license` bietet die Doppellizenz an, `new-project` übernimmt die Dateien aus
+    dem Render.
   - `go-public` akzeptiert eine `LICENSE` oder beide Dateien.
-  - `update-conventions` erkennt beide Dateien und setzt dann nicht „TBD“.
-- Ein Projekt kann auch später zwischen einer und zwei Lizenzen wechseln. Überflüssige
-  Lizenzdateien werden erst nach Rückfrage gelöscht.
+  - `update-conventions` erkennt beide Dateien, setzt dann nicht „TBD“ und fragt bei
+    unklaren Kombinationen nach.
+- Ein Projekt kann auch später zwischen einer und zwei Lizenzen wechseln.
+  - Vorhandene Lizenzdateien werden nur nach Rückfrage überschrieben oder gelöscht.
+  - Haben auch andere beigetragen, weist `choose-license` darauf hin, dass eine Zustimmung
+    nötig sein kann.
 - Standard bleibt Apache-2.0. Für Rust-Bibliotheken, die veröffentlicht werden sollen,
   empfiehlt `choose-license` `MIT OR Apache-2.0`.
 - Verworfen:
   - Bei einer Lizenz bleiben: Für ein eigenständiges Programm reicht das meist, für
     Bibliotheken fehlt die Wahl. Apache-2.0 allein ist zum Beispiel nicht mit GPLv2
     vereinbar.
+  - Beliebige Lizenzpaare: mehr Regeln und Platzhalter, Texte aus dem Internet und noch
+    kein zweiter echter Fall.
   - Von Hand je Projekt: Die Lücken in den Skills bleiben.
   - Beide Texte in einer `LICENSE`: weniger Umbau, weicht aber vom üblichen Aufbau ab.
   - In F-099 aufnehmen: Es betrifft alle Module.
@@ -84,3 +99,355 @@ F-063 übernimmt bei Forks die Lizenz des Originals und kann die Erkennung nutze
   Paketdatei nötig sind.
 - Worauf `choose-license` bei einem Lizenzwechsel hinweist, wenn schon andere Personen
   zum Projekt beigetragen haben.
+
+## Spezifikation
+
+Grundlage sind der Code-Stand vom 2026-12-01 (nach F-099), eine Recherche in den
+offiziellen Dokus und echte Pakete aus Wegwerf-Projekten:
+- **Python:** Die Vorlage legt heute keine Lizenzdatei ins Paket, auch nicht bei einer
+  Lizenz. Mit `license-files = ["LICENSE*"]` sind alle in Wheel und sdist. Passt keine
+  Datei, bricht `uv build` ab.
+- **npm und pnpm:** Ohne `files` sind beide Lizenzdateien im Paket. Mit `files` kommen nur
+  `LICENSE` und `LICENSE.*` von selbst mit, `LICENSE-MIT` nicht. `LICENSE-*` als Muster
+  nahm mit pnpm auch `license-policy.txt` mit.
+- **Cargo:** Ohne `include` sind beide im Paket, mit `include` nur, wenn sie darin stehen.
+  Ein Muster ohne `/` am Anfang gilt in jedem Ordner: `README.md` nahm auch
+  `private/README.md` mit.
+- **Jahr:** Keine Vorlagendatei nutzt heute `YEAR`, bestehende Projekte haben den Wert
+  deshalb vielleicht nicht. Ein fehlender Wert lässt den Render abbrechen.
+
+### Stories (nach Priorität)
+
+1. Als Nutzer lege ich ein Projekt unter `MIT OR Apache-2.0` an, und Lizenzdateien, Texte
+   und Paketangaben passen sofort zusammen.
+2. Als Nutzer wechsle ich in einem bestehenden Projekt zwischen einer und zwei Lizenzen,
+   ohne dass eine Datei ungefragt überschrieben oder gelöscht wird.
+3. Als Nutzer liefern meine Pakete die Lizenztexte mit. Wo eine Dateiliste sie
+   ausschließen kann, sagt mir die Moduldoku, was ich eintragen muss.
+4. Als Nutzer mit offener Lizenz („TBD“) bekomme ich gültige Paketdateien, ohne dass ein
+   Skill etwas von Hand entfernen muss.
+
+### Regeln mit Beispielen
+
+**R1 — Lizenzart.** Sie ergibt sich nur aus `LICENSE_SPDX`:
+- **Doppellizenz:** genau `MIT OR Apache-2.0` oder `Apache-2.0 OR MIT`
+- **Offen:** genau `TBD`
+- **Eine Lizenz:** alles andere, auch ein fehlender Wert; das Verhalten bleibt wie heute.
+  Dazu gehören auch `MIT or Apache-2.0`, `MIT AND Apache-2.0`, `MPL-2.0 OR MIT` und
+  `MIT OR Apache-2.0 OR ISC`. Der Render lehnt sie nicht ab, damit bestehende Projekte
+  sich weiter abgleichen lassen.
+
+**R2 — Lizenzdateien.** Der Render legt an (alle `seed`):
+
+| Lizenzart | Dateien |
+|-----------|---------|
+| Doppellizenz | `LICENSE-MIT` und `LICENSE-APACHE`, keine `LICENSE` |
+| Eine Lizenz | `LICENSE` mit dem Apache-Text; bei einer anderen Lizenz ersetzt der Skill ihn wie heute |
+| Offen | keine |
+
+- `LICENSE-MIT` ist der offizielle Text mit der Zeile
+  `Copyright (c) The <Projektname> contributors`, ohne Jahr und Personennamen.
+- `LICENSE-APACHE` ist derselbe Text wie die Apache-`LICENSE` der Vorlage.
+- Für ein Projekt nur unter MIT nimmt der Skill den MIT-Text der Vorlage mit derselben
+  Zeile.
+
+**R3 — Texte.** README und CONTRIBUTING passen zur Lizenzart:
+- **Doppellizenz:** Beide verweisen auf beide Dateien und sagen, dass man eine der beiden
+  Lizenzen wählen kann. CONTRIBUTING sagt, dass Beiträge unter beiden stehen, wenn nichts
+  anderes ausdrücklich angegeben ist, ohne zusätzliche Bedingungen.
+- **Eine Lizenz:** beide Texte wie heute.
+- **Offen:** In der README steht „License: TBD“, CONTRIBUTING bleibt wie heute.
+
+**R4 — Paketangaben.** Der Render schreibt bei einer Lizenz und bei der Doppellizenz
+`license` in `pyproject.toml` und `Cargo.toml`, dazu in `pyproject.toml`
+`license-files = ["LICENSE*"]`. Bei „TBD“ fehlen diese Zeilen. Dafür gibt es
+`template:optional`-Blöcke auch als `#`-Kommentar, weil TOML keine HTML-Kommentare kennt.
+
+**R5 — Wechsel.** `choose-license` nimmt die Lizenzdateien und Texte aus dem Render:
+- Es legt fehlende Dateien an. Vorhandene überschreibt oder löscht es nur nach Rückfrage.
+- Die Paketangaben passt es nach R4 an. Es ergänzt fehlende Felder, entfernt bei „TBD“
+  auch `license-files` und prüft vorhandene Dateilisten (`files`, `include`).
+- Haben laut Git auch andere zum Projekt beigetragen, weist es darauf hin, dass ihre
+  Zustimmung oder die ihres Arbeitgebers nötig sein kann. Es nennt weder Namen noch
+  E-Mail-Adressen, entscheidet die Rechtsfrage nicht und fragt, ob es weitermachen soll.
+
+**R6 — Erkennung.** `update-conventions` leitet die Lizenz aus den Dateien ab:
+
+| Gefunden | Ergebnis |
+|----------|----------|
+| `LICENSE-MIT` und `LICENSE-APACHE`, keine `LICENSE` | `MIT OR Apache-2.0` |
+| nur `LICENSE` | Lizenz aus dem Text, wie heute |
+| keine der drei | `TBD`, wie heute |
+| nur eine der beiden Dateien oder sie zusammen mit `LICENSE` | nachfragen, nichts raten |
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben eine Doppellizenz in einer der beiden Reihenfolgen, wenn man mit
+  `--seeds` rendert, dann entstehen für jedes volle Modul auf `github`, `azure` und `git`
+  die Dateien nach R2. Das gelingt auch ohne `YEAR` in den Antworten. Negativ: Bei „TBD“
+  entsteht keine Lizenzdatei. Alle Gegenbeispiele aus R1 ergeben genau eine `LICENSE`.
+- [ ] AC-2 — Gegeben diese Antworten, wenn man README und CONTRIBUTING liest, dann passen
+  sie zu R3, und jede verlinkte oder genannte Lizenzdatei gibt es. Negativ: Bei einer
+  Lizenz sind beide Byte für Byte wie vorher. Es bleibt keine Blockmarke übrig.
+- [ ] AC-3 — Gegeben die Vorlage, wenn man ihre Lizenztexte mit den offiziellen vergleicht,
+  dann stimmt der MIT-Text bis auf die Urheberzeile überein und der Apache-Text ganz.
+  Einrückung und Zeilenumbrüche zählen dabei nicht. `LICENSE-APACHE` ist gleich der
+  Apache-`LICENSE`. Negativ: Kein Lizenztext enthält einen Personennamen oder einen
+  offenen Platzhalter.
+- [ ] AC-4 — Gegeben die Module python und rust, wenn man mit einer Lizenz, mit der
+  Doppellizenz und mit „TBD“ rendert, dann passen die Paketangaben zu R4. In allen drei
+  Fällen ist `just check` grün, und `uv build` läuft. Negativ: Bei „TBD“ fehlen `license`
+  und `license-files`. Sonst ändert sich `pyproject.toml` nur um die Zeile
+  `license-files`, und `Cargo.toml` bleibt gleich.
+- [ ] AC-5 — Gegeben echte Pakete eines Projekts mit Doppellizenz, dann enthalten Wheel,
+  sdist und das Cargo-Paket beide Texte, npm- und pnpm-Pakete ebenso. Das gilt bei Cargo,
+  npm und pnpm auch mit den Dateilisten aus der `MODULE.md`. Mit einer Lizenz enthalten
+  Wheel und sdist die `LICENSE`. Negativ: Mit diesen Listen fehlen `private/README.md` und
+  `license-policy.txt`.
+- [ ] AC-6 — Gegeben `choose-license`, wenn man den Skill liest, dann bietet er
+  `MIT OR Apache-2.0` an, empfiehlt es für Rust-Bibliotheken zum Veröffentlichen und folgt
+  R5. Standard bleibt Apache-2.0. Negativ: Bei einem anderen Paar sagt er, dass das Kit
+  es nicht unterstützt, und bietet unterstützte Lizenzen an. Er überschreibt oder löscht
+  keine Lizenzdatei ohne Rückfrage.
+- [ ] AC-7 — Gegeben `new-project` und `choose-stack`, wenn man sie liest, dann übernehmen
+  sie Lizenzdateien (`new-project`) und Paketangaben aus dem Render. `new-project` setzt
+  nur bei einer anderen einzelnen Lizenz als Apache-2.0 selbst einen Text ein. Negativ:
+  Keiner der beiden Skills entfernt bei „TBD“ Dateien oder Felder von Hand.
+- [ ] AC-8 — Gegeben `go-public` und `update-conventions`, wenn man sie liest, dann
+  verlangt `go-public` die Dateien nach R2, und `update-conventions` folgt R6. Passen
+  Antworten und Dateien nicht zusammen, meldet es das, bevor es CONTRIBUTING übernimmt,
+  und bietet `choose-license` an. Negativ: Zwei vorhandene Lizenzdateien führen nie zu
+  „TBD“, und bei „TBD“ bleibt der Wechsel auf öffentlich gesperrt.
+- [ ] AC-9 — Gegeben Projekte vom Stand 3.9.0 mit einer Lizenz, mit „TBD“, mit
+  `MIT OR Apache-2.0` und nur einer `LICENSE` sowie mit `MPL-2.0 OR MIT`, wenn man sie
+  abgleicht, dann gibt es keinen Konflikt und keinen Abbruch, auch ohne `YEAR`. Beim
+  Projekt mit Doppellizenz ändert sich CONTRIBUTING nach R3. Negativ: Bei den anderen
+  bleibt CONTRIBUTING gleich. Der Abgleich verändert weder Lizenz- noch Paketdateien.
+- [ ] AC-10 — Gegeben das Kit, wenn `just check-all` läuft, dann ist es grün. Der Validator
+  prüft auch `#`-Blockmarken: ob ihr Name im MANIFEST steht und ob sie paarweise sind.
+  MANIFEST, README, Skill-Übersicht und die `MODULE.md` von python, rust und ts-node sind
+  angepasst. Der CHANGELOG hat `### Template` mit den Schritten für bestehende Projekte.
+  Negativ: Eine unbekannte oder eine nicht geschlossene `#`-Marke ist ein Fund.
+
+### Randfälle
+
+**Daten**
+- EC-1 — Reihenfolge `Apache-2.0 OR MIT` → gleiche Dateien; `LICENSE_SPDX` und die
+  Paketangaben behalten die gewählte Schreibweise.
+- EC-2 — Mehrere Leerzeichen oder kleingeschriebenes `or` in `LICENSE_SPDX` → gilt als eine
+  Lizenz wie heute; die Skills schreiben immer die Form aus R1.
+- EC-3 — Das Projekt heißt später anders → Die Urheberzeile bleibt, weil die Datei `seed`
+  ist.
+
+**Zustände**
+- EC-4 — Wechsel von einer Lizenz zur Doppellizenz → Beide Dateien entstehen, `LICENSE`
+  wird nur nach Rückfrage gelöscht. Bleibt sie, sagt der Skill, dass drei Lizenzdateien
+  verwirren und auch ins Python-Paket kommen.
+- EC-5 — Wechsel zurück zu einer Lizenz → `LICENSE` entsteht, die beiden anderen werden nur
+  nach Rückfrage gelöscht.
+- EC-6 — Von „TBD“ zu einer Lizenz oder zur Doppellizenz → Dateien, README, CONTRIBUTING
+  und Paketangaben kommen dazu.
+- EC-7 — Eine Lizenzdatei gibt es schon mit eigenem Text (etwa anderer Urheberzeile) → Der
+  Skill zeigt den Unterschied und behält sie, solange der Nutzer nicht zustimmt.
+
+**Fehler**
+- EC-8 — Antworten und Dateien passen nicht zusammen → `update-conventions` fragt nach und
+  rät nichts; `go-public` stoppt.
+- EC-9 — `license-files` ist gesetzt, aber es gibt keine `LICENSE*` → `uv build` bricht ab.
+  Vom Kit kommt dieser Zustand nicht; der CHANGELOG nennt die Zeile nur für Projekte mit
+  Lizenzdatei.
+
+**Sicherheit und Datenschutz**
+- EC-10 — Personendaten → Keine Lizenzdatei und keine Antwort enthält einen Personennamen,
+  auch nicht aus den Git-Einstellungen. Der Hinweis auf andere Beitragende nennt nur ihre
+  Anzahl.
+- EC-11 — Dateilisten für Pakete → Die Vorschläge in `MODULE.md` beginnen bei Cargo mit `/`
+  und nennen bei npm die genauen Dateinamen, damit keine fremden Dateien mitkommen.
+
+**Migration**
+- EC-12 — Bestehendes Python-Projekt → `pyproject.toml` ist `seed` und bleibt gleich. Der
+  CHANGELOG nennt die Zeile zum Nachtragen.
+- EC-13 — Bestehendes Projekt mit Doppellizenz und nur einer `LICENSE` → Der Abgleich
+  meldet das vor der Übernahme von CONTRIBUTING; die Dateien legt `choose-license` an.
+- EC-14 — Antworten ohne `YEAR` → Der Render läuft, weil der MIT-Text kein Jahr braucht.
+- EC-15 — Ein Projekt gleicht mit `OPTIONAL=license-dual` ab → Der Render lehnt das ab wie
+  heute `license` und `license-tbd`, weil er die Lizenzblöcke ableitet.
+
+### Nicht-Ziele
+
+- Andere Lizenzpaare, `AND`-Kombinationen, mehr als zwei Lizenzen und kostenpflichtige
+  Zweitlizenzen.
+- Eine eigene Urheberzeile je Projekt als Frage oder Einstellung; sie lässt sich in der
+  Datei ändern.
+- Vereinbarungen mit Beitragenden (CLA), NOTICE-Dateien und Rechtsberatung.
+- Vorhandene Lizenz- oder Paketdateien in bestehenden Projekten automatisch ändern.
+- Die Lizenzanzeige von GitHub beeinflussen.
+- Forks (→ F-063); dort kommt die Lizenz aus dem Original.
+- Die Lizenzprüfung der Abhängigkeiten (F-099).
+
+### Tests
+
+- AC-1, AC-2 → Skript-Tests in `render.sh`: beide Reihenfolgen, alle Lizenzarten und
+  Gegenbeispiele aus R1, Antworten ohne `YEAR`, jedes volle Modul und jeder Host. Dazu ein
+  Vergleich mit dem Render von 3.9.0 bei einer Lizenz.
+- AC-3 → Skript-Test: `LICENSE-APACHE` ist gleich der Apache-`LICENSE`, die Urheberzeile
+  stimmt und es gibt keine offenen Platzhalter. Dazu manuell: Vergleich mit den
+  offiziellen Texten aus der Lizenz-Schnittstelle von GitHub.
+- AC-4 → Skript-Tests für die Felder. Dazu ein Durchlauf mit echten Werkzeugen in allen
+  drei Lizenzarten und ein Vergleich mit dem bisherigen Render.
+- AC-5 → manuell: `uv build`, `cargo package --list`, `npm pack` und `pnpm pack`, ohne und
+  mit den Dateilisten aus der `MODULE.md`; der Inhalt der Pakete wird gelistet.
+- AC-6, AC-7, AC-8 → Check: Skill-Texte gegen R5 und R6 lesen, dazu der Validator. Den
+  Wechsel zwischen den Lizenzarten spiele ich mit den Skript-Befehlen aus `choose-license`
+  durch. Einen eigenen Skill-Lauf gibt es nicht, der erste ist das neue Rust-Projekt.
+- AC-9 → Durchlauf mit `merge` gegen den Stand 3.9.0 in den vier Fällen.
+- AC-10 → Check: `just check-all`, `just version-rule` und Gegenproben des Validators mit
+  einer unbekannten und einer nicht geschlossenen `#`-Marke.
+
+### Einbettung
+
+- **Core:** neu `LICENSE-MIT`; README, CONTRIBUTING und die Skill-Übersicht in
+  `HOW-TO-CODE-WITH-CLAUDE.md`.
+- **MANIFEST:** die Lizenzdateien mit einer Bedingung (`license:single`, `license:dual`),
+  die Lizenzblöcke und die Marken als `#`-Kommentar. `license` gilt für jede gewählte
+  Lizenz, neu sind `license-single` und `license-dual`, und `license-tbd` bleibt.
+- **Skripte und Tests:** `template-sync.sh` (Lizenzart, Bedingung, `#`-Marken), Validator
+  (`#`-Marken) und Skript-Tests.
+- **Module:** `pyproject.toml` und `Cargo.toml.tmpl` mit Blöcken; die `MODULE.md` von
+  python, rust und ts-node mit den Dateilisten.
+- **Skills** (über `/add-skill`): `choose-license`, `new-project`, `choose-stack`,
+  `go-public` und `update-conventions`.
+- **Doku und Version:** README und CHANGELOG. Die Version bleibt 3.10.0, weil sie noch
+  nicht veröffentlicht ist.
+- **Bestehende Projekte:** Mit einer Lizenz oder „TBD“ kommt von F-100 nur die
+  Skill-Übersicht an. Mit Doppellizenz ändert sich auch CONTRIBUTING.
+- **Rückweg:** `choose-license` wechselt jederzeit zurück (EC-5). Hat das Projekt schon
+  Nutzer, kann ein Lizenzwechsel rechtliche Folgen haben.
+- **Andere Features:** F-063 kann die Erkennung aus R6 nutzen. Neue Aufgaben entstehen
+  nicht.
+- **Ziele:** F-100 dient dem Ziel, Projekte mit einem Befehl aufzusetzen, und widerspricht
+  keinem Nicht-Ziel. Das Kit hat keine ADRs.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-01 — Nur MIT und Apache-2.0 statt beliebiger Paare wie bei der Aufnahme. Grund:
+  Beide Texte liegen fest in der Vorlage, Dateinamen und Render sind vollständig testbar,
+  und es gibt noch keinen zweiten echten Fall. Verworfen: beliebige Paare (Namensregel,
+  mehr Platzhalter, Texte aus dem Internet). Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-01 — Die fehlenden Lizenzdateien in Python-Paketen werden hier behoben, auch bei
+  nur einer Lizenz. Entscheidung des Nutzers.
+- 2026-12-01 — Urheberzeile mit Projektname und „contributors“. Zuletzt empfohlen war eine
+  Frage je Projekt mit dem GitHub-Namen als Vorschlag, weil der Nutzer zunächst als
+  Rechteinhaber genannt sein wollte. Entschieden: die neutrale Zeile, weil der Klarname
+  nicht erscheinen soll, später andere mitarbeiten können und KI am Code beteiligt ist.
+  Verworfen: immer der GitHub-Name (fehlt auf `azure` und `git`) und keine Zeile (der
+  MIT-Text verweist auf sie).
+- 2026-12-01 — Die Urheberzeile hat kein Jahr. Grund: Um die Rechte zu behalten, ist die
+  Zeile laut Linux Foundation nicht nötig. Für Projekte mit vielen Beitragenden nennt sie
+  Formen ohne Jahr, und auch die Zeile von Rust hat keins. Ein automatisch gesetztes Jahr
+  wäre das der Anlage und nicht unbedingt das der ersten Veröffentlichung. Nachteil: Im
+  US-Recht gehört dieses Jahr zur vorgesehenen Form des Hinweises. Ohne Jahr kann ein
+  Vorteil vor Gericht entfallen. Verworfen: das Jahr eintragen, wenn es in den Antworten
+  steht. Ein fehlendes `YEAR` ließe sich so abfangen, aber das Jahr könnte falsch sein.
+- 2026-12-01 — Bei „TBD“ lässt der Render die Lizenzzeilen weg, statt sie per
+  Skill-Anweisung zu entfernen. Grund: `choose-stack` fehlte diese Anweisung bis F-099d.
+  Im Render gibt es nur eine Regel, und sie ist testbar.
+- 2026-12-01 — Andere Ausdrücke lehnt der Render nicht ab (R1). Grund: Bestehende Projekte
+  ließen sich sonst nicht mehr abgleichen.
+
+## Plan
+
+**Größe:** L. Die Änderungen betreffen die Vorlage für alle Projekte, fünf Skills und mehr
+als 15 Dateien. Einen Spike braucht es nicht, weil die Pakettests für die Spezifikation
+die größte Unsicherheit geklärt haben.
+
+**Ansatz:** Zuerst lernt der Render die drei Lizenzarten, danach die Paketangaben. Dann
+folgen die Skills, die sich darauf verlassen, und am Ende der Durchlauf. Jeder Teilschritt
+läuft für sich, hat einen eigenen Commit und endet mit grünem `just check`. Alle teilen
+sich mit F-099 die unveröffentlichte Version 3.10.0. Die Commits bleiben bis zum Release
+lokal; der Release gehört nicht zu F-100.
+
+Verworfen:
+- Die Skills legen die Lizenzdateien an: Das lässt sich nicht automatisch testen, und der
+  MIT-Text müsste aus dem Internet kommen.
+- Der Render löscht bei „TBD“ die Zeilen nach einem Textmuster: In der Vorlage wäre das
+  nicht zu sehen. Blockmarken zeigen dort, welche Zeilen wegfallen.
+- Eine eigene Vorlagendatei `LICENSE-APACHE`: Zwei Kopien desselben Textes könnten
+  auseinanderlaufen. Stattdessen hat `core/LICENSE` im MANIFEST zwei Ziele, wie schon die
+  Vorlage für Pull Requests.
+
+### F-100a — Lizenzarten, Dateien und Texte im Render
+
+- `template-sync.sh` leitet die Lizenzart nach R1 ab. Die Core-Tabelle im MANIFEST bekommt
+  die Bedingungen `license:single` und `license:dual`. `core/LICENSE` wird damit zu
+  `LICENSE` oder `LICENSE-APACHE`, das neue `core/LICENSE-MIT` zu `LICENSE-MIT`. Bei „TBD“
+  trifft keine der Bedingungen zu.
+- Die Blöcke: `license` gilt für jede gewählte Lizenz, neu sind `license-single` und
+  `license-dual`, `license-tbd` bleibt. In `OPTIONAL` lehnt der Render alle vier ab, weil
+  er sie ableitet.
+- README und CONTRIBUTING bekommen die Texte nach R3. Das MANIFEST beschreibt
+  Lizenzarten, Bedingungen und Blöcke.
+- Tests: alle Lizenzarten und Gegenbeispiele aus R1, beide Reihenfolgen, ohne `YEAR`,
+  jedes volle Modul und jeder Host. Sie prüfen auch die Urheberzeile, offene Platzhalter
+  und Blockmarken, dass die Verweise auf vorhandene Dateien zeigen und dass
+  `LICENSE-APACHE` der Apache-`LICENSE` gleicht. Bei einer Lizenz bleiben README und
+  CONTRIBUTING Byte für Byte wie in 3.9.0 (manueller Vergleich).
+- CHANGELOG mit `### Template`.
+- Erfüllt AC-1, AC-2 und die Skript-Tests von AC-3.
+
+### F-100b — Paketangaben und Dateilisten
+
+- `template-sync.sh` erkennt Blockmarken auch als `#`-Kommentar auf einer eigenen Zeile.
+  Der Validator prüft deren Namen gegen das MANIFEST. Ob die Blöcke paarweise und nicht
+  verschachtelt sind, prüft er künftig auch bei HTML-Marken; das merkt heute erst der
+  Render.
+- `pyproject.toml` und `Cargo.toml.tmpl` bekommen einen Block `license` um ihre
+  Lizenzzeilen, `pyproject.toml` dazu `license-files = ["LICENSE*"]`.
+- Die `MODULE.md`:
+  - python nennt `license-files` und „TBD“.
+  - rust nennt eine `include`-Liste mit `/` am Anfang jedes Eintrags und mit `/LICENSE*`.
+  - ts-node nennt die genauen Dateinamen für `files`.
+- Tests: die Felder bei einer Lizenz, der Doppellizenz und „TBD“ und keine Marke im
+  Ergebnis.
+- MANIFEST und CHANGELOG mit der Zeile zum Nachtragen für bestehende Python-Projekte.
+- Erfüllt die Skript-Tests von AC-4 und den Validator-Teil von AC-10.
+
+### F-100c — Skills und Doku
+
+- Über `/add-skill`:
+  - `choose-license` bietet die Doppellizenz an und folgt R5, auch mit dem Hinweis auf
+    andere Beitragende. Andere Paare nennt es nicht unterstützt. Für ein Projekt nur
+    unter MIT nimmt es den Text der Vorlage.
+  - `new-project` übernimmt Dateien und Angaben aus dem Render. Nur bei einer anderen
+    einzelnen Lizenz als Apache-2.0 setzt es selbst einen Text ein, bei MIT den der
+    Vorlage. Die Schritte für „TBD“ von Hand fallen weg.
+  - `choose-stack` verliert die Anweisung zu „TBD“.
+  - `go-public` verlangt die Dateien nach R2, `update-conventions` folgt R6 und meldet
+    Unstimmigkeiten, bevor es CONTRIBUTING übernimmt.
+- README, die Skill-Übersicht in `HOW-TO-CODE-WITH-CLAUDE.md`, die Hinweise zu „TBD“ in
+  der `MODULE.md` von python und rust und der CHANGELOG ziehen nach.
+- Erfüllt AC-6, AC-7 und AC-8.
+
+### F-100d — Durchlauf
+
+- Die Lizenztexte mit den offiziellen vergleichen (AC-3).
+- Python und Rust in allen drei Lizenzarten: `just check`, bei Python auch `uv build`; dazu
+  der Vergleich mit dem bisherigen Render (AC-4).
+- Echte Pakete mit uv, Cargo, npm und pnpm, ohne und mit den Dateilisten aus der
+  `MODULE.md`; der Inhalt wird gelistet (AC-5).
+- Den Wechsel zwischen den Lizenzarten mit den Skript-Befehlen aus `choose-license`
+  durchspielen, auch EC-4 bis EC-7.
+- Vier Projekte vom Stand 3.9.0 mit `merge` abgleichen, auch ohne `YEAR` (AC-9).
+- `just check-all`, `just version-rule` und die Gegenproben des Validators (AC-10).
+- Fehler aus dem Durchlauf werden hier behoben.
+- Erfüllt AC-5, AC-9 und AC-10 und schließt AC-3 und AC-4 ab.
+
+**Erkennung (Schritt 2a):** entfällt. Es kommen keine Sprachen, Frameworks oder Werkzeuge
+dazu.
+
+**Neue Abhängigkeiten, Endpunkte und Konfiguration:** keine. Auch die Antworten eines
+Projekts bekommen keinen neuen Schlüssel.
