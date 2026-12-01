@@ -2,7 +2,7 @@
 id: F-099
 title: Rust als volles Stack-Modul aufnehmen
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-01
 done:
@@ -146,10 +146,15 @@ Versuche in Wegwerf-Projekten:
 ### Regeln mit Beispielen
 
 **R1 — Lizenzangaben.** Die Prüfung vergleicht zuerst den ganzen Text und dann die mit
-„; “ getrennten Listen aus Python. Alles andere liest sie als Ausdruck: `AND` bindet
-stärker als `OR`, und Klammern dürfen verschachtelt sein. Ein Name ist alles zwischen
-Operatoren und Klammern; `WITH` gehört zum Namen. Operatoren dürfen ganz groß oder ganz
-klein geschrieben sein (SPDX 3.0.1).
+„; “ getrennten Listen aus Python. Ein freigegebener Name darf auch in einem Paar Klammern
+stehen. Alles andere liest sie als Ausdruck: `AND` bindet stärker als `OR`, und Klammern
+dürfen verschachtelt sein. Ein Name ist alles zwischen Operatoren und Klammern; mehrere
+Leerzeichen zählen wie eines. `WITH` gehört zum Namen und verbindet dort genau eine Lizenz
+mit einer Ausnahme. Operatoren sind ganz groß oder ganz klein geschrieben (SPDX 3.0.1).
+Enthält eine Angabe ein großes `AND` oder `OR`, gehören „and“ und „or“ zu den Namen.
+Fehlt ein Name, passen die Klammern nicht oder steht ein `WITH` falsch, ist die ganze
+Angabe ein Fund, auch neben einer erlaubten Alternative. Nur ein ganz freigegebener Name
+darf „with“ auch mehrmals enthalten.
 - Erlaubt:
   - `(MIT OR Apache-2.0) AND Unicode-3.0`
   - `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT`
@@ -162,6 +167,7 @@ klein geschrieben sein (SPDX 3.0.1).
   - `MIT WITH LLVM-exception` (so nicht freigegeben)
   - `GNU General Public License v2 or later (GPLv2+)`
   - `MIT And ISC`, `MIT OR`, `(MIT` und `MIT Apache-2.0`
+  - `MIT OR WITH LLVM-exception` und `MIT OR Apache-2.0 WITH`, obwohl MIT erlaubt ist
 
 **R2 — Was geprüft wird.** Geprüft werden alle Laufzeit-Abhängigkeiten, für alle
 Plattformen und mit allen Cargo-Features.
@@ -200,15 +206,19 @@ eingegebenen Text.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben die Freigabeliste der Vorlage, wenn `license-check.sh` die erlaubten
+- [x] AC-1 — Gegeben die Freigabeliste der Vorlage, wenn `license-check.sh` die erlaubten
   Beispiele aus R1 prüft, dann ist es grün. Negativ: Jedes Fund-Beispiel aus R1 ist rot
   und wird mit Paket und Lizenz gemeldet. Das gilt auch für mehr als 20 Klammerebenen,
-  ohne Absturz.
-- [ ] AC-2 — Gegeben Angaben, die bisher erlaubt sind (einzelne Namen, „; “-Listen, Namen
+  ohne Absturz. — belegt: Skript-Tests
+  in `license.sh` („passes: …“, „is a finding: …“ und 20, 21 und 5.000 Klammerebenen);
+  jeder Fund endet mit Exit-Code 1 und nennt Paket und Lizenz.
+- [x] AC-2 — Gegeben Angaben, die bisher erlaubt sind (einzelne Namen, „; “-Listen, Namen
   aus mehreren Wörtern in Ausdrücken, ganz freigegebene Texte und begründete Ausnahmen),
   wenn die neue Prüfung läuft, dann bleiben sie erlaubt. Negativ: GPL, AGPL und LGPL
   bleiben ohne erlaubte Alternative und ohne Ausnahme ein Fund. `license-policy.txt` und
-  der Kopf des Skripts beschreiben die neuen Regeln.
+  der Kopf des Skripts beschreiben die neuen Regeln. — belegt: Skript-Tests in `license.sh`;
+  Vergleich der alten und der neuen Prüfung mit 30.000 zufälligen Angaben (siehe
+  Verlauf F-099a); Regeltext und Skriptkopf gelesen.
 - [ ] AC-3 — Gegeben Antworten mit `MODULE=rust`, wenn man für `github`, `azure` und `git`
   rendert, dann enthält das Projekt Rust und cargo-deny in `mise.toml`, alle
   Standard-Rezepte und `license-check`, eine gültige `Cargo.toml` sowie die Fragmente
@@ -493,3 +503,57 @@ Rust-Modul des Templates.
 **Neue Abhängigkeiten:** keine im Kit. Rust-Projekte bekommen Rust und cargo-deny über
 mise; für beide nennt GitHub Apache-2.0. Neue Endpunkte und Konfiguration, die der Nutzer
 setzen muss, gibt es nicht.
+
+## Verlauf
+
+### F-099a — fertig 2026-12-01
+
+**Umgesetzt:**
+
+- `license-check.sh` liest zusammengesetzte Lizenzangaben mit einem kleinen Parser Wort
+  für Wort (`expression` und die Funktionen danach). Ganze Texte, „; “-Listen und
+  freigegebene Namen in Klammern prüft `passes` vorher. Ab der 21. Klammerebene gibt es
+  einen Fund statt eines Absturzes.
+- `license-policy.txt` beschreibt die Regeln und erlaubt zusätzlich `Unicode-3.0` und
+  `Apache-2.0 WITH LLVM-exception`. Im Versuch ließ sie sich ohne Konflikt mit eigenen
+  `allow`- und `except`-Zeilen zusammenführen.
+- 53 neue Prüfungen je Durchgang in `license.sh`; der Test zur alten Klammer-Regel
+  erwartet jetzt, dass die Angabe erlaubt ist. Version 3.10.0, CHANGELOG mit
+  `### Template`.
+- Belege über die Tests hinaus:
+  - Bei 30.000 zufälligen Angaben stimmt der Parser mit einem Python-Gegenstück überein,
+    System-awk und mawk liefern dasselbe. Von den bisher erlaubten Angaben sind nur
+    fehlerhafte jetzt ein Fund.
+  - Bei 42 echten Rust-Paketen meldet die neue Prüfung mit der neuen Lizenzregel nur die
+    beiden absichtlich eingebauten GPL-Bibliotheken. Die alte meldete mit der alten
+    Lizenzregel 19 Pakete.
+
+**Entscheidungen:**
+
+- Je Angabe gilt eine Schreibweise für `AND` und `OR`. Grund: Freigegebene Namen mit
+  „and“ oder „or“ bleiben so auch in Ausdrücken mit großen Operatoren erlaubt (AC-2).
+  SPDX erlaubt gemischte Angaben wie `MIT AND ISC or Zlib`. Hier sind sie ein Fund, außer
+  der Ausdruck enthält auch so eine erlaubte Alternative oder der ganze Text ist
+  freigegeben. Verworfen: an jeder Stelle nach dem längsten freigegebenen Namen suchen
+  (mehr Code für einen seltenen Fall).
+- Ein falsch stehendes `WITH` macht die ganze Angabe zum Fund, auch neben einer erlaubten
+  Alternative (Befund aus dem Review).
+- Mehrere Leerzeichen zählen wie eines, und ein freigegebener Name darf in einem Paar
+  Klammern stehen. Grund: Beides war bisher in Ausdrücken bzw. mit äußeren Klammern
+  erlaubt (AC-2).
+
+**Abweichung vom Plan:** keine. R1 ist um diese Regeln und um Beispiele zu `WITH` ergänzt.
+
+**Funde:**
+
+- Unabhängiges Review mit vier Befunden, alle bestätigt und behoben:
+  - Ein falsches `WITH` neben einer erlaubten Alternative war erlaubt, etwa
+    `MIT OR WITH LLVM-exception` (die alte Prüfung lehnte das ab). Das erste
+    Python-Gegenstück hatte denselben Fehler. Es prüft `WITH` jetzt nach der
+    SPDX-Grammatik.
+  - Die Regel zur gemischten Schreibweise fehlte im Text der Lizenzregel und in R1.
+  - Freigegebene Namen mit mehreren Leerzeichen gingen in Ausdrücken nicht mehr.
+  - Der Skriptkopf und die Lizenzregel nannten freigegebene Namen in Klammern nicht.
+- Beim Nachprüfen berichtigt: Der CHANGELOG versprach, dass jede fehlerhafte Angabe ein
+  Fund ist. Ein fehlender Operator lässt sich aber nicht von einem längeren Namen
+  unterscheiden, `MIT OR Apache-2.0 ISC` bleibt also wegen MIT erlaubt.

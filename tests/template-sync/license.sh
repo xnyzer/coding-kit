@@ -25,6 +25,20 @@ lc_rc() {
   [ "$lx_got" = "$lx_rc" ]
 }
 
+# lc_denies NAME POLICY PACKAGE LICENSE — the script exits with 1 (a crash would not) and
+# names the package and its license.
+lc_denies() {
+  lc_rc "$1" 1 "$2" "$3$T$4" && lc_says "$1" "not allowed: $3 ($4)"
+}
+
+# lc_nested DEPTH NAME — NAME inside DEPTH pairs of brackets.
+lc_nested() {
+  awk -v depth="$1" -v name="$2" 'BEGIN {
+    for (i = 0; i < depth; i++) { open = open "("; shut = shut ")" }
+    print open name shut
+  }'
+}
+
 T='	'
 
 run_license_cases() {
@@ -56,7 +70,7 @@ run_license_cases() {
   check "license: semicolon list passes when all are allowed" lc_run semi "$LT" "s${T}MIT; Apache Software License"
   refute "license: semicolon list fails on one part" lc_run semi2 "$LT" "s${T}MIT; GPL"
   refute "license: WITH clause fails" lc_run with "$LT" "w${T}GPL-2.0-only WITH Classpath-exception-2.0"
-  refute "license: nested brackets fail even with allowed parts" lc_run nest "$LT" "n${T}(MIT OR Apache-2.0) AND BSD-3-Clause"
+  check "license: nested brackets pass with allowed parts" lc_run nest "$LT" "n${T}(MIT OR Apache-2.0) AND BSD-3-Clause"
   check "license: exception passes any license" lc_run exc "$LT" "special-pkg${T}GPL-3.0"
   check "license: exception counts as checked" lc_says exc "1 package(s) checked, 0 not allowed"
   check "license: list line with CRLF passes" lc_run crlf "$LT" "c${T}MIT$(printf '\r')"
@@ -82,4 +96,76 @@ run_license_cases() {
   refute "license: template policy blocks GPL" lc_run tgpl "$LP" "a${T}GPL-2.0-or-later"
   refute "license: template policy blocks AGPL" lc_run tagpl "$LP" "a${T}AGPL-3.0-only"
   check "license: template policy has no exceptions" eval '! grep -q "^except" "$LP"'
+
+  # Expressions against the template policy: the expected result, then the license text.
+  lc_n=0
+  while IFS='|' read -r lc_want lc_text; do
+    lc_n=$((lc_n + 1))
+    if [ "$lc_want" = pass ]; then
+      check "license: passes: $lc_text" lc_run "expr$lc_n" "$LP" "e${T}$lc_text"
+    else
+      check "license: is a finding: $lc_text" lc_denies "expr$lc_n" "$LP" e "$lc_text"
+    fi
+  done <<'EOF'
+pass|(MIT OR Apache-2.0) AND Unicode-3.0
+pass|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+pass|Apache-2.0 with LLVM-exception
+pass|MIT OR Apache-2.0 OR LGPL-2.1-or-later
+pass|MIT OR GPL-2.0-only WITH Classpath-exception-2.0
+pass|MIT OR GPL-2.0-only with Classpath-exception-2.0
+pass|MIT OR GPL-3.0-only AND LGPL-2.1-only
+pass|MIT License OR Apache Software License
+pass|Apache Software License AND MIT License
+pass|(MIT License)
+pass|((MIT))
+pass|(MIT OR(Apache-2.0 AND(ISC)))
+pass|MIT and ISC
+pass|MIT or GPL-3.0-only
+pass|(MIT or ISC) and Zlib
+fail|MIT AND GPL-3.0-only
+fail|GPL-3.0-only AND MIT OR LGPL-2.1-only
+fail|(MIT OR Apache-2.0) AND GPL-3.0-only
+fail|GPL-2.0-only WITH Classpath-exception-2.0
+fail|MIT WITH LLVM-exception
+fail|MIT WITH
+fail|MIT OR WITH LLVM-exception
+fail|MIT or with LLVM-exception
+fail|MIT OR Apache-2.0 WITH
+fail|MIT OR Apache-2.0 WITH LLVM-exception WITH LLVM-exception
+fail|MIT OR Apache-2.0 WITH WITH LLVM-exception
+fail|MIT OR (WITH)
+fail|GNU General Public License v2 or later (GPLv2+)
+fail|MIT And ISC
+fail|MIT Or GPL-3.0-only
+fail|MIT OR
+fail|OR MIT
+fail|AND MIT
+fail|MIT OR AND ISC
+fail|(MIT
+fail|MIT)
+fail|(MIT))
+fail|()
+fail|MIT (ISC)
+fail|(MIT) ISC
+fail|MIT Apache-2.0
+EOF
+  check "license: 20 levels of brackets pass" lc_run depth20 "$LP" "d${T}$(lc_nested 20 MIT)"
+  check "license: 21 levels of brackets are a finding" lc_denies depth21 "$LP" d "$(lc_nested 21 MIT)"
+  check "license: 5000 levels of brackets are a finding, not a crash" lc_denies depth5000 "$LP" d "$(lc_nested 5000 MIT)"
+  check "license: separate brackets do not add up to levels" lc_run depthsum "$LP" \
+    "d${T}$(lc_nested 15 MIT) AND $(lc_nested 15 ISC)"
+
+  # Names that contain a lower-case operator or brackets stay whole.
+  printf '%s\n' 'allow MIT' 'allow Foo and Bar License' 'allow Terms with Notice' \
+    'allow Terms with Notice with Extras' 'allow Baz License (Baz 1.0)' \
+    'allow Two  Spaces' > "$TMP/lic/names.txt"
+  LN=$TMP/lic/names.txt
+  check "license: a name with a lower-case operator passes alone" lc_run name1 "$LN" "n${T}Foo and Bar License"
+  check "license: upper-case operators keep it whole" lc_run name2 "$LN" "n${T}MIT AND Foo and Bar License"
+  check "license: a name with a lower-case with passes" lc_run name3 "$LN" "n${T}MIT AND Terms with Notice"
+  check "license: an allowed name may contain with twice" lc_run name6 "$LN" "n${T}MIT AND Terms with Notice with Extras"
+  check "license: repeated spaces in a name still match in an expression" lc_run name7 "$LN" "n${T}MIT AND Two  Spaces"
+  check "license: repeated spaces count as one" lc_run name8 "$LN" "n${T}Two Spaces"
+  check "license: a bracketed name may contain brackets" lc_run name4 "$LN" "n${T}(Baz License (Baz 1.0))"
+  check "license: mixed operators are not split" lc_denies name5 "$LN" n "GPL-3.0-only OR MIT and MIT"
 }

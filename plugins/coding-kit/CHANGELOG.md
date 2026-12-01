@@ -15,6 +15,36 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.10.0 — unveröffentlicht
+
+Die Lizenzprüfung versteht zusammengesetzte Lizenzangaben (F-099), wie sie viele
+Rust-Pakete nutzen.
+
+- **Tests:** neue Fälle für `scripts/license-check.sh` des Templates: gültige und
+  fehlerhafte Ausdrücke, bis zu 5.000 Klammerebenen und Namen, die „and“, „with“ oder
+  Klammern enthalten. Jeder Fund muss mit Exit-Code 1 enden und Paket und Lizenz nennen.
+
+### Template
+
+- **`scripts/license-check.sh` (managed):** wertet Lizenzangaben als Ausdruck aus.
+  - `AND` bindet stärker als `OR`, und Klammern dürfen bis zu 20 Ebenen tief
+    verschachtelt sein. `(MIT OR Apache-2.0) AND Unicode-3.0` ist jetzt erlaubt.
+  - `<Lizenz> WITH <Ausnahme>` zählt als ein Name und braucht eine eigene Zeile `allow`.
+    Andere Alternativen gelten trotzdem:
+    `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` ist auch wegen MIT erlaubt.
+  - Operatoren sind ganz groß oder ganz klein geschrieben, `MIT and ISC` ist also
+    erlaubt, `MIT And ISC` nicht. Enthält eine Angabe ein großes `AND` oder `OR`, gehören
+    „and“ und „or“ zu den Namen.
+  - Gültige Angaben, die bisher erlaubt waren, bleiben es. Fehlt ein Name, passen die
+    Klammern nicht oder steht ein `WITH` falsch, ist die ganze Angabe jetzt ein Fund,
+    etwa `MIT OR AND` oder `MIT OR Apache-2.0 WITH`; bisher reichte dort meist eine
+    erlaubte Alternative.
+  - Mehrere Leerzeichen hintereinander zählen wie eines.
+- **`license-policy.txt` (managed):** beschreibt diese Regeln und erlaubt zusätzlich
+  `Unicode-3.0` und `Apache-2.0 WITH LLVM-exception`. Eigene Zeilen bleiben beim Update
+  erhalten. Eine Ausnahme, die ein Projekt nur wegen verschachtelter Klammern, `WITH`
+  oder kleingeschriebener Operatoren eingetragen hat, ist vielleicht nicht mehr nötig.
+
 ## 3.9.0 — 2026-12-01
 
 Das Kit erkennt unter Windows, ob mise aktiv ist, und trägt dessen Shim-Ordner auf
