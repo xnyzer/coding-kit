@@ -2,10 +2,10 @@
 id: F-098
 title: Skript-Tests nach Gruppen auswählen und parallel ausführen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-24
-done:
+done: 2026-12-01
 depends-on:
 superseded-by:
 ---
@@ -97,13 +97,18 @@ Windows) auf, beide `DONE`.
   Ende, geordnet nach Gruppe und Shell, danach die Zusammenfassung wie heute.
   — belegt: Gesamtlauf unter Windows („install/bash ok — 38 of 38“, Fehlerzeilen danach,
   dann die Zusammenfassung)
-- [ ] AC-6 — Gegeben `just check-all` bzw. die CI, wenn sie laufen, dann laufen alle
+- [x] AC-6 — Gegeben `just check-all` bzw. die CI, wenn sie laufen, dann laufen alle
   Gruppen, ebenfalls parallel.
-- [ ] AC-7 — Gegeben der Windows-Rechner und eine Änderung nur an `install.sh`, wenn
+  — belegt: CI-Lauf zu `7036edb` (`just check-all`: 60 Jobs, 3 gleichzeitig, 4722
+  Checks, 0 Fehler, 48 s); `just check-all` auf dem Mac (60 Jobs, 9 gleichzeitig, 59 s)
+- [x] AC-7 — Gegeben der Windows-Rechner und eine Änderung nur an `install.sh`, wenn
   der Pre-Commit-Hook die Tests startet, dann dauert er höchstens ein Viertel eines
-  Laufs aller Gruppen; gegeben ein Mac, wenn alle Gruppen parallel laufen, dann dauert
-  der Lauf höchstens die Hälfte eines Laufs mit `TEST_JOBS=1`. Die gemessenen Zeiten —
-  auch die eines parallelen Laufs unter Windows — stehen im Verlauf.
+  seriellen Laufs aller Gruppen; gegeben ein Mac, wenn alle Gruppen parallel laufen,
+  dann dauert der Lauf höchstens die Hälfte eines Laufs mit `TEST_JOBS=1`. Die
+  gemessenen Zeiten — auch die eines parallelen Laufs unter Windows — stehen im Verlauf.
+  — belegt: Windows: Gruppe install allein 1071 s gegen rund 72 min seriell (knapp
+  25 %), die Auswahl nur dieser Gruppe durch die Testgruppe `selection`; Mac: 59 s gegen
+  332 s (rund 18 %)
 
 ### Randfälle
 
@@ -137,8 +142,8 @@ Windows) auf, beide `DONE`.
   Probelauf; Vergleich der Zusammenfassung mit `TEST_JOBS=1` (manuell und in der CI).
 - AC-5: Ausgabe eines Probelaufs prüfen.
 - AC-6: CI-Lauf grün, Laufzeit im Log.
-- AC-7: manuell — auf dem Windows-Rechner ein Commit mit Änderung nur an `install.sh`
-  gegen einen Lauf aller Gruppen, auf dem Mac `just test` gegen `TEST_JOBS=1 just test`;
+- AC-7: manuell — auf dem Windows-Rechner die Gruppe install allein gegen einen
+  seriellen Lauf aller Gruppen, auf dem Mac `just test` gegen `TEST_JOBS=1 just test`;
   alle Zeiten im Verlauf.
 
 ### Einbettung
@@ -173,6 +178,13 @@ Windows) auf, beide `DONE`.
   zurückgenommen. Folge: Unter Windows trägt die Auswahl nach Gruppen den Gewinn, die
   Parallelität wirkt auf dem Mac und in der CI. AC-7 ist danach ausgerichtet; die
   Empfehlung „halbe Zeit unter Windows“ ist verworfen.
+- 2026-12-01 — Beim Abschluss präzisiert: AC-7 vergleicht unter Windows mit dem
+  seriellen Lauf aller Gruppen (vorher „eines Laufs aller Gruppen“), und die
+  Einzelmessung der Gruppe install gilt als Beleg, ohne Commit im Hook. Das Kriterium
+  entstand unter der Annahme, dass Parallelität dort nichts bringt. Gegen den
+  parallelen Lauf (1841 s) wäre es nicht erfüllt: install braucht auch mit zwei
+  parallelen Jobs 975 s (F-096a), rund 53 %. Verworfen: install aufteilen und F-098 bis
+  zu einer neuen Windows-Messung offen lassen. Vom Nutzer gewählt.
 
 ## Plan
 
@@ -308,3 +320,20 @@ Keine Version und kein CHANGELOG-Eintrag (kein Plugin-Inhalt).
     den parallelen Gesamtlauf (1841 s) bleibt ein Lauf nur von install darüber, weil
     install den Gesamtlauf begrenzt. Den install-Lauf aufzuteilen, wäre eine eigene
     Nummer.
+
+### F-098 — fertig 2026-12-01
+
+- **Umgesetzt:** Belege für AC-6 und AC-7 ergänzt, AC-7 und die Beschreibung seines
+  Tests präzisiert (siehe Entscheidungen vom 2026-12-01); keine Änderung am Code.
+- **Messung (Mac, 10 Kerne, 60 Jobs, 4722 Checks, 0 Fehler):** `just test` 59 s mit 9
+  Jobs gleichzeitig, 332 s mit `TEST_JOBS=1`, also 5,6-mal schneller.
+- **Entscheidungen:** keine über die Spezifikation hinaus.
+- **Abweichung vom Plan:** Der in F-098a angekündigte Beleg im Windows-Hook entfällt
+  (siehe Entscheidungen vom 2026-12-01).
+- **Funde:** Das unabhängige Review fand drei Dinge. Die Beschreibung des Tests zu AC-7
+  und der Hinweis auf den geänderten Wortlaut sind behoben. Für den seriellen
+  Windows-Lauf nennt der Verlauf außerdem zwei Werte: rund 72 min (F-098a) und rund
+  4800 s (F-098b), vermutlich die Summe der einzeln gemessenen Gruppen (4829 s). Die
+  alten Einträge bleiben stehen, weil sich der Wert auf dem Mac nicht nachmessen lässt.
+  AC-7 ist mit beiden erfüllt (rund 25 % bzw. 22 %); gegen 72 min ist der parallele Lauf
+  rund 2,3-mal schneller statt 2,6-mal.
