@@ -218,10 +218,15 @@
 #       personal config ENV (read, never executed; a leading ~, $HOME or ${HOME} counts
 #       as HOME) — lies in the folder of a sync service: OneDrive by the variables
 #       OneDrive, OneDriveConsumer and OneDriveCommercial, Dropbox by $HOME/Dropbox when
-#       it exists. Both sides are compared in one form: \ as /, a leading /x/ (Git Bash)
-#       as X:/, no / at the end, a drive path in any case. Line: synced <onedrive|dropbox>
-#       <sync folder as given>, local, or none (ENV without the key). Writes nothing.
-#       Refused: an empty PATH, a tab or line break in it.
+#       it exists. On macOS also iCloud Drive ($HOME/Library/Mobile Documents), the
+#       services in $HOME/Library/CloudStorage, and $HOME/Desktop and $HOME/Documents when
+#       macOS says that the folder itself is in the cloud (isUbiquitousItem, asked through
+#       osascript; without the answer true it counts as local) — by iCloud or another
+#       service. Both sides are compared in one form: \ as /, a leading /x/ (Git Bash) as
+#       X:/, no / at the end, a drive path in any case, on macOS every path. Line: synced
+#       <onedrive|dropbox|icloud|cloudstorage|desktop-documents> <sync folder as given>,
+#       local, or none (ENV without the key). Writes nothing. Refused: an empty PATH, a
+#       tab or line break in it.
 #   mise-check
 #       Whether the tools a project pins with mise reach this shell. Terminals, VS Code
 #       and Claude Code take their PATH from an interactive shell, so the activation line
@@ -3799,16 +3804,31 @@ default_host() {
 
 # --- synced-folder: does a folder lie in the folder of a sync service? -------------
 
+# Whether this runs on macOS.
+on_macos() {
+  [ "$(uname -s 2> /dev/null)" = Darwin ]
+}
+
 # PATH in the form both sides of the comparison take: \ as /, a leading /x/ of Git Bash
-# as X:/, no / at the end; a drive path in lower case, as Windows ignores case there.
+# as X:/, no / at the end; a drive path in lower case, as Windows ignores case there, and
+# with SF_FOLD=1 every path, as macOS ignores case by default.
 sync_form() {  # PATH
-  printf '%s\n' "$1" | awk '{
+  printf '%s\n' "$1" | awk -v fold="$SF_FOLD" '{
     gsub(/\\/, "/")
     if ($0 ~ /^\/[A-Za-z](\/|$)/) $0 = substr($0, 2, 1) ":" substr($0, 3)
     while (length($0) > 1 && $0 ~ /\/$/ && $0 !~ /^[A-Za-z]:\/$/) $0 = substr($0, 1, length($0) - 1)
-    if ($0 ~ /^[A-Za-z]:/) $0 = tolower($0)
+    if (fold || $0 ~ /^[A-Za-z]:/) $0 = tolower($0)
     print
   }'
+}
+
+# Whether $SF_WANT is ROOT or lies below it.
+sync_inside() {  # ROOT
+  si_root=$(sync_form "$1")
+  case $SF_WANT in
+    "$si_root" | "$si_root"/*) return 0 ;;
+  esac
+  return 1
 }
 
 # Sets SF_HIT to "SERVICE<tab>ROOT" when $SF_WANT lies in ROOT and nothing matched before.
@@ -3819,10 +3839,24 @@ sync_check() {  # SERVICE ROOT
     '' | *"$TAB"* | *'
 '*) return 0 ;;
   esac
-  sc_root=$(sync_form "$2")
-  case $SF_WANT in
-    "$sc_root" | "$sc_root"/*) SF_HIT="$1$TAB$2" ;;
-  esac
+  if sync_inside "$2"; then
+    SF_HIT="$1$TAB$2"
+  fi
+}
+
+# Whether macOS says that the folder DIR is in the cloud: isUbiquitousItem of Foundation,
+# called through osascript. It does not tell which service syncs the folder. DIR comes as
+# an argument, never inside the code. Only the answer true counts, so a missing or failing
+# osascript means no.
+mac_in_cloud() {  # DIR
+  mac_answer=$(osascript -l JavaScript -e '
+    ObjC.import("Foundation");
+    function run(argv) {
+      const url = $.NSURL.fileURLWithPath(argv[0]);
+      return String($.NSFileManager.defaultManager.isUbiquitousItemAtURL(url));
+    }
+  ' "$1" 2> /dev/null) || return 1
+  [ "$mac_answer" = true ]
 }
 
 synced_folder() {
@@ -3853,6 +3887,10 @@ synced_folder() {
     '$HOME/'*) sf_path=$sf_home/${sf_path#'$HOME/'} ;;
     '${HOME}/'*) sf_path=$sf_home/${sf_path#'${HOME}/'} ;;
   esac
+  SF_FOLD=0
+  if on_macos; then
+    SF_FOLD=1
+  fi
   SF_WANT=$(sync_form "$sf_path")
   SF_HIT=
   sync_check onedrive "${OneDrive:-}"
@@ -3860,6 +3898,16 @@ synced_folder() {
   sync_check onedrive "${OneDriveCommercial:-}"
   if [ -n "$sf_home" ] && [ -d "$sf_home/Dropbox" ]; then
     sync_check dropbox "$sf_home/Dropbox"
+  fi
+  if [ -n "$sf_home" ] && on_macos; then
+    sync_check icloud "$sf_home/Library/Mobile Documents"
+    sync_check cloudstorage "$sf_home/Library/CloudStorage"
+    # macOS is asked about the folder itself, as the path below it may not exist yet.
+    for sf_dir in "$sf_home/Desktop" "$sf_home/Documents"; do
+      if sync_inside "$sf_dir" && mac_in_cloud "$sf_dir"; then
+        sync_check desktop-documents "$sf_dir"
+      fi
+    done
   fi
   if [ -n "$SF_HIT" ]; then
     printf 'synced\t%s\n' "$SF_HIT"

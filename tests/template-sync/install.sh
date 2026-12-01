@@ -447,6 +447,49 @@ EOF
   check "install: after no in Dropbox the default is written" \
     in_value dropbox PROJECTS_DIR "$TMP/in/dropbox/test-home/Coding-Projects"
 
+  # macOS: each service gets a name people understand. osascript answers true for the
+  # folder IN_CLOUD, else false. After no the default is written.
+  IN_OSA=$TMP/in/osa-bin
+  mkdir "$IN_OSA"
+  in_fake "$IN_OSA/osascript" <<'EOF'
+#!/bin/sh
+for last in "$@"; do :; done
+if [ "$last" = "${IN_CLOUD:-}" ]; then echo true; else echo false; fi
+EOF
+  in_mac() {  # NAME FOLDER-IN-HOME TEXT — a projects folder below FOLDER is named with TEXT
+    in_new "$1"
+    in_input "$1" j '' '' '' "~/$2/p" n
+    in_run "$1" PATH="$IN_BIN:$IN_OSA" IN_CLOUD="$IN_HOME/Documents"
+    check "install: macOS, $2 is named with its service" \
+      in_says "$1" "$IN_HOME/$2/p liegt in $3 ($IN_HOME/$2)"
+    check "install: macOS, $2 needs a second yes" in_says "$1" "Trotzdem verwenden? [j/N]"
+    check "install: macOS, after no to $2 the default is written" \
+      in_value "$1" PROJECTS_DIR "$IN_HOME/Coding-Projects"
+  }
+  in_mac mac-icloud "Library/Mobile Documents" "iCloud Drive"
+  in_mac mac-storage "Library/CloudStorage" \
+    "einem Cloud-Speicher wie OneDrive oder Google Drive"
+  in_mac mac-docs Documents "„Schreibtisch & Dokumente“ mit Cloud-Sync, meist iCloud"
+  in_new mac-local
+  in_input mac-local j '' '' '' '~/Documents/p'
+  in_run mac-local PATH="$IN_BIN:$IN_OSA"
+  check "install: macOS, Documents outside the cloud runs through" in_status mac-local 0
+  refute "install: macOS, Documents outside the cloud needs no second yes" \
+    in_says mac-local "Trotzdem verwenden?"
+  check "install: macOS, Documents outside the cloud is written" \
+    in_value mac-local PROJECTS_DIR "$IN_HOME/Documents/p"
+  in_new exists-mac
+  mkdir -p "$IN_HOME/.claude"
+  printf '%s\n' 'CODING_KIT_PROJECTS_DIR="$HOME/Documents/Projects"' \
+    > "$IN_HOME/.claude/coding-kit.env"
+  cksum < "$IN_HOME/.claude/coding-kit.env" > "$TMP/in/exists-mac.before"
+  in_run exists-mac PATH="$IN_BIN:$IN_OSA" IN_CLOUD="$IN_HOME/Documents"
+  check "install: macOS, an existing config with Documents in the cloud gets a hint" \
+    in_says exists-mac \
+    "liegt in „Schreibtisch & Dokumente“ mit Cloud-Sync, meist iCloud ($IN_HOME/Documents)"
+  check "install: macOS, the hint leaves the config as it is" \
+    [ "$(cksum < "$IN_HOME/.claude/coding-kit.env")" = "$(cat "$TMP/in/exists-mac.before")" ]
+
   # An existing config with its projects folder in a sync folder: a hint, nothing changed.
   in_new exists-synced
   mkdir -p "$IN_HOME/.claude" "$IN_HOME/OneDrive"

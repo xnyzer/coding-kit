@@ -10,10 +10,11 @@
 #   3. Creates the personal config ~/.claude/coding-kit.env — prefilled via gh api, or
 #      asked for without GitHub; host and commit addresses go through template-sync.sh
 #      set-global. It proposes ~/Coding-Projects as projects folder and asks again
-#      before it takes one in the folder of a sync service (OneDrive, Dropbox;
-#      template-sync.sh synced-folder); an existing config only gets a hint when its
-#      folder lies in one. On Windows the projects folder is stored as C:/…, and the
-#      report names the user profile instead of chmod 600.
+#      before it takes one in the folder of a sync service (OneDrive, Dropbox, on
+#      macOS also iCloud and other cloud services; template-sync.sh synced-folder); an
+#      existing config only gets a hint when its folder lies in one. On Windows the
+#      projects folder is stored as C:/…, and the report names the user profile instead
+#      of chmod 600.
 #   4. Reports the kit's global rules; it never writes them or ~/.claude/CLAUDE.md —
 #      setting them up is /coding-kit:update-conventions global in a Claude session.
 #   5. Checks the base toolchain (mise, just, lefthook, gitleaks) outside any project
@@ -132,8 +133,8 @@ env_quote() {
 }
 
 # synced_folder ARG… — runs template-sync.sh synced-folder (a folder, or --config FILE)
-# and leaves the sync service in SYNC_NAME and its folder in SYNC_ROOT; both stay empty
-# when the folder is local or the check fails.
+# and leaves the sync service in SYNC_NAME, worded to follow "liegt in", and its folder
+# in SYNC_ROOT; both stay empty when the folder is local or the check fails.
 synced_folder() {
   local line state service root
   SYNC_NAME="" SYNC_ROOT=""
@@ -143,6 +144,9 @@ synced_folder() {
   case "$service" in
     onedrive) SYNC_NAME=OneDrive ;;
     dropbox) SYNC_NAME=Dropbox ;;
+    icloud) SYNC_NAME="iCloud Drive" ;;
+    cloudstorage) SYNC_NAME="einem Cloud-Speicher wie OneDrive oder Google Drive" ;;
+    desktop-documents) SYNC_NAME="„Schreibtisch & Dokumente“ mit Cloud-Sync, meist iCloud" ;;
     *) SYNC_NAME="$service" ;;
   esac
   SYNC_ROOT="$root"

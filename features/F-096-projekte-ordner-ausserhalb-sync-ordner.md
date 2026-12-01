@@ -2,10 +2,10 @@
 id: F-096
 title: Projekte-Ordner außerhalb synchronisierter Ordner vorschlagen
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-23
-done:
+done: 2026-12-01
 depends-on:
 superseded-by:
 ---
@@ -67,16 +67,23 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
   — belegt: Testgruppe install, Fälle `exists-synced` und `exists`; update-conventions
   G1; `synced-folder --config` auf dem Windows-Rechner (`synced` im echten OneDrive,
   `local` für die eigene Config, `none` für eine leere)
-- [ ] AC-5 — Gegeben ein Mac, wenn ein Pfad unter `~/Library/Mobile Documents` (iCloud
+- [x] AC-5 — Gegeben ein Mac, wenn ein Pfad unter `~/Library/Mobile Documents` (iCloud
   Drive) oder `~/Library/CloudStorage` geprüft wird, dann meldet `synced-folder` ihn als
   synchronisiert. Ein Pfad unter `~/Documents` bzw. `~/Desktop` gilt genau dann als
   synchronisiert, wenn macOS diesen Ordner als Cloud-Ordner meldet (`isUbiquitousItem`).
   Belegt mit echten Ordnern und ausgeschaltetem „Schreibtisch & Dokumente“; „an“ ist nur
   mit einer Attrappe belegt.
-- [ ] AC-6 — Gegeben ein solcher Treffer, wenn Installer oder
+  — belegt: Testgruppe `synced` (Fälle „macOS“, „Linux“ und „MINGW64“); auf dem Mac
+  (macOS 26) unter dash und bash: ein Pfad in iCloud Drive und einer in einem echten
+  Ordner unter `CloudStorage` sind `synced`, `~/Documents` und `~/Desktop` mit „aus“
+  `local`
+- [x] AC-6 — Gegeben ein solcher Treffer, wenn Installer oder
   `/coding-kit:update-conventions global` darauf hinweist, dann nennt der Hinweis iCloud
   Drive, einen Cloud-Speicher oder den Sync von „Schreibtisch & Dokumente“ (meist
   iCloud); ein lokaler Ordner ergibt keinen Hinweis.
+  — belegt: Testgruppe install (Fälle `mac-icloud`, `mac-storage`, `mac-docs`,
+  `mac-local`, `exists-mac`); der Befehl aus G1 mit Test-Configs auf dem Mac (`icloud`
+  und `local`), der Text von G1 im Review
 
 ### Randfälle
 
@@ -278,3 +285,26 @@ keine Dependency. Keine neue Config; die OneDrive-Variablen werden nur gelesen.
   Windows-Rechner mit dem echten OneDrive.
 - **Funde:** Das unabhängige Review fand, dass der Satz „nichts wird verschoben“ als
   Anweisung an den Skill statt als Teil des Hinweises stand; behoben.
+
+### F-096c — fertig 2026-12-01
+
+- **Umgesetzt:** `template-sync.sh synced-folder` prüft auf dem Mac zusätzlich iCloud
+  Drive (`icloud`) und `~/Library/CloudStorage` (`cloudstorage`) über den Pfad. Liegt der
+  Pfad unter `~/Documents` oder `~/Desktop`, fragt `mac_in_cloud` macOS über `osascript`
+  nach diesem Ordner (`isUbiquitousItem`); nur `true` zählt (`desktop-documents`). Der
+  Vergleich ignoriert dort Groß- und Kleinschreibung. `install.sh` nennt die Dienste mit
+  verständlichen Namen, G1 von update-conventions gibt dieselben Namen vor. README,
+  CHANGELOG unter 3.9.0, neue Fälle in `synced` und install.
+- **Entscheidungen:** Bei `CloudStorage` steht der gemeinsame Ordner in der Ausgabe,
+  nicht der Ordner des Dienstes: Dessen Name enthält oft eine E-Mail-Adresse.
+- **Abweichung vom Plan:** keine.
+- **Prüfung der Tests:** Zehn absichtliche Fehler in einer Kopie des Skripts (etwa ohne
+  Mac-Prüfung, jede Antwort zählt, Nachbarordner treffen) ließen die Gruppe `synced`
+  jeweils scheitern.
+- **Funde:**
+  - Das unabhängige Review fand zwei unklare Stellen, beide behoben: In G1 stand eine
+    Anweisung an den Skill mitten im Hinweistext, und der Kommentar zu `SYNC_NAME` sagte
+    nicht, dass der Text auf „liegt in“ folgt.
+  - Für F-093: Der Privacy-Lint des Templates meldet auch den Benutzer in
+    HTTPS-Klon-Adressen von Azure DevOps als E-Mail. Der Validator des Kits erlaubt ihn
+    über eine zweite Liste (`ALLOWED_URL_USER_HOSTS`), die in der Skizze von F-093 fehlt.

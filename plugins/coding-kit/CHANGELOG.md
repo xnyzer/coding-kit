@@ -26,11 +26,16 @@ Dokumenten vor, und das Kit weist auf einen Projekte-Ordner in einem Sync-Ordner
 - **`template-sync.sh synced-folder`** (neu, F-096): meldet, ob ein Ordner — oder mit
   `--config` der Projekte-Ordner der Personal-Config — im Ordner eines Sync-Dienstes
   liegt: OneDrive über die Variablen `OneDrive`, `OneDriveConsumer` und
-  `OneDriveCommercial`, Dropbox über `~/Dropbox`. Die Pfadformen `C:/…`, `C:\…` und
-  `/c/…` gelten als gleich, Laufwerkspfade ohne Rücksicht auf Groß- und
-  Kleinschreibung. Der Installer schlägt jetzt `~/Coding-Projects` vor statt eines
-  Ordners unter den Dokumenten, fragt vor einem Ordner in einem Sync-Ordner nach und
-  weist bei einer bestehenden Personal-Config darauf hin.
+  `OneDriveCommercial`, Dropbox über `~/Dropbox`. Auf dem Mac erkennt der Befehl auch
+  iCloud Drive (`icloud`) und die Dienste unter `~/Library/CloudStorage`
+  (`cloudstorage`). Bei `~/Documents` und `~/Desktop` fragt er macOS über `osascript`,
+  ob der Ordner in der Cloud liegt (`desktop-documents`), etwa durch „Schreibtisch &
+  Dokumente“ in iCloud; ohne klare Antwort gilt der Ordner als lokal. Die Pfadformen
+  `C:/…`, `C:\…` und `/c/…` gelten als gleich, Laufwerkspfade und auf dem Mac alle Pfade
+  ohne Rücksicht auf Groß- und Kleinschreibung. Der Installer schlägt jetzt
+  `~/Coding-Projects` vor statt eines Ordners unter den Dokumenten, fragt vor einem
+  Ordner in einem Sync-Ordner nach und weist bei einer bestehenden Personal-Config
+  darauf hin.
 - **`/coding-kit:update-conventions global` (G1)** weist ebenso darauf hin, wenn der
   Projekte-Ordner der Personal-Config in einem Sync-Ordner liegt, auch im Modus
   `status`; er verschiebt nichts und schreibt nichts (F-096).
