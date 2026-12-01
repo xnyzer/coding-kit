@@ -557,3 +557,43 @@ setzen muss, gibt es nicht.
 - Beim Nachprüfen berichtigt: Der CHANGELOG versprach, dass jede fehlerhafte Angabe ein
   Fund ist. Ein fehlender Operator lässt sich aber nicht von einem längeren Namen
   unterscheiden, `MIT OR Apache-2.0 ISC` bleibt also wegen MIT erlaubt.
+
+### F-099b — fertig 2026-12-01
+
+**Umgesetzt:**
+
+- `finalize` in `template-sync.sh` bekommt beim Schreiben einer Datei jetzt ihren
+  Zielnamen. Endet er auf `.toml`, `.json` oder `.py`, setzt die Funktion in den Werten
+  der Platzhalter einen Backslash vor jedes `"` und jeden `\`. Für Pfade und die globalen
+  Kit-Regeln bekommt sie keinen Zielnamen und maskiert deshalb nichts.
+- MANIFEST § Placeholders beschreibt die Regel und wo Platzhalter in solchen Dateien
+  stehen dürfen. Der CHANGELOG nennt die Dateien, die in bestehenden Projekten schon
+  falsch sein können.
+- 14 neue Prüfungen je Durchgang in `render.sh`: die maskierten Werte, unveränderte
+  README und CLAUDE.md sowie `pyproject.toml`, `__init__.py` und `package.json` ohne
+  diese Zeichen Byte für Byte.
+- Belege für AC-11 (python und ts-node) über die Tests hinaus:
+  - Bei 12 schwierigen Beschreibungen waren mit dem alten Skript 30 von 36 Werten
+    verändert oder nicht lesbar. Mit dem neuen lesen die Parser für TOML, JSON und Python
+    alle 36 richtig, mit System-awk und mawk.
+  - Mit einer normalen Beschreibung sind alle 317 Dateien der Module docs-only, go,
+    python und ts-node Byte für Byte wie vorher (privat und öffentlich gerendert).
+  - ruff akzeptiert `__init__.py` mit acht Beschreibungen beim Formatieren und Prüfen,
+    Biome die `package.json` mit einer schwierigen Beschreibung.
+
+**Entscheidungen:**
+
+- Maskiert werden die Werte aller Platzhalter in diesen Dateien, nicht nur die
+  Beschreibung. Grund: Die übrigen Werte dort enthalten normalerweise keines der Zeichen,
+  und so braucht das Skript keine Sonderregel nur für die Beschreibung.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+
+- Vorhandener Fehler in python und ts-node behoben und mit Tests belegt, wie in der
+  Spezifikation entschieden.
+- Unabhängiges Review mit einem Befund, bestätigt und behoben: Für normale Beschreibungen
+  fehlte der geplante Vergleich Byte für Byte, geprüft war nur eine Zeile in
+  `package.json`. Der neue Test schlug bei zwei absichtlich eingebauten Fehlern an, jeweils
+  bei allen drei Dateien.

@@ -632,17 +632,38 @@ fill_slot() {  # FILE CONTENT
 # Last pass, SRC → DST: template:optional blocks, then literal placeholder substitution.
 # A kept optional block loses its two marker lines, a dropped one goes with its content;
 # an unbalanced or nested block exits 7. Leftover placeholder tokens are listed in
-# $WORK/missing for the caller.
-finalize() {  # SRC DST
+# $WORK/missing for the caller. TARGET is the project file SRC renders to: in TOML, JSON
+# and Python the values stand in quoted strings, so they are escaped (MANIFEST
+# § Placeholders). Without TARGET (a path, the global rules) they stay as they are.
+finalize() {  # SRC DST [TARGET]
+  case ${3:-} in
+    *.toml | *.json | *.py) fz_escape=1 ;;
+    *) fz_escape=0 ;;
+  esac
   : > "$WORK/missing"
-  awk -F "$TAB" -v keep=" $OPTIONAL " -v miss="$WORK/missing" '
+  awk -F "$TAB" -v keep=" $OPTIONAL " -v miss="$WORK/missing" -v escape="$fz_escape" '
     function lit(s, t, r,   o, i) {
       o = ""
       while ((i = index(s, t)) > 0) { o = o substr(s, 1, i - 1) r; s = substr(s, i + length(t)) }
       return o s
     }
+    # A backslash before every backslash and double quote. Character by character: awk
+    # versions differ in how they read backslashes in the replacement text of gsub.
+    function escaped(s,   o, i, c) {
+      o = ""
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (c == "\\" || c == "\"") o = o "\\"
+        o = o c
+      }
+      return o
+    }
     # Not NR == FNR: the values table may be empty (render-global without values).
-    FILENAME == ARGV[1] { tok["{{" $1 "}}"] = substr($0, length($1) + 2); next }
+    FILENAME == ARGV[1] {
+      value = substr($0, length($1) + 2)
+      tok["{{" $1 "}}"] = escape ? escaped(value) : value
+      next
+    }
     { t = $0; gsub(/^[ \t]+|[ \t]+$/, "", t) }
     t ~ /^<!--[ \t]*template:optional:[a-z0-9-]+[ \t]*-->$/ {
       if (name != "") exit 7
@@ -725,7 +746,7 @@ emit() {  # SRC TARGET POLICY ORIGIN
   fi
   e_dir=${e_dst%/*}
   [ -d "$e_dir" ] || mkdir -p "$e_dir"
-  finalize "$e_in" "$e_dst" || die "unbalanced or nested template:optional block in $e_tgt"
+  finalize "$e_in" "$e_dst" "$e_tgt" || die "unbalanced or nested template:optional block in $e_tgt"
   [ ! -s "$WORK/missing" ] || die "unresolved placeholder in $e_tgt: $(missing_tokens)"
   if [ -x "$e_src" ]; then chmod +x "$e_dst"; fi
   printf '%s\t%s\t%s\n' "$e_tgt" "$3" "$4"

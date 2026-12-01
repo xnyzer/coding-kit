@@ -31,6 +31,13 @@ lowercase and therefore never collide).
 | `{{CODEQL_LANGUAGES}}` | CodeQL language for the module | stack module (`javascript-typescript`, `python`, `go`) |
 | `{{TEMPLATE_VERSION}}` | Plugin version at instantiation | `version` in the plugin's `.claude-plugin/plugin.json` |
 
+**Escaping:** in a target ending in `.toml`, `.json` or `.py` (without a `.tmpl` suffix),
+the render puts a backslash before every backslash and double quote of a value, so a
+description such as `Say "hi"` reads back unchanged. In these files a placeholder
+therefore stands only inside a double-quoted string, or its value has neither of these
+characters (e.g. `{{PROJECT_NAME_SNAKE}}` in an import). Every other target, the target
+paths and the global rules get the value as it is.
+
 ## Answers
 
 `.claude/template-answers` in a project records the values it was instantiated with, so

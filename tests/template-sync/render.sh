@@ -1,5 +1,12 @@
 # Render cases for tests/template-sync/run.sh — sourced, uses its helpers.
 
+# filled_plainly RENDERED SOURCE — RENDERED is byte for byte SOURCE with the plain values
+# of the escaping cases below.
+filled_plainly() {
+  sed -e 's/[{][{]PROJECT_NAME[}][}]/demo-app/g' -e 's/[{][{]LICENSE_SPDX[}][}]/Apache-2.0/g' \
+    -e "s/[{][{]PROJECT_DESCRIPTION[}][}]/It's a tool: fast \\& small/g" "$2" | cmp -s - "$TMP/$1"
+}
+
 run_render_cases() {
   M=$TEMPLATE/modules
 
@@ -110,6 +117,31 @@ run_render_cases() {
   # a stub module renders on docs-only level
   check "stub module renders" render java java private
   refute "stub module: no module files" has_module_rows java
+
+  # Quotes and backslashes in the description, both also at its end: escaped in TOML, JSON
+  # and Python strings, unchanged in Markdown (MANIFEST § Placeholders, F-099)
+  esc_raw='Say "hi" from C:\temp\"'
+  esc_str='Say \"hi\" from C:\\temp\\\"'
+  for e_m in python ts-node; do
+    check "escaping: $e_m renders" render "esc-$e_m" "$e_m" private --seeds \
+      -PROJECT_DESCRIPTION "PROJECT_DESCRIPTION=$esc_raw"
+    check "escaping: $e_m README unchanged" whole_line "esc-$e_m/README.md" "$esc_raw"
+    check "escaping: $e_m CLAUDE.md unchanged" whole_line "esc-$e_m/CLAUDE.md" "$esc_raw"
+  done
+  check "escaping: pyproject.toml" whole_line esc-python/pyproject.toml "description = \"$esc_str\""
+  check "escaping: __init__.py" whole_line esc-python/src/demo_app/__init__.py "\"\"\"$esc_str\"\"\""
+  check "escaping: package.json" whole_line esc-ts-node/package.json "  \"description\": \"$esc_str\","
+  # Without these characters nothing is escaped.
+  for e_m in python ts-node; do
+    check "escaping: $e_m with a plain description renders" render "plain-$e_m" "$e_m" private --seeds \
+      -PROJECT_DESCRIPTION "PROJECT_DESCRIPTION=It's a tool: fast & small"
+  done
+  check "escaping: plain pyproject.toml byte for byte" \
+    filled_plainly plain-python/pyproject.toml "$M/python/files/pyproject.toml"
+  check "escaping: plain __init__.py byte for byte" \
+    filled_plainly plain-python/src/demo_app/__init__.py "$M"/python/files/src/*/__init__.py
+  check "escaping: plain package.json byte for byte" \
+    filled_plainly plain-ts-node/package.json "$M/ts-node/files/package.json"
 
   # warnings and refusals
   check "unknown key renders" render typo docs-only private LANG_COMENTS=x

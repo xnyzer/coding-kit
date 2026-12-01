@@ -18,11 +18,18 @@ hier.
 ## 3.10.0 — unveröffentlicht
 
 Die Lizenzprüfung versteht zusammengesetzte Lizenzangaben (F-099), wie sie viele
-Rust-Pakete nutzen.
+Rust-Pakete nutzen. Anführungszeichen und Backslashes in der Projektbeschreibung machen
+keine Dateien mehr kaputt.
 
+- **`template-sync.sh render`:** maskiert `"` und `\` in den Werten der Platzhalter, wenn
+  das Ziel auf `.toml`, `.json` oder `.py` endet (MANIFEST § Placeholders). In allen
+  anderen Dateien, in Pfaden und in den globalen Kit-Regeln bleiben die Werte, wie sie
+  sind.
 - **Tests:** neue Fälle für `scripts/license-check.sh` des Templates: gültige und
   fehlerhafte Ausdrücke, bis zu 5.000 Klammerebenen und Namen, die „and“, „with“ oder
   Klammern enthalten. Jeder Fund muss mit Exit-Code 1 enden und Paket und Lizenz nennen.
+  Die Render-Tests prüfen Beschreibungen mit Anführungszeichen und Backslashes, auch am
+  Ende.
 
 ### Template
 
@@ -44,6 +51,13 @@ Rust-Pakete nutzen.
   `Unicode-3.0` und `Apache-2.0 WITH LLVM-exception`. Eigene Zeilen bleiben beim Update
   erhalten. Eine Ausnahme, die ein Projekt nur wegen verschachtelter Klammern, `WITH`
   oder kleingeschriebener Operatoren eingetragen hat, ist vielleicht nicht mehr nötig.
+- **Projektbeschreibung in neuen Projekten (seed):** `pyproject.toml` und `__init__.py`
+  (Modul python) und `package.json` (Modul ts-node) enthalten Anführungszeichen und
+  Backslashes der Beschreibung jetzt richtig maskiert. Bisher konnten beide Zeichen
+  diese Dateien ungültig machen oder den Text verändern (aus `C:\temp` wurde `C:` mit
+  einem Tabulator). In bestehenden Projekten ändert das Update diese Dateien nicht.
+  Enthält die Beschreibung dort eines der Zeichen, die Dateien einmal prüfen und bei
+  Bedarf von Hand berichtigen.
 
 ## 3.9.0 — 2026-12-01
 

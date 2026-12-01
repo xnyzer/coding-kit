@@ -211,6 +211,7 @@ render() {
 
 has() { [ -f "$TMP/$1" ]; }
 contains() { grep -qF -- "$2" "$TMP/$1"; }
+whole_line() { grep -qxF -- "$2" "$TMP/$1"; }
 err_mentions() { grep -qF -- "$2" "$TMP/$1.err"; }
 # Some file below DIR still ends in .tmpl, a suffix the render strips.
 tmpl_left() { find "$TMP/$1" -name '*.tmpl' | grep -q .; }
