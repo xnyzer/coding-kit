@@ -44,40 +44,37 @@ with its reasons.
 
 Stand 2026-12-01.
 
-1. **[F-099](F-099-rust-als-stack-modul.md)** — das nächste neue Projekt ist in Rust, und dafür fehlt das
-   Stack-Modul; zuerst der Lizenz-Parser, den es braucht.
-2. **[F-100](F-100-doppellizenzen-fuer-projekte.md)** — das Rust-Projekt kann so gleich mit Doppellizenz starten; nach [F-099](F-099-rust-als-stack-modul.md),
-   weil beide `choose-license` ändern.
-3. **[F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md)** — der Validator übersieht Namen und Token in Git-Adressen,
+1. **[F-100](F-100-doppellizenzen-fuer-projekte.md)** — das Rust-Projekt kann so gleich mit Doppellizenz starten.
+2. **[F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md)** — der Validator übersieht Namen und Token in Git-Adressen,
    der Lint blockiert harmlose SSH-Adressen, und kein Skill weist auf die Blocklist hin.
-4. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
+3. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
    der Altdateien sperrt.
-5. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
+4. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
    Projektinhalte; beide schützen laufende Migrationen.
-6. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der
+5. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der
    vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange
    Migrationen laufen, und ist die Grundlage für den Angleich.
-7. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
-8. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
-9. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
-10. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
-11. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
-12. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen
+6. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
+7. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
+8. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
+9. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
+10. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
+11. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen
     Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
-13. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage
+12. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage
     „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die
     Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
-14. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
-15. **[F-078](F-078-template-defaults-korrigieren.md), [F-080](F-080-stop-hook-und-reine-erfassungen.md), [F-081](F-081-index-pruefung-genauer.md)** — kleine Korrekturen, gut zwischendurch.
+13. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
+14. **[F-078](F-078-template-defaults-korrigieren.md), [F-080](F-080-stop-hook-und-reine-erfassungen.md), [F-081](F-081-index-pruefung-genauer.md)** — kleine Korrekturen, gut zwischendurch.
     Ebenso **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)**, damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
-16. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-17. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die
+15. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+16. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die
     Gates.
-18. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-19. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-20. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die
+17. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+18. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+19. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die
     kleinen Ergänzungen, dann die Test-Regeln.
-21. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene
+20. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene
     Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
@@ -116,7 +113,6 @@ Stand 2026-12-01.
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
 | [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und auf die Blocklist hinweisen | BACKLOG |  |
-| [F-099](F-099-rust-als-stack-modul.md) | Rust als volles Stack-Modul aufnehmen | IN-PROGRESS |  |
 | [F-100](F-100-doppellizenzen-fuer-projekte.md) | Doppellizenzen für Projekte unterstützen | BACKLOG |  |
 
 ### Closed
@@ -125,6 +121,7 @@ Stand 2026-12-01.
 |----|-------|--------|------|
 | [F-096](F-096-projekte-ordner-ausserhalb-sync-ordner.md) | Projekte-Ordner außerhalb synchronisierter Ordner vorschlagen | DONE | 2026-12-01 |
 | [F-098](F-098-skript-tests-gruppen-parallel.md) | Skript-Tests nach Gruppen auswählen und parallel ausführen | DONE | 2026-12-01 |
+| [F-099](F-099-rust-als-stack-modul.md) | Rust als volles Stack-Modul aufnehmen | DONE | 2026-12-01 |
 | [F-067](F-067-installer-unter-windows-git-bash.md) | Installer unter Windows in Git Bash lauffähig machen | DONE | 2026-11-24 |
 | [F-097](F-097-mise-aktivierung-unter-windows.md) | mise-Aktivierung unter Windows erkennen und anbieten | DONE | 2026-11-24 |
 | [F-027](F-027-stop-hook-plattformfaehig-machen-windows.md) | Hooks unter Windows verifizieren und Git-Bash-Pflicht dokumentieren | DONE | 2026-11-23 |

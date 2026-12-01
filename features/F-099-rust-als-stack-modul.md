@@ -2,10 +2,10 @@
 id: F-099
 title: Rust als volles Stack-Modul aufnehmen
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-01
-done:
+done: 2026-12-01
 depends-on: F-058
 superseded-by:
 ---
@@ -24,7 +24,7 @@ damit Toolchain, `just check`, Lizenzprüfung und Rust-Regeln von Anfang an steh
 Änderungen am Modul über den Abgleich ankommen.
 
 **Grundlage:** Ein Downstream-Projekt hat Modul, Sprachfragment und einen neuen
-Lizenz-Parser entworfen. Die Unterlagen liegen in `private/rust-modul/`, nicht im Repo.
+Lizenz-Parser entworfen. Die Unterlagen dazu sind nicht Teil des Repos.
 - **Geprüft** in einer Wegwerf-Kopie des Kits: Rendern, Validator und Erkennung klappen,
   im Probeprojekt sind `just setup` und `just check` grün.
 - **Nicht nachgestellt:** die Gegenproben (etwa `unwrap()`) und der Test mit echten
@@ -36,7 +36,8 @@ Lizenz-Parser entworfen. Die Unterlagen liegen in `private/rust-modul/`, nicht i
   - Die Rust-Version für Entwicklung und CI kommt nur aus `mise.toml`, ohne
     `rust-toolchain.toml`. `rust-version` in `Cargo.toml` zieht mit.
   - `just check` prüft Format, clippy, Rust-Doku, Tests, Lizenzen sowie mit cargo-deny
-    Quellen und Verbote. Warnungen von Compiler, clippy, Cargo und rustdoc sind Fehler.
+    Quellen und Verbote. Lint-Warnungen von Compiler, clippy, Cargo und rustdoc sind
+    Fehler, ebenso Warnungen zur `Cargo.toml`.
   - clippy nutzt die Gruppe `pedantic` ohne sieben Regeln, die vor allem stören.
 - Zuerst der Lizenz-Parser im Core, weil die heutige Prüfung die Lizenzangabe von
   `rustix` ablehnt, obwohl MIT als Alternative erlaubt ist:
@@ -230,24 +231,35 @@ eingegebenen Text.
   offenen Platzhalter. Auf `azure` ist die Pipeline gleich wie bei `docs-only`. — belegt: Skript-Tests in
   `render.sh` für alle drei Hosts; der Validator liest `Cargo.toml.tmpl` mit einem
   TOML-Parser, und im Probeprojekt liest Cargo die gerenderte `Cargo.toml`.
-- [ ] AC-4 — Gegeben ein gerendertes Rust-Projekt, wenn man `mise lock --bump`,
+- [x] AC-4 — Gegeben ein gerendertes Rust-Projekt, wenn man `mise lock --bump`,
   `mise install --locked`, `just setup`, `just check`, `just build`, `just dev` und
   `just audit` ausführt, dann läuft alles grün. `just check` ist nach `just setup` auch
   dann grün, wenn Cargo nicht ins Netz darf. Negativ: Falsch formatierter Code macht
-  `just check` rot.
-- [ ] AC-5 — Gegeben dieses Projekt, wenn Code die Rot-Beispiele aus R4 enthält, dann
+  `just check` rot. — belegt: Durchlauf F-099e auf dem Mac: alle Rezepte grün,
+  `just check` komplett neu gebaut mit `CARGO_NET_OFFLINE=true` und 26 Abhängigkeiten
+  grün, mit falsch formatiertem Code rot.
+- [x] AC-5 — Gegeben dieses Projekt, wenn Code die Rot-Beispiele aus R4 enthält, dann
   meldet `just check` jeweils die passende Regel. Negativ: Die Grün-Beispiele aus R4
-  bleiben grün.
-- [ ] AC-6 — Gegeben dieses Projekt, wenn eine GPL-Bibliothek aus einem Ordner außerhalb
+  bleiben grün. — belegt: Durchlauf F-099e, jedes Beispiel einzeln mit
+  `just check`: alle neun Rot-Beispiele mit der passenden Regel (fehlende Doku im
+  Programm und in einer Bibliothek), die Grün-Beispiele und das unveränderte Projekt
+  grün; je ein Beispiel zu den sieben abgeschalteten Regeln wie ausgeliefert grün und
+  mit eingeschalteter Regel rot.
+- [x] AC-6 — Gegeben dieses Projekt, wenn eine GPL-Bibliothek aus einem Ordner außerhalb
   des Projekts kommt oder erst über ein Cargo-Feature dazukommt, dann macht die
   Lizenzprüfung `just check` rot und nennt Paket und Lizenz. Eine Ausnahme mit Grund lässt
   genau dieses Paket durch. Negativ: Nur als Dev-Abhängigkeit bleibt sie grün. Eigene
   Pakete werden nicht geprüft: weder in einem einzelnen Paket noch im Workspace und auch
-  nicht ohne festgelegte Lizenz.
-- [ ] AC-7 — Gegeben das Rezept `license-check`, wenn einer der beiden Aufrufe von
+  nicht ohne festgelegte Lizenz. — belegt: Durchlauf F-099e, zehn Fälle mit
+  `just check`, auch mit einem Workspace, einem eigenen Paket unter GPL und einem ohne
+  Lizenz.
+- [x] AC-7 — Gegeben das Rezept `license-check`, wenn einer der beiden Aufrufe von
   `cargo tree` scheitert oder eine leere Liste liefert, dann ist das Rezept rot. Negativ:
   Ein Projekt ohne Laufzeit-Abhängigkeiten ist mit 0 geprüften Paketen grün. Mit
-  Laufzeit-Abhängigkeiten wird mindestens ein Paket geprüft.
+  Laufzeit-Abhängigkeiten wird mindestens ein Paket geprüft. — belegt: Skript-Tests in
+  `license.sh` („rust gate: …“); Durchlauf F-099e mit echtem Cargo: veraltete
+  `Cargo.lock`, fehlende Bibliothek und kaputte `Cargo.toml` brechen ab, ohne ein
+  Ergebnis zu melden.
 - [x] AC-8 — Gegeben eine nachgestellte Ausgabe von `cargo tree` mit Windows-Pfaden, wenn
   `license-check` läuft, dann fällt das eigene Paket weg. Negativ: Eine GPL-Bibliothek aus
   einem anderen Windows-Ordner ist ein Fund. — belegt: Skript-Tests in `license.sh` mit einem nachgestellten
@@ -267,17 +279,23 @@ eingegebenen Text.
   und `MODULE.md` gelesen; in beiden Skills steht der Plan vor `mise install`, nur Rust
   hat den Abschnitt, und seine Werkzeuge stehen auch im Fragment; Validator grün. Kein
   eigener Skill-Lauf (siehe Tests).
-- [ ] AC-11 — Gegeben eine Beschreibung mit `"` und `\`, auch am Ende, wenn man die Module
+- [x] AC-11 — Gegeben eine Beschreibung mit `"` und `\`, auch am Ende, wenn man die Module
   rust, python und ts-node rendert, dann ergeben `Cargo.toml`, `pyproject.toml`,
   `package.json` und `__init__.py` beim Lesen genau den eingegebenen Text. Negativ: README
   und CLAUDE.md enthalten ihn unverändert. Ohne diese Zeichen ist der Render der
-  bestehenden Module bei diesen Dateien Byte für Byte gleich wie vorher.
-- [ ] AC-12 — Gegeben das Kit, wenn `just check-all` läuft, dann ist es grün, und der
+  bestehenden Module bei diesen Dateien Byte für Byte gleich wie vorher. — belegt:
+  Skript-Tests in `render.sh` („escaping: …“); Durchlauf F-099e: 13 Beschreibungen mit
+  echten Parsern und Cargo richtig gelesen; `pyproject.toml`, `__init__.py` und
+  `package.json` ohne diese Zeichen Byte für Byte wie in 3.9.0.
+- [x] AC-12 — Gegeben das Kit, wenn `just check-all` läuft, dann ist es grün, und der
   Validator meldet eine fehlende Lizenzprüfung auch bei Rust. Der CHANGELOG hat
   `### Template` mit den Folgen für bestehende Projekte und `### Known limitation` für
   Macs mit Intel-Chip. `MODULE.md` nennt diese Lücke und sagt, dass das Modul unter
   Windows noch nicht getestet ist. README, MANIFEST und `modules/README.md` sind
-  angepasst. Negativ: Ohne Lizenzprüfung im Rust-`justfile` schlägt der Validator an.
+  angepasst. Negativ: Ohne Lizenzprüfung im Rust-`justfile` schlägt der Validator an. — belegt:
+  `just check-all` und Versionsregel grün; Gegenprobe des Validators ohne den Aufruf und
+  mit einem Rezept, das nichts prüft; CHANGELOG, `MODULE.md`, README, MANIFEST und
+  `modules/README.md` geprüft.
 
 ### Randfälle
 
@@ -361,20 +379,21 @@ eingegebenen Text.
 
 ### Einbettung
 
-- **Core:** `license-check.sh`, `license-policy.txt` und `.editorconfig` (Einrückung für
-  `.rs`).
-- **Module und Katalog:** neues Modul `rust`, Fragment `rust-lang` und beide Übersichten.
-  In `modules/README.md` stimmt der Satz nicht mehr, dass Module nie den Core ändern.
+- **Core:** `license-check.sh`, `license-policy.txt`, `.editorconfig` (Einrückung für
+  `.rs`) und die Skill-Übersicht in `HOW-TO-CODE-WITH-CLAUDE.md`.
+- **Module und Katalog:** neues Modul `rust`, Fragment `rust-lang` und beide Übersichten;
+  die `MODULE.md` von python nennt „TBD“ jetzt auch für `choose-stack`.
 - **MANIFEST:** CodeQL-Sprache `rust`, Sprachfragment `rust-lang`, optionaler Abschnitt
   `## Prerequisites` in `MODULE.md` und die Regel für die Beschreibung.
-- **Skripte und Tests:** Platzhalter in `template-sync.sh`, Rust in der Lizenzliste des
-  Validators und die genannten Skript-Tests.
+- **Skripte und Tests:** Platzhalter in `template-sync.sh`, im Validator Rust in der
+  Lizenzliste und die Syntax von `.tmpl`-Quellen, dazu die genannten Skript-Tests.
 - **Skills** (über `/add-skill`): `choose-license`, `new-project` und `choose-stack`.
 - **Doku und Version:** README, CHANGELOG und eine neue Plugin-Version. Sie ist
   voraussichtlich 3.10.0, weil eine neue Funktion dazukommt.
-- **Bestehende Projekte:** Nur der Parser, sein Regeltext, die Einrückung und die neuen
-  Erkennungssignale kommen dort an. Die Dateien mit der Beschreibung sind `seed` und
-  bleiben, wie sie sind. Für Projekte ohne Rust ist kein Schritt nötig.
+- **Bestehende Projekte:** Nur der Parser, sein Regeltext, die Einrückung, die
+  Skill-Übersicht und die neuen Erkennungssignale kommen dort an. Die Dateien mit der
+  Beschreibung sind `seed` und bleiben, wie sie sind. Für Projekte ohne Rust ist kein
+  Schritt nötig.
 - **Rückweg:** Ein Projekt kann per `choose-stack` das Modul wechseln. Den alten Parser
   bekommt es nur über eine Abweichung zurück.
 - **Andere Features:** F-087 kann auf `just audit` aufbauen, F-100 ändert danach
@@ -504,8 +523,8 @@ Verworfen:
 - Die Beschreibung mit echten Parsern für TOML, JSON und Python lesen und mit dem
   bisherigen Render vergleichen (AC-11).
 - `just check-all`, `just version-rule` und die Gegenprobe des Validators (AC-12).
-- Fehler aus dem Durchlauf werden hier behoben. Danach wird nach Rückfrage die Kopie der
-  Unterlagen in `private/rust-modul/` gelöscht; das Original bleibt.
+- Fehler aus dem Durchlauf werden hier behoben. Danach wird nach Rückfrage die lokale
+  Kopie der Unterlagen gelöscht; das Original bleibt.
 - Erfüllt AC-4, AC-5, AC-6 und AC-12 und schließt AC-7 und AC-11 ab.
 
 **Erkennung (Schritt 2a):** entfällt fürs Kit selbst. Rust und cargo-deny kommen nur ins
@@ -711,3 +730,45 @@ und die `MODULE.md` von python und rust nennt das (Befund 1 aus dem Review).
      nicht, weil es eine Anweisung im Skill-Text ist.
   2. `choose-license` ließ offen, ob ein nach „TBD“ fehlendes Feld später wieder ergänzt
      wird. Jetzt steht das ausdrücklich da, auch für `pyproject.toml` und `package.json`.
+
+### F-099e — fertig 2026-12-01
+
+**Umgesetzt:** Durchlauf auf dem Mac mit echten Werkzeugen in frisch gerenderten
+Projekten. Er fand keine Fehler und änderte keinen Code.
+
+- **AC-4:** Alle Rezepte laufen, dazu `mise lock --bump` und `mise install --locked`. Ein
+  echter Commit kommt durch den Pre-Commit-Hook mit seinen vier Jobs. `lock-check`
+  meldet nur die Intel-Mac-Lücke, und die Erkennung findet nur das eigene Modul und sein
+  Fragment.
+- **AC-5:** Jedes Beispiel aus R4 lief einzeln. Die sieben abgeschalteten Regeln sind in
+  beide Richtungen geprüft, damit jedes Beispiel nachweislich zu seiner Regel passt.
+- **AC-6:** GPL-Bibliotheken aus einem fremden Ordner, hinter einem Feature und nur in
+  einem Workspace-Mitglied sind Funde. Nur für Tests genutzte Bibliotheken und eigene
+  Pakete sind es nicht. Eine Ausnahme mit Grund gilt für genau ein Paket, ohne Grund ist
+  sie ein Fehler.
+- **AC-7:** Ohne Abhängigkeiten ist die Prüfung mit 0 Paketen grün, mit einer zählt sie 1.
+- **AC-11:** 143 Werte aus 13 Beschreibungen und drei Modulen sind richtig, README und
+  CLAUDE.md eingeschlossen.
+- **Update von 3.9.0 (EC-13):** Beim Abgleich der managed Dateien von go, python und
+  ts-node ändern sich je vier, ohne Konflikt. Eigene Zeilen in `license-policy.txt`
+  bleiben, die neuen kommen dazu.
+
+**Entscheidungen:**
+
+- Die lokale Kopie der Unterlagen wird nach dem Abschluss gelöscht, das Original bleibt
+  (Entscheidung des Nutzers).
+
+**Abweichung vom Plan:** Der Durchlauf prüft zusätzlich einen Commit mit dem
+Pre-Commit-Hook und das Update von 3.9.0.
+
+**Funde:** keine aus dem Durchlauf. Das unabhängige Review der Verbuchung hatte vier
+Befunde, alle bestätigt und behoben:
+
+1. Der Verlauf nannte nicht, was mit der lokalen Kopie der Unterlagen geschieht.
+2. Die Zahlen im Beleg zu AC-5 passten nicht zu den Beispielen in R4.
+3. Die Einbettung nannte die Skill-Übersicht nicht. Zwei weitere veraltete Stellen
+   (`MODULE.md` von python, Syntaxprüfung im Validator) sind mitbehoben.
+4. Aus einem Pre-Commit-Hook mit vier Jobs waren „vier Git-Hooks“ geworden.
+
+**Nicht getestet:** Windows (so entschieden), die CI auf GitHub und ein Lauf der
+geänderten Skills. Deren erster echter Lauf ist das neue Rust-Projekt.
