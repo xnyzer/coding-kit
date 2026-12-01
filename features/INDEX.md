@@ -44,8 +44,8 @@ with its reasons.
 
 Stand 2026-12-01.
 
-1. **[F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md)** — überschaubar: Der Validator übersieht Namen und Token in
-   Git-Adressen, und der Lint blockiert harmlose SSH-Adressen.
+1. **[F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md)** — der Validator übersieht Namen und Token in Git-Adressen,
+   der Lint blockiert harmlose SSH-Adressen, und kein Skill weist auf die Blocklist hin.
 2. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
    der Altdateien sperrt.
 3. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
@@ -111,7 +111,7 @@ Stand 2026-12-01.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
-| [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Privacy-Lint und Kit-Validator prüfen Git-Adressen gleich streng | BACKLOG |  |
+| [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und auf die Blocklist hinweisen | BACKLOG |  |
 
 ### Closed
 
