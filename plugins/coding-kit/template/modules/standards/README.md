@@ -25,6 +25,7 @@ mapping.
 | `python-lang` | Python language rules, whatever the toolchain: type hints, safe calls, naming, dependencies | `tool:python`, `file:pyproject.toml`, `file:requirements*.txt` |
 | `typescript-lang` | TypeScript language rules, whatever the toolchain: strict types, no `any`, safe calls, naming, dependencies | `npm:typescript`, `file:tsconfig.json` |
 | `go-lang` | Go language rules, whatever the toolchain: formatting, vet, naming, errors, context, concurrency, safe calls, tests, dependencies | `tool:go`, `file:go.mod` |
+| `rust-lang` | Rust language rules, whatever the toolchain: naming, errors, panics, untrusted input, types, unsafe, public API docs, ownership, concurrency, output, safe calls, tests, dependencies | `tool:rust`, `file:Cargo.toml` |
 | `react` | React components, styling/theming, i18n, a11y, performance | `npm:react`, `npm:react-dom` |
 | `nextjs` | App Router boundaries, routing & caching, assets, build, configuration | `npm:next` |
 | `astro` | Static-first sites: islands, strict CSP, build & quality gate, images | `npm:astro` |
@@ -48,8 +49,8 @@ Standards fragments: react, prisma, api-design, docker, nginx
 Omit the line (or leave it empty) to pull no catalog fragments.
 
 **Language fragments** are the catalog fragments named `<language>-lang` (`python-lang`,
-`typescript-lang`, `go-lang`): the rules of a language that hold whatever toolchain runs the
-code. The module of a language declares its language fragment first. A project that uses the
+`typescript-lang`, `go-lang`, `rust-lang`): the rules of a language that hold whatever
+toolchain runs the code. The module of a language declares its language fragment first. A project that uses the
 language without its module — a tool language (MANIFEST § Detection) — pulls the language
 fragment alone, proposed through its signals. Module and catalog fragments share the
 `fragment:` names, hence the suffix.

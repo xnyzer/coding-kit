@@ -1,0 +1,31 @@
+# cargo-deny — managed by the rust module; the project's own bans and exceptions survive
+# template updates. It checks the resolved dependency graph (Cargo.lock):
+#   just check  → bans + sources (offline)
+#   just audit  → advisories (RustSec database, needs the network)
+# Licenses are NOT judged here: `just license-check` checks them against
+# license-policy.txt, the one license policy of the project.
+
+[graph]
+all-features = true
+
+[advisories]
+# Fix an advisory by updating the lock file (cargo update -p <crate>). An ignore entry
+# needs the advisory id and a reason:
+#   ignore = [{ id = "RUSTSEC-0000-0000", reason = "…" }]
+yanked = "deny"
+unmaintained = "workspace"
+
+[bans]
+# Two versions of one crate are often unavoidable in the transitive graph — visible,
+# not fatal.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Crates the project must never depend on, each with its reason:
+#   deny = [{ crate = "openssl", reason = "use rustls" }]
+deny = []
+
+[sources]
+# Only crates.io; a git or other registry source is a conscious, documented exception.
+unknown-registry = "deny"
+unknown-git = "deny"

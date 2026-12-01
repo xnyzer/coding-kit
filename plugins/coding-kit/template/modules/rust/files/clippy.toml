@@ -1,0 +1,8 @@
+# Clippy settings — managed by the rust module. Lint levels live in Cargo.toml [lints];
+# this file only tunes lints. Tests may unwrap, expect, panic and print: a failing test
+# should stop loudly.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true

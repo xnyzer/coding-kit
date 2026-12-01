@@ -65,6 +65,39 @@ run_render_cases() {
   check "go: tools follow the core tools" tools_follow go go
   check "go: module fragment, then language fragment" slot_order go/CODING-STANDARDS.md "go go-lang"
 
+  # rust, public: the same gate on every host, no extra CI job (F-099)
+  check "rust with seeds renders" render rs rust public --seeds
+  check "rust: listing matches the files" listing_matches rs
+  check "rust: no placeholder left" no_placeholders rs
+  check "rust: markers paired" markers_paired rs
+  refute "rust: no .tmpl suffix left" tmpl_left rs
+  for r_recipe in setup dev test lint format check build features-index bump-tools \
+    license-check audit; do
+    check "rust: recipe $r_recipe" grep -q "^$r_recipe:" "$TMP/rs/justfile"
+  done
+  check "rust: check runs the license gate" whole_line rs/justfile '    just license-check'
+  check "rust: check runs cargo-deny without advisories" \
+    whole_line rs/justfile '    cargo deny --workspace --locked check bans sources'
+  check "rust: audit covers the workspace" \
+    whole_line rs/justfile '    cargo deny --workspace --locked check advisories'
+  check "rust: lint checks Cargo.toml first" line_after rs/justfile 'lint:' '    just manifest-check'
+  check "rust: format leaves libraries outside the project alone" whole_line rs/justfile '    cargo fmt'
+  check "rust: so does check" whole_line rs/justfile '    cargo fmt --check'
+  check "rust: no extra CI job" cmp -s "$TMP/rs/.github/workflows/ci.yml" "$TMP/docs-pub/.github/workflows/ci.yml"
+  check "rust: CodeQL language" contains rs/.github/workflows/codeql.yml "'rust'"
+  check "rust: Cargo.toml is a seed file" grep -qxF "$(printf 'Cargo.toml\tseed\tmodule')" "$TMP/rs.tsv"
+  check "rust: deny.toml is managed" grep -qxF "$(printf 'deny.toml\tmanaged\tmodule')" "$TMP/rs.tsv"
+  refute "rust: no second source of the toolchain version" has rs/rust-toolchain.toml
+  r_pin=$(sed -n 's/^rust = { version = "\([0-9.]*\)".*/\1/p' "$M/rust/mise.part.toml")
+  check "rust: rust-version matches the mise pin" whole_line rs/Cargo.toml "rust-version = \"$r_pin\""
+  check "rust: tools follow the core tools" tools_follow rs rust
+  check "rust: module fragment, then language fragment" slot_order rs/CODING-STANDARDS.md "rust rust-lang"
+  check "rust: indentation of .rs files" line_after rs/.editorconfig '[*.rs]' 'indent_size = 4'
+  check "rust on git renders" render rsg rust public --seeds HOST=git -OWNER
+  refute "rust on git: no .github" test -e "$TMP/rsg/.github"
+  check "rust on git: same recipes" cmp -s "$TMP/rsg/justfile" "$TMP/rs/justfile"
+  check "rust on git: no placeholder left" no_placeholders rsg
+
   # python with seeds, graphiti kept, a characteristic fragment
   check "python with seeds renders" render py python private --seeds OPTIONAL=graphiti FRAGMENTS=audit-logging
   check "python: listing matches the files" listing_matches py
@@ -122,7 +155,7 @@ run_render_cases() {
   # and Python strings, unchanged in Markdown (MANIFEST § Placeholders, F-099)
   esc_raw='Say "hi" from C:\temp\"'
   esc_str='Say \"hi\" from C:\\temp\\\"'
-  for e_m in python ts-node; do
+  for e_m in python ts-node rust; do
     check "escaping: $e_m renders" render "esc-$e_m" "$e_m" private --seeds \
       -PROJECT_DESCRIPTION "PROJECT_DESCRIPTION=$esc_raw"
     check "escaping: $e_m README unchanged" whole_line "esc-$e_m/README.md" "$esc_raw"
@@ -130,9 +163,10 @@ run_render_cases() {
   done
   check "escaping: pyproject.toml" whole_line esc-python/pyproject.toml "description = \"$esc_str\""
   check "escaping: __init__.py" whole_line esc-python/src/demo_app/__init__.py "\"\"\"$esc_str\"\"\""
+  check "escaping: Cargo.toml" whole_line esc-rust/Cargo.toml "description = \"$esc_str\""
   check "escaping: package.json" whole_line esc-ts-node/package.json "  \"description\": \"$esc_str\","
   # Without these characters nothing is escaped.
-  for e_m in python ts-node; do
+  for e_m in python ts-node rust; do
     check "escaping: $e_m with a plain description renders" render "plain-$e_m" "$e_m" private --seeds \
       -PROJECT_DESCRIPTION "PROJECT_DESCRIPTION=It's a tool: fast & small"
   done
@@ -142,6 +176,8 @@ run_render_cases() {
     filled_plainly plain-python/src/demo_app/__init__.py "$M"/python/files/src/*/__init__.py
   check "escaping: plain package.json byte for byte" \
     filled_plainly plain-ts-node/package.json "$M/ts-node/files/package.json"
+  check "escaping: plain Cargo.toml byte for byte" \
+    filled_plainly plain-rust/Cargo.toml "$M/rust/files/Cargo.toml.tmpl"
 
   # warnings and refusals
   check "unknown key renders" render typo docs-only private LANG_COMENTS=x
@@ -242,6 +278,11 @@ run_render_cases() {
   check "host azure docs-only renders" render hazd docs-only private HOST=azure -OWNER
   check "host azure: same pipeline for go and docs-only" \
     cmp -s "$TMP/haz/azure-pipelines.yml" "$TMP/hazd/azure-pipelines.yml"
+  check "host azure rust renders" render hazr rust private --seeds HOST=azure -OWNER
+  check "host azure: no placeholder left in rust" no_placeholders hazr
+  check "host azure: same pipeline for rust and docs-only" \
+    cmp -s "$TMP/hazr/azure-pipelines.yml" "$TMP/hazd/azure-pipelines.yml"
+  check "host azure: same rust recipes as on GitHub" cmp -s "$TMP/hazr/justfile" "$TMP/rs/justfile"
   refute "host azure public refused" render hazp docs-only public --seeds HOST=azure -OWNER
   check "host azure public: refusal names the reason" err_mentions hazp 'no public projects'
 

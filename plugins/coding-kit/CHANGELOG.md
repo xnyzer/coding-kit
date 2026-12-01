@@ -17,22 +17,40 @@ hier.
 
 ## 3.10.0 — unveröffentlicht
 
-Die Lizenzprüfung versteht zusammengesetzte Lizenzangaben (F-099), wie sie viele
-Rust-Pakete nutzen. Anführungszeichen und Backslashes in der Projektbeschreibung machen
-keine Dateien mehr kaputt.
+Neu ist das Stack-Modul `rust` (F-099). Dafür versteht die Lizenzprüfung zusammengesetzte
+Lizenzangaben, wie sie viele Rust-Pakete nutzen. Anführungszeichen und Backslashes in
+der Projektbeschreibung machen keine Dateien mehr kaputt.
 
 - **`template-sync.sh render`:** maskiert `"` und `\` in den Werten der Platzhalter, wenn
   das Ziel auf `.toml`, `.json` oder `.py` endet (MANIFEST § Placeholders). In allen
   anderen Dateien, in Pfaden und in den globalen Kit-Regeln bleiben die Werte, wie sie
   sind.
+- **Validator (`just check` des Kits):** prüft die Lizenzprüfung auch im Modul rust und
+  die Syntax von Quellen mit der Endung `.tmpl`, etwa `Cargo.toml.tmpl`.
 - **Tests:** neue Fälle für `scripts/license-check.sh` des Templates: gültige und
   fehlerhafte Ausdrücke, bis zu 5.000 Klammerebenen und Namen, die „and“, „with“ oder
   Klammern enthalten. Jeder Fund muss mit Exit-Code 1 enden und Paket und Lizenz nennen.
   Die Render-Tests prüfen Beschreibungen mit Anführungszeichen und Backslashes, auch am
-  Ende.
+  Ende, und das Modul rust für alle drei Hosts. In der Gruppe `license` laufen dessen
+  Rezepte `license-check` und `manifest-check` mit einem nachgestellten `cargo`, also
+  ohne installiertes Rust. Als Beispiel für ein
+  unbekanntes Tool dient in den Tests zur Erkennung jetzt `ruby`.
 
 ### Template
 
+- **Modul rust und Fragment `rust-lang` (neu):** Rust und cargo-deny kommen über mise.
+  `just check` prüft Format, clippy, Rust-Doku, Tests, Lizenzen sowie mit cargo-deny
+  Quellen und Verbote. Jede Lint-Warnung von Compiler, clippy, rustdoc und Cargo ist ein
+  Fehler, ebenso jede Warnung zur `Cargo.toml`, etwa durch einen Tippfehler. `just audit` sucht bekannte
+  Sicherheitslücken und braucht Netz. Welche Build-Werkzeuge vorher nötig sind, sagen
+  der Abschnitt `## Prerequisites` der `MODULE.md` und im Projekt das Fragment `rust`.
+  Unter Windows ist das Modul noch nicht getestet.
+- **Projekte, die Rust schon nutzen** (`Cargo.toml` oder `rust` in `mise.toml`): Modul
+  und Fragment werden jetzt vorgeschlagen, auch wenn die Rules-Tabelle `tool:rust`
+  ablehnt; diese Zeile hat keine Wirkung mehr. Soll Rust Werkzeugsprache bleiben,
+  stattdessen `module:rust` ablehnen. Das Fragment gilt dann trotzdem; nur wenn auch die
+  Sprachregeln nicht gewünscht sind, zusätzlich `fragment:rust-lang` ablehnen.
+- **`.editorconfig` (managed):** rückt `.rs`-Dateien mit vier Leerzeichen ein.
 - **`scripts/license-check.sh` (managed):** wertet Lizenzangaben als Ausdruck aus.
   - `AND` bindet stärker als `OR`, und Klammern dürfen bis zu 20 Ebenen tief
     verschachtelt sein. `(MIT OR Apache-2.0) AND Unicode-3.0` ist jetzt erlaubt.
@@ -53,11 +71,19 @@ keine Dateien mehr kaputt.
   oder kleingeschriebener Operatoren eingetragen hat, ist vielleicht nicht mehr nötig.
 - **Projektbeschreibung in neuen Projekten (seed):** `pyproject.toml` und `__init__.py`
   (Modul python) und `package.json` (Modul ts-node) enthalten Anführungszeichen und
-  Backslashes der Beschreibung jetzt richtig maskiert. Bisher konnten beide Zeichen
+  Backslashes der Beschreibung jetzt richtig maskiert, ebenso die `Cargo.toml` des neuen
+  Moduls rust. Bisher konnten beide Zeichen
   diese Dateien ungültig machen oder den Text verändern (aus `C:\temp` wurde `C:` mit
   einem Tabulator). In bestehenden Projekten ändert das Update diese Dateien nicht.
   Enthält die Beschreibung dort eines der Zeichen, die Dateien einmal prüfen und bei
   Bedarf von Hand berichtigen.
+
+### Known limitation
+
+- cargo-deny (Modul `rust`): Seit 0.21.0 gibt es kein fertiges Binary für `macos-x64`
+  (Macs mit Intel-Chip). In der `mise.lock` fehlt dieser Eintrag deshalb, und `lock-check`
+  meldet dort `gaps`. Auf diesen Macs fehlt `just check` damit cargo-deny. Die Lücke
+  liegt beim Hersteller; die CI läuft auf Linux und ist nicht betroffen.
 
 ## 3.9.0 — 2026-12-01
 

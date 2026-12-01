@@ -1,6 +1,8 @@
 # License check cases for tests/template-sync/run.sh — sourced, uses its helpers.
 # They test the template script scripts/license-check.sh against the template's
-# license-policy.txt and small policies of their own.
+# license-policy.txt and small policies of their own. The recipes license-check and
+# manifest-check of the template's rust module (modules/rust/justfile) run in a rendered
+# project with a stand-in for cargo.
 
 LC=$TEMPLATE/core/scripts/license-check.sh
 LP=$TEMPLATE/core/license-policy.txt
@@ -41,7 +43,141 @@ lc_nested() {
 
 T='	'
 
+# The recipes of the rust module run with a stand-in for cargo. cargo tree with --depth 0
+# prints the file own of the case, without it the file all, each line of it with the end
+# mark the recipe asks for; cargo fetch prints the file fetch to standard error. A missing
+# file or a file NAME.fails makes the call fail, the latter after the output. The
+# arguments of every call are logged.
+rust_gate_setup() {
+  mkdir -p "$TMP/rg/bin"
+  render rg-project rust private --seeds
+  for rs_recipe in license-check manifest-check; do
+    awk -v start="$rs_recipe:" '$0 == start { f = 1; next }
+         f && /^[^ ]/ { exit }
+         f { sub(/^    /, ""); print }' "$TMP/rg-project/justfile" > "$TMP/rg/$rs_recipe.sh"
+  done
+  cat > "$TMP/rg/bin/cargo" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$RG_CASE/calls"
+case " $* " in
+  " fetch "*) list=fetch ;;
+  *" --depth 0 "*) list=own ;;
+  *) list=all ;;
+esac
+[ -f "$RG_CASE/$list" ] || exit 101
+case $list in
+  fetch) cat "$RG_CASE/fetch" >&2 ;;
+  *) cat "$RG_CASE/$list" ;;
+esac
+[ ! -f "$RG_CASE/$list.fails" ] || exit 101
+EOF
+  chmod +x "$TMP/rg/bin/cargo"
+}
+
+# rg_case NAME OWN ALL… — a case whose file own holds the line OWN and whose file all
+# holds the lines ALL…, each with the end mark (an empty one stays empty).
+rg_case() {
+  mkdir -p "$TMP/rg/$1"
+  printf '%s\n' "$2" > "$TMP/rg/$1/own"
+  rc_name=$1
+  shift 2
+  for rc_line in "$@"; do
+    printf '%s\n' "${rc_line:+$rc_line${T}end}"
+  done > "$TMP/rg/$rc_name/all"
+}
+
+# rg_run NAME RC [RECIPE] — the recipe (license-check) exits with RC; its output is in the
+# file out of the case.
+rg_run() {
+  (cd "$TMP/rg-project" && RG_CASE="$TMP/rg/$1" PATH="$TMP/rg/bin:$PATH" \
+    $SH "$TMP/rg/${3:-license-check}.sh") > "$TMP/rg/$1/out" 2>&1 && rr_got=0 || rr_got=$?
+  [ "$rr_got" = "$2" ]
+}
+
+rg_says() { grep -qF -- "$2" "$TMP/rg/$1/out"; }
+
+run_rust_gate_cases() {
+  check "rust gate: recipes found" eval 'rust_gate_setup &&
+    grep -q "cargo tree" "$TMP/rg/license-check.sh" && grep -q "cargo fetch" "$TMP/rg/manifest-check.sh"'
+  rg_own='demo v0.1.0 (/work/demo)'
+
+  rg_case ok "$rg_own" "$rg_own$T" "serde v1.0.0${T}MIT OR Apache-2.0" '' "old v0.1.0${T}MIT/Apache-2.0"
+  check "rust gate: allowed packages pass, the own one is left out" rg_run ok 0
+  check "rust gate: the others are checked, \"/\" means OR" rg_says ok '2 package(s) checked, 0 not allowed'
+  check "rust gate: the full list ends each line with the mark" eval 'grep -v -e "--depth 0" "$TMP/rg/ok/calls" | grep -qF -e "{l}${T}end"'
+  for rg_arg in --workspace --locked '--edges normal,no-proc-macro' '--target all' --all-features --no-dedupe; do
+    check "rust gate: the full list uses $rg_arg" eval 'grep -v -e "--depth 0" "$TMP/rg/ok/calls" | grep -qF -e "$rg_arg"'
+  done
+
+  rg_case none "$rg_own" "$rg_own${T}MIT"
+  check "rust gate: no dependencies pass" rg_run none 0
+  check "rust gate: no dependencies, none checked" rg_says none '0 package(s) checked'
+  rg_case members "$rg_own" "$rg_own$T" '' "lib v0.1.0 (/work/lib)$T"
+  printf '\n%s\n' 'lib v0.1.0 (/work/lib)' >> "$TMP/rg/members/own"
+  check "rust gate: every workspace member is left out" rg_run members 0
+  check "rust gate: workspace without dependencies, none checked" rg_says members '0 package(s) checked'
+
+  rg_case outside "$rg_own" "$rg_own$T" "demo v0.1.0 (/work/demo-gpl)${T}GPL-3.0-only"
+  check "rust gate: a library outside the project is a finding, even with the same name" rg_run outside 1
+  check "rust gate: the library is named" rg_says outside 'not allowed: demo (GPL-3.0-only)'
+  rg_case nolicense "$rg_own" "$rg_own$T" "odd v1.0.0$T"
+  check "rust gate: a package without a license is a finding" rg_run nolicense 1
+  check "rust gate: it is reported as such" rg_says nolicense 'not allowed: odd (no license)'
+  rg_case versions "$rg_own" "$rg_own$T" "two v1.0.0${T}MIT" "two v2.0.0${T}GPL-3.0-only"
+  check "rust gate: each version of a package is checked" rg_run versions 1
+  check "rust gate: the version with the forbidden license is named" rg_says versions 'not allowed: two (GPL-3.0-only)'
+
+  # A license text with tabs or line breaks must not hide a part of itself.
+  rg_case tab "$rg_own" "$rg_own$T" "tab-lib v0.1.0${T}MIT${T}AND GPL-3.0-only"
+  check "rust gate: a tab in a license hides nothing" rg_run tab 1
+  check "rust gate: the whole license is named" rg_says tab 'not allowed: tab-lib (MIT AND GPL-3.0-only)'
+  rg_case break "$rg_own" "$rg_own$T"
+  printf '%s\n' "nl-lib v0.1.0${T}MIT" "AND GPL-3.0-only${T}end" >> "$TMP/rg/break/all"
+  check "rust gate: a line break in a license fails" rg_run break 1
+  check "rust gate: the package is named" rg_says break 'nl-lib v0.1.0'
+  check "rust gate: the reason is named" rg_says break 'has a line break'
+  rg_case forged "$rg_own" "$rg_own$T"
+  printf '%s\n' "nl-lib v0.1.0${T}GPL-3.0-only" "fake v1.0.0${T}MIT${T}end" >> "$TMP/rg/forged/all"
+  check "rust gate: a line break cannot add a package" rg_run forged 1
+  check "rust gate: nothing is judged then" eval '! rg_says forged "package(s) checked"'
+
+  rg_win='demo v0.1.0 (C:\work\demo)'
+  rg_case win "$rg_win" "$rg_win$T" "serde v1.0.0${T}MIT"
+  check "rust gate: the own package is left out with Windows paths" rg_run win 0
+  check "rust gate: the others are checked with Windows paths" rg_says win '1 package(s) checked'
+  rg_case winout "$rg_win" "$rg_win$T" "gpl-lib v0.1.0 (C:\\work\\gpl-lib)${T}GPL-3.0-only"
+  check "rust gate: a library in another Windows folder is a finding" rg_run winout 1
+  check "rust gate: that library is named" rg_says winout 'not allowed: gpl-lib (GPL-3.0-only)'
+
+  for rg_list in own all; do
+    rg_case "gone-$rg_list" "$rg_own" "$rg_own$T" "serde v1.0.0${T}MIT"
+    rm "$TMP/rg/gone-$rg_list/$rg_list"
+    check "rust gate: a failed call for $rg_list fails" rg_run "gone-$rg_list" 101
+    rg_case "cut-$rg_list" "$rg_own" "$rg_own$T" "serde v1.0.0${T}MIT"
+    : > "$TMP/rg/cut-$rg_list/$rg_list.fails"
+    check "rust gate: a call for $rg_list that fails after its output fails" rg_run "cut-$rg_list" 101
+    rg_case "empty-$rg_list" "$rg_own" "$rg_own$T" "serde v1.0.0${T}MIT"
+    printf '\n\n' > "$TMP/rg/empty-$rg_list/$rg_list"
+    check "rust gate: an empty list for $rg_list fails" rg_run "empty-$rg_list" 1
+    check "rust gate: the empty list for $rg_list is reported" rg_says "empty-$rg_list" 'listed no packages'
+  done
+
+  # manifest-check: cargo fetch reports warnings about Cargo.toml but does not fail on them.
+  mkdir -p "$TMP/rg/mf-ok" "$TMP/rg/mf-warn" "$TMP/rg/mf-fail"
+  printf '%s\n' '  Downloaded warning-lib v1.0.0' > "$TMP/rg/mf-ok/fetch"
+  check "rust manifest: messages without a warning pass" rg_run mf-ok 0 manifest-check
+  check "rust manifest: Cargo.lock must not change" grep -qF -e '--locked' "$TMP/rg/mf-ok/calls"
+  printf '%s\n' 'warning: Cargo.toml: unused manifest key: lint' > "$TMP/rg/mf-warn/fetch"
+  check "rust manifest: a warning fails" rg_run mf-warn 1 manifest-check
+  check "rust manifest: the warning is shown" rg_says mf-warn 'unused manifest key: lint'
+  printf '%s\n' 'error: the lock file needs to be updated' > "$TMP/rg/mf-fail/fetch"
+  : > "$TMP/rg/mf-fail/fetch.fails"
+  check "rust manifest: a failed call fails" rg_run mf-fail 1 manifest-check
+  check "rust manifest: its error is shown" rg_says mf-fail 'needs to be updated'
+}
+
 run_license_cases() {
+  run_rust_gate_cases
   mkdir -p "$TMP/lic"
   printf '%s\n' '# test policy' '' 'allow MIT' 'allow Apache-2.0' 'allow BSD-3-Clause' \
     'allow Zlib' 'allow Apache Software License' \

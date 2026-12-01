@@ -159,7 +159,7 @@ REQUIRED_RECIPES = {
 }
 # Modules with dependencies also gate their licenses (MANIFEST § Standard recipe set):
 # `check` runs `just license-check`, and that recipe hands its list to the core script.
-LICENSE_MODULES = ("go", "python", "ts-node")
+LICENSE_MODULES = ("go", "python", "rust", "ts-node")
 LICENSE_RECIPES = {
     "check": "just license-check",
     "license-check": "sh scripts/license-check.sh",
@@ -225,17 +225,20 @@ def in_template(path: Path) -> bool:
 
 def check_syntax(path: Path, text: str, findings: list[str]) -> None:
     rel = display_path(path)
-    if path.suffix == ".json":
+    # A `.tmpl` source renders to the file without that suffix, e.g. Cargo.toml.tmpl. Its
+    # placeholders stand in strings, so its syntax can be checked as it is.
+    suffix = Path(path.name.removesuffix(".tmpl")).suffix
+    if suffix == ".json":
         try:
             json.loads(text)
         except json.JSONDecodeError as exc:
             findings.append(f"{rel}: invalid JSON — {exc}")
-    elif path.suffix in {".yml", ".yaml"}:
+    elif suffix in {".yml", ".yaml"}:
         try:
             list(yaml.safe_load_all(text))
         except yaml.YAMLError as exc:
             findings.append(f"{rel}: invalid YAML — {exc}")
-    elif path.suffix == ".toml":
+    elif suffix == ".toml":
         try:
             tomllib.loads(text)
         except tomllib.TOMLDecodeError as exc:

@@ -11,6 +11,7 @@ modules are handled by `/update-conventions`, not by `/choose-stack`.
 | `ts-node` | full | Node LTS + pnpm + TypeScript strict + Biome + vitest |
 | `python` | full | current Python + uv + ruff + pyright + pytest |
 | `go` | full | current Go + gofmt/goimports + golangci-lint + go-licenses |
+| `rust` | full | current Rust + Cargo + rustfmt + clippy + cargo-deny |
 | `swift-ios` | stub — documented, not implemented | — |
 | `java` | stub — documented, not implemented | — |
 
@@ -22,4 +23,6 @@ so detection can propose it to projects that use the language without it (MANIFE
 CODING-STANDARDS fragments a module declares or a project pulls — see
 [`standards/README.md`](standards/README.md).
 
-Adding a module never requires touching `core/` — modules are additive by design.
+A module is additive by design: its files live in its own folder. It touches `core/` only
+where its language needs something every project shares, such as its indentation in
+`.editorconfig` or the license texts its packages use.

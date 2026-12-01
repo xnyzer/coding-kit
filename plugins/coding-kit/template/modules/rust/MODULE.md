@@ -1,0 +1,107 @@
+# Module: rust
+
+Rust with **Cargo** as the single build tool — senior defaults: current stable Rust via
+mise (with `clippy` and `rustfmt`), the current edition, **rustfmt** default style,
+**clippy** with the `pedantic` group minus a few noisy lints plus single restriction
+lints, **rustdoc**, **`cargo test`** (unit, integration and doc tests), `unsafe_code`
+forbidden. The gate turns every lint warning of the compiler, clippy, rustdoc and Cargo
+(such as an unused dependency) and every warning about `Cargo.toml` (such as a misspelled
+table) into an error. Supply chain, all inside `just check`: the
+**license gate** (`cargo tree` lists the packages, the core script
+`scripts/license-check.sh` judges them against `license-policy.txt`) and **cargo-deny**
+for bans and sources. `Cargo.lock` is committed, and the recipes run Cargo with
+`--locked`.
+
+`{{CODEQL_LANGUAGES}}` → `rust`
+
+## Prerequisites
+
+Rust needs a linker, which mise does not install:
+
+- **macOS:** the Xcode Command Line Tools — `xcode-select --install`.
+- **Linux:** GCC or Clang from the distribution — on Debian and Ubuntu the package
+  `build-essential`.
+- **Windows:** the Visual Studio Build Tools with the workload "Desktop development with
+  C++" (the MSVC linker and the Windows SDK).
+
+Crates that build C code may need more; their documentation says what.
+
+## Parts
+
+| Part | Notes |
+|------|-------|
+| `justfile` | replaces core justfile; `check` = features index + `cargo fmt --check` (the project's own packages only) + `lint` (`manifest-check` + clippy + rustdoc) + `cargo test` + license gate + `cargo deny check bans sources`, offline once `setup` ran; `license-check` runs the license gate alone (two `cargo tree` lists: the project's own packages, and all runtime dependencies for every target and Cargo feature; the own packages are left out → `scripts/license-check.sh`; a failed or empty list, or a line break in a license text, fails the gate; an exception names the crate); extra recipes: `manifest-check` (part of `lint`: fails on warnings that `cargo fetch` reports about `Cargo.toml`) and `audit` (RustSec advisories, needs the network); `features-index` regenerates the index table |
+| `mise.part.toml` | rust (current stable major.minor with clippy + rustfmt: without `components`, mise uses the rustup profile of the machine, which may lack them) + cargo-deny (0.x, so pinned to its minor; the exact version is in `mise.lock`) |
+| `gitignore.part` | target/, coverage output |
+| `CODING-STANDARDS.part.md` | Rust toolchain rules for §13 (module fragment), including the build tools |
+| `files/` | Cargo.toml (as `Cargo.toml.tmpl`), src/main.rs sample with a unit test, clippy.toml, rustfmt.toml, deny.toml |
+
+There is no `ci.part.yml`: every host runs the same gate, `just check`.
+
+**Standards fragments:** `rust-lang` — the language fragment with the Rust rules that
+hold whatever toolchain runs the code; the module's own `fragment:rust` holds only the
+rules of this toolchain.
+
+**Signals:** `file:Cargo.toml`, `tool:rust`
+— a project with one of them but another module gets this one proposed (MANIFEST
+§ Detection).
+
+## File policies (files/)
+
+| File | Policy |
+|------|--------|
+| `Cargo.toml.tmpl` | seed (evolves with the project; its `[lints]` tables are start values, too) |
+| `clippy.toml` | managed |
+| `rustfmt.toml` | managed (only the style edition, so editors format like `cargo fmt`) |
+| `deny.toml` | managed (the project's own bans and exceptions survive the three-way merge) |
+| `src/main.rs` | seed (sample code — replace freely) |
+
+## Instantiation notes
+
+- `Cargo.toml.tmpl` carries the `.tmpl` suffix because GitHub's dependency graph reads
+  every `Cargo.toml` in the kit repo and fails on the placeholders.
+- The project name becomes the package name. Cargo rejects a name that starts with a
+  digit; in that case, choose another `name` in `Cargo.toml`.
+- `license` expects a valid SPDX expression — when the license decision is "TBD",
+  `/new-project` removes the field instead of writing an invalid value.
+- `Cargo.lock` is created by `just setup` and committed, also for libraries. The recipes
+  never change it: after editing the dependencies, update it with Cargo (e.g.
+  `cargo add` or `cargo update`).
+
+## Limits
+
+- **Windows:** not tested yet. The kit tests the license gate with Windows paths, but
+  not on Windows itself.
+- **Intel Macs:** cargo-deny publishes no binary for them, so `mise.lock` has no entry for
+  `macos-x64`, `lock-check` reports a gap there, and `just check` lacks cargo-deny.
+- **Workspaces:** the recipes cover all members (`--workspace`), but the files are made
+  for one package. For several crates, move `[lints]` to `[workspace.lints]` in the root
+  `Cargo.toml` and give every member `[lints] workspace = true`; a virtual workspace also
+  sets `resolver = "3"`.
+
+## Maintenance notes
+
+- The `rust` pin in `mise.toml` and `rust-version` in `Cargo.toml` move together. Renovate
+  raises only the pin, so raise `rust-version` by hand. A new Rust version can bring new
+  warnings; fixing them is part of the update. A published library that supports older
+  Rust versions keeps a lower `rust-version` on purpose and adds a CI job with exactly
+  that version.
+- `mise.toml` is the only source of the toolchain. A `rust-toolchain.toml` would compete
+  with it: mise sets `RUSTUP_TOOLCHAIN`, which rustup ranks above that file.
+- `mise.lock` holds only the version of `rust` (rustup installs it). cargo-deny comes as a
+  prebuilt binary with a checksum per platform.
+- **Library projects:** replace `src/main.rs` with `src/lib.rs`; `dev` then has nothing to
+  run. Before a release on crates.io, remove `publish = false` and add an `include` list.
+- **Cargo features:** the license gate covers all features; clippy, rustdoc and the tests
+  use the default features. A crate with features adds `--all-features` there, unless
+  its features exclude each other.
+- **Untrusted input** (e.g. parsers): consider `expect_used`, `panic` and
+  `indexing_slicing` in `[lints.clippy]`; `clippy.toml` already allows `expect` and
+  `panic!` in tests.
+- **Optional, not part of the module:**
+  - CI jobs that run `cargo test --workspace --locked` on macOS and Windows. They work
+    only on GitHub and can cost minutes in private repositories. Check the license of
+    every third-party action first.
+  - Tools: `cargo-nextest` (faster, but skips doc tests: keep `cargo test --doc`),
+    `cargo-insta` (snapshots), `proptest` (property tests), `cargo-fuzz` (fuzzing, needs
+    nightly) and `cargo-llvm-cov` (coverage).

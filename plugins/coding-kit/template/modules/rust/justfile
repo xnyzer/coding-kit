@@ -1,0 +1,115 @@
+# {{PROJECT_NAME}} — standard recipes (rust module)
+
+default:
+    @just --list
+
+# Fetch dependencies (creates a missing Cargo.lock, never changes an existing one)
+# + install git hooks
+setup:
+    if [ -f Cargo.lock ]; then cargo fetch --locked; else cargo fetch; fi
+    lefthook install
+
+# Run the program locally
+dev:
+    cargo run --locked
+
+# Run the test suite: unit, integration and doc tests of every crate
+test:
+    cargo test --workspace --locked
+
+# Static analysis: Cargo.toml, clippy (lint levels in Cargo.toml) and rustdoc.
+# CARGO_BUILD_WARNINGS=deny turns every lint warning into an error, also from rustdoc and
+# from Cargo itself (such as an unused dependency, which -D warnings would let pass).
+lint:
+    just manifest-check
+    CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --locked
+    CARGO_BUILD_WARNINGS=deny cargo doc --workspace --no-deps --locked
+
+# Warnings about Cargo.toml (part of lint). They are not lints, so CARGO_BUILD_WARNINGS
+# ignores them, but a typo such as [lint.clippy] for [lints.clippy] switches checks off.
+# cargo fetch reports them; it needs the network only for crates not downloaded yet.
+manifest-check:
+    #!/bin/sh
+    set -eu
+    messages=$(mktemp)
+    trap 'rm -f "$messages"' EXIT
+    if ! cargo fetch --locked --color never 2> "$messages" || grep -q '^warning' "$messages"; then
+      cat "$messages" >&2
+      exit 1
+    fi
+
+# Auto-format (rustfmt): the packages of this project. --all would also format
+# libraries in folders outside of it.
+format:
+    cargo fmt
+
+# Regenerate the table of all features in features/INDEX.md
+features-index:
+    sh scripts/features-index.sh write
+
+# Raise each tool in mise.lock to the newest version of its major; Renovate does the
+# same weekly where it runs and may execute mise.
+bump-tools:
+    mise lock --bump
+
+# Full gate — must be green before every commit; needs no network once `just setup` ran
+check:
+    sh scripts/features-index.sh check
+    cargo fmt --check
+    just lint
+    just test
+    just license-check
+    cargo deny --workspace --locked check bans sources
+
+# Release build; programs land in target/release/ (ignored by git)
+build:
+    cargo build --workspace --release --locked
+
+# Known vulnerabilities, yanked and unmaintained crates (RustSec database). Needs the
+# network, so it is not part of check.
+audit:
+    cargo deny --workspace --locked check advisories
+
+# License gate (part of check): every runtime dependency's license must be allowed in
+# license-policy.txt, for all targets and Cargo features. Dev, build and proc-macro
+# dependencies do not ship, so they are left out. cargo tree lists the project's own
+# packages (depth 0) and all packages in the same format; only lines that are in both
+# lists are left out, so a library in a folder outside the project is checked. If a
+# list fails or is empty, the gate fails. Each line of the full list ends with a mark; a
+# line without it comes from a line break in a license text and fails the gate, too. In
+# license texts, the old separator "/" means OR.
+license-check:
+    #!/bin/sh
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    tab=$(printf '\t')
+    cargo tree --workspace --locked --depth 0 --prefix none --color never \
+      --format '{p}' > "$tmp/own"
+    cargo tree --workspace --locked --edges normal,no-proc-macro --target all \
+      --all-features --prefix none --no-dedupe --color never \
+      --format "{p}${tab}{l}${tab}end" > "$tmp/all"
+    for list in own all; do
+      if ! grep -q . "$tmp/$list"; then
+        echo "license-check: cargo tree listed no packages" >&2
+        exit 1
+      fi
+    done
+    if grep -v -e '^$' -e "${tab}end\$" "$tmp/all" >&2; then
+      echo "license-check: the license text above has a line break" >&2
+      exit 1
+    fi
+    # No pipe into sort: it would hide a failure of awk. The license is everything between
+    # the package and the mark, also when it contains tabs.
+    awk -F '\t' '
+      FNR == NR { own[$0] = 1; next }
+      $0 == "" || ($1 in own) { next }
+      {
+        split($1, words, " ")
+        license = substr($0, length($1) + 2)
+        sub(/\tend$/, "", license)
+        gsub(/ *\/ */, " OR ", license)
+        print words[1] "\t" license
+      }' "$tmp/own" "$tmp/all" > "$tmp/dependencies"
+    sort -u "$tmp/dependencies" > "$tmp/list"
+    sh scripts/license-check.sh "$tmp/list"

@@ -180,11 +180,13 @@ Plattformen und mit allen Cargo-Features.
 **R3 — Nie fälschlich grün.** Die Prüfung ruft `cargo tree` zweimal auf: für die eigenen
 Pakete und für alle Laufzeit-Abhängigkeiten. Aus der zweiten Liste fallen nur Einträge
 weg, die genau so auch in der ersten stehen.
-- Rot: Einer der Aufrufe scheitert oder liefert eine leere Liste.
+- Rot: Einer der Aufrufe scheitert oder liefert eine leere Liste, oder eine Lizenzangabe
+  enthält einen Zeilenumbruch. Tabulatoren gehören zur Angabe.
 - Grün mit 0 geprüften Paketen: Beide Aufrufe klappen, und das Projekt hat keine
   Laufzeit-Abhängigkeiten.
 
-**R4 — Lint-Regeln.** Jede Warnung von Compiler, clippy, Cargo und rustdoc ist ein Fehler.
+**R4 — Lint-Regeln.** Jede Lint-Warnung von Compiler, clippy, Cargo und rustdoc ist ein
+Fehler, ebenso jede Warnung, die `cargo fetch` zur `Cargo.toml` ausgibt.
 `pedantic` ist an, nur diese sieben Regeln daraus sind aus: `assert_is_empty`,
 `if_not_else`, `implicit_hasher`, `map_unwrap_or`, `match_same_arms`,
 `must_use_candidate` und `similar_names`.
@@ -193,6 +195,7 @@ weg, die genau so auch in der ersten stehen.
   - `unsafe` und verlustbehaftete Umwandlungen (`u64 as u8`)
   - eine ungenutzte Abhängigkeit, ein kaputter Doku-Link und eine öffentliche
     Schnittstelle ohne Doku
+  - ein Tippfehler in der `Cargo.toml`, etwa `[lint.clippy]` statt `[lints.clippy]`
 - Grün:
   - `expect("…")` mit Begründung, `#[expect(…, reason = "…")]` und `unwrap()` in Tests
   - Code, den nur eine der sieben abgeschalteten Regeln meldet, etwa
@@ -219,12 +222,14 @@ eingegebenen Text.
   der Kopf des Skripts beschreiben die neuen Regeln. — belegt: Skript-Tests in `license.sh`;
   Vergleich der alten und der neuen Prüfung mit 30.000 zufälligen Angaben (siehe
   Verlauf F-099a); Regeltext und Skriptkopf gelesen.
-- [ ] AC-3 — Gegeben Antworten mit `MODULE=rust`, wenn man für `github`, `azure` und `git`
+- [x] AC-3 — Gegeben Antworten mit `MODULE=rust`, wenn man für `github`, `azure` und `git`
   rendert, dann enthält das Projekt Rust und cargo-deny in `mise.toml`, alle
   Standard-Rezepte und `license-check`, eine gültige `Cargo.toml` sowie die Fragmente
   `rust` und `rust-lang`. Öffentliche GitHub-Projekte bekommen CodeQL für `rust`.
   Negativ: Es gibt keinen zusätzlichen CI-Job, keine `rust-toolchain.toml` und keine
-  offenen Platzhalter. Auf `azure` ist die Pipeline gleich wie bei `docs-only`.
+  offenen Platzhalter. Auf `azure` ist die Pipeline gleich wie bei `docs-only`. — belegt: Skript-Tests in
+  `render.sh` für alle drei Hosts; der Validator liest `Cargo.toml.tmpl` mit einem
+  TOML-Parser, und im Probeprojekt liest Cargo die gerenderte `Cargo.toml`.
 - [ ] AC-4 — Gegeben ein gerendertes Rust-Projekt, wenn man `mise lock --bump`,
   `mise install --locked`, `just setup`, `just check`, `just build`, `just dev` und
   `just audit` ausführt, dann läuft alles grün. `just check` ist nach `just setup` auch
@@ -243,13 +248,16 @@ eingegebenen Text.
   `cargo tree` scheitert oder eine leere Liste liefert, dann ist das Rezept rot. Negativ:
   Ein Projekt ohne Laufzeit-Abhängigkeiten ist mit 0 geprüften Paketen grün. Mit
   Laufzeit-Abhängigkeiten wird mindestens ein Paket geprüft.
-- [ ] AC-8 — Gegeben eine nachgestellte Ausgabe von `cargo tree` mit Windows-Pfaden, wenn
+- [x] AC-8 — Gegeben eine nachgestellte Ausgabe von `cargo tree` mit Windows-Pfaden, wenn
   `license-check` läuft, dann fällt das eigene Paket weg. Negativ: Eine GPL-Bibliothek aus
-  einem anderen Windows-Ordner ist ein Fund.
-- [ ] AC-9 — Gegeben ein Projekt mit `Cargo.toml` oder `rust` in `mise.toml`, wenn
+  einem anderen Windows-Ordner ist ein Fund. — belegt: Skript-Tests in `license.sh` mit einem nachgestellten
+  `cargo` („rust gate: … Windows …“).
+- [x] AC-9 — Gegeben ein Projekt mit `Cargo.toml` oder `rust` in `mise.toml`, wenn
   `detect` läuft, dann sind Modul `rust` und Fragment `rust-lang` ohne Rust-Modul
   `missing` und mit ihm `covered`. Negativ: `rust` ist nicht mehr `unknown`, ein anderes
-  unbekanntes Tool schon. Ein frisches Rust-Projekt erkennt nur sein eigenes Modul.
+  unbekanntes Tool schon. Ein frisches Rust-Projekt erkennt nur sein eigenes Modul. — belegt: Skript-Tests in
+  `detect.sh` („rust: …“ und „fresh rust: …“); das unbekannte Tool im Test ist jetzt
+  `ruby`.
 - [ ] AC-10 — Gegeben die Skills, wenn man sie liest, dann zeigen `new-project` und
   `choose-stack` den Abschnitt `## Prerequisites` aus `MODULE.md`, bevor sie die Toolchain
   installieren. Für Rust nennt er die Build-Werkzeuge für macOS, Linux und Windows; sie
@@ -597,3 +605,70 @@ setzen muss, gibt es nicht.
   fehlte der geplante Vergleich Byte für Byte, geprüft war nur eine Zeile in
   `package.json`. Der neue Test schlug bei zwei absichtlich eingebauten Fehlern an, jeweils
   bei allen drei Dateien.
+
+### F-099c — fertig 2026-12-01
+
+**Umgesetzt:**
+
+- Modul `rust` mit allen Standard-Rezepten, `license-check`, `manifest-check` und
+  `audit`, dazu die Lint-Auswahl aus R4, eine `deny.toml` (managed) und eine `MODULE.md`
+  mit `## Prerequisites` und den Grenzen bei Windows, Intel-Macs, Workspaces und
+  Paketnamen. Es gibt kein `ci.part.yml`.
+- `license-check` vergleicht zwei Listen von `cargo tree` und lässt genau die eigenen
+  Pakete weg. Jede Zeile der vollen Liste endet mit einer Marke: Fehlt sie, steckt ein
+  Zeilenumbruch in einer Lizenzangabe, und die Prüfung bricht ab. Vor `sort` steht keine
+  Pipe, weil sie einen Fehler von `awk` verdecken würde.
+- `manifest-check` (Teil von `lint`) macht Warnungen zur `Cargo.toml` zu Fehlern.
+- Sprachfragment `rust-lang`, aus dem Entwurf übernommen und an vier Stellen an das Modul
+  angepasst: `unwrap()` in Tests, Doku-Beispiele nur in Bibliotheken, Miri außerhalb von
+  `just check` und `deny` statt `forbid`, wo ein ADR `unsafe` erlaubt (mit echtem Rust
+  geprüft).
+- Eingebunden in MANIFEST (auch `## Prerequisites`), beide Übersichten, Erkennung,
+  `.editorconfig` und CHANGELOG mit `### Template` und `### Known limitation`. Der
+  Validator verlangt die Lizenzprüfung auch bei Rust und prüft die Syntax von
+  `.tmpl`-Quellen.
+- 111 neue Prüfungen je Durchgang in `render.sh`, `license.sh` und `detect.sh`. Die
+  Rezepte `license-check` und `manifest-check` laufen darin mit einem nachgestellten
+  `cargo`, das auch mitten in der Ausgabe scheitern kann.
+- Belege über die Tests hinaus:
+  - Mit dem Rezept `license-check` aus dem Entwurf schlugen vor dem Review 13 Prüfungen
+    je Durchgang fehl. Der Validator fand eine fehlende Lizenzprüfung und eine kaputte
+    `Cargo.toml.tmpl`.
+  - In echten Projekten ist `just check` grün, auch mit echten Abhängigkeiten und nach
+    `just setup` ohne Netz für Cargo. `license-check` findet GPL-Bibliotheken aus einem
+    fremden Ordner und hinter einem Feature, aber keine, die nur für Tests da ist. Eine
+    Ausnahme lässt genau ein Paket durch, eine veraltete `Cargo.lock` führt zum Abbruch.
+
+**Entscheidungen:**
+
+- `check` ruft `just lint` und `just test` auf, statt ihre Befehle zu wiederholen. So
+  laufen sie nicht auseinander.
+- Aus dem Entwurf nicht übernommen: das Rezept `doc` (kein vorgesehenes Rezept) und
+  `clippy::all` (ist schon aktiv; der Eintrag hätte Fehler zu Warnungen herabgestuft).
+- Der Validator prüft die `Cargo.toml.tmpl`, weil die Shell-Tests keinen TOML-Parser
+  haben.
+- `cargo fmt` läuft ohne `--all`. Vom Projektordner aus erfasst es alle eigenen Pakete,
+  aber keine Bibliotheken außerhalb.
+- `manifest-check` nutzt `cargo fetch`, weil `cargo metadata` und `cargo tree` Warnungen
+  zur `Cargo.toml` nicht ausgeben.
+
+**Abweichung vom Plan:** `manifest-check` ist dazugekommen (Befund 4 aus dem Review). R3
+und R4 sind entsprechend genauer.
+
+**Funde:**
+
+- Unabhängiges Review mit sechs Befunden, alle bestätigt und behoben. Befunde 1 bis 5 mit
+  echtem Cargo nachgestellt, Befund 6 am Text geprüft. Danach die Korrekturen 1 bis 5 mit
+  echtem Cargo geprüft und sechs alte Fehler einzeln wieder eingebaut: Die Tests fanden
+  alle.
+  1. Ein Tabulator in einer Lizenzangabe schnitt den Rest ab: `MIT<Tab>AND GPL-3.0-only`
+     galt als MIT und war fälschlich erlaubt. Ein Zeilenumbruch wurde als weiteres Paket
+     gelesen.
+  2. `cargo deny` prüfte ohne `--workspace` nicht alle Mitglieder eines Workspaces.
+  3. `cargo fmt --all` bezog Bibliotheken außerhalb des Projekts ein.
+  4. Warnungen zur `Cargo.toml` waren kein Fehler: Mit `[lint.clippy]` statt
+     `[lints.clippy]` war `just lint` trotz `unwrap()` grün. `manifest-check` behebt das,
+     und die Texte nennen jetzt genau, welche Warnungen Fehler sind.
+  5. `RUSTDOCFLAGS` war neben `CARGO_BUILD_WARNINGS=deny` doppelt und ist entfernt.
+  6. Die Köpfe von `license.sh` und `run.sh` nannten die getesteten Rezepte nicht, und der
+     CHANGELOG ordnete den Test der falschen Gruppe zu.

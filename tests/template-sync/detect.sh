@@ -180,37 +180,64 @@ run_detect_cases() {
   refute "detect takes no --snapshot" ts detect --snapshot "$TMP/op.snap" "$TEMPLATE" "$TMP/do"
 
   # --- tools without a convention -----------------------------------------------------
-  put du/mise.toml '[tools]\njust = "1"\nuv = "0"\npnpm = "11"\ngolangci-lint = "2"\npython = "3.14"\nrust = "1"\n"npm:markdownlint-cli2" = "0"\nterraform = "1"\n\n[tools.zig]\nversion = "0.14"\n\n[tools."cargo:ripgrep"]\nversion = "14"\n'
-  put du/tools/.mise.toml '[tools]\nrust = "1"\n'
+  put du/mise.toml '[tools]\njust = "1"\nuv = "0"\npnpm = "11"\ngolangci-lint = "2"\ncargo-deny = "0"\npython = "3.14"\nruby = "3"\n"npm:markdownlint-cli2" = "0"\nterraform = "1"\n\n[tools.zig]\nversion = "0.14"\n\n[tools."cargo:ripgrep"]\nversion = "14"\n'
+  put du/tools/.mise.toml '[tools]\nruby = "3"\n'
   put du/.claude/convention-overrides.md '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| tool:terraform | infra only | no convention needed | 2026-10-25 |\n'
   project_answers du docs-only
   tgit "$TMP/du" init -q
   tgit "$TMP/du" add -A
   tgit "$TMP/du" commit -q -m base
   check "detect with unknown tools runs" dt u du
-  check "unknown tool, every mise file counted" line_is u tool rust unknown 'tool:rust (mise.toml +1)'
+  check "unknown tool, every mise file counted" line_is u tool ruby unknown 'tool:ruby (mise.toml +1)'
   check "unknown tool from a [tools.NAME] table" line_is u tool zig unknown 'tool:zig (mise.toml)'
   check "tool declined by a Rules row, backticks optional" hit_is u tool terraform declined
-  for f_t in just uv pnpm golangci-lint python npm:markdownlint-cli2 cargo:ripgrep; do
+  for f_t in just uv pnpm golangci-lint cargo-deny python npm:markdownlint-cli2 cargo:ripgrep; do
     check "known or backend tool never reported: $f_t" no_hit u tool "$f_t"
   done
   check "tool lines come last" awk -F'\t' '$1 == "tool" { t = 1; next } t { bad = 1 } END { exit !(t && !bad) }' "$TMP/u.tsv"
   check "fragment hit before the tools" hit_is u fragment python-lang missing
-  put du/mise.toml '[tools]\nrust = "1"\nzig = "0.14"\nnim = "2"\n'
+  put du/mise.toml '[tools]\nruby = "3"\nzig = "0.14"\nnim = "2"\n'
   check "detect --changed with tools runs" dt uc --changed du
   check "--changed: added tool" line_is uc tool nim unknown 'tool:nim (mise.toml)'
-  check "--changed: tool HEAD had" no_hit uc tool rust
+  check "--changed: tool HEAD had" no_hit uc tool ruby
   check "--changed: tool HEAD had in a table" no_hit uc tool zig
-  check "detect with tool signals runs" dt ug du tool:rust tool:npm:foo tool:node
-  check "given: unknown tool" line_is ug tool rust unknown 'tool:rust (given)'
+  check "detect with tool signals runs" dt ug du tool:ruby tool:npm:foo tool:node
+  check "given: unknown tool" line_is ug tool ruby unknown 'tool:ruby (given)'
   check "given: backend tool never reported" no_hit ug tool npm:foo
   check "given: known tool not reported" no_hit ug tool node
-  put du.reg '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `tool:rust` | helper only | reason | 2026-10-25 |\n'
-  check "detect with a tool decline runs" dt ur --registry "$TMP/du.reg" du tool:rust
-  check "given: tool declined by the stand-in registry" hit_is ur tool rust declined
+  put du.reg '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `tool:ruby` | helper only | reason | 2026-10-25 |\n'
+  check "detect with a tool decline runs" dt ur --registry "$TMP/du.reg" du tool:ruby
+  check "given: tool declined by the stand-in registry" hit_is ur tool ruby declined
+
+  # --- rust: module and language fragment, no unknown tool (F-099) ------------------
+  put dr/Cargo.toml '[package]\nname = "demo"\n'
+  project_answers dr docs-only
+  tgit "$TMP/dr" init -q
+  check "rust: detect with Cargo.toml runs" dt r1 dr
+  check "rust: module missing by Cargo.toml" line_is r1 module rust missing 'file:Cargo.toml (Cargo.toml)'
+  check "rust: fragment missing by Cargo.toml" hit_is r1 fragment rust-lang missing
+  put dm/mise.toml '[tools]\nrust = { version = "1", components = ["clippy"] }\n'
+  project_answers dm docs-only
+  tgit "$TMP/dm" init -q
+  check "rust: detect with the mise tool runs" dt r2 dm
+  check "rust: module missing by the tool" line_is r2 module rust missing 'tool:rust (mise.toml)'
+  check "rust: fragment missing by the tool" hit_is r2 fragment rust-lang missing
+  check "rust: no unknown tool" no_hit r2 tool rust
+  answers "$TMP/drs.answers" rust private
+  check "rust: detect with the rust module runs" dt r3 --answers "$TMP/drs.answers" dr
+  check "rust: module covered" hit_is r3 module rust covered
+  check "rust: fragment covered" hit_is r3 fragment rust-lang covered
+  put dr.tool '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `tool:rust` | helper only | reason | 2026-12-01 |\n'
+  check "rust: detect with an old tool decline runs" dt r4 --registry "$TMP/dr.tool" dm
+  check "rust: an old tool decline does not decline the module" hit_is r4 module rust missing
+  check "rust: an old tool decline does not decline the fragment" hit_is r4 fragment rust-lang missing
+  put dr.both '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `module:rust` | tool language | reason | 2026-12-01 |\n| `fragment:rust-lang` | own rules | reason | 2026-12-01 |\n'
+  check "rust: detect with both declines runs" dt r5 --registry "$TMP/dr.both" dm
+  check "rust: module declined" hit_is r5 module rust declined
+  check "rust: fragment declined" hit_is r5 fragment rust-lang declined
 
   # --- a fresh render detects only its own module ------------------------------------
-  for f_m in ts-node python go docs-only; do
+  for f_m in ts-node python go rust docs-only; do
     render "fr-$f_m" "$f_m" private --seeds
     mkdir -p "$TMP/fr-$f_m/.claude"
     cp "$TMP/fr-$f_m.answers" "$TMP/fr-$f_m/.claude/template-answers"

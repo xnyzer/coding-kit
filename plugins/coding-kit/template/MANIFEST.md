@@ -28,7 +28,7 @@ lowercase and therefore never collide).
 | `{{LANG_README}}` | Language of README & public docs | `/new-project` language preset (default: English) |
 | `{{LICENSE_SPDX}}` | Chosen license SPDX id | `/choose-license` ("TBD" allowed) |
 | `{{GO_MODULE}}` | Go module path: `github.com/<OWNER>/<PROJECT_NAME>` on GitHub, the bare `<PROJECT_NAME>` on `azure` and `git` | derived from `HOST`, `OWNER`, `PROJECT_NAME` |
-| `{{CODEQL_LANGUAGES}}` | CodeQL language for the module | stack module (`javascript-typescript`, `python`, `go`) |
+| `{{CODEQL_LANGUAGES}}` | CodeQL language for the module | stack module (`javascript-typescript`, `python`, `go`, `rust`) |
 | `{{TEMPLATE_VERSION}}` | Plugin version at instantiation | `version` in the plugin's `.claude-plugin/plugin.json` |
 
 **Escaping:** in a target ending in `.toml`, `.json` or `.py` (without a `.tmpl` suffix),
@@ -262,7 +262,7 @@ Each `modules/<name>/` may provide (all optional except `MODULE.md`):
 
 | Part | Target | Mechanics | Policy |
 |------|--------|-----------|--------|
-| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies and the signals that point to it (§ Detection) | — |
+| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies, the signals that point to it (§ Detection) and, if it has any, its prerequisites (see below) | — |
 | `justfile` | `justfile` | **replaces** the core justfile; must implement the standard recipe set | managed |
 | `mise.part.toml` | `mise.toml` | `[tools]` entries merged into the core file | managed |
 | `gitignore.part` | `.gitignore` | appended below the `# module:gitignore` marker | managed |
@@ -286,8 +286,14 @@ above are exact. The plugin's `scripts/template-sync.sh render` implements them:
   machine-read.
 - `files/**`: a name ending in `.tmpl` loses the suffix in the target
   (`go.mod.tmpl` → `go.mod`). It is for sources a tool in the kit repo would otherwise
-  read as real — GitHub's dependency graph parses every `go.mod` and fails on the
-  placeholders. Two sources with the same target stop the render.
+  read as real — GitHub's dependency graph parses every `go.mod` and `Cargo.toml` and
+  fails on the placeholders. Two sources with the same target stop the render.
+
+**Prerequisites:** if a toolchain needs something mise does not install (e.g. a linker),
+`MODULE.md` lists it per operating system in a section `## Prerequisites`.
+`/new-project` and `/choose-stack` show that section before they install the toolchain;
+without it they show nothing. Because `MODULE.md` is not copied, the module fragment
+names the prerequisites as well.
 
 **Standard recipe set** every module's justfile must implement (skills call only these):
 `setup`, `dev`, `test`, `lint`, `format`, `check`, `build`, `features-index`,
@@ -320,8 +326,8 @@ a self-contained file `modules/standards/<name>.md` whose body is wrapped in
   via a `Standards fragments:` line in its `MODULE.md` (omit the line, or leave it empty, to
   pull none).
 - **Language fragments** — the catalog fragment `<language>-lang` (`python-lang`,
-  `typescript-lang`, `go-lang`) holds the rules of a language that hold whatever toolchain
-  runs the code. The module of a language declares it first, so a project with the module
+  `typescript-lang`, `go-lang`, `rust-lang`) holds the rules of a language that hold
+  whatever toolchain runs the code. The module of a language declares it first, so a project with the module
   gets both; a project that uses the language as a tool language (§ Detection) gets the
   language fragment alone. Module and catalog fragments share the `fragment:` names, hence
   the suffix.

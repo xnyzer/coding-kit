@@ -1,0 +1,3 @@
+# rustfmt — managed by the rust module. Default style; the style edition is set here so
+# an editor that runs rustfmt on a single file formats like `cargo fmt`.
+style_edition = "2024"
