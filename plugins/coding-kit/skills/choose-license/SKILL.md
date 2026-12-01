@@ -44,9 +44,10 @@ bestehenden Projekt nach Bestätigung:
 - `LICENSE` mit dem kanonischen Lizenztext anlegen/ersetzen (aktuellen Text von der
   offiziellen Quelle bzw. für Apache-2.0 aus `${CLAUDE_PLUGIN_ROOT}/template/core/LICENSE`
   übernehmen, nicht aus dem Gedächtnis).
-- Paket-Metadaten angleichen, falls vorhanden (`license`-Feld in `pyproject.toml` /
-  `package.json` — gültiger SPDX-Ausdruck; bei „TBD" das Feld weglassen statt einen
-  ungültigen Wert zu schreiben).
+- Paket-Metadaten angleichen, wenn es eine `pyproject.toml`, `package.json` oder
+  `Cargo.toml` gibt: Das Feld `license` (in den TOML-Dateien unter `[project]` bzw.
+  `[package]`) bekommt einen gültigen SPDX-Ausdruck; fehlt es, z. B. nach „TBD", wird es
+  ergänzt. Bei „TBD" das Feld entfernen statt einen ungültigen Wert zu schreiben.
 - README-Lizenzabschnitt aktualisieren.
 - **Antworten und managed Dateien** — hat das Projekt eine `.claude/template-answers`:
   Die Lizenz steckt auch in managed Dateien (z. B. `CONTRIBUTING.md`). Mit

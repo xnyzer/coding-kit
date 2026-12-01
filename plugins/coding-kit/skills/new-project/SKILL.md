@@ -93,9 +93,12 @@ Bereits Bekanntes (aus Argument/Verlauf) nicht erneut abfragen.
 Kompakt: alle geklärten Werte + die Ausführungsschritte aus Schritt 4 (inkl. der exakten
 Zeile zum Anlegen — `gh repo create` bzw. `git init`, auf `azure` die Web-Schritte und
 `git init` mit `origin`) und die Host-Schritte, die der gewählte Host nicht kann, als
-übersprungen. **Explizit bestätigen lassen** („Ausführen? j/N"). Im **Trockenlauf** hier
-enden: zusätzlich die Ziel-Dateiliste zeigen — die Zeilen von `render --seeds` (§ 4b) mit
-Antworten in einem Temp-Verzeichnis —, sonst nichts ausführen.
+übersprungen. Hat das `MODULE.md` des gewählten Moduls einen Abschnitt
+`## Prerequisites`, gehört er auch in den Plan (Regeln: `/choose-stack`
+§ Voraussetzungen der Toolchain). **Explizit bestätigen lassen** („Ausführen? j/N"). Im
+**Trockenlauf** hier enden: zusätzlich die Ziel-Dateiliste zeigen — die Zeilen von
+`render --seeds` (§ 4b) mit Antworten in einem Temp-Verzeichnis —, sonst nichts
+ausführen.
 
 ## Schritt 4 — Ausführen
 
@@ -214,8 +217,8 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
      Art `adapt` in die Files-Tabelle der `.claude/convention-overrides.md`.
    - **LICENSE:** kanonischen Text der gewählten Lizenz einsetzen; bei **TBD** die
      gerenderte LICENSE löschen und im README „License: TBD" vermerken. Paket-Metadaten
-     ohne gültigen SPDX-Wert (z. B. `[project].license` bei TBD) laut `MODULE.md`
-     anpassen.
+     ohne gültigen SPDX-Wert (z. B. bei TBD `[project].license` in der `pyproject.toml`
+     oder `license` in der `Cargo.toml`) laut `MODULE.md` anpassen.
    - **Begleithandlungen:** Verlangt ein Fragment eine Handlung beim Einbau
      (`/choose-stack` § Begleithandlungen), gehört sie in denselben Schritt — hier ist
      sie am billigsten, weil sie greift, bevor der Stack das erste Mal läuft.

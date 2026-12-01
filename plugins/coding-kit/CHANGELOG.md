@@ -25,6 +25,18 @@ der Projektbeschreibung machen keine Dateien mehr kaputt.
   das Ziel auf `.toml`, `.json` oder `.py` endet (MANIFEST § Placeholders). In allen
   anderen Dateien, in Pfaden und in den globalen Kit-Regeln bleiben die Werte, wie sie
   sind.
+- **Skills `new-project` und `choose-stack`:** zeigen im Plan, also vor der Bestätigung
+  und der Installation, den Abschnitt `## Prerequisites` aus der `MODULE.md` des
+  gewählten Moduls: Build-Werkzeuge, die mise nicht installiert, zuerst die für den
+  eigenen Rechner. Ohne den Abschnitt zeigen sie nichts, und kein Skill installiert diese
+  Werkzeuge selbst.
+- **Skill `choose-license`:** gleicht das Feld `license` auch in der `Cargo.toml` an.
+  Fehlt das Feld in einer Paket-Datei, etwa nach „TBD“, wird es ergänzt. Bei „TBD“
+  entfällt es.
+- **Skill `choose-stack`:** Rüstet ein Projekt mit der Lizenz „TBD“ ein Modul nach,
+  entfällt in der neuen `pyproject.toml` oder `Cargo.toml` das Feld `license`, wie schon
+  bei `new-project`. Bisher stand dort der ungültige Wert „TBD“, und bei Python brach
+  `uv sync` damit ab.
 - **Validator (`just check` des Kits):** prüft die Lizenzprüfung auch im Modul rust und
   die Syntax von Quellen mit der Endung `.tmpl`, etwa `Cargo.toml.tmpl`.
 - **Tests:** neue Fälle für `scripts/license-check.sh` des Templates: gültige und
@@ -51,6 +63,8 @@ der Projektbeschreibung machen keine Dateien mehr kaputt.
   stattdessen `module:rust` ablehnen. Das Fragment gilt dann trotzdem; nur wenn auch die
   Sprachregeln nicht gewünscht sind, zusätzlich `fragment:rust-lang` ablehnen.
 - **`.editorconfig` (managed):** rückt `.rs`-Dateien mit vier Leerzeichen ein.
+- **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Skill-Übersicht nennt bei
+  `/choose-stack`, dass der Plan die Voraussetzungen der Toolchain zeigt.
 - **`scripts/license-check.sh` (managed):** wertet Lizenzangaben als Ausdruck aus.
   - `AND` bindet stärker als `OR`, und Klammern dürfen bis zu 20 Ebenen tief
     verschachtelt sein. `(MIT OR Apache-2.0) AND Unicode-3.0` ist jetzt erlaubt.

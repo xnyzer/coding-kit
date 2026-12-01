@@ -63,7 +63,8 @@ rules of this toolchain.
 - The project name becomes the package name. Cargo rejects a name that starts with a
   digit; in that case, choose another `name` in `Cargo.toml`.
 - `license` expects a valid SPDX expression — when the license decision is "TBD",
-  `/new-project` removes the field instead of writing an invalid value.
+  `/new-project` and `/choose-stack` remove the field instead of writing an invalid
+  value.
 - `Cargo.lock` is created by `just setup` and committed, also for libraries. The recipes
   never change it: after editing the dependencies, update it with Cargo (e.g.
   `cargo add` or `cargo update`).

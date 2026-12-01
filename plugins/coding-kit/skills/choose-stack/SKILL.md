@@ -70,7 +70,10 @@ Kandidaten.
    dazu (`new`), die des Alt-Moduls entfallen (`removed`). Die seed-Dateien des Moduls
    (`files/**` mit Policy seed, z. B. Paket-Manifest und Beispielcode) liefert
    `sh <skript> render --seeds <template> <tmp>/answers <tmp>/seeds` — nur anlegen, was
-   es im Projekt noch nicht gibt, nie überschreiben.
+   es im Projekt noch nicht gibt, nie überschreiben. Ist `LICENSE_SPDX` in den Antworten
+   `TBD`, aus den neu angelegten Paket-Dateien (`pyproject.toml`, `Cargo.toml`) das Feld
+   `license` entfernen, weil „TBD" kein gültiger SPDX-Ausdruck ist. Zum Plan gehören auch
+   die Voraussetzungen des neuen Moduls (§ Voraussetzungen der Toolchain).
    - **Standards-Fragmente** (der Slot ist im Merge ausgeblendet, er läuft hier) werden im
      Slot `<!-- module:coding-standards -->` **angehängt**, nie ersetzt — immer über
      `sh <skript> zones`, nie von Hand. Der Render in `<tmp>/seeds` enthält das
@@ -164,6 +167,18 @@ Aktuell einziger Fall im Katalog: **`nextjs`** — verlangt eine `AGENTS.md` im 
 bevor `next dev` das erste Mal läuft, weil Nexts Agent-Rules-Generator seinen Managed-Block
 sonst in die `CLAUDE.md` schreibt und ihn dort bei jedem Lauf erneuert. Bedingungen und
 Nachbesserung stehen im Fragment.
+
+## Voraussetzungen der Toolchain
+
+Gilt, wenn ein Projekt ein Modul bekommt — Modus B und `/new-project`. Manche
+Toolchains brauchen etwas, das mise nicht installiert, z. B. einen Linker (MANIFEST
+§ Module contract, „Prerequisites").
+
+- Hat das `MODULE.md` des gewählten Moduls einen Abschnitt `## Prerequisites`, gehört er
+  in den Plan, **vor** dessen Bestätigung und damit vor `mise install`: zuerst der Punkt
+  für das Betriebssystem dieses Rechners, danach die übrigen.
+- Der Nutzer installiert die Werkzeuge selbst, der Skill nie.
+- Ohne diesen Abschnitt nichts zeigen.
 
 ## Lock-Datei erzeugen und prüfen
 

@@ -258,12 +258,15 @@ eingegebenen Text.
   unbekanntes Tool schon. Ein frisches Rust-Projekt erkennt nur sein eigenes Modul. — belegt: Skript-Tests in
   `detect.sh` („rust: …“ und „fresh rust: …“); das unbekannte Tool im Test ist jetzt
   `ruby`.
-- [ ] AC-10 — Gegeben die Skills, wenn man sie liest, dann zeigen `new-project` und
+- [x] AC-10 — Gegeben die Skills, wenn man sie liest, dann zeigen `new-project` und
   `choose-stack` den Abschnitt `## Prerequisites` aus `MODULE.md`, bevor sie die Toolchain
   installieren. Für Rust nennt er die Build-Werkzeuge für macOS, Linux und Windows; sie
   stehen auch im Fragment `rust`. `choose-license` gleicht die `Cargo.toml` an, bei „TBD“
   fehlt dort das Feld `license`. Negativ: Ohne den Abschnitt zeigen die Skills keinen
-  Hinweis.
+  Hinweis. — belegt: Skill-Texte
+  und `MODULE.md` gelesen; in beiden Skills steht der Plan vor `mise install`, nur Rust
+  hat den Abschnitt, und seine Werkzeuge stehen auch im Fragment; Validator grün. Kein
+  eigener Skill-Lauf (siehe Tests).
 - [ ] AC-11 — Gegeben eine Beschreibung mit `"` und `\`, auch am Ende, wenn man die Module
   rust, python und ts-node rendert, dann ergeben `Cargo.toml`, `pyproject.toml`,
   `package.json` und `__init__.py` beim Lesen genau den eingegebenen Text. Negativ: README
@@ -672,3 +675,39 @@ und R4 sind entsprechend genauer.
   5. `RUSTDOCFLAGS` war neben `CARGO_BUILD_WARNINGS=deny` doppelt und ist entfernt.
   6. Die Köpfe von `license.sh` und `run.sh` nannten die getesteten Rezepte nicht, und der
      CHANGELOG ordnete den Test der falschen Gruppe zu.
+
+### F-099d — fertig 2026-12-01
+
+**Umgesetzt:**
+
+- `choose-stack` (Modus B) und `new-project` zeigen `## Prerequisites` aus der
+  `MODULE.md` des gewählten Moduls im Plan, zuerst den Punkt für das Betriebssystem des
+  Rechners. Die Regel steht in `choose-stack` § Voraussetzungen der Toolchain,
+  `new-project` (Schritt 3) verweist darauf. Kein Skill installiert diese Werkzeuge
+  selbst, und ohne den Abschnitt zeigen sie nichts.
+- `choose-license` setzt das Feld `license` auch in der `Cargo.toml`, ergänzt es in jeder
+  Paket-Datei, wenn es fehlt, und entfernt es bei „TBD“. `new-project` nennt die
+  `Cargo.toml` bei „TBD“ ebenfalls.
+- README, CHANGELOG und die Skill-Übersicht in `HOW-TO-CODE-WITH-CLAUDE.md` sind
+  angepasst.
+
+**Entscheidungen:**
+
+- Die Voraussetzungen stehen im Plan, nicht erst direkt vor der Installation. So kann der
+  Nutzer fehlende Werkzeuge installieren, bevor er zustimmt.
+
+**Abweichung vom Plan:** Die Skill-Übersicht im Template ist dazugekommen, weil
+`/add-skill` sie im selben Commit verlangt. Auch `choose-stack` behandelt jetzt „TBD“,
+und die `MODULE.md` von python und rust nennt das (Befund 1 aus dem Review).
+
+**Funde:**
+
+- Unabhängiges Review mit zwei Befunden, beide bestätigt und behoben:
+  1. Vorhandener Fehler: Rüstete ein Projekt mit „TBD“ ein Modul nach, schrieb
+     `choose-stack` `license = "TBD"` in die neue `pyproject.toml` oder `Cargo.toml`. Bei
+     Python brach `uv sync` damit ab, `cargo check` lief bei Rust trotzdem. Jetzt entfernt
+     der Skill das Feld. Die Wirkung ist mit echten Werkzeugen geprüft: Ohne das Feld
+     laufen `uv sync` (Python) und `just check` (Rust). Einen automatischen Test gibt es
+     nicht, weil es eine Anweisung im Skill-Text ist.
+  2. `choose-license` ließ offen, ob ein nach „TBD“ fehlendes Feld später wieder ergänzt
+     wird. Jetzt steht das ausdrücklich da, auch für `pyproject.toml` und `package.json`.
