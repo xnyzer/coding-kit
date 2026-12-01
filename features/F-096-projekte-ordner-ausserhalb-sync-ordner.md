@@ -67,12 +67,16 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
   — belegt: Testgruppe install, Fälle `exists-synced` und `exists`; update-conventions
   G1; `synced-folder --config` auf dem Windows-Rechner (`synced` im echten OneDrive,
   `local` für die eigene Config, `none` für eine leere)
-- [ ] AC-5 — Gegeben ein Mac, wenn ein Pfad unter iCloud Drive
-  (`~/Library/Mobile Documents`), unter `~/Library/CloudStorage/…` oder — bei
-  eingeschaltetem „Schreibtisch & Dokumente“ — unter `~/Documents` bzw. `~/Desktop`
-  geprüft wird, dann meldet `synced-folder` ihn als synchronisiert; mit ausgeschalteter
-  Einstellung ist `~/Documents` nicht synchronisiert. Belegt auf dem Mac mit der echten
-  Einstellung.
+- [ ] AC-5 — Gegeben ein Mac, wenn ein Pfad unter `~/Library/Mobile Documents` (iCloud
+  Drive) oder `~/Library/CloudStorage` geprüft wird, dann meldet `synced-folder` ihn als
+  synchronisiert. Ein Pfad unter `~/Documents` bzw. `~/Desktop` gilt genau dann als
+  synchronisiert, wenn macOS diesen Ordner als Cloud-Ordner meldet (`isUbiquitousItem`).
+  Belegt mit echten Ordnern und ausgeschaltetem „Schreibtisch & Dokumente“; „an“ ist nur
+  mit einer Attrappe belegt.
+- [ ] AC-6 — Gegeben ein solcher Treffer, wenn Installer oder
+  `/coding-kit:update-conventions global` darauf hinweist, dann nennt der Hinweis iCloud
+  Drive, einen Cloud-Speicher oder den Sync von „Schreibtisch & Dokumente“ (meist
+  iCloud); ein lokaler Ordner ergibt keinen Hinweis.
 
 ### Randfälle
 
@@ -86,6 +90,12 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
 - EC-5 — Installer ohne Terminal (Vorgaben) → der Vorschlag liegt außerhalb, keine
   Rückfrage; wird nach einem Nein neu gefragt, ist die Vorgabe wieder
   `~/Coding-Projects`.
+- EC-6 — `osascript` fehlt, scheitert oder antwortet nicht mit `true` → `~/Documents` und
+  `~/Desktop` gelten als lokal, ohne Fehlermeldung.
+- EC-7 — Der Projekte-Ordner existiert noch nicht → geprüft wird der vorhandene Ordner
+  `~/Documents` bzw. `~/Desktop`.
+- EC-8 — Andere Groß- und Kleinschreibung auf dem Mac (`~/documents/…`) → wie
+  `~/Documents`; das Dateisystem unterscheidet sie in der Voreinstellung nicht.
 
 ### Nicht-Ziele
 
@@ -95,6 +105,8 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
 - Weitere Sync-Clients unter Linux außer `~/Dropbox`.
 - Eine Prüfung je Projekt in `/coding-kit:new-project`; die Config-Prüfung deckt den
   Ordner ab.
+- Auf dem Mac den genauen Dienst hinter `~/Library/CloudStorage`, `~/Documents` oder
+  `~/Desktop` bestimmen oder Sync-Einstellungen ändern.
 
 ### Tests
 
@@ -105,8 +117,11 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
 - AC-4: Fälle für `synced-folder --config` (Schlüssel im Sync-Ordner, außerhalb,
   fehlend) und ein Installer-Fall mit bestehender Config; manuell
   `/coding-kit:update-conventions global status` mit einer Config im Test-OneDrive.
-- AC-5: Fälle mit nachgebauten Ordnern; manuell auf dem Mac mit „Schreibtisch &
-  Dokumente“ an und aus.
+- AC-5, EC-6–EC-8: Testgruppe `synced` mit Attrappen für `uname` und `osascript`, damit
+  die Einstellung des Rechners nie mitspielt, auch mit Nachbarordnern; manuell auf dem
+  Mac mit echten Ordnern in iCloud Drive und `CloudStorage` und mit „aus“.
+- AC-6: Testgruppe install mit Treffer und lokalem Ordner; für update-conventions der
+  Befehl aus G1 mit einer Test-Config, den Text von G1 prüft das Review.
 
 ### Einbettung
 
@@ -118,6 +133,8 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
   Template-Inhalt.
 - Eine Änderung an `template-sync.sh` startet im Hook alle Testgruppen; der Beleg für
   F-098 AC-7 (Commit nur an `install.sh`) kommt deshalb nicht aus F-096a.
+- F-096c: Skript, Installer, Skill, README und Tests; der CHANGELOG-Eintrag kommt unter
+  3.9.0, solange die Version nicht gepusht ist.
 - Kein Widerspruch zu Zielen oder Nicht-Zielen; der Installer bleibt der einzige, der
   die Personal-Config anlegt.
 
@@ -135,13 +152,23 @@ liegt, damit meine Repos nicht vom Sync-Dienst beschädigt werden.
   update-conventions teilen — eine Stelle mit Tests statt zweier Kopien.
 - 2026-11-25 — Die Mac-Erkennung ist ein eigener Substep auf dem Mac; F-096 bleibt bis
   dahin `IN-PROGRESS`. Vom Nutzer gewählt.
+- 2026-12-01 — „Schreibtisch & Dokumente“ erkennt `isUbiquitousItem` über `osascript`.
+  Verworfen: die Finder-Einstellung (gemeldeter Fehler trotz laufendem Sync), Verweise
+  in iCloud Drive (der für `Desktop` fehlt bei leerem Ordner) und eine Warnung für jeden
+  Ordner unter `~/Documents` (Fehlalarme). Der Dienst bleibt offen, weil ab macOS 15
+  auch andere Anbieter diese Ordner synchronisieren können.
+- 2026-12-01 — „An“ wird nicht mit der echten Einstellung belegt: Das Einschalten lädt
+  alle Projekte hoch, nach dem Ausschalten bleiben sie in iCloud und die lokalen Ordner
+  sind leer. Verworfen: ein Testkonto mit eigenem Apple-Account (zu aufwendig für einen
+  Hinweis). Vom Nutzer gewählt.
 - Alternative verworfen: Dokumente-Ordner behalten und nur bei Sync ausweichen — der
   Vorschlag hinge an einer Erkennung, die auf dem Mac unsicher ist.
 
 ### Offene Fragen
 
-- [ ] [CLARIFY] Woran sich „Schreibtisch & Dokumente“ auf dem Mac zuverlässig erkennen
-  lässt — klärt der Mac-Substep; blockiert die Windows-Substeps nicht.
+- [x] [CLARIFY] Woran sich „Schreibtisch & Dokumente“ auf dem Mac erkennen lässt —
+  geklärt 2026-12-01: über `isUbiquitousItem`, „an“ nicht real geprüft (siehe
+  Entscheidungen).
 
 ## Plan
 
@@ -186,11 +213,26 @@ Fassung im Skill nicht testbar.
 
 ### F-096c — Mac-Erkennung (auf dem Mac)
 
-- Klären, woran „Schreibtisch & Dokumente“ zu erkennen ist (offene Frage).
-- `synced-folder` um iCloud Drive, `~/Library/CloudStorage/*` und — bei eingeschalteter
-  Einstellung — `~/Documents` und `~/Desktop` erweitern.
-- Tests mit nachgebauten Ordnern; Nachweis mit der echten Einstellung an und aus.
-- Erfüllt AC-5.
+- `template-sync.sh`: Nur auf dem Mac (`uname -s` ist `Darwin`) prüft `synced-folder`
+  zusätzlich `~/Library/Mobile Documents` (`icloud`) und `~/Library/CloudStorage`
+  (`cloudstorage`) über den Pfad. Liegt der Pfad unter `~/Documents` oder `~/Desktop`,
+  fragt es macOS über `osascript` nach diesem Ordner; nur `true` zählt
+  (`desktop-documents`). Der Ordner geht als Argument hinein, nie als Teil des
+  Skripttexts. Auf dem Mac gilt der Vergleich ohne Rücksicht auf Groß- und
+  Kleinschreibung. Dazu Hilfe und Kopfkommentar.
+- `install.sh`: verständliche Namen für die drei neuen Dienste in Rückfrage und Hinweis,
+  Kopfkommentar.
+- `/coding-kit:update-conventions` G1 nennt dieselben Dienste (Änderung über
+  `/add-skill`).
+- README (Installer und Skill-Tabelle) und CHANGELOG unter 3.9.0.
+- Tests: in `synced` die Antworten `true` und `false`, Fehler und fehlendes `osascript`,
+  Nachbarordner, ein noch nicht vorhandener Projekte-Ordner, andere Schreibweise und
+  dass außerhalb des Macs nichts gefragt wird; in install je neuem Dienst ein Treffer,
+  ein lokaler Ordner und der Hinweis bei bestehender Config.
+- Manuell auf dem Mac: echte Ordner in iCloud Drive und `CloudStorage`, `~/Documents`
+  mit „aus“ und `synced-folder --config` mit einer Test-Config.
+- `osascript` gehört zu macOS, es kommt keine Dependency dazu.
+- Erfüllt AC-5, AC-6, EC-6–EC-8.
 
 **Erkennung (Standards und Module):** entfällt — keine neue Sprache, kein Framework,
 keine Dependency. Keine neue Config; die OneDrive-Variablen werden nur gelesen.
