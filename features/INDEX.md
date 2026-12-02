@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-02.
 
-1. **[F-078](F-078-template-defaults-korrigieren.md)** — kommt noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): Korrekturen an den Template-Defaults.
+1. **[F-078](F-078-template-defaults-korrigieren.md)** — kommt noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): Korrekturen an den Template-Defaults, actionlint und CI-Jobs aus Fragmenten; der Release wartet darauf.
 2. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen der Altdateien sperrt.
 3. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert Projektinhalte; beide schützen laufende Migrationen.
 4. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange Migrationen laufen, und ist die Grundlage für den Angleich.
@@ -88,7 +88,7 @@ Stand 2026-12-02.
 | [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen bei der Migration zurückstellen, platzieren und teilen | BACKLOG |  |
 | [F-076](F-076-monorepos-unterstuetzen.md) | Monorepos mit mehreren Paketen und Sprachen unterstützen | BACKLOG |  |
 | [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md) | Eigene Lizenzpolitik eines Projekts im Vertrag vorsehen | BACKLOG |  |
-| [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults aus den Migrationsläufen korrigieren | BACKLOG |  |
+| [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten | PLANNED |  |
 | [F-079](F-079-widersprueche-zu-globalen-regeln.md) | Widersprüche zu den globalen Kit-Regeln erkennen | BACKLOG |  |
 | [F-082](F-082-bedienung-update-conventions.md) | Bedienung von update-conventions vereinfachen und klarstellen | BACKLOG |  |
 | [F-083](F-083-stabile-standards-nummern.md) | CODING-STANDARDS mit stabilen Nummern und Platz für Projektregeln | BACKLOG |  |

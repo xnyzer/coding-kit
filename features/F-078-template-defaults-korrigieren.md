@@ -1,16 +1,16 @@
 ---
 id: F-078
-title: Template-Defaults aus den Migrationsläufen korrigieren
+title: Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-11-22
 done:
 depends-on:
 superseded-by:
 ---
 
-# F-078 — Template-Defaults aus den Migrationsläufen korrigieren
+# F-078 — Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten
 
 ## Erfassung
 
@@ -35,14 +35,265 @@ sind unsicher. Jedes Projekt muss sie einzeln umgehen.
 - `setup` nutzt `uv sync --all-extras`, und MODULE.md sagt das. Das passt zu
   `license-check`, das Extras schon mitzählt. Verworfen: `--all-groups`, das die Gruppe
   `licenses` in `.venv` holen würde, und `--inexact`, das veraltete Pakete liegen ließe.
-- `*.pem` und `*.key` kommen in `core/.gitignore`. Der Platzhalter im Bug-Report wird
-  modulneutral, die Tabelle in `SECURITY.md` ein `template:adapt`-Punkt.
-- §13 nennt die Herkunft des Verweises: das `MANIFEST.md` des coding-kit-Templates.
-- Größer, als eigener Teilschritt: actionlint in der Core-CI und ein Smoke-Test für den
-  Image-Build über das Fragment `docker`. Fragmente sind heute Textbausteine für
-  CODING-STANDARDS, ein CI-Teil erweitert also den Vertrag (vgl. F-022).
+- Schlüsselformate in `core/.gitignore`, ein modulneutraler Platzhalter im Bug-Report,
+  eine Regel statt der Tabelle in `SECURITY.md`, die Herkunft des Vertrags in §13.
+- actionlint in `just check` über ein Core-Skript, in GitHub-Projekten per `mise.toml`.
+- Fragmente dürfen CI-Jobs für die GitHub-CI mitbringen; das Fragment `docker` bekommt
+  einen Job, der das Image baut.
 
 **Abhängigkeiten:** keine. Die Kleinschreibung der Lizenz-Operatoren übernimmt F-099.
 
 **Noch zu analysieren (Websuche):** wie sich `uv sync` aktuell verhält und ob uv eine
 Einstellung für Standard-Extras kennt.
+
+## Spezifikation
+
+Grundlage ist der Code-Stand vom 2026-12-02 (nach F-080) und die Doku von uv vom selben Tag:
+- Python-Modul: `just setup` ruft `uv sync` ohne Extras auf. uv installiert Extras nur mit
+  `--extra` oder `--all-extras` und entfernt beim Abgleich alles, was nicht angefordert ist;
+  `uv run` entfernt nichts. Eine Einstellung für Standard-Extras gibt es nicht
+  (`tool.uv.default-groups` gilt nur für Dependency-Gruppen). `license-check` exportiert
+  schon mit `--all-extras`.
+- `core/.gitignore` kennt kein Schlüsselmaterial; `bug_report.yml` schlägt „macOS 15.5,
+  Node 24“ vor; `SECURITY.md` hat eine Tabelle „pre-release“, die jedes Projekt mit
+  Releases ändern muss. new-project führt `SECURITY.md` wegen anderer Anpassungsstellen
+  ohnehin als `adapt`, ein weiterer `template:adapt`-Punkt brächte also nichts.
+- §13 der `CODING-STANDARDS.md` verweist auf `MANIFEST.md`, das es im Projekt nicht gibt.
+- `just check` gibt es in der Core-justfile (docs-only) und in den Modulen go, python,
+  rust und ts-node; java und swift-ios sind Stubs ohne justfile.
+- CI-Teile kennt nur der Modul-Vertrag (`ci.part.yml` unter `# module:ci-jobs` in der
+  GitHub-CI), kein Modul nutzt ihn. Die Azure-Pipeline hat keinen Anhängepunkt.
+  Fragmente sind reiner Text im Slot. „Ein Fragment anhängen“ in prep-step und step-done
+  schreibt nur Slot und `FRAGMENTS`; den Snapshot setzen new-project, choose-stack,
+  choose-license und update-conventions.
+- Renovate erkennt GitHub-Actions nur unter `.github/workflows/`; ein Pin in einer Datei
+  im Fragment-Katalog bliebe im Kit stehen.
+
+### Regeln
+
+**R1 — Python-Setup.** `just setup` im Python-Modul ruft `uv sync --all-extras` auf. Das
+`MODULE.md` sagt warum: Tests und CI sehen dieselben Extras wie `license-check`.
+
+**R2 — Schlüsselmaterial.** `core/.gitignore` ignoriert `*.pem`, `*.key`, `*.p12`, `*.pfx`,
+`*.jks` und `*.keystore`. Ein Kommentar sagt, wie ein öffentliches Zertifikat trotzdem
+ins Repo kommt (`git add -f` oder eine `!`-Zeile).
+
+**R3 — Bug-Report.** Der Platzhalter nennt keinen Stack und keine Version, etwa „e.g. the
+operating system and the runtime or toolchain, each with its version“.
+
+**R4 — Unterstützte Versionen.** `SECURITY.md` nennt statt der Tabelle eine Regel, die
+ohne Änderung gilt: Sicherheitskorrekturen gehen in das neueste Release, vor dem ersten
+Release in `main`; ältere Releases bekommen keine. Ein Projekt mit anderer Politik passt
+den Abschnitt an.
+
+**R5 — Herkunft des Vertrags.** §13 nennt den Vertrag als Abschnitt im `MANIFEST.md` des
+coding-kit-Templates, der nicht im Projekt liegt — als Text, nicht als Pfad oder Link.
+
+**R6 — actionlint.** `core/mise.toml` bekommt `actionlint` in einem Block `host-github`.
+Jedes `check`-Rezept (Core, go, python, rust, ts-node) ruft `actionlint` auf, wenn es
+`.github/workflows` gibt; sonst nichts. Fehlt actionlint, obwohl es Workflows gibt,
+schlägt `check` mit einer klaren Meldung fehl.
+
+**R7 — CI-Teile von Fragmenten.** Ein Katalog-Fragment darf neben `<name>.md` eine Datei
+`<name>.ci.yml` mit Jobs für die GitHub-CI haben. Ist das Fragment aktiv (vom Modul
+deklariert oder in `FRAGMENTS`), hängt der Render sie unter `# module:ci-jobs` in
+`.github/workflows/ci.yml` an: nach dem `ci.part.yml` des Moduls, in der Reihenfolge des
+Slots. Projekte ohne GitHub-CI bekommen nichts. MANIFEST (§ Module contract, § Standards
+fragments) beschreibt es; der Validator prüft, dass zu jeder `<name>.ci.yml` eine
+`<name>.md` gehört.
+- Ankunft: mit new-project, choose-stack und update-conventions, die rendern, mergen und
+  den Snapshot setzen. „Ein Fragment anhängen“ in prep-step und step-done bringt nur den
+  Text; der CI-Teil kommt mit dem nächsten Abgleich, und der Skill sagt das.
+
+**R8 — Docker-Smoke-Test.** Das Fragment `docker` bekommt `docker.ci.yml`: Ein Job baut
+das Image aus der `Dockerfile` im Wurzelordner (`docker build .`). Fehlt sie, endet er
+erfolgreich mit einem Hinweis. Kein Push, keine Registry.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben ein Python-Projekt mit einem Extra, wenn `just setup` läuft, dann
+  ist das Extra installiert, und ein zweites `just setup` entfernt es nicht. Negativ:
+  Ohne Extras im `pyproject.toml` läuft `just setup` wie bisher.
+- [ ] AC-2 — Gegeben ein gerendertes Projekt, wenn dort `server.key`, `cert.pem` oder
+  `store.p12` neu entstehen, dann ignoriert git sie. Negativ: Mit `git add -f` oder einer
+  `!`-Zeile lässt sich eine solche Datei aufnehmen; eine schon versionierte bleibt
+  versioniert.
+- [ ] AC-3 — Gegeben der Render jedes Moduls, wenn man `bug_report.yml`, `SECURITY.md`
+  und `CODING-STANDARDS.md` liest, dann nennt der Bug-Report keinen Stack und keine
+  Version, `SECURITY.md` die Regel aus R4 ohne Tabelle und §13 die Herkunft aus R5.
+  Negativ: Kein Render enthält noch „Node 24“, die Tabelle „Supported versions“ oder
+  einen Verweis auf `MANIFEST.md` ohne Herkunft.
+- [ ] AC-4 — Gegeben ein Projekt mit `.github/workflows` und einem fehlerhaften Workflow,
+  wenn `just check` läuft, dann schlägt es mit dem Fund von actionlint fehl; ohne
+  `.github/workflows` läuft es ohne actionlint. Negativ: Die Workflows, die das Template
+  rendert (CI und CodeQL, je Modul und mit dem Docker-Job), haben keinen Fund.
+- [ ] AC-5 — Gegeben Antworten mit Host `github` und `FRAGMENTS=docker`, wenn gerendert
+  wird, dann steht der Docker-Job unter `# module:ci-jobs`, nach dem Job des Moduls.
+  Negativ: Ohne das Fragment fehlt er; mit Host `azure` oder `git` gibt es weder
+  `ci.yml` noch einen Fehler; eine `<name>.ci.yml` ohne `<name>.md` meldet der Validator.
+- [ ] AC-6 — Gegeben ein Projekt mit `Dockerfile` im Wurzelordner, wenn der Docker-Job
+  läuft, dann baut er das Image. Negativ: Ohne `Dockerfile` endet er erfolgreich mit
+  Hinweis, ein Fehler im Build lässt ihn scheitern.
+- [ ] AC-7 — Gegeben der fertige Umbau, wenn `just check-all` und
+  `just version-rule --since origin/main` laufen, dann sind beide grün; MANIFEST, die
+  Fragment-Mechanik in choose-stack, `MODULE.md` von Python, die Renovate-Konfiguration
+  des Kits und CHANGELOG mit `### Template` und „Nach dem Abgleich“ beschreiben R1 bis R8.
+
+### Randfälle
+
+- EC-1 — Extras, die einander ausschließen (`tool.uv.conflicts`) → `uv sync --all-extras`
+  scheitert; das `MODULE.md` sagt, dass das Projekt dann seine Extras nennt und die
+  Abweichung registriert.
+- EC-2 — Eine schon versionierte `.pem` (etwa ein Test-Zertifikat) bleibt versioniert;
+  „Nach dem Abgleich“ sagt das.
+- EC-3 — Host `azure` oder `git` → kein actionlint in `mise.toml`, keine `ci.yml`;
+  `check` überspringt actionlint, weil es keine Workflows gibt.
+- EC-4 — Fragment `docker` aktiv, aber nur Compose-Dateien und keine `Dockerfile` im
+  Wurzelordner → der Job endet erfolgreich mit Hinweis.
+- EC-5 — Ein Projekt hat aus der Migration schon eigene Jobs für actionlint oder Docker →
+  der Abgleich zeigt die Stelle als Konflikt oder doppelten Job; „Nach dem Abgleich“ sagt,
+  wie man den eigenen Job entfernt.
+
+### Nicht-Ziele
+
+- Keine CI-Teile für Azure Pipelines — sie hat keinen Anhängepunkt, auch Module bringen
+  dort keine Jobs.
+- actionlint kommt nicht in die Toolchain des Kits selbst (bleibt wie in F-066).
+- Kein Push von Images, kein Build über Compose, keine weiteren Fragmente mit CI-Teil.
+
+### Tests
+
+- AC-1 → Render-Fall: Die justfile des Python-Moduls ruft `uv sync --all-extras` auf;
+  dazu einmal manuell in einem Wegwerf-Projekt mit Extra.
+- AC-2 → Render-Fall mit `git check-ignore` für die sechs Muster, `git add -f` und eine
+  versionierte Datei.
+- AC-3 → Render-Fälle je Modul für die drei Texte.
+- AC-4 → Render-Fall: jedes `check`-Rezept enthält den Aufruf; dazu einmal actionlint
+  (`mise x actionlint@<aktuell> -- actionlint`) über die gerenderten Workflows und einen
+  absichtlich kaputten.
+- AC-5 → Render-Fälle mit und ohne Fragment und je Host; ein Fall für den Validator.
+- AC-6 → manuell: der Befehl des Jobs einmal lokal mit und ohne `Dockerfile` und mit
+  einer kaputten; actionlint ohne Fund.
+- AC-7 → `just check-all`, `just version-rule --since origin/main`.
+
+### Einbettung
+
+- Template: `modules/python/justfile` und `MODULE.md`, `core/.gitignore`,
+  `bug_report.yml`, `SECURITY.md`, `CODING-STANDARDS.md`, `core/mise.toml`, die fünf
+  justfiles mit `check`, `modules/standards/docker.ci.yml` (neu) samt Katalog-README,
+  MANIFEST.
+- Plugin: Render in `template-sync.sh`; choose-stack (Fragment anhängen: Ankunft des
+  CI-Teils); prep-step und step-done verweisen schon dorthin.
+- Kit: `scripts/validate.py` (Prüfung der CI-Teile), Tests unter
+  `tests/template-sync/`, `renovate.json` (Pins in `*.ci.yml` und `ci.part.yml` des
+  Templates), CHANGELOG 3.11.0.
+- Projekte bekommen alles über update-conventions; Python-Projekte installieren beim
+  nächsten `just setup` die Extras nach, Projekte mit GitHub-CI brauchen `mise lock` für
+  actionlint (der Abgleich bietet es an).
+- Kein Widerspruch zu Zielen oder Nicht-Zielen; F-066 schließt actionlint nur für das Kit
+  selbst aus.
+
+### Offene Fragen
+
+- [x] [CLARIFY] (nicht blockierend) Release: Wartet 3.11.0 auf ganz F-078, oder geht
+  3.11.0 nach dem ersten Teilschritt (die fünf Korrekturen) raus und der CI-Teil in
+  3.12.0? — entschieden 2026-12-02: 3.11.0 wartet auf ganz F-078.
+
+### Entscheidungen
+
+- 2026-12-02 — Der CI-Teil bleibt in F-078 (Nutzer; Empfehlung war eine eigene Aufgabe):
+  Die Korrekturen stammen aus denselben Migrationsläufen.
+- 2026-12-02 — `SECURITY.md` bekommt eine Regel statt der Tabelle, wie empfohlen; ein
+  `template:adapt`-Punkt brächte nichts (siehe oben).
+- 2026-12-02 — Alle gängigen Formate für Schlüssel, wie empfohlen, auch die Java-Keystores
+  des Java-Moduls.
+- 2026-12-02 — actionlint läuft in `just check` (Nutzer; Empfehlung war nur die
+  GitHub-CI): lokal und in der CI dieselbe Prüfung.
+- 2026-12-02 — Der Docker-Test kommt über einen erweiterten Fragment-Vertrag (Nutzer;
+  Empfehlung war ein bedingter Schritt in der Core-CI): Fragmente können künftig weitere
+  CI-Teile mitbringen.
+- 2026-12-02 — Größe zuerst M gewählt; mit dem erweiterten Umfang L, vom Nutzer
+  bestätigt.
+- 2026-12-02 — Release 3.11.0 wartet auf ganz F-078 (Nutzer; Empfehlung war 3.11.0 nach
+  den fünf Korrekturen, der CI-Teil in 3.12.0).
+- 2026-12-02 — Ein CI-Teil kommt nur mit Skills an, die rendern, mergen und den Snapshot
+  setzen. Brächte „Fragment anhängen“ ihn sofort, wiche `ci.yml` vom Snapshot ab, und
+  step-done meldete eine unregistrierte Abweichung.
+
+## Plan
+
+**Größe:** L — etwa 20 Dateien in Template, Plugin, Validator, Tests und Renovate; der
+Vertrag zwischen Skills und Template wird größer (CI-Teile von Fragmenten), und jede
+Änderung erreicht alle Projekte über den Abgleich.
+
+**Ansatz:**
+- Die fünf Korrekturen sind Textänderungen an managed Dateien; die Render-Tests prüfen
+  sie je Modul.
+- actionlint steht an einer Stelle: ein neues Core-Skript `scripts/workflow-lint.sh`,
+  das jedes `check`-Rezept aufruft (wie `features-index.sh`). Ohne `.github/workflows`
+  endet es still; fehlt actionlint, meldet es das und endet mit Fehler; sonst gibt es
+  den Exit-Code von actionlint weiter. Tests mit einem Stellvertreter für actionlint auf
+  dem `PATH`, ohne echtes actionlint in der Toolchain des Kits.
+- CI-Teile von Fragmenten nutzen den vorhandenen Anhängepunkt `# module:ci-jobs`: Der
+  Render hängt nach dem Teil des Moduls die `<name>.ci.yml` der aktiven Fragmente an, in
+  der Reihenfolge des Slots. Weil `ci.yml` nur bei Host `github` gerendert wird, kommen
+  die Jobs nur dorthin. Ein Test-Fragment prüft den Mechanismus wie heute das
+  Test-Modul den `ci.part.yml`.
+- Renovate des Kits bekommt die Dateien `ci.part.yml` und `*.ci.yml` im Template als
+  Fundstellen für GitHub-Actions; wie die Muster wirken, prüfe ich beim Bau in der
+  Renovate-Doku.
+- Verworfen:
+  - actionlint als Zeile in jeder der fünf justfiles — fünfmal dieselbe Logik, ohne
+    Test;
+  - der CI-Teil sofort beim „Fragment anhängen“ — `ci.yml` wiche vom Snapshot ab (siehe
+    Entscheidungen);
+  - nur GitHub-CI für actionlint, ein bedingter Core-Schritt oder eine Begleithandlung
+    für Docker (Entscheidungen des Nutzers).
+
+### F-078a — Fünf Korrekturen
+
+- Python-Modul: `setup` mit `uv sync --all-extras`, `MODULE.md` samt EC-1.
+- `core/.gitignore` (R2), `bug_report.yml` (R3), `SECURITY.md` (R4), §13 der
+  `CODING-STANDARDS.md` (R5).
+- Render-Fälle für AC-1 bis AC-3, dazu einmal `just setup` in einem Wegwerf-Projekt mit
+  Extra.
+- CHANGELOG 3.11.0 mit `### Template` und „Nach dem Abgleich“ (EC-2).
+- Erfüllt AC-1, AC-2, AC-3.
+
+### F-078b — actionlint in just check
+
+- `core/mise.toml`: `actionlint` im Block `host-github`.
+- Neues Core-Skript `scripts/workflow-lint.sh` mit Kopf (Aufruf, Ausgaben, Exit-Codes),
+  Zeile im MANIFEST; die fünf `check`-Rezepte rufen es auf.
+- Tests: das Skript mit Stellvertreter (ohne Workflows, ohne actionlint, mit Fund, ohne
+  Fund); Render-Fälle für die Rezepte und `mise.toml` je Host.
+- Einmal echtes actionlint über die gerenderten Workflows je Modul und über einen
+  kaputten Workflow.
+- CHANGELOG.
+- Erfüllt AC-4 (ohne den Docker-Job, der folgt in F-078d).
+
+### F-078c — CI-Teile von Fragmenten
+
+- Render in `template-sync.sh`; MANIFEST § Module contract und § Standards fragments;
+  Katalog-README.
+- Validator: zu jeder `<name>.ci.yml` eine `<name>.md`.
+- Render-Fälle mit Test-Fragment: Reihenfolge nach dem Modul-Teil, ohne Fragment kein
+  Job, Host `azure` und `git` ohne Fehler; ein Fall für den Validator.
+- choose-stack („Ein Fragment anhängen“): Ankunft des CI-Teils mit dem nächsten Abgleich;
+  prep-step und step-done verweisen schon dorthin.
+- `renovate.json` des Kits.
+- CHANGELOG.
+- Erfüllt AC-5.
+
+### F-078d — Docker-Job
+
+- `modules/standards/docker.ci.yml` (R8), Katalog-README.
+- actionlint über die `ci.yml` mit Docker-Job (Rest von AC-4).
+- Manuell: der Befehl des Jobs mit und ohne `Dockerfile` und mit einer kaputten.
+- CHANGELOG mit „Nach dem Abgleich“ (EC-5); am Ende `just check-all` und
+  `just version-rule --since origin/main`.
+- Erfüllt AC-6, AC-7.
+
+**Erkennung:** Das Kit bekommt kein neues Werkzeug; actionlint kommt nur ins Template
+(F-066 gilt weiter) und läuft hier einmal per `mise x`.
+**Neue Config:** keine.
