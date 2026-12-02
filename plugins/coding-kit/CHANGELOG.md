@@ -116,14 +116,29 @@ statt im Commit eines fremden Features zu landen.
   mit SHA-256), einen Worktree und ein schreibgeschütztes Git-Verzeichnis.
 
 Neue Template-Defaults und actionlint in `just check` (F-078), die Einzelheiten stehen
-unter „Template“:
+unter „Template“. Dazu können Standards-Fragmente CI-Jobs mitbringen:
 
+- **`template-sync.sh render`:** Liegt neben einem Katalog-Fragment eine
+  `<name>.ci.yml`, kommen ihre Jobs unter `# module:ci-jobs` in
+  `.github/workflows/ci.yml`, solange das Fragment im Slot ist — nach dem `ci.part.yml`
+  des Moduls, in der Reihenfolge des Slots, jedes Fragment einmal, mit einer Leerzeile
+  zwischen zwei Jobs. Ohne GitHub-CI kommt nichts an. MANIFEST (§ Module contract,
+  § Standards fragments) und das README des Katalogs beschreiben den Vertrag.
+- **`/coding-kit:choose-stack`:** Die Mechanik „Ein Fragment anhängen“ sagt, wann der
+  CI-Job ankommt: mit choose-stack und update-conventions, die `ci.yml` mergen und den
+  Snapshot nachziehen; hängen prep-step oder step-done ein Fragment allein an, mit dem
+  nächsten Abgleich.
 - **Validator (`just check` des Kits):** verlangt, dass jedes `check`-Rezept des
-  Templates `sh scripts/workflow-lint.sh` aufruft, wie schon die Prüfung des Index.
+  Templates `sh scripts/workflow-lint.sh` aufruft, wie schon die Prüfung des Index, und
+  meldet eine `<name>.ci.yml` ohne ihr Fragment `<name>.md`.
+- **Renovate des Kits:** liest auch die CI-Teile der Module und Fragmente im Template,
+  damit ihre Action-Pins aktuell bleiben.
 - **Tests:** Die neue Gruppe `workflow-lint` lässt das Skript in gerenderten Projekten
   mit einem Stellvertreter für actionlint laufen: ohne Fund, mit Fund, ohne Workflows,
   ohne actionlint. Die Gruppe `render` prüft die Texte der Defaults je Modul, den Aufruf
-  in jedem `check`-Rezept und `git check-ignore` für die Schlüsselformate.
+  in jedem `check`-Rezept, `git check-ignore` für die Schlüsselformate und mit
+  Test-Fragmenten die CI-Teile: Reihenfolge, Leerzeilen, ein doppelt genanntes Fragment,
+  ein nicht aktives Fragment, ein Modul ohne eigenen Teil, die Hosts `azure` und `git`.
 
 ### Template
 

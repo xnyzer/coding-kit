@@ -278,7 +278,7 @@ Each `modules/<name>/` may provide (all optional except `MODULE.md`):
 | `mise.part.toml` | `mise.toml` | `[tools]` entries merged into the core file | managed |
 | `gitignore.part` | `.gitignore` | appended below the `# module:gitignore` marker | managed |
 | `CODING-STANDARDS.part.md` | `CODING-STANDARDS.md` | the module's own module fragment (the rules of its toolchain) — appended in the `module:coding-standards` slot, wrapped as `fragment:<module>`; a module may also declare catalog fragments, its language fragment first (§ Standards fragments) | managed |
-| `ci.part.yml` | `.github/workflows/ci.yml` | jobs appended below the `# module:ci-jobs` marker | managed |
+| `ci.part.yml` | `.github/workflows/ci.yml` | jobs appended below the `# module:ci-jobs` marker, before the CI jobs of the fragments (§ Standards fragments) | managed |
 | `files/**` | project root (same relative path, without a `.tmpl` suffix) | copied after placeholder substitution | per file, see `MODULE.md` |
 
 **Composition rules.** Rendering must be reproducible byte for byte, so the mechanics
@@ -286,7 +286,10 @@ above are exact. The plugin's `scripts/template-sync.sh render` implements them:
 
 - `mise.part.toml` holds a `[tools]` table only; its entries follow the last entry of the
   core `[tools]` table, in file order.
-- `gitignore.part` and `ci.part.yml` are inserted directly below their marker line.
+- `gitignore.part` is inserted directly below its marker line. Below `# module:ci-jobs`
+  follow the CI jobs: `ci.part.yml`, then the CI part of every catalog fragment of the
+  slot that has one (§ Standards fragments), in the order of the slot and each fragment
+  once. Each comes without surrounding blank lines, one blank line between two.
 - The fragments replace the placeholder text of the slot, in this order: the module
   fragment, its declared catalog fragments, the project's `FRAGMENTS` (§ Answers). Each
   comes without surrounding blank lines, one blank line between two.
@@ -345,6 +348,14 @@ a self-contained file `modules/standards/<name>.md` whose body is wrapped in
   gets both; a project that uses the language as a tool language (§ Detection) gets the
   language fragment alone. Module and catalog fragments share the `fragment:` names, hence
   the suffix.
+- **CI part** — a catalog fragment may bring jobs for the GitHub CI as
+  `modules/standards/<name>.ci.yml`, indented as jobs of `.github/workflows/ci.yml`.
+  While the fragment is in the slot (declared by the module or in `FRAGMENTS`), the
+  render puts them below `# module:ci-jobs`, after the module's `ci.part.yml` (§ Module
+  contract); projects without GitHub CI get nothing. The jobs reach a project through
+  the render: with `/new-project`, `/choose-stack` and `/update-conventions`, which merge
+  `ci.yml` and set its base. A fragment appended alone (text in the slot, name in
+  `FRAGMENTS`) brings its CI part with the next `/update-conventions`.
 - **Policy** — managed. `/update-conventions` refreshes each fragment by its `fragment:NAME`
   marker — fragment-granular and downward only (template → project), respecting override
   lines (§ Markers). `scripts/template-sync.sh zones` in the plugin compares the fragments

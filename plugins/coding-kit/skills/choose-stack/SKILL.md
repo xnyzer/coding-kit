@@ -95,7 +95,13 @@ Kandidaten.
      Antworten-Kopie, dann gleiche Mechanik. **Ein Fragment anhängen** heißt überall so
      (auch für prep-step, step-done und update-conventions): Name in `FRAGMENTS` der
      Antworten bzw. ihrer Kopie in `<tmp>`, `render --seeds`, `zones` mit dem Namen,
-     Ergebnis kopieren.
+     Ergebnis kopieren. **CI-Teil:** Liegt neben dem Fragment eine `<name>.ci.yml`, bringt
+     der Render ihre Jobs in `.github/workflows/ci.yml` (nur bei Host `github`). Sie
+     kommen über den Merge dieser Datei, also hier und in update-conventions, die vor dem
+     Render `FRAGMENTS` setzen und den Snapshot nachziehen. Hängen prep-step oder
+     step-done ein Fragment allein an, sagen sie dazu, dass sein CI-Job mit dem nächsten
+     `/coding-kit:update-conventions` kommt — ein Merge ohne Snapshot ließe `ci.yml` als
+     unregistrierte Abweichung zurück.
 3. **Je Datei Diff zeigen und einzeln bestätigen lassen** — dieselben Entscheidungen wie
    `/update-conventions` A2 Schritt 5 (übernehmen heißt, das Ergebnis aus `<tmp>/out`
    kopieren). Beim **Wechsel** auch das Entfernen der `removed`-Dateien des Alt-Moduls

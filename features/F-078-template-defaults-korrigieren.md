@@ -410,3 +410,71 @@ Vertrag zwischen Skills und Template wird größer (CI-Teile von Fragmenten), un
   sogar aus. Alle nennen ihn jetzt, docs-only auch actionlint und shellcheck bei
   GitHub.
 - Offen bis F-078d: AC-4 braucht noch actionlint über die `ci.yml` mit Docker-Job.
+
+### F-078c — fertig 2026-12-03
+
+**Umgesetzt:**
+
+- `template-sync.sh`:
+  - `compose_ci_jobs` stellt die Jobs für `# module:ci-jobs` zusammen: das `ci.part.yml`
+    des Moduls, dann die `<name>.ci.yml` neben jedem Fragment des Slots, in der
+    Reihenfolge des Slots. Die Liste stammt aus `compose_slot`.
+  - `join_parts` setzt die Teile beider Listen zusammen: ein wiederholter Schlüssel
+    kommt einmal, jede Datei ohne Leerzeilen am Rand, eine Leerzeile zwischen zwei Teilen.
+    `compose_slot` nutzt es jetzt ebenso.
+  - `emit` setzt die Jobs einmal unter die Marke; `stage_source` legt die Arbeitskopie an,
+    die vorher dreimal von Hand entstand.
+- MANIFEST: § Module contract (Tabelle und Regeln der Zusammensetzung), § Standards
+  fragments mit dem neuen Punkt „CI part“; README des Katalogs.
+- choose-stack, „Ein Fragment anhängen“: Der CI-Job kommt mit dem Merge von `ci.yml` in
+  choose-stack und update-conventions; hängen prep-step oder step-done ein Fragment
+  allein an, sagen sie, dass er mit dem nächsten Abgleich kommt.
+- Validator: `check_fragment_ci_parts` meldet eine `<name>.ci.yml` ohne `<name>.md`.
+- `renovate.json` des Kits: Der Manager `github-actions` liest auch `ci.part.yml` der
+  Module und `*.ci.yml` des Katalogs.
+- Tests in `tests/template-sync/render.sh` mit drei Test-Fragmenten (zwei mit CI-Teil,
+  eins ohne; go deklariert eins); Helfer `lines_in_order`, `two_blank_lines`,
+  `job_count`.
+- CHANGELOG 3.11.0.
+- Belege:
+  - Gruppe `render`: 1.524 Prüfungen, 0 Fehler; `just check` mit allen Gruppen grün,
+    `just version-rule --since origin/main` OK.
+  - Die Fälle: Modul-Job, dann die Fragmente in Slot-Reihenfolge; Leerzeilen zwischen
+    den Jobs, nie zwei hintereinander; ein nicht aktives Fragment bringt keinen Job; ein
+    doppelt genanntes einen; ohne Modul-Teil folgt der Job direkt der Marke; `azure`
+    und `git` ohne `ci.yml` und ohne Fehler.
+  - Validator an einem Klon mit einer verwaisten `orphan.ci.yml` und einer
+    `docker.ci.yml`: genau ein Fund, für `orphan.ci.yml`.
+  - Renovate-Doku (über Context7): eigene `managerFilePatterns` ergänzen die
+    Standardmuster; die Muster treffen die CI-Teile, nicht die Fragment-Texte.
+  - Gegenproben in Kopien des Kits, je eine Zeile verfälscht (kein Fragment-Teil, keine
+    Entdopplung, kein Kürzen am Anfang und am Ende, keine Trennzeile, keine Einfügung,
+    kein Modul-Teil): Jede macht die Gruppe rot, mit 3 bis 18 Fehlern.
+
+**Entscheidungen:**
+
+- Der CI-Teil liegt als `<name>.ci.yml` neben dem Fragment; `compose_ci_jobs` leitet ihn
+  aus der Liste des Slots ab, so gelten Reihenfolge und Entdopplung des Slots ohne
+  zweite Logik.
+- Die neue Prüfung des Validators hat keinen automatischen Test: Die Katalog-Prüfungen
+  des Validators haben kein Test-Gerüst; belegt ist sie durch den Lauf am Klon.
+
+**Abweichung vom Plan:**
+
+- `join_parts` und `stage_source` kamen dazu: Das Zusammensetzen stand nach dem ersten
+  Bau zweimal im Skript (Befund 3 des Reviews), die Arbeitskopie dreimal.
+
+**Funde:**
+
+- Selbst-Review: Eine Zeile, die den Eintrag des Moduls übersprang, war überflüssig — für
+  ihn gibt es nie einen CI-Teil —, und keine Gegenprobe hätte sie bemerkt; entfernt.
+- Unabhängiges Review, drei Befunde, alle am Code bestätigt und behoben:
+  1. Der Negativfall „ohne Fragment kein Job“ prüfte ein Projekt, das vor den
+     Test-Fragmenten gerendert war, und konnte nie scheitern. Jetzt prüft er `tcd`, wo
+     `zz-beta.ci.yml` bereitliegt, das Fragment aber nicht aktiv ist.
+  2. Die Prüfung „eigene Leerzeilen gekürzt“ war auch ohne Kürzen grün, und die
+     Leerzeile am Ende des Test-Teils prüfte nichts. Jetzt steht der Teil mit
+     Leerzeilen zwischen zwei Jobs; jede ungekürzte gäbe zwei Leerzeilen hintereinander.
+  3. Das Zusammensetzen war eine Kopie aus `compose_slot`; beide nutzen jetzt
+     `join_parts`.
+- Offen bis F-078d: AC-5 mit `FRAGMENTS=docker`.

@@ -8,6 +8,9 @@ contract is defined in [`MANIFEST.md`](../../MANIFEST.md) (§ Standards fragment
 Each fragment is a self-contained file `<name>.md` whose body is wrapped in
 `<!-- fragment:<name> -->` … `<!-- /fragment:<name> -->`. Skills append it inside the
 `<!-- module:coding-standards -->` slot; nothing else in `CODING-STANDARDS.md` changes.
+A fragment may also bring jobs for the GitHub CI in `<name>.ci.yml`, next to its `.md`;
+the render puts them into `.github/workflows/ci.yml` while the fragment is in the slot
+(MANIFEST § Standards fragments, CI part).
 
 ## Catalog
 

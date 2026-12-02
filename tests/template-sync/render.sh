@@ -8,6 +8,28 @@ filled_plainly() {
     -e "s/[{][{]PROJECT_DESCRIPTION[}][}]/It's a tool: fast \\& small/g" "$2" | cmp -s - "$TMP/$1"
 }
 
+# lines_in_order FILE LINE… — each LINE occurs in FILE, every one after the one before.
+lines_in_order() {
+  lio_file=$TMP/$1
+  shift
+  lio_last=0
+  for lio_line in "$@"; do
+    lio_at=$(grep -nxF -- "$lio_line" "$lio_file" | head -n 1 | cut -d: -f1)
+    [ -n "$lio_at" ] && [ "$lio_at" -gt "$lio_last" ] || return 1
+    lio_last=$lio_at
+  done
+}
+
+# two_blank_lines FILE — FILE has two empty lines in a row somewhere.
+two_blank_lines() {
+  awk 'prev == "" && $0 == "" && NR > 1 { found = 1 } { prev = $0 } END { exit !found }' "$TMP/$1"
+}
+
+# job_count FILE LINE N — LINE occurs exactly N times in FILE.
+job_count() {
+  [ "$(grep -cxF -- "$2" "$TMP/$1")" = "$3" ]
+}
+
 run_render_cases() {
   M=$TEMPLATE/modules
 
@@ -222,6 +244,39 @@ run_render_cases() {
   check "ci part renders" render tci docs-only public
   TEMPLATE=$t_template
   check "ci part: job below its marker" line_after tci/.github/workflows/ci.yml "# module:ci-jobs" '  extra-job:'
+
+  # CI parts of fragments (F-078c): test fragments in the same copy. zz-alpha and zz-beta
+  # bring a job, zz-gamma none; go declares zz-alpha, docs-only declares nothing. The CI
+  # part of zz-alpha starts and ends with a blank line; it stands between two jobs, where
+  # either would make two blank lines in a row.
+  for t_frag in zz-alpha zz-beta zz-gamma; do
+    printf '%s\n' "<!-- fragment:$t_frag -->" "Rules of $t_frag." "<!-- /fragment:$t_frag -->" \
+      > "$TMP/tpl-ci/modules/standards/$t_frag.md"
+  done
+  printf '%s\n' '' '  alpha-job:' '    runs-on: ubuntu-latest' '' > "$TMP/tpl-ci/modules/standards/zz-alpha.ci.yml"
+  printf '%s\n' '  beta-job:' '    runs-on: ubuntu-latest' > "$TMP/tpl-ci/modules/standards/zz-beta.ci.yml"
+  awk '{ sub(/Standards fragments:\*\* `go-lang`/, "Standards fragments:** `go-lang`, `zz-alpha`"); print }' \
+    "$TEMPLATE/modules/go/MODULE.md" > "$TMP/tpl-ci/modules/go/MODULE.md"
+  TEMPLATE=$TMP/tpl-ci
+  check "fragment ci parts render" render tcf docs-only public FRAGMENTS=zz-alpha,zz-gamma,zz-beta
+  check "fragment ci parts: declared fragment renders" render tcd go public
+  check "fragment ci parts: declared fragment in FRAGMENTS renders" render tcdd go public FRAGMENTS=zz-alpha
+  check "fragment ci parts: host azure renders" render tcaz docs-only private HOST=azure -OWNER FRAGMENTS=zz-alpha
+  check "fragment ci parts: host git renders" render tcgit docs-only public HOST=git -OWNER FRAGMENTS=zz-alpha
+  TEMPLATE=$t_template
+  check "fragment ci parts: module job, then the fragments in slot order" \
+    lines_in_order tcf/.github/workflows/ci.yml '  extra-job:' '  alpha-job:' '  beta-job:'
+  check "fragment ci parts: a blank line before the first fragment job" \
+    line_before tcf/.github/workflows/ci.yml '  alpha-job:' ''
+  check "fragment ci parts: a blank line before the next one" line_before tcf/.github/workflows/ci.yml '  beta-job:' ''
+  refute "fragment ci parts: blank lines of a part are trimmed, never two in a row" \
+    two_blank_lines tcf/.github/workflows/ci.yml
+  refute "fragment ci parts: an inactive fragment brings no job" contains tcd/.github/workflows/ci.yml 'beta-job'
+  check "fragment ci parts: without a module part the job follows the marker" \
+    line_after tcd/.github/workflows/ci.yml "# module:ci-jobs" '  alpha-job:'
+  check "fragment ci parts: declared twice, one job" job_count tcdd/.github/workflows/ci.yml '  alpha-job:' 1
+  refute "fragment ci parts: host azure has no ci.yml" test -e "$TMP/tcaz/.github/workflows/ci.yml"
+  refute "fragment ci parts: host git has no ci.yml" test -e "$TMP/tcgit/.github/workflows/ci.yml"
 
   check "host git renders without OWNER" render hgit go public --seeds HOST=git -OWNER
   check "host git: listing matches the files" listing_matches hgit

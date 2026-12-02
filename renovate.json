@@ -2,9 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
     "Renovate config for the coding-kit repo itself — dogfoods the shareable preset from default.json.",
-    "Versions under plugins/coding-kit/template/ are start values for new projects: Renovate lists their updates on the Dependency Dashboard for approval, on their own branch prefix, instead of opening PRs."
+    "Versions under plugins/coding-kit/template/ are start values for new projects: Renovate lists their updates on the Dependency Dashboard for approval, on their own branch prefix, instead of opening PRs.",
+    "The CI parts of modules (ci.part.yml) and standards fragments (<name>.ci.yml) pin actions like the core workflows, but lie outside .github/workflows; the github-actions manager reads them too (patterns add to its defaults)."
   ],
   "extends": ["github>xnyzer/coding-kit"],
+  "github-actions": {
+    "managerFilePatterns": [
+      "/^plugins/coding-kit/template/modules/[^/]+/ci\\.part\\.ya?ml$/",
+      "/^plugins/coding-kit/template/modules/standards/[^/]+\\.ci\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
     {
       "description": "Template start values: raised deliberately, PR only after approval on the dashboard",

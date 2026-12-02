@@ -609,7 +609,7 @@ merge_tools() {  # FILE PART
   fi
 }
 
-# gitignore.part / ci.part.yml: inserted directly below the marker line.
+# gitignore.part and the CI jobs (compose_ci_jobs): inserted directly below the marker line.
 insert_below_marker() {  # FILE MARKER PART
   if awk -v m="$2" -v part="$3" '
     { print }
@@ -734,6 +734,15 @@ needs_absent_codeql() {  # SRC
 
 # --- render -------------------------------------------------------------------
 
+# Before emit changes its input, the input becomes a working copy, so the source in the
+# template stays untouched.
+stage_source() {
+  if [ "$e_in" = "$e_src" ]; then
+    e_in=$WORK/stage
+    cat "$e_src" > "$e_in"
+  fi
+}
+
 emit() {  # SRC TARGET POLICY ORIGIN
   e_src=$1 e_tgt=$2
   e_dst=$OUT/$e_tgt
@@ -743,26 +752,24 @@ emit() {  # SRC TARGET POLICY ORIGIN
     [ "$e_ptgt" = "$e_tgt" ] || continue
     [ -f "$MODDIR/$e_part" ] || continue
     case $e_part in
-      justfile | CODING-STANDARDS.part.md) continue ;;  # source swap / slot, see render
-      mise.part.toml | gitignore.part | ci.part.yml) ;;
+      # source swap / slot / CI jobs, see render
+      justfile | CODING-STANDARDS.part.md | ci.part.yml) continue ;;
+      mise.part.toml | gitignore.part) ;;
       *) die "MANIFEST § Module contract names part $e_part, which this script cannot apply" ;;
     esac
-    if [ "$e_in" = "$e_src" ]; then
-      e_in=$WORK/stage
-      cat "$e_src" > "$e_in"
-    fi
+    stage_source
     case $e_part in
       mise.part.toml) merge_tools "$e_in" "$MODDIR/$e_part" ;;
       gitignore.part) insert_below_marker "$e_in" "# module:gitignore" "$MODDIR/$e_part" ;;
-      ci.part.yml) insert_below_marker "$e_in" "# module:ci-jobs" "$MODDIR/$e_part" ;;
     esac
   done < "$WORK/parts.tsv"
   if [ "$e_tgt" = "$SLOT_TARGET" ] && [ -s "$WORK/slot" ]; then
-    if [ "$e_in" = "$e_src" ]; then
-      e_in=$WORK/stage
-      cat "$e_src" > "$e_in"
-    fi
+    stage_source
     fill_slot "$e_in" "$WORK/slot"
+  fi
+  if [ "$e_tgt" = "$CI_TARGET" ] && [ -s "$WORK/ci-jobs" ]; then
+    stage_source
+    insert_below_marker "$e_in" "# module:ci-jobs" "$WORK/ci-jobs"
   fi
   e_dir=${e_dst%/*}
   [ -d "$e_dir" ] || mkdir -p "$e_dir"
@@ -772,20 +779,10 @@ emit() {  # SRC TARGET POLICY ORIGIN
   printf '%s\t%s\t%s\n' "$e_tgt" "$3" "$4"
 }
 
-# Slot content: module fragment, declared catalog fragments, FRAGMENTS — each trimmed
-# of surrounding blank lines, one blank line between them.
-compose_slot() {
-  : > "$WORK/slot"
-  : > "$WORK/frags"
-  if [ -f "$MODDIR/CODING-STANDARDS.part.md" ]; then
-    printf '%s\t%s\n' "$MODULE" "$MODDIR/CODING-STANDARDS.part.md" >> "$WORK/frags"
-  fi
-  for cs_name in $(declared_fragments) $FRAGMENTS; do
-    check_names "modules/$MODULE/MODULE.md Standards fragments" "$cs_name"
-    cs_file=$TEMPLATE/modules/standards/$cs_name.md
-    [ -f "$cs_file" ] || die "fragment '$cs_name' not found in modules/standards/"
-    printf '%s\t%s\n' "$cs_name" "$cs_file" >> "$WORK/frags"
-  done
+# Joins the parts LIST names, one "key<TAB>file" per line, in their order (MANIFEST
+# § Module contract, composition rules): a key that comes again is skipped, each file
+# loses its CR line ends and surrounding blank lines, one blank line goes between two.
+join_parts() {  # LIST
   awk -F "$TAB" '
     !($1 in seen) {
       seen[$1] = 1
@@ -798,7 +795,41 @@ compose_slot() {
       if (printed) print ""
       for (i = s; i <= e; i++) print buf[i]
       printed = 1
-    }' "$WORK/frags" > "$WORK/slot"
+    }' "$1"
+}
+
+# Slot content: module fragment, declared catalog fragments, FRAGMENTS — keyed by the
+# fragment name, so a declared fragment that FRAGMENTS names again comes once.
+compose_slot() {
+  : > "$WORK/frags"
+  if [ -f "$MODDIR/CODING-STANDARDS.part.md" ]; then
+    printf '%s\t%s\n' "$MODULE" "$MODDIR/CODING-STANDARDS.part.md" >> "$WORK/frags"
+  fi
+  for cs_name in $(declared_fragments) $FRAGMENTS; do
+    check_names "modules/$MODULE/MODULE.md Standards fragments" "$cs_name"
+    cs_file=$TEMPLATE/modules/standards/$cs_name.md
+    [ -f "$cs_file" ] || die "fragment '$cs_name' not found in modules/standards/"
+    printf '%s\t%s\n' "$cs_name" "$cs_file" >> "$WORK/frags"
+  done
+  join_parts "$WORK/frags" > "$WORK/slot"
+}
+
+# CI jobs below the `# module:ci-jobs` marker (MANIFEST § Module contract, § Standards
+# fragments): the module's ci.part.yml, then the CI part <name>.ci.yml next to every
+# catalog fragment of the slot that has one, in slot order and keyed like the slot.
+# Runs after compose_slot, whose list it reads: the module's own fragment
+# (CODING-STANDARDS.part.md, no CI part next to it) first, then the catalog fragments.
+compose_ci_jobs() {
+  : > "$WORK/ci-parts"
+  if [ -f "$MODDIR/ci.part.yml" ]; then
+    printf '%s\t%s\n' "$MODULE" "$MODDIR/ci.part.yml" >> "$WORK/ci-parts"
+  fi
+  while IFS="$TAB" read -r cj_name cj_md; do
+    cj_file=${cj_md%.md}.ci.yml
+    [ -f "$cj_file" ] || continue
+    printf '%s\t%s\n' "$cj_name" "$cj_file" >> "$WORK/ci-parts"
+  done < "$WORK/frags"
+  join_parts "$WORK/ci-parts" > "$WORK/ci-jobs"
 }
 
 render() {
@@ -886,6 +917,8 @@ render() {
   part_rows > "$WORK/parts.tsv"
   SLOT_TARGET=$(part_target CODING-STANDARDS.part.md) || SLOT_TARGET=
   compose_slot
+  CI_TARGET=$(part_target ci.part.yml) || CI_TARGET=
+  compose_ci_jobs
 
   mkdir -p "$OUT"
 

@@ -537,6 +537,16 @@ def check_catalog(catalog_dir: Path, findings: list[str]) -> None:
     check_fragment_files(files, findings)
     check_catalog_table(catalog_dir, files, findings)
     check_fragment_names(catalog_dir, files, findings)
+    check_fragment_ci_parts(catalog_dir, files, findings)
+
+
+def check_fragment_ci_parts(catalog_dir: Path, files: dict[str, Path], findings: list[str]) -> None:
+    """A CI part `<name>.ci.yml` belongs to the catalog fragment `<name>.md` next to it
+    (MANIFEST § Standards fragments, CI part); without it the render never uses the jobs."""
+    for part in sorted(catalog_dir.glob("*.ci.yml")):
+        name = part.name.removesuffix(".ci.yml")
+        if name not in files:
+            findings.append(f"{display_path(part)}: CI part without the fragment {name}.md")
 
 
 def manifest_section(text: str, title: str) -> str | None:
