@@ -30,6 +30,14 @@ job_count() {
   [ "$(grep -cxF -- "$2" "$TMP/$1")" = "$3" ]
 }
 
+# same_checkout_pin — the docker fragment's CI part pins actions/checkout to the same
+# commit as the core CI, so the two never drift apart.
+same_checkout_pin() {
+  scp_core=$(grep -o 'actions/checkout@[0-9a-f]*' "$TEMPLATE/core/.github/workflows/ci.yml")
+  scp_docker=$(grep -o 'actions/checkout@[0-9a-f]*' "$TEMPLATE/modules/standards/docker.ci.yml")
+  [ -n "$scp_core" ] && [ "$scp_core" = "$scp_docker" ]
+}
+
 run_render_cases() {
   M=$TEMPLATE/modules
 
@@ -277,6 +285,16 @@ run_render_cases() {
   check "fragment ci parts: declared twice, one job" job_count tcdd/.github/workflows/ci.yml '  alpha-job:' 1
   refute "fragment ci parts: host azure has no ci.yml" test -e "$TMP/tcaz/.github/workflows/ci.yml"
   refute "fragment ci parts: host git has no ci.yml" test -e "$TMP/tcgit/.github/workflows/ci.yml"
+
+  # The docker fragment brings its CI job (F-078d).
+  check "docker fragment renders" render tdk go public FRAGMENTS=docker
+  check "docker fragment: its job follows the marker" line_after tdk/.github/workflows/ci.yml \
+    "# module:ci-jobs" '  # From the standards fragment docker: builds the image of the Dockerfile in the root'
+  check "docker fragment: the job is there" contains tdk/.github/workflows/ci.yml '  docker-build:'
+  refute "without the docker fragment: no docker job" contains go/.github/workflows/ci.yml 'docker-build'
+  check "docker fragment on azure renders" render tdka go private HOST=azure -OWNER FRAGMENTS=docker
+  refute "docker fragment on azure: no ci.yml" test -e "$TMP/tdka/.github/workflows/ci.yml"
+  check "docker job pins checkout like the core CI" same_checkout_pin
 
   check "host git renders without OWNER" render hgit go public --seeds HOST=git -OWNER
   check "host git: listing matches the files" listing_matches hgit

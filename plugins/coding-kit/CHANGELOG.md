@@ -219,6 +219,12 @@ unter „Template“. Dazu können Standards-Fragmente CI-Jobs mitbringen:
     `shellcheck`. actionlint prüft damit auch die `run:`-Schritte, lokal mit derselben
     Version wie in der CI, deren Runner shellcheck sonst schon mitbringen. Projekte auf
     Azure DevOps und mit reinem Git bekommen nichts.
+- CI-Job des Fragments `docker` (F-078):
+  - **`.github/workflows/ci.yml` (managed):** Projekte auf GitHub mit dem Fragment
+    `docker` bekommen den Job `docker-build`. Er baut das Image aus der `Dockerfile` im
+    Wurzelordner einmal, ohne Tag für eine Registry und ohne Push; fehlt sie, endet er
+    mit einem Hinweis. Der Kommentar an `# module:ci-jobs` nennt jetzt auch die
+    Fragmente.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -247,6 +253,11 @@ unter „Template“. Dazu können Standards-Fragmente CI-Jobs mitbringen:
     eigenen Workflows, auch in `run:`-Schritten über shellcheck, gehört das korrigiert;
     bewusste Ausnahmen kommen mit Grund in eine `.github/actionlint.yaml`. Ein eigener
     Schritt oder Job, der actionlint schon aufruft, ist danach doppelt und kann raus.
+  - Projekte mit dem Fragment `docker`: Baut ein eigener Job das Image schon, kommt der
+    eigene Job aus `ci.yml` heraus — `docker-build` stammt aus dem Template und käme nach
+    dem Löschen mit dem nächsten Abgleich zurück. Liegt die `Dockerfile` nicht im
+    Wurzelordner, endet `docker-build` nur mit einem Hinweis; dann bleibt der eigene Job
+    mit dem richtigen Pfad stehen, als registrierte Abweichung von `ci.yml`.
 
 ## 3.10.0 — 2026-12-02
 

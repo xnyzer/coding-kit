@@ -34,7 +34,7 @@ mapping.
 | `astro` | Static-first sites: islands, strict CSP, build & quality gate, images | `npm:astro` |
 | `prisma` | Prisma data access, schema & migrations | `npm:prisma`, `npm:@prisma/client` |
 | `api-design` | REST API design, request/response validation, web security boundary | `npm:express`, `npm:fastify`, `npm:koa`, `npm:hono`, `npm:@nestjs/core`, `pypi:fastapi`, `pypi:flask`, `pypi:django`, `pypi:litestar`, `go:github.com/gin-gonic/gin`, `go:github.com/labstack/echo`, `go:github.com/go-chi/chi`, `go:github.com/gofiber/fiber` |
-| `docker` | Container images, compose, entrypoint & startup | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |
+| `docker` | Container images, compose, entrypoint & startup; CI part `docker.ci.yml` builds the image | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |
 | `nginx` | Reverse proxy: headers, caching, SPA serving, WebSocket | `file:nginx*.conf`, `file:*nginx/*` |
 | `audit-logging` | Accountability trail for mutating/admin actions: scope, entry contents, properties, retention | *characteristic:* service with user/admin mutations |
 

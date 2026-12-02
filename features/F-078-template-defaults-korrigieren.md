@@ -2,10 +2,10 @@
 id: F-078
 title: Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-03
 depends-on:
 superseded-by:
 ---
@@ -129,21 +129,33 @@ erfolgreich mit einem Hinweis. Kein Push, keine Registry.
   einen Verweis auf `MANIFEST.md` ohne Herkunft. — belegt: Fälle je Modul in
   `run_template_default_cases` (`tests/template-sync/render.sh`), Gruppe `render` grün;
   Gegenproben im Verlauf F-078a.
-- [ ] AC-4 — Gegeben ein Projekt mit `.github/workflows` und einem fehlerhaften Workflow,
+- [x] AC-4 — Gegeben ein Projekt mit `.github/workflows` und einem fehlerhaften Workflow,
   wenn `just check` läuft, dann schlägt es mit dem Fund von actionlint fehl; ohne
   `.github/workflows` läuft es ohne actionlint. Negativ: Die Workflows, die das Template
-  rendert (CI und CodeQL, je Modul und mit dem Docker-Job), haben keinen Fund.
-- [ ] AC-5 — Gegeben Antworten mit Host `github` und `FRAGMENTS=docker`, wenn gerendert
+  rendert (CI und CodeQL, je Modul und mit dem Docker-Job), haben keinen Fund. —
+  belegt: Gruppe `workflow-lint` (Stellvertreter: Fund, kein Fund, ohne Workflows, ohne
+  actionlint) und Aufruf in jedem `check`-Rezept (`render`), grün; echtes actionlint
+  mit shellcheck über die Workflows aller fünf Module, über einen kaputten Workflow und
+  über `ci.yml` mit Docker-Job (Verlauf F-078b, F-078d).
+- [x] AC-5 — Gegeben Antworten mit Host `github` und `FRAGMENTS=docker`, wenn gerendert
   wird, dann steht der Docker-Job unter `# module:ci-jobs`, nach dem Job des Moduls.
   Negativ: Ohne das Fragment fehlt er; mit Host `azure` oder `git` gibt es weder
   `ci.yml` noch einen Fehler; eine `<name>.ci.yml` ohne `<name>.md` meldet der Validator.
-- [ ] AC-6 — Gegeben ein Projekt mit `Dockerfile` im Wurzelordner, wenn der Docker-Job
+  — belegt: Fälle „fragment ci parts“ und „docker fragment“ in
+  `tests/template-sync/render.sh` (Reihenfolge nach dem Modul-Job, ohne Fragment kein
+  Job, `azure` und `git` ohne `ci.yml`), Gruppe `render` grün; Validator am Klon mit
+  verwaister `.ci.yml` (Verlauf F-078c).
+- [x] AC-6 — Gegeben ein Projekt mit `Dockerfile` im Wurzelordner, wenn der Docker-Job
   läuft, dann baut er das Image. Negativ: Ohne `Dockerfile` endet er erfolgreich mit
-  Hinweis, ein Fehler im Build lässt ihn scheitern.
-- [ ] AC-7 — Gegeben der fertige Umbau, wenn `just check-all` und
+  Hinweis, ein Fehler im Build lässt ihn scheitern. — belegt: das Schritt-Skript des
+  Jobs mit echtem Docker — ohne `Dockerfile` Hinweis und Exit 0, mit gültiger Build und
+  Exit 0, mit kaputter Exit 1 (Verlauf F-078d).
+- [x] AC-7 — Gegeben der fertige Umbau, wenn `just check-all` und
   `just version-rule --since origin/main` laufen, dann sind beide grün; MANIFEST, die
   Fragment-Mechanik in choose-stack, `MODULE.md` von Python, die Renovate-Konfiguration
   des Kits und CHANGELOG mit `### Template` und „Nach dem Abgleich“ beschreiben R1 bis R8.
+  — belegt: `just check-all` grün (7.002 Prüfungen), `just version-rule --since
+  origin/main` OK; Texte in den Verlauf-Einträgen F-078a bis F-078d.
 
 ### Randfälle
 
@@ -478,3 +490,48 @@ Vertrag zwischen Skills und Template wird größer (CI-Teile von Fragmenten), un
   3. Das Zusammensetzen war eine Kopie aus `compose_slot`; beide nutzen jetzt
      `join_parts`.
 - Offen bis F-078d: AC-5 mit `FRAGMENTS=docker`.
+
+### F-078d — fertig 2026-12-03
+
+**Umgesetzt:**
+
+- `modules/standards/docker.ci.yml` (neu): Job `docker-build` mit einem Kommentar zur
+  Herkunft. Er checkt aus (gleicher Pin wie die Core-CI) und baut das Image aus der
+  `Dockerfile` im Wurzelordner, ohne Tag für eine Registry und ohne Push; fehlt sie,
+  gibt er einen Hinweis (`::notice::`).
+- README des Katalogs: Die Zeile `docker` nennt den CI-Teil.
+- `core/.github/workflows/ci.yml`: Der Kommentar an `# module:ci-jobs` nennt auch die
+  Fragmente.
+- Tests in `tests/template-sync/render.sh`: das Fragment `docker` mit und ohne, auf
+  `azure`, dazu `same_checkout_pin`.
+- CHANGELOG 3.11.0: `### Template` und „Nach dem Abgleich“ (EC-5).
+- Belege:
+  - `just check-all`: 7.002 Prüfungen, 0 Fehler; `just version-rule --since origin/main`
+    OK.
+  - Echtes actionlint 1.7.12 mit shellcheck 0.11.0 über die Workflows von go,
+    docs-only und python mit Docker-Job, je in einem Git-Repo über
+    `scripts/workflow-lint.sh`: kein Fund.
+  - Das Schritt-Skript, wie es im gerenderten `ci.yml` steht, mit
+    `bash -eo pipefail` und echtem Docker: ohne `Dockerfile` Hinweis und Exit 0, mit
+    einer gültigen Build und Exit 0, mit einer kaputten (`RUN` in `scratch`) Exit 1.
+  - Gegenproben in Kopien des Kits (anderer Checkout-Pin, umbenannter Job): beide rot.
+
+**Entscheidungen:**
+
+- Der Job baut ohne Tag und ohne Push; sein Image bleibt namenlos auf dem Runner. Ein
+  Projekt, das veröffentlicht, braucht ohnehin einen eigenen Ablauf.
+- `same_checkout_pin` hält den Pin des Jobs gleich dem der Core-CI; Renovate hebt beide
+  zusammen.
+
+**Abweichung vom Plan:**
+
+- Der Kommentar an `# module:ci-jobs` und der Test auf den gleichen Pin kamen dazu.
+
+**Funde:**
+
+- Der erste Build-Versuch scheiterte am Testaufbau: Die `Dockerfile` kopierte
+  `README.md`, die der Render ohne Seeds nicht hat; wiederholt mit `justfile`. Das
+  namenlose Test-Image ist danach gezielt gelöscht.
+- Unabhängiges Review, ein Befund, am Code bestätigt und behoben: Der Hinweis für
+  Projekte mit eigenem Docker-Job ließ offen, welcher Job raus soll. Jetzt sagt er: der
+  eigene, denn `docker-build` käme nach dem Löschen mit dem nächsten Abgleich zurück.

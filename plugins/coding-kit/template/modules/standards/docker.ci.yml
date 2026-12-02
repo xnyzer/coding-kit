@@ -1,0 +1,13 @@
+  # From the standards fragment docker: builds the image of the Dockerfile in the root
+  # folder once, as a smoke test — nothing is tagged for a registry or pushed.
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image
+        run: |
+          if [ -f Dockerfile ]; then
+            docker build .
+          else
+            echo "::notice::No Dockerfile in the root folder: no image to build."
+          fi
