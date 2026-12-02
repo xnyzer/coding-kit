@@ -2,7 +2,7 @@
 id: F-078
 title: Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -111,18 +111,24 @@ erfolgreich mit einem Hinweis. Kein Push, keine Registry.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Python-Projekt mit einem Extra, wenn `just setup` läuft, dann
+- [x] AC-1 — Gegeben ein Python-Projekt mit einem Extra, wenn `just setup` läuft, dann
   ist das Extra installiert, und ein zweites `just setup` entfernt es nicht. Negativ:
-  Ohne Extras im `pyproject.toml` läuft `just setup` wie bisher.
-- [ ] AC-2 — Gegeben ein gerendertes Projekt, wenn dort `server.key`, `cert.pem` oder
+  Ohne Extras im `pyproject.toml` läuft `just setup` wie bisher. — belegt: Fall „python:
+  setup installs all extras“ in `tests/template-sync/render.sh`, Gruppe `render` grün;
+  Versuch mit dem echten uv (Verlauf F-078a).
+- [x] AC-2 — Gegeben ein gerendertes Projekt, wenn dort `server.key`, `cert.pem` oder
   `store.p12` neu entstehen, dann ignoriert git sie. Negativ: Mit `git add -f` oder einer
   `!`-Zeile lässt sich eine solche Datei aufnehmen; eine schon versionierte bleibt
-  versioniert.
-- [ ] AC-3 — Gegeben der Render jedes Moduls, wenn man `bug_report.yml`, `SECURITY.md`
+  versioniert. — belegt: Fälle „key material“ in `tests/template-sync/render.sh` (sechs
+  Formate, eine andere Datei, `!`-Zeile, `git add -f`, versionierte Datei), Gruppe
+  `render` grün; Gegenproben im Verlauf F-078a.
+- [x] AC-3 — Gegeben der Render jedes Moduls, wenn man `bug_report.yml`, `SECURITY.md`
   und `CODING-STANDARDS.md` liest, dann nennt der Bug-Report keinen Stack und keine
   Version, `SECURITY.md` die Regel aus R4 ohne Tabelle und §13 die Herkunft aus R5.
   Negativ: Kein Render enthält noch „Node 24“, die Tabelle „Supported versions“ oder
-  einen Verweis auf `MANIFEST.md` ohne Herkunft.
+  einen Verweis auf `MANIFEST.md` ohne Herkunft. — belegt: Fälle je Modul in
+  `run_template_default_cases` (`tests/template-sync/render.sh`), Gruppe `render` grün;
+  Gegenproben im Verlauf F-078a.
 - [ ] AC-4 — Gegeben ein Projekt mit `.github/workflows` und einem fehlerhaften Workflow,
   wenn `just check` läuft, dann schlägt es mit dem Fund von actionlint fehl; ohne
   `.github/workflows` läuft es ohne actionlint. Negativ: Die Workflows, die das Template
@@ -297,3 +303,50 @@ Vertrag zwischen Skills und Template wird größer (CI-Teile von Fragmenten), un
 **Erkennung:** Das Kit bekommt kein neues Werkzeug; actionlint kommt nur ins Template
 (F-066 gilt weiter) und läuft hier einmal per `mise x`.
 **Neue Config:** keine.
+
+## Verlauf
+
+### F-078a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- Python-Modul: `setup` ruft `uv sync --all-extras` auf; `MODULE.md` erklärt den Grund und
+  was ein Projekt tut, dessen Extras einander ausschließen.
+- `core/.gitignore`: ein Block „Key material“ mit `*.pem`, `*.key`, `*.p12`, `*.pfx`,
+  `*.jks` und `*.keystore`, dazu der Hinweis auf `git add -f` oder eine `!`-Zeile.
+- `bug_report.yml`: Platzhalter „e.g. operating system and version, runtime or toolchain
+  and version“.
+- `SECURITY.md`: Der Abschnitt „Supported versions“ nennt die Regel statt der Tabelle.
+- §13 der `CODING-STANDARDS.md`: Der Vertrag für Fragmente ist der Abschnitt „Standards
+  fragments“ des Manifests im coding-kit-Template, der nicht im Projekt liegt.
+- `tests/template-sync/render.sh`: neue Fälle in `run_template_default_cases` — die
+  justfile des Python-Moduls, die drei Texte im Render jedes vollen Moduls (docs-only,
+  ts-node, go, rust, python), `git check-ignore` an einem gerenderten Projekt.
+- CHANGELOG 3.11.0: fünf Punkte unter `### Template`, drei Hinweise unter „Nach dem
+  Abgleich“.
+- Belege:
+  - Gruppe `render`: 1.467 Prüfungen, 0 Fehler; `just check` grün,
+    `just version-rule --since origin/main` OK.
+  - Gegenproben in Kopien des Kits, je eine Zeile zurückgenommen (uv ohne Extras,
+    `*.jks`, `*.pem`, alter Platzhalter, Tabelle in `SECURITY.md`, Verweis auf
+    `MANIFEST.md`): Jede macht die Gruppe rot, mit 3 bis 30 Fehlern.
+  - Versuch mit dem echten uv an einem gerenderten Python-Projekt mit dem Extra `six`:
+    `uv sync --all-extras` installiert es, ein zweiter Lauf lässt es stehen, `uv run`
+    importiert es, das alte `uv sync` entfernt es; ohne Extras endet
+    `uv sync --all-extras` mit Exit 0.
+  - Der Befehl aus „Nach dem Abgleich“ (`git ls-files -ci --exclude-standard`) an einem
+    Wegwerf-Repo: Er nennt nur die versionierte, jetzt ignorierte Datei.
+
+**Entscheidungen:**
+
+- Die Überschrift „Supported versions“ bleibt, damit der Abschnitt zu finden ist; nur
+  die Tabelle ist ersetzt.
+- AC-3 prüft die fünf vollen Module; die Stubs java und swift-ios rendern denselben Core.
+
+**Abweichung vom Plan:** keine. Für den Versuch lief das uv-Programm direkt, weil mise der
+`mise.toml` im Wegwerf-Projekt nicht vertraut.
+
+**Funde:**
+
+- Unabhängiges Review, ein Befund, am Code bestätigt und behoben: Die Schleifenvariable
+  `gi` hieß wie der Render-Ordner `gi`; sie heißt jetzt `td_file`.

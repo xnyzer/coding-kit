@@ -88,7 +88,7 @@ Stand 2026-12-02.
 | [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen bei der Migration zurückstellen, platzieren und teilen | BACKLOG |  |
 | [F-076](F-076-monorepos-unterstuetzen.md) | Monorepos mit mehreren Paketen und Sprachen unterstützen | BACKLOG |  |
 | [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md) | Eigene Lizenzpolitik eines Projekts im Vertrag vorsehen | BACKLOG |  |
-| [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten | PLANNED |  |
+| [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten | IN-PROGRESS |  |
 | [F-079](F-079-widersprueche-zu-globalen-regeln.md) | Widersprüche zu den globalen Kit-Regeln erkennen | BACKLOG |  |
 | [F-082](F-082-bedienung-update-conventions.md) | Bedienung von update-conventions vereinfachen und klarstellen | BACKLOG |  |
 | [F-083](F-083-stabile-standards-nummern.md) | CODING-STANDARDS mit stabilen Nummern und Platz für Projektregeln | BACKLOG |  |

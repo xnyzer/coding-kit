@@ -3,9 +3,9 @@
 default:
     @just --list
 
-# Install dependencies (creates .venv + uv.lock) + git hooks
+# Install dependencies with all extras (creates .venv + uv.lock) + git hooks
 setup:
-    uv sync
+    uv sync --all-extras
     lefthook install
 
 # Run the project locally

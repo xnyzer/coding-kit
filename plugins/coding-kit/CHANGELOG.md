@@ -165,6 +165,22 @@ statt im Commit eines fremden Features zu landen.
     jede andere Zeile, die Zeilenenden und die Dateirechte, wie sie sind; nur ein
     fehlender Zeilenumbruch am Dateiende kommt dazu. Der Kommentar zu
     `just features-index` in den justfiles nennt das Angleichen der H1.
+- Template-Defaults aus den Migrationsläufen (F-078):
+  - **Python-Modul, `justfile` (managed):** `just setup` ruft `uv sync --all-extras` auf.
+    Ohne den Schalter installiert uv keine Extras und entfernt vorhandene, Tests mit
+    einem Extra scheiterten deshalb lokal und in der CI. `MODULE.md` erklärt das und was
+    ein Projekt tut, dessen Extras einander ausschließen.
+  - **`.gitignore` (managed):** ignoriert Schlüsselmaterial — `*.pem`, `*.key`, `*.p12`,
+    `*.pfx`, `*.jks`, `*.keystore`. Ein öffentliches Zertifikat kommt mit `git add -f`
+    oder einer `!`-Zeile trotzdem ins Repo.
+  - **`.github/ISSUE_TEMPLATE/bug_report.yml` (managed):** Der Platzhalter für die
+    Umgebung nennt keinen Stack und keine Version mehr.
+  - **`SECURITY.md` (managed):** Statt der Tabelle „Supported versions“ steht eine Regel,
+    die ohne Änderung gilt: Korrekturen gehen ins neueste Release, vor dem ersten
+    Release in `main`.
+  - **`CODING-STANDARDS.md` (managed), §13:** nennt den Vertrag für Fragmente als
+    Abschnitt des Manifests im coding-kit-Template, nicht als Pfad `MANIFEST.md`, den es
+    im Projekt nicht gibt.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -182,6 +198,12 @@ statt im Commit eines fremden Features zu landen.
     der Kopfblock der Feature-Datei von Hand zu korrigieren.
   - Weicht die H1 von Feature-Dateien vom Titel ab, wird `just check` rot, bis
     `just features-index` einmal läuft; es gleicht alle betroffenen Dateien an.
+  - Python-Projekte: einmal `just setup`, damit die Extras in `.venv` kommen.
+  - Schon versionierte Schlüssel- und Zertifikatsdateien bleiben versioniert;
+    `git ls-files -ci --exclude-standard` zeigt sie. Ist ein echter privater Schlüssel
+    darunter, gehört er aus dem Repo und erneuert.
+  - Hat das Projekt die Tabelle in `SECURITY.md` schon angepasst, zeigt der Abgleich die
+    Stelle; eine eigene Support-Politik bleibt als registrierte Abweichung stehen.
 
 ## 3.10.0 — 2026-12-02
 

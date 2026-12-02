@@ -207,8 +207,9 @@ language, toolchain or framework, each wrapped in `<!-- fragment:NAME -->` …
 `<!-- /fragment:NAME -->` and appended inside the slot below. A stack module contributes the
 rules of its toolchain plus the catalog fragments it declares, starting with the rules of its
 language; a language used without its module brings only its language rules. Adding a
-framework later appends its fragment, and nothing above this section changes. Contract:
-`MANIFEST.md` § Standards fragments.
+framework later appends its fragment, and nothing above this section changes. The
+contract for fragments is the section "Standards fragments" of the manifest in the
+coding-kit template — it is not part of this project.
 
 <!-- module:coding-standards -->
 _No stack module instantiated — this project runs docs-only. When a stack module is added

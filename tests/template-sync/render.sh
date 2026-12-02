@@ -285,7 +285,46 @@ run_render_cases() {
   refute "host: host block in OPTIONAL refused" render hx3 docs-only private OPTIONAL=host-git
   check "host: OPTIONAL refusal names the derivation" err_mentions hx3 'derived from HOST'
 
+  run_template_default_cases
   run_license_kind_cases
+}
+
+# --- template defaults (F-078a) ---------------------------------------------------------
+
+run_template_default_cases() {
+  check "python: setup installs all extras" whole_line py/justfile '    uv sync --all-extras'
+
+  # The core texts are the same in the render of every module.
+  for td in docs ts go rs py; do
+    check "$td: bug report placeholder names no stack" whole_line \
+      "$td/.github/ISSUE_TEMPLATE/bug_report.yml" \
+      '      placeholder: e.g. operating system and version, runtime or toolchain and version'
+    refute "$td: bug report without Node" contains "$td/.github/ISSUE_TEMPLATE/bug_report.yml" 'Node 24'
+    check "$td: SECURITY.md states the support rule" contains "$td/SECURITY.md" \
+      'Security fixes go into the latest release only'
+    refute "$td: SECURITY.md has no version table" contains "$td/SECURITY.md" '| Version | Supported |'
+    check "$td: section 13 names the origin of the contract" contains "$td/CODING-STANDARDS.md" \
+      'of the manifest in the'
+    refute "$td: CODING-STANDARDS.md names no MANIFEST.md" contains "$td/CODING-STANDARDS.md" 'MANIFEST.md'
+  done
+
+  # Key material is ignored in a rendered project; a public certificate can still go in.
+  check "key material case renders" render gi docs-only private
+  git -C "$TMP/gi" init -q
+  mkdir -p "$TMP/gi/fixtures"
+  for td_file in server.key cert.pem store.p12 id.pfx app.jks release.keystore notes.txt \
+    fixtures/ca.pem fixtures/test.pem; do
+    : > "$TMP/gi/$td_file"
+  done
+  for td_file in server.key cert.pem store.p12 id.pfx app.jks release.keystore; do
+    check "key material: $td_file is ignored" git -C "$TMP/gi" check-ignore -q "$td_file"
+  done
+  refute "key material: other files are not ignored" git -C "$TMP/gi" check-ignore -q notes.txt
+  printf '%s\n' '!fixtures/ca.pem' >> "$TMP/gi/.gitignore"
+  refute "key material: a ! line lets a certificate in" git -C "$TMP/gi" check-ignore -q fixtures/ca.pem
+  check "key material: git add -f takes a certificate" git -C "$TMP/gi" add -f fixtures/test.pem
+  refute "key material: a tracked certificate is not ignored" \
+    git -C "$TMP/gi" check-ignore -q fixtures/test.pem
 }
 
 # --- license kinds follow LICENSE_SPDX (MANIFEST § Answers, § Policies, F-100) ----------
