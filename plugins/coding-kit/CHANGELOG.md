@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.11.0 — unveröffentlicht
+## 3.11.0 — 2026-12-03
 
 Git-Adressen werden streng geprüft (F-093): Privacy-Lint und Validator erlauben die
 festen SSH-Benutzer der öffentlichen Git-Hosts, aber nur als ganze Adresse, und folgen bei
