@@ -44,35 +44,38 @@ with its reasons.
 
 Stand 2026-12-02.
 
-1. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
+1. **[F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) → [F-081](F-081-index-pruefung-genauer.md) → [F-080](F-080-stop-hook-und-reine-erfassungen.md) →
+   [F-078](F-078-template-defaults-korrigieren.md)** — kommen noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): erst die Laufzeit des
+   Privacy-Lints, damit ein langer base64url-Block den Commit nicht aufhält, dann die
+   kleinen Korrekturen an Index-Prüfung, Stop-Hook und Template-Defaults.
+2. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
    der Altdateien sperrt.
-2. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
+3. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
    Projektinhalte; beide schützen laufende Migrationen.
-3. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der
+4. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der
    vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange
    Migrationen laufen, und ist die Grundlage für den Angleich.
-4. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
-5. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
-6. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
-7. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
-8. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
-9. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen
-   Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
-10. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage
+5. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
+6. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
+7. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
+8. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
+9. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
+10. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen
+    Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
+11. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage
     „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die
     Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
-11. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
-12. **[F-078](F-078-template-defaults-korrigieren.md), [F-080](F-080-stop-hook-und-reine-erfassungen.md), [F-081](F-081-index-pruefung-genauer.md)** — kleine Korrekturen, gut zwischendurch.
-    Ebenso **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)**, damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt, und **[F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md)**, damit ein
-    langer base64url-Block den Commit nicht aufhält.
-13. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-14. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die
+12. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
+13. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht
+    tagelang unbemerkt bleibt.
+14. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+15. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die
     Gates.
-15. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-16. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-17. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die
+16. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+17. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+18. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die
     kleinen Ergänzungen, dann die Test-Regeln.
-18. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene
+19. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene
     Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
@@ -110,7 +113,7 @@ Stand 2026-12-02.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
-| [F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) | E-Mail-Suche im Privacy-Lint auf langen Zeichenfolgen beschleunigen | BACKLOG |  |
+| [F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) | Privacy-Lint und Validator auf langen Zeilen linear machen | PLANNED |  |
 
 ### Closed
 

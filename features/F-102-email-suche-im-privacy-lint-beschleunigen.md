@@ -1,16 +1,16 @@
 ---
 id: F-102
-title: E-Mail-Suche im Privacy-Lint auf langen Zeichenfolgen beschleunigen
+title: Privacy-Lint und Validator auf langen Zeilen linear machen
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-12-02
 done:
 depends-on: F-093
 superseded-by:
 ---
 
-# F-102 — E-Mail-Suche im Privacy-Lint auf langen Zeichenfolgen beschleunigen
+# F-102 — Privacy-Lint und Validator auf langen Zeilen linear machen
 
 ## Erfassung
 
@@ -27,18 +27,19 @@ Sekunden bis Minuten. Die Funde bleiben richtig.
   dieselbe Datei in 0,04 statt 1,18 s. Ursache: `match()` mit dem Suchmuster aus F-069
   probiert jede Startstelle in der Folge durch.
 - **Soll:** Die Laufzeit wächst höchstens linear mit der Länge einer Zeile, und die Funde
-  bleiben genau dieselben. Der Validator des Kits ist seit F-093a schon linear.
+  bleiben genau dieselben. Für den Validator gilt dasselbe; er ist seit F-093a nur bei
+  Folgen ohne `@` linear.
 - **Reproduzieren:** Eine Datei mit einer Zeile aus 20.000 Buchstaben ohne Leerzeichen →
   `sh scripts/privacy-lint.sh <datei>` braucht über eine Sekunde, mit 300.000 Buchstaben
   mehrere Minuten.
 
 **Lösungsskizze:**
-- Die Suche vom `@` aus aufbauen: die `@` einer Zeile mit `index()` finden, nach links
-  über die erlaubten Zeichen gehen und rechts den Host prüfen, statt `match()` über den
-  ganzen Rest der Zeile laufen zu lassen.
-- Lint und Validator bleiben gleich, belegt über die gemeinsamen Fälle in
-  `tests/privacy-cases.txt` und eine Zeitmessung mit System-awk und mawk, auf langen
-  und auf normalen Zeilen.
+- Jede Suche setzt nur am Anfang einer Zeichenfolge an, statt ab jedem ihrer Zeichen;
+  kein Lauf Zeichen für Zeichen über lange Strecken, weil der System-awk von macOS dabei
+  quadratisch wird (Plan).
+- Die Funde bleiben gleich, belegt über die gemeinsamen Fälle in
+  `tests/privacy-cases.txt`, gezielte Fälle und einen einmaligen Vergleich alt gegen
+  neu; ein Zeittest im Lint schützt vor einem Rückfall.
 - Verworfen:
   - Nur Zeilen ohne `@` überspringen: Hilft nicht, sobald irgendwo in der Zeile ein `@`
     steht.
@@ -51,3 +52,287 @@ aufsetzt).
 - Ob die IP-Suche bei langen Ziffernfolgen dasselbe Problem hat; bei Buchstabenfolgen
   hat sie es nicht.
 - Wie die Zeitmessung als Test läuft, ohne auf langsamen Rechnern zu scheitern.
+
+Beide sind in der Spezifikation beantwortet (Messung, R5).
+
+## Spezifikation
+
+Grundlage ist der Code-Stand vom 2026-12-02 (nach F-093c), gemessen mit dem System-awk
+von macOS und mit mawk, je eine Zeile mit 20.000 Zeichen:
+
+| Inhalt der Zeile | System-awk / mawk | Ursache |
+|------------------|-------------------|---------|
+| nur Buchstaben | 1,2 s / 2,5 s | E-Mail-Suche |
+| nur Ziffern | 2,4 s / 5,0 s | E-Mail-Suche und IP-Suche, je etwa die Hälfte |
+| Buchstaben, dahinter eine IP | 2,3 s / 4,4 s | dazu die Prüfung auf einen Produktnamen vor der IP |
+| 2.500 Adressen, nur durch Komma getrennt | 55 s / 3,2 s | je Adresse der Weg zurück zum Wortanfang |
+| 2.200 Pfade mit `/Users/` in einem Wort | 59 s / 3,5 s | je Pfad der Weg zurück über den ganzen Pfad |
+
+- **Validator:** Lange Folgen ohne `@` sind schnell (300.000 Zeichen in 0,01 s). 2.500
+  Adressen in einem Wort brauchen 2,7 s, 10.000 brauchen 45 s — auch hier der Weg zurück
+  zum Wortanfang je Adresse.
+- **System-awk von macOS:** Jeder Zugriff auf ein einzelnes Zeichen kostet so viel, wie
+  die Zeile lang ist. Ein Lauf Zeichen für Zeichen über 100.000 Zeichen braucht 0,22 s,
+  über 300.000 Zeichen 1,87 s; mawk braucht für beides 0,02 s.
+- **Versuch:** Eine E-Mail-Suche, die nur am Anfang einer Zeichenfolge ansetzt, braucht
+  für 300.000 Zeichen in beiden awk-Varianten 0,01 s.
+
+### Stories (nach Priorität)
+
+1. Als Nutzer committe ich eine Datei mit einer langen Zeile — minifizierter Code, ein
+   base64url-Block, eine Liste von Hashes —, ohne dass der Pre-Commit-Hook spürbar
+   länger braucht.
+2. Als Nutzer bekomme ich genau dieselben Funde wie bisher: Der Umbau lässt kein Leck
+   durch und meldet nichts Neues.
+3. Als Pfleger des Kits läuft `just validate` auch über eine Datei mit vielen Adressen
+   in einer Zeile schnell.
+
+### Regeln mit Beispielen
+
+**R1 — Funde unverändert.** Lint und Validator melden für jede Eingabe dieselben Funde,
+in derselben Reihenfolge und mit demselben Text wie vorher. Alle Regeln aus F-069 und
+F-093 gelten weiter, auch ihre Eigenheiten.
+- Gleich: die 54 Fälle in `tests/privacy-cases.txt` und alle Fälle in `privacy.sh`.
+- Gleich, auch wenn es überrascht: Stehen hinter `ssh://` zwei Adressen in einem Wort
+  (`ssh://<a>@<host>,<b>@<host>`), meldet der Lint die zweite mit allem, was zwischen
+  `://` und ihr steht.
+- Gegenbeispiel: keins — jede Abweichung ist ein Fehler.
+
+**R2 — Lange Zeile ohne Treffer: linear.** Die Laufzeit wächst mit der Länge der Zeile,
+nicht mit ihrem Quadrat — für die E-Mail-, die IP- und die Pfad-Suche.
+- Schnell: 300.000 Buchstaben, 300.000 Ziffern, 300.000 Zeichen base64url, eine lange
+  Buchstabenfolge vor einer IP oder vor einem Pfad.
+- Gegenbeispiel: Ein Treffer am Ende einer solchen Zeile bleibt ein Fund.
+
+**R3 — Viele Treffer in einer Zeile.** Jeder Kandidat — eine mögliche Adresse, IP oder
+ein Pfad — kostet höchstens wenige schnelle Durchläufe über seine Zeile, nie einen Weg,
+der mit den Treffern davor wächst.
+- Schnell: 2.500 Adressen nur durch Komma getrennt, 2.200 Pfade in einem Wort, viele
+  vierteilige Zahlen in einer Zeile.
+- Grenze: Eine Zeile mit zehntausenden Treffern kostet weiter mehr als linear, aber nur
+  in schnellen Durchläufen (Nicht-Ziel).
+
+**R4 — Werkzeuge.** Wie bisher nur POSIX-sh und awk, ohne neue Werkzeuge. Der Code
+nutzt nur, was der System-awk von macOS, mawk und gawk gleich können: keine Intervalle
+wie `{1,3}` im Suchmuster, kein `split` mit leerem Trenner (zerlegt in Zeichen, aber
+nicht POSIX). Über lange Strecken läuft er nicht Zeichen für Zeichen, sondern mit
+Suchmustern, die nur am Anfang einer Zeichenfolge ansetzen.
+
+**R5 — Zeittest.** Eine Testdatei in `privacy.sh` hält die fünf Zeilenarten aus der
+Messung, jede so lang, dass der alte Lint zusammen etwa 30 bis 60 Sekunden braucht. Der
+Lint muss damit in höchstens 3 Sekunden fertig sein, gemessen in ganzen Sekunden mit
+`date +%s`, unter dash und bash und mit jeder installierten awk-Variante. Die Zahl der
+Funde stimmt dabei.
+
+**R6 — Beleg der Gleichheit.** Beim Bauen laufen alter und neuer Lint über alle Dateien
+des Kits und über einige tausend zufällig erzeugte Zeilen aus den Zeichen, auf die es
+ankommt (Buchstaben, Ziffern, `.` `_` `%` `+` `-` `@` `/` `:` `?` `#` `~` `§`,
+Leerzeichen, Klammern, Anführungszeichen), mit System-awk und mit mawk. Die Ausgaben
+sind Zeichen für Zeichen gleich; für die E-Mail-Suche des Validators gilt dasselbe. Das
+Ergebnis steht im Verlauf. Dauerhaft im Repo bleiben die gemeinsamen Fälle und neue
+gezielte Fälle für jeden neuen Weg im Code.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben eine Zeile mit 300.000 Zeichen nur aus Buchstaben, nur aus Ziffern
+  oder aus base64url-Zeichen, wenn der Lint die Datei prüft, dann ist er mit System-awk
+  und mit mawk in unter 1 Sekunde fertig, ohne Fund. Negativ: Steht am Ende der Zeile
+  ein `@` mit gültigem Host, ist das weiter ein Fund.
+- [ ] AC-2 — Gegeben die Testdatei aus R5, wenn der Zeittest in `privacy.sh` läuft, dann
+  ist der Lint in jeder Kombination aus Shell und awk in höchstens 3 Sekunden fertig, mit
+  der erwarteten Zahl an Funden. Negativ: Mit dem alten Lint in einer Wegwerf-Kopie wird
+  der Test rot.
+- [ ] AC-3 — Gegeben die Dateien des Kits und die Zufallszeilen aus R6, wenn alter und
+  neuer Lint sie prüfen, dann sind die Ausgaben mit System-awk und mit mawk Zeichen für
+  Zeichen gleich; ebenso die Funde der E-Mail-Suche im alten und neuen Validator.
+  Negativ: Eine absichtlich verfälschte Regel im neuen Lint macht den Vergleich rot —
+  so ist belegt, dass er greift.
+- [ ] AC-4 — Gegeben die gemeinsamen Fälle und neue gezielte Fälle für die neuen Wege
+  (Treffer am Zeilenanfang, Adressen in einem Wort hinter `://`, Produktname am
+  Zeilenanfang vor einer IP, viele Pfade in einem Wort), wenn `just check` läuft, dann
+  bestehen Lint und Validator alle. Negativ: Je neuem Weg macht eine geänderte Regel in
+  einer Wegwerf-Kopie die Gruppe `privacy` rot.
+- [ ] AC-5 — Gegeben eine Zeile mit 10.000 Adressen nur durch Komma getrennt, wenn der
+  Validator sie prüft, dann ist er in unter 1 Sekunde fertig, mit denselben 10.000
+  Funden. Negativ: 300.000 Buchstaben bleiben so schnell wie heute.
+- [ ] AC-6 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
+  laufen, dann sind beide grün; der CHANGELOG nennt die Änderung unter 3.11.0 mit einem
+  Abschnitt `### Template`.
+
+### Randfälle
+
+**Daten**
+- EC-1 — Ein Treffer ganz am Zeilenanfang (Adresse, IP, Pfad) → erkannt wie bisher; der
+  Zeilenanfang zählt als Anfang einer Zeichenfolge.
+- EC-2 — Ein Treffer direkt nach dem vorigen, ohne Trennzeichen dazwischen → wie bisher.
+- EC-3 — Mehrere Adressen in einem Wort hinter `://` → die zweite mit allem dazwischen,
+  wie in R1.
+- EC-4 — Produktname vor einer IP am Zeilenanfang oder nach einem Öffner (Leerzeichen,
+  Klammer, Anführungszeichen) → kein Fund wie bisher; nach einem anderen Zeichen → Fund.
+- EC-5 — Pfad mit `~` vor dem ersten Schrägstrich → Fund wie bisher.
+- EC-6 — Lange Fortsetzung nach dem Host einer Adresse → ganz gemeldet, ohne
+  quadratische Laufzeit.
+- EC-7 — Lange Zeile in einer Lock-Datei, wo eine IP nur als Host einer URL zählt → wie
+  bisher.
+- EC-8 — Zeilenenden mit CR → wie bisher.
+- EC-9 — Dateien mit vielen kurzen Zeilen (der Normalfall) → nicht langsamer als vorher;
+  verglichen über `--all` im Kit.
+
+**Zustände und Fehler**
+- EC-10 — Eine awk-Variante kann etwas nicht, das eine andere kann → nur gemeinsame
+  Mittel nach R4; die Tests laufen mit jeder installierten Variante.
+- EC-11 — Die Laufzeit wird wieder quadratisch → der Zeittest scheitert nach etwa einer
+  Minute, er hängt nicht.
+- EC-12 — Langsamer oder ausgelasteter Rechner → die 3-Sekunden-Grenze lässt etwa den
+  dreißigfachen Spielraum.
+
+**Sicherheit**
+- EC-13 — Lesefehler und nicht prüfbare Dateien → Fund wie bisher (fail closed); keine
+  Zeile wird abgeschnitten oder übersprungen.
+
+**Migration**
+- EC-14 — Bestehende Projekte → bekommen den Lint über `update-conventions`; die Funde
+  sind gleich, zu tun ist nichts. Der Abschnitt `### Template` sagt das.
+
+### Nicht-Ziele
+
+- Regeln ändern: Was ein Fund ist, bleibt, wie es F-069 und F-093 festlegen.
+- Zeilen mit zehntausenden Treffern linear machen (Grenze aus R3).
+- Blocklist-Suche und Allowlist-Lesen umbauen; beide sind schon linear.
+- IP- und Pfad-Suche des Validators; beide sind schon linear.
+- Weitere awk-Varianten wie BusyBox prüfen.
+- Ein Zeittest für den Validator; er wird beim Bauen gemessen.
+
+### Tests
+
+- AC-1, AC-5 → manuell: Messung beim Bauen, Ergebnis im Verlauf.
+- AC-2 → Zeittest in `privacy.sh`; Gegenprobe mit dem alten Lint in einer Wegwerf-Kopie.
+- AC-3 → einmaliger Vergleich alt gegen neu mit einem Wegwerf-Skript im Scratchpad;
+  Ergebnis und Gegenprobe im Verlauf.
+- AC-4 → neue Fälle in `tests/privacy-cases.txt` (gelten für Lint und Validator) und in
+  `privacy.sh` (IP und Pfade, die nur der Lint so prüft); Gegenproben je neuem Weg.
+- AC-6 → `just check-all`, `just version-rule`, CHANGELOG lesen.
+
+### Einbettung
+
+- **Template, managed:** `scripts/privacy-lint.sh`. Projekte bekommen den Lint über
+  `update-conventions`. Keine neue Template-Datei, das MANIFEST bleibt.
+- **Kit:** `scripts/validate.py` (die E-Mail-Suche), `tests/privacy-cases.txt`,
+  `tests/template-sync/privacy.sh`. Die Zuordnung zur Testgruppe `privacy` besteht schon.
+- **Doku und Version:** CHANGELOG unter der unveröffentlichten Version 3.11.0, mit
+  `### Template`: Lint schneller auf langen Zeilen, Funde gleich, nichts zu tun. README
+  und Skills nennen die Laufzeit nicht, sie bleiben.
+- **Rückweg:** Reiner Umbau ohne Datenänderung; der alte Stand kommt über Git zurück.
+- **Andere Features:** F-093 ist die Grundlage. Neue Aufgaben entstehen nicht.
+- **Ziele:** F-102 dient den Zielen, Projekte aktuell zu halten, und der
+  Publishing-Hygiene: Eine Sperre, die den Commit minutenlang aufhält, verleitet zum
+  Umgehen. Es widerspricht keinem Nicht-Ziel. Das Kit hat keine ADRs.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-02 — Umfang: alle quadratischen Stellen in Lint und Validator, nicht nur die
+  E-Mail-Suche; der Titel ist angepasst. Verworfen: nur die E-Mail-Suche und eine neue
+  Nummer für den Rest (das Soll gilt je Zeile, und eine zweite Aufgabe fasste dieselben
+  Funktionen noch einmal an). Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Zeittest: ein fester Test mit 3 Sekunden Grenze. Verworfen: das
+  Verhältnis bei doppelter Länge (schwankt bei so kurzen Zeiten) und kein Test (kein
+  Schutz vor einem Rückfall). Der Validator wird nur beim Bauen gemessen. Entscheidung
+  des Nutzers nach Empfehlung.
+- 2026-12-02 — Gleichheit: ein einmaliger Vergleich alt gegen neu beim Bauen, dauerhaft
+  gezielte Fälle. Verworfen: die alte Fassung als Referenz im Repo (toter Code, jede
+  Regeländerung in zwei Kopien). Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Kein Lauf Zeichen für Zeichen über lange Strecken, weil der System-awk
+  von macOS je Zeichenzugriff die ganze Zeile misst (gemessen). Verworfen: `split` mit
+  leerem Trenner (nicht POSIX), Zeilen ohne `@` überspringen und lange Zeilen
+  abschneiden (beides aus der Erfassung).
+
+## Plan
+
+**Größe:** L. Aufwand und Unsicherheit liegen bei M: etwa fünf Dateien und 200 bis 300
+Zeilen, dazu die Unterschiede zwischen den awk-Varianten. Die Reichweite liegt bei L,
+weil der Lint eine Datenschutz-Sperre in jedem Projekt ist. Einen Spike braucht es
+nicht: Messung und Versuch haben Ursache und Weg belegt.
+
+**Ansatz:** Jede Suche setzt nur noch dort an, wo eine Zeichenfolge beginnt. Kein Schritt
+läuft mehr Zeichen für Zeichen über lange Strecken oder für jeden Treffer bis zum
+Wortanfang zurück.
+- **E-Mail-Suche (Lint):** Das Suchmuster verlangt vor dem Benutzerteil ein Zeichen, das
+  nicht zu einer Adresse gehören kann. Vor den Rest der Zeile kommt dafür ein
+  Leerzeichen, damit auch sein Anfang zählt. So prüft awk jede Folge von Adresszeichen
+  einmal statt ab jedem ihrer Zeichen — wie der Validator seit F-093a.
+- **Teil der URL vor der Adresse (Lint und Validator):** Statt für jede Adresse bis zum
+  Wortanfang zurückzulaufen, sucht der Code das letzte Trennzeichen (Leerzeichen,
+  Anführungszeichen, Klammer, `/`, `?`, `#`) nur in der Lücke seit der vorigen Adresse.
+  Gibt es dort keins, gilt das der vorigen Adresse weiter, denn eine Adresse selbst
+  enthält keins. Steht `://` direkt davor, gehört der Text dazwischen zur Adresse —
+  dasselbe Ergebnis wie heute.
+- **Fortsetzung nach dem Host (Lint):** ein am Anfang verankertes Suchmuster auf dem Rest
+  der Zeile statt eines Laufs Zeichen für Zeichen.
+- **IP-Suche (Lint):** derselbe Kniff wie bei den Adressen, für Folgen von Ziffern.
+- **Produktname vor einer IP (Lint):** Das Suchmuster für den Namen vor dem `/` verlangt
+  davor ein Zeichen, das nicht zu einem Namen gehört. So beginnt die Suche nur am Anfang
+  des Namens.
+- **Pfade (Lint):** Statt Zeichen für Zeichen zurückzulaufen, findet ein Suchmuster die
+  Folge von Pfadzeichen vor dem Treffer in einem Zug; den ersten Schrägstrich darin
+  liefert `index()`.
+- Kommentare an den Suchen sagen, warum sie nur am Anfang einer Folge ansetzen, damit
+  ein späterer Umbau den Fehler nicht zurückbringt.
+
+Jeder Teilschritt läuft für sich, hat einen eigenen Commit und endet mit grünem
+`just check`. Alle teilen sich die unveröffentlichte Version 3.11.0. Der Release gehört
+nicht zu F-102.
+
+Neue Frameworks, Abhängigkeiten, Sprachen oder Werkzeuge kommen nicht dazu, ebenso keine
+Config und keine Endpunkte.
+
+Verworfen:
+- Ein Lauf Zeichen für Zeichen mit gemerkter Position, wie ihn die Lösungsskizze vorsah:
+  in mawk und gawk linear, im System-awk von macOS quadratisch (gemessen).
+- `split` mit leerem Trenner, das die Zeile in einzelne Zeichen zerlegt: linear in allen
+  drei awk-Varianten, aber nicht POSIX.
+- Die Suche in Python oder ein anderes Werkzeug verlegen: Der Lint läuft in Projekten nur
+  mit sh und awk (Rahmenbedingung des Kits).
+- Auch Zeilen mit zehntausenden Treffern streng linear machen: Der Code müsste dafür auf
+  immer kürzeren Resten rechnen und würde schwerer lesbar, für einen Fall, der praktisch
+  nicht vorkommt (Nicht-Ziel).
+
+### F-102a — Validator und gemeinsame Fälle
+
+- `scripts/validate.py`: Die E-Mail-Suche merkt sich das letzte Trennzeichen und sucht
+  ein neues nur in der Lücke seit der vorigen Adresse.
+- `tests/privacy-cases.txt`: neue Fälle für die Wege, die sich ändern — mehrere Adressen
+  in einem Wort hinter `://`, eine Adresse am Zeilenanfang, eine direkt hinter der
+  vorigen. Der alte Lint besteht sie schon, weil die Funde gleich bleiben.
+- Vergleich alt gegen neu für die E-Mail-Suche des Validators über die Dateien des Kits
+  und die Zufallszeilen; Messung mit 10.000 Adressen in einem Wort.
+- CHANGELOG 3.11.0: ein Satz beim Validator.
+- Erfüllt AC-5 und die Validator-Teile von AC-3 und AC-4.
+
+### F-102b — Lint: E-Mail-Suche
+
+- `privacy-lint.sh`: Suche ab dem Anfang einer Folge, Teil der URL aus der Lücke,
+  Fortsetzung mit verankertem Suchmuster.
+- Vergleich alt gegen neu für den ganzen Lint, mit System-awk und mawk; Gegenprobe mit
+  einer verfälschten Regel. Messung mit 300.000 Buchstaben und 300.000 Zeichen
+  base64url.
+- CHANGELOG 3.11.0: ein Punkt unter `### Template`.
+- Erfüllt die E-Mail-Teile von AC-1, AC-3 und AC-4.
+
+### F-102c — Lint: IP und Pfade, Zeittest
+
+- `privacy-lint.sh`: IP-Suche ab dem Anfang einer Ziffernfolge, Produktname mit einem
+  Zeichen davor, Pfade mit einem Suchmuster statt eines Laufs zurück.
+- `privacy.sh`: gezielte Fälle für IP und Pfade (Produktname am Zeilenanfang, viele Pfade
+  in einem Wort, `~` vor dem Pfad) und der Zeittest. Seine Datei hält die fünf
+  Zeilenarten, so lang, dass der alte Lint zusammen 30 bis 60 Sekunden braucht —
+  Richtwert: je 40.000 Zeichen Buchstaben, Ziffern und Buchstaben vor einer IP, je 1.000
+  Adressen und Pfade in einem Wort; die Längen stehen nach der Messung fest. Grenze 3
+  Sekunden.
+- Vergleich alt gegen neu über alles; Gegenprobe des Zeittests mit dem alten Lint;
+  Messung mit 300.000 Ziffern; ein Lauf über `--all` im Kit vorher und nachher (EC-9).
+- CHANGELOG 3.11.0: den Punkt unter `### Template` ergänzen.
+- Erfüllt AC-2, AC-6 und die übrigen Teile von AC-1, AC-3 und AC-4.
