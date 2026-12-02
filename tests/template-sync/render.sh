@@ -306,6 +306,8 @@ run_template_default_cases() {
     check "$td: section 13 names the origin of the contract" contains "$td/CODING-STANDARDS.md" \
       'of the manifest in the'
     refute "$td: CODING-STANDARDS.md names no MANIFEST.md" contains "$td/CODING-STANDARDS.md" 'MANIFEST.md'
+    # F-078b: every check recipe runs the workflow lint.
+    check "$td: check runs the workflow lint" contains "$td/justfile" '    sh scripts/workflow-lint.sh'
   done
 
   # Key material is ignored in a rendered project; a public certificate can still go in.

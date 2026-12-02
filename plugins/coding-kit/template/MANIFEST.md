@@ -242,6 +242,7 @@ contains itself, is offered for removal.
 | `core/privacy-allowlist.txt` | `privacy-allowlist.txt` | managed (project lines `allow` survive the three-way merge) |
 | `core/scripts/features-index.sh` | same path | managed |
 | `core/scripts/license-check.sh` | same path | managed |
+| `core/scripts/workflow-lint.sh` | same path | managed |
 | `core/license-policy.txt` | `license-policy.txt` | managed (project lines `allow`/`except` survive the three-way merge) |
 | `core/docs/adr/README.md` | same path | managed |
 | `core/docs/adr/0000-template.md` | same path | managed |
@@ -308,8 +309,11 @@ names the prerequisites as well.
 **Standard recipe set** every module's justfile must implement (skills call only these):
 `setup`, `dev`, `test`, `lint`, `format`, `check`, `build`, `features-index`,
 `bump-tools`. `check` is the full gate (format check + lint + types + tests) and must be
-green before any commit; it also runs `sh scripts/features-index.sh check`, and
-`features-index` runs `sh scripts/features-index.sh write` (§ Features). `bump-tools`
+green before any commit; it also runs `sh scripts/features-index.sh check` and
+`sh scripts/workflow-lint.sh` — actionlint over `.github/workflows`, with the actionlint
+and shellcheck that the core `mise.toml` pins for host `github`; without workflows it
+does nothing, with workflows but without actionlint it fails. `features-index` runs
+`sh scripts/features-index.sh write` (§ Features). `bump-tools`
 runs `mise lock --bump`: it raises each tool in `mise.lock` to the newest version of its
 major — what Renovate's weekly lock file maintenance (the kit's preset) does where
 Renovate runs and may execute mise — and leaves the majors in `mise.toml` as they are.

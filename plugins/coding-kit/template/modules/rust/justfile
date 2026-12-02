@@ -55,6 +55,7 @@ bump-tools:
 # Full gate — must be green before every commit; needs no network once `just setup` ran
 check:
     sh scripts/features-index.sh check
+    sh scripts/workflow-lint.sh
     cargo fmt --check
     just lint
     just test

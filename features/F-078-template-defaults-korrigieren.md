@@ -350,3 +350,63 @@ Vertrag zwischen Skills und Template wird größer (CI-Teile von Fragmenten), un
 
 - Unabhängiges Review, ein Befund, am Code bestätigt und behoben: Die Schleifenvariable
   `gi` hieß wie der Render-Ordner `gi`; sie heißt jetzt `td_file`.
+
+### F-078b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `scripts/workflow-lint.sh` (Core, neu): Ohne `.github/workflows` endet es still; gibt
+  es Workflows, aber kein actionlint, meldet es das und endet mit 1; sonst führt es
+  actionlint im Wurzelordner des Projekts aus und gibt Funde und Exit-Code weiter. Der
+  Kopf beschreibt Aufruf, Ausgaben und Exit-Codes.
+- `check` der Core-justfile und der Module go, python, rust und ts-node ruft das Skript
+  direkt nach der Prüfung des Index auf; die `MODULE.md` aller Module nennen den Aufruf.
+- `core/mise.toml`: `actionlint = "1"` und `shellcheck = "0.11"` im Block `host-github`,
+  leere Blöcke für `host-azure` und `host-git`.
+- MANIFEST: Zeile für das Skript, Vertrag der Standard-Rezepte. Validator:
+  `REQUIRED_RECIPES` als Paare, `check` braucht jetzt auch den Workflow-Lint.
+- Tests: neue Gruppe `workflow-lint` (Stellvertreter für actionlint: ohne Fund, mit
+  Fund, ohne Workflows, ohne actionlint; `mise.toml` je Host); in `render` der Aufruf je
+  Modul; `tools_follow` überspringt Block-Marken.
+- CHANGELOG 3.11.0: `### Template`, „Nach dem Abgleich“ für GitHub-Projekte, Validator
+  und Tests.
+- Belege:
+  - Gruppen `workflow-lint` und `render`: 1.545 Prüfungen, 0 Fehler; `just check` grün,
+    `just version-rule --since origin/main` OK.
+  - Gegenproben in Kopien des Kits, je eine Zeile verfälscht (Schutz ohne Workflows,
+    Exit-Code verschluckt, Prüfung auf fehlendes actionlint, Wechsel in den
+    Projektordner, shellcheck-Pin, Aufruf im go-Rezept, Host-Block): Jede macht die
+    Gruppen rot, mit 3 bis 456 Fehlern.
+  - Echtes actionlint 1.7.12 mit shellcheck 0.11.0: Die gerenderten Workflows aller fünf
+    Module (CI, CodeQL) haben keinen Fund; ein kaputter Workflow scheitert mit
+    Syntaxfehler, unsicherem Ausdruck und Funden von shellcheck. Über das Skript in einem
+    Git-Repo: sauber Exit 0, kaputt Exit 1 mit vier Funden.
+  - `mise lock` und `template-sync.sh lock-check` an einem gerenderten GitHub-Projekt:
+    actionlint und shellcheck sind für alle sieben Plattformen vollständig.
+
+**Entscheidungen:**
+
+- shellcheck kommt mit actionlint in die `mise.toml` (Nutzer, wie empfohlen): Die
+  GitHub-Runner bringen shellcheck mit, lokal fehlt es oft; mit demselben Pin prüfen
+  lokal und CI gleich.
+- actionlint läuft ohne Argumente: So findet es die Workflows über das Git-Repository und
+  liest eine `.github/actionlint.yaml` des Projekts.
+- Leere Blöcke für `azure` und `git` zeigen, dass diese Hosts bewusst nichts bekommen;
+  der Validator verlangt für jeden Host einen Block.
+
+**Abweichung vom Plan:**
+
+- shellcheck kam dazu (siehe Entscheidungen).
+- Der Validator prüft den Aufruf jetzt mechanisch; dafür sind die Pflicht-Rezepte Paare
+  statt einer Tabelle je Rezept.
+- Der Test-Helfer `tools_follow` musste Block-Marken überspringen.
+
+**Funde:**
+
+- Außerhalb eines Git-Repos bricht actionlint ohne Argumente mit Exit 3 ab; Kit-Projekte
+  sind immer Repos, der Kopf des Skripts sagt es.
+- Unabhängiges Review, ein Befund, am Code bestätigt und behoben: Die `MODULE.md` aller
+  sieben Module beschrieben `check` noch ohne den Workflow-Lint, docs-only schloss ihn
+  sogar aus. Alle nennen ihn jetzt, docs-only auch actionlint und shellcheck bei
+  GitHub.
+- Offen bis F-078d: AC-4 braucht noch actionlint über die `ci.yml` mit Docker-Job.

@@ -171,13 +171,15 @@ SNAPSHOT_ATTRIBUTE_RE = re.compile(r"^\.claude/template-base/\*\*\s.*linguist-ge
 PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 PLUGIN_PATH_RE = re.compile(re.escape(PLUGIN_ROOT_VAR) + r"/([^\s`'\"),;]+)")
 # Recipes every justfile a project can get must run (MANIFEST § Standard recipe set): the
-# features index check in `just check` and its generator as `just features-index` (the
-# pre-commit hook checks too), and `just bump-tools` for the tools in mise.lock.
-REQUIRED_RECIPES = {
-    "check": "sh scripts/features-index.sh check",
-    "features-index": "sh scripts/features-index.sh write",
-    "bump-tools": "mise lock --bump",
-}
+# features index check and the workflow lint in `just check`, the index generator as
+# `just features-index` (the pre-commit hook checks too), and `just bump-tools` for the
+# tools in mise.lock. Pairs (recipe, command), since one recipe may need several.
+REQUIRED_RECIPES = (
+    ("check", "sh scripts/features-index.sh check"),
+    ("check", "sh scripts/workflow-lint.sh"),
+    ("features-index", "sh scripts/features-index.sh write"),
+    ("bump-tools", "mise lock --bump"),
+)
 # Modules with dependencies also gate their licenses (MANIFEST § Standard recipe set):
 # `check` runs `just license-check`, and that recipe hands its list to the core script.
 LICENSE_MODULES = ("go", "python", "rust", "ts-node")
@@ -1091,8 +1093,8 @@ def check_required_recipes(findings: list[str]) -> None:
         recipes = {
             name: body for name, body in JUST_RECIPE_RE.findall(justfile.read_text(encoding="utf-8"))
         }
-        # (recipe, command) pairs: `check` carries a command from both tables.
-        required = list(REQUIRED_RECIPES.items())
+        # (recipe, command) pairs: `check` carries commands from both tables.
+        required = list(REQUIRED_RECIPES)
         if justfile.parent.name in LICENSE_MODULES:
             required += LICENSE_RECIPES.items()
         for recipe, command in required:

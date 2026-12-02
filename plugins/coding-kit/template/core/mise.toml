@@ -7,6 +7,16 @@
 just = "1"
 lefthook = "2"
 gitleaks = "8"
+# template:optional:host-github
+# Workflow lint for `just check` (scripts/workflow-lint.sh); actionlint runs shellcheck
+# on the run: steps, so both come from here, locally and in CI.
+actionlint = "1"
+shellcheck = "0.11"
+# /template:optional:host-github
+# template:optional:host-azure
+# /template:optional:host-azure
+# template:optional:host-git
+# /template:optional:host-git
 
 [settings]
 lockfile = true

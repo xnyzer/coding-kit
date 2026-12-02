@@ -115,6 +115,16 @@ statt im Commit eines fremden Features zu landen.
   gelöschten Dateien, auch hinter einem eingebetteten Repo, ein Repo ohne Commit (auch
   mit SHA-256), einen Worktree und ein schreibgeschütztes Git-Verzeichnis.
 
+Neue Template-Defaults und actionlint in `just check` (F-078), die Einzelheiten stehen
+unter „Template“:
+
+- **Validator (`just check` des Kits):** verlangt, dass jedes `check`-Rezept des
+  Templates `sh scripts/workflow-lint.sh` aufruft, wie schon die Prüfung des Index.
+- **Tests:** Die neue Gruppe `workflow-lint` lässt das Skript in gerenderten Projekten
+  mit einem Stellvertreter für actionlint laufen: ohne Fund, mit Fund, ohne Workflows,
+  ohne actionlint. Die Gruppe `render` prüft die Texte der Defaults je Modul, den Aufruf
+  in jedem `check`-Rezept und `git check-ignore` für die Schlüsselformate.
+
 ### Template
 
 - **`scripts/privacy-lint.sh` (managed):** prüft E-Mail- und Git-Adressen wie der
@@ -181,6 +191,19 @@ statt im Commit eines fremden Features zu landen.
   - **`CODING-STANDARDS.md` (managed), §13:** nennt den Vertrag für Fragmente als
     Abschnitt des Manifests im coding-kit-Template, nicht als Pfad `MANIFEST.md`, den es
     im Projekt nicht gibt.
+- actionlint in `just check` (F-078):
+  - **`scripts/workflow-lint.sh` (managed, neu):** prüft `.github/workflows` mit
+    actionlint. Ohne den Ordner tut es nichts; gibt es Workflows, aber kein actionlint,
+    meldet es das und endet mit Fehler; sonst gibt es Funde und Exit-Code von actionlint
+    weiter. actionlint findet die Workflows über das Git-Repository und liest eine
+    eigene `.github/actionlint.yaml`.
+  - **`justfile` (managed), Core und Module go, python, rust, ts-node:** `check` ruft das
+    Skript direkt nach der Prüfung des Index auf; die Beschreibungen der Module
+    (`MODULE.md`, auch der geplanten java und swift-ios) nennen den Aufruf.
+  - **`mise.toml` (managed):** Projekte auf GitHub bekommen `actionlint` und
+    `shellcheck`. actionlint prüft damit auch die `run:`-Schritte, lokal mit derselben
+    Version wie in der CI, deren Runner shellcheck sonst schon mitbringen. Projekte auf
+    Azure DevOps und mit reinem Git bekommen nichts.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -204,6 +227,11 @@ statt im Commit eines fremden Features zu landen.
     darunter, gehört er aus dem Repo und erneuert.
   - Hat das Projekt die Tabelle in `SECURITY.md` schon angepasst, zeigt der Abgleich die
     Stelle; eine eigene Support-Politik bleibt als registrierte Abweichung stehen.
+  - Projekte auf GitHub: `mise lock` (der Abgleich bietet es an) und `mise install`,
+    sonst meldet `just check`, dass actionlint fehlt. Findet actionlint etwas in den
+    eigenen Workflows, auch in `run:`-Schritten über shellcheck, gehört das korrigiert;
+    bewusste Ausnahmen kommen mit Grund in eine `.github/actionlint.yaml`. Ein eigener
+    Schritt oder Job, der actionlint schon aufruft, ist danach doppelt und kann raus.
 
 ## 3.10.0 — 2026-12-02
 

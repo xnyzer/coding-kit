@@ -1,11 +1,11 @@
 #!/bin/sh
 # Tests for plugins/coding-kit/scripts/template-sync.sh against the bundled template and
 # the kit's global rules (plugins/coding-kit/global/), plus the session-start hook that
-# reads them and the template's own scripts/features-index.sh, scripts/license-check.sh
-# and scripts/privacy-lint.sh, the recipes license-check and manifest-check of its rust
-# module,
-# the kit's scripts/release-notes.sh and scripts/publish-release.sh, and the kit's
-# install.sh (run with bash, whatever the shell of the pass).
+# reads them and the template's own scripts/features-index.sh, scripts/license-check.sh,
+# scripts/privacy-lint.sh and scripts/workflow-lint.sh, the recipes license-check and
+# manifest-check of its rust module, the kit's scripts/release-notes.sh and
+# scripts/publish-release.sh, and the kit's install.sh (run with bash, whatever the shell
+# of the pass).
 # Every case runs under dash and bash (the shells skills meet on Linux and macOS); the
 # script must behave the same in both. Then one more pass under the first shell for each
 # of mawk and gawk that is installed but not the default awk: awk implementations differ
@@ -32,7 +32,8 @@ set -u
 # The groups in the order their jobs start, the longest first, so that no lane runs alone
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones render detect global host mise features privacy hook
-settings migrate lock selection runner synced publish-release license release-notes'
+settings migrate lock selection runner synced publish-release license release-notes
+workflow-lint'
 
 plan=no
 if [ "${1:-}" = --plan ]; then
@@ -320,7 +321,10 @@ for_host() {  # SOURCE HOST NAME
 
 # The module's [tools] entries follow the last core [tools] entry as one block.
 tools_follow() {  # NAME MODULE
-  awk '/^\[tools\]/ { f = 1; next } /^\[/ { f = 0 } f && NF { l = $0 } END { print l }' \
+  # The last line of the core tools that the render keeps: block markers drop out (NAME
+  # is a render for host github, which keeps the host-github block).
+  awk '/^\[tools\]/ { f = 1; next } /^\[/ { f = 0 }
+       f && NF && !/^#[ \t]*\/?template:optional:/ { l = $0 } END { print l }' \
     "$TEMPLATE/core/mise.toml" > "$TMP/tools.expected"
   grep -v -e '^\[' -e '^[[:space:]]*$' "$TEMPLATE/modules/$2/mise.part.toml" >> "$TMP/tools.expected"
   awk 'NR == FNR { want[++n] = $0; next }

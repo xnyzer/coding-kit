@@ -38,6 +38,7 @@ bump-tools:
 # Full gate — must be green before every commit
 check:
     sh scripts/features-index.sh check
+    sh scripts/workflow-lint.sh
     uv run ruff format --check .
     uv run ruff check .
     uv run pyright

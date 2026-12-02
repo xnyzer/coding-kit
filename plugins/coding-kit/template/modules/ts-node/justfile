@@ -37,6 +37,7 @@ bump-tools:
 # Full gate — must be green before every commit
 check: lint test
     sh scripts/features-index.sh check
+    sh scripts/workflow-lint.sh
     just license-check
 
 # License gate (part of check): every runtime dependency's license must be allowed in

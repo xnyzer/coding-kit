@@ -37,6 +37,7 @@ bump-tools:
 # Full gate — must be green before every commit
 check:
     sh scripts/features-index.sh check
+    sh scripts/workflow-lint.sh
     @unformatted="$(gofmt -l .)"; if [ -n "$unformatted" ]; then echo "not gofmt-clean:"; echo "$unformatted"; echo "Run: just format"; exit 1; fi
     go vet ./...
     golangci-lint run
