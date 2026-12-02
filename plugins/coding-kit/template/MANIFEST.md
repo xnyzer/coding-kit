@@ -61,9 +61,13 @@ Derived, never stored: `PROJECT_NAME_SNAKE` (from `PROJECT_NAME`), `GO_MODULE` (
 `HOST`, `OWNER` and `PROJECT_NAME`), `CODEQL_LANGUAGES`
 (from the module's `MODULE.md`; a module without one gets no target that needs it, so a
 docs-only project has no CodeQL workflow), `TEMPLATE_VERSION` (the plugin version) and
-the license blocks: `license-tbd` is kept while `LICENSE_SPDX` is `TBD`, `license`
-otherwise. Likewise the host blocks: `host-<HOST>` is kept, the blocks of the other hosts
-are dropped.
+the license kind with its blocks. `LICENSE_SPDX` exactly `MIT OR Apache-2.0` or
+`Apache-2.0 OR MIT` is the dual license, `TBD` leaves the license open, any other value
+(also a missing one) is one license — other expressions, such as `MPL-2.0 OR MIT`, render
+as before and are not refused. `license` is kept for one license and for the dual
+license, `license-single` and `license-dual` for their kind, `license-tbd` while the
+license is open. Likewise the host blocks: `host-<HOST>` is kept, the blocks of the other
+hosts are dropped.
 
 ## Hosts
 
@@ -105,7 +109,7 @@ pipeline) the skill's report names as the user's step, with its clicks.
 | Marker | Meaning |
 |--------|---------|
 | `<!-- template:adapt: hint -->` | Spot `/new-project` must concretise from the short-info — never raw-copy. |
-| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `license`, `license-tbd`, `host-github`, `host-azure`, `host-git`). |
+| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `license-single`, `license-dual`, `license-tbd`, `host-github`, `host-azure`, `host-git`). |
 | `<!-- module:coding-standards -->` … `<!-- /module:coding-standards -->` | Slot in `CODING-STANDARDS.md` §13 where standards fragments are **appended** (each wrapped in `fragment:NAME`), not single-inserted. |
 | `<!-- fragment:NAME -->` … `<!-- /fragment:NAME -->` | Wraps one self-contained standards fragment inside the `module:coding-standards` slot. `NAME` = a catalog fragment (`modules/standards/`) or a stack module's own module fragment. See § Standards fragments. |
 | `<!-- section:NAME -->` … `<!-- /section:NAME -->` | Marks a template-owned zone inside a **seed** file that `/update-conventions` may diff and offer individually — never the whole file. Names are lowercase-kebab, unique across the template. See § Seed sections. |
@@ -137,6 +141,9 @@ issue there) — never as an automatic write from a project.
 - **host:NAME** — instantiated only for projects on host `NAME` (§ Hosts), e.g. the
   `.github/` files only on `github`; `host:NAME/NAME…` names several hosts, e.g.
   `renovate.json` on `github` and `azure`.
+- **license:single** / **license:dual** — instantiated only for that license kind
+  (§ Answers): `LICENSE` for one license, `LICENSE-MIT` and `LICENSE-APACHE` for the dual
+  license; while the license is `TBD`, neither.
 - **module** — provided/replaced by the stack module; synced like managed.
 
 ## Base snapshot
@@ -201,7 +208,9 @@ contains itself, is offered for removal.
 | `core/features/INDEX.md` | same path | seed |
 | `core/features/F-000-template.md` | same path | managed |
 | `core/README.md` | `README.md` | seed |
-| `core/LICENSE` | `LICENSE` | seed (default Apache-2.0; `/choose-license` may replace) |
+| `core/LICENSE` | `LICENSE` | seed, license:single (default Apache-2.0; `/choose-license` may replace) |
+| `core/LICENSE` | `LICENSE-APACHE` | seed, license:dual (the same source as `LICENSE`) |
+| `core/LICENSE-MIT` | `LICENSE-MIT` | seed, license:dual |
 | `core/CODE_OF_CONDUCT.md` | `CODE_OF_CONDUCT.md` | managed, public-only |
 | `core/CODING-STANDARDS.md` | `CODING-STANDARDS.md` | managed (contains module slot) |
 | `core/CONTRIBUTING.md` | `CONTRIBUTING.md` | managed |

@@ -48,4 +48,13 @@ just check     # full gate: format check, lint, types, tests
 
 ## License
 
+<!-- template:optional:license-single -->
 {{LICENSE_SPDX}} — see [LICENSE](LICENSE).
+<!-- /template:optional:license-single -->
+<!-- template:optional:license-dual -->
+{{LICENSE_SPDX}} — at your option, either the MIT License (see [LICENSE-MIT](LICENSE-MIT))
+or the Apache License, Version 2.0 (see [LICENSE-APACHE](LICENSE-APACHE)).
+<!-- /template:optional:license-dual -->
+<!-- template:optional:license-tbd -->
+License: TBD — no license has been chosen yet.
+<!-- /template:optional:license-tbd -->

@@ -21,10 +21,17 @@ project workflow and the coding-kit plugin skills this repo is built around.
 
 ## License of contributions
 
-<!-- template:optional:license -->
+<!-- template:optional:license-single -->
 This project is licensed under **{{LICENSE_SPDX}}** (see `LICENSE`). By submitting a
 contribution you agree that it is licensed under the same terms (inbound = outbound).
-<!-- /template:optional:license -->
+<!-- /template:optional:license-single -->
+<!-- template:optional:license-dual -->
+This project is licensed under **{{LICENSE_SPDX}}**: you may use it under either the MIT
+License (see `LICENSE-MIT`) or the Apache License, Version 2.0 (see `LICENSE-APACHE`), at
+your option. Unless you explicitly state otherwise, any contribution you intentionally
+submit for inclusion in this project, as defined in the Apache License, Version 2.0, is
+licensed under both, as above, without any additional terms or conditions.
+<!-- /template:optional:license-dual -->
 <!-- template:optional:license-tbd -->
 No license has been chosen yet (TBD), so there is no `LICENSE` file. By submitting a
 contribution you agree that it will be licensed under the terms the project adopts

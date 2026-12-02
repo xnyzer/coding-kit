@@ -2,7 +2,7 @@
 id: F-100
 title: Doppellizenzen für Projekte unterstützen
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-01
 done:
@@ -182,13 +182,19 @@ offiziellen Dokus und echte Pakete aus Wegwerf-Projekten:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben eine Doppellizenz in einer der beiden Reihenfolgen, wenn man mit
+- [x] AC-1 — Gegeben eine Doppellizenz in einer der beiden Reihenfolgen, wenn man mit
   `--seeds` rendert, dann entstehen für jedes volle Modul auf `github`, `azure` und `git`
   die Dateien nach R2. Das gelingt auch ohne `YEAR` in den Antworten. Negativ: Bei „TBD“
   entsteht keine Lizenzdatei. Alle Gegenbeispiele aus R1 ergeben genau eine `LICENSE`.
-- [ ] AC-2 — Gegeben diese Antworten, wenn man README und CONTRIBUTING liest, dann passen
+  — belegt: Skript-Tests in `render.sh` („dual license: …“ für fünf Module auf drei
+  Hosts, „dual license reversed: …“, „TBD license: …“, „one license …: only LICENSE“,
+  „the test answers have no YEAR“); `just check`.
+- [x] AC-2 — Gegeben diese Antworten, wenn man README und CONTRIBUTING liest, dann passen
   sie zu R3, und jede verlinkte oder genannte Lizenzdatei gibt es. Negativ: Bei einer
   Lizenz sind beide Byte für Byte wie vorher. Es bleibt keine Blockmarke übrig.
+  — belegt: Skript-Tests in `render.sh` („… the texts name …“, „README line“, „license
+  sentence“, „no block markers left“); Vergleich mit dem Render von 3.9.0 und dem Stand
+  vor F-100a (siehe Verlauf F-100a).
 - [ ] AC-3 — Gegeben die Vorlage, wenn man ihre Lizenztexte mit den offiziellen vergleicht,
   dann stimmt der MIT-Text bis auf die Urheberzeile überein und der Apache-Text ganz.
   Einrückung und Zeilenumbrüche zählen dabei nicht. `LICENSE-APACHE` ist gleich der
@@ -451,3 +457,61 @@ dazu.
 
 **Neue Abhängigkeiten, Endpunkte und Konfiguration:** keine. Auch die Antworten eines
 Projekts bekommen keinen neuen Schlüssel.
+
+## Verlauf
+
+### F-100a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `template-sync.sh render` leitet die Lizenzart aus `LICENSE_SPDX` ab (R1) und behält
+  danach die Blöcke `license` und `license-single` oder `license-dual`, bei „TBD“
+  `license-tbd`. `core_rows` liest die neue Bedingung `license:KIND` aus der
+  Core-Tabelle, und die Render-Schleife überspringt Zeilen einer anderen Lizenzart. Eine
+  unbekannte Bedingung stoppt den Render, auch ohne `--seeds`.
+- Vorlage: neues `core/LICENSE-MIT` mit dem offiziellen Text von GitHub, nur die
+  Urheberzeile ist anders. `core/LICENSE` hat im MANIFEST zwei Ziele, `LICENSE`
+  (`license:single`) und `LICENSE-APACHE` (`license:dual`). README und CONTRIBUTING haben
+  je einen Block für eine Lizenz, die Doppellizenz und „TBD“. Der Satz zu Beiträgen folgt
+  der Formulierung, die in Rust-Projekten üblich ist. Das MANIFEST beschreibt Lizenzart,
+  Bedingungen und Blöcke, der CHANGELOG hat `### Template`.
+- Tests in `render.sh` (`run_license_kind_cases`): die Doppellizenz für jedes volle Modul
+  auf jedem Host mit abwechselnder Schreibweise und einmal umgekehrt verglichen. Eine
+  Lizenz und „TBD“ prüfen sie mit jedem vollen Modul und auf jedem Host, dazu sechs
+  Gegenbeispiele, einen fehlenden Wert, die vier Blöcke in `OPTIONAL` und eine unbekannte
+  Bedingung. Sie prüfen auch, dass jede genannte Lizenzdatei existiert. 630 Prüfungen
+  mehr, zusammen 6.036; die Gruppe `render` läuft etwa doppelt so lange.
+- Belege über die Tests hinaus:
+  - Bei einer Lizenz sind README und CONTRIBUTING Byte für Byte wie im Render von 3.9.0
+    (vier Module, drei Hosts, sechs Werte). Rust gibt es in 3.9.0 nicht; gegen den Stand
+    vor F-100a ist der ganze Render bei einer Lizenz für alle fünf Module gleich. Bei
+    „TBD“ fehlt nur `LICENSE`, und die README sagt „License: TBD“.
+  - Sieben absichtlich eingebaute Fehler fanden die Tests alle, zum Beispiel nur eine
+    Schreibweise der Doppellizenz oder ein fehlender Filter für die Lizenzdateien.
+  - Vergleich mit der Lizenz-Schnittstelle von GitHub: Der Apache-Text ist gleich,
+    Leerraum nicht gezählt, der MIT-Text weicht nur in der Urheberzeile ab. F-100d nimmt
+    das als Beleg für AC-3.
+
+**Entscheidungen:**
+
+- In `OPTIONAL` lehnt der Render jeden Namen ab, der mit `license-` beginnt, wie bei
+  `host-`.
+- Der Block `license` steht erst ab F-100b in der Liste „used“ des MANIFEST. Der
+  Validator erlaubt dort nur Blöcke, die eine Vorlagendatei nutzt, und vor
+  `pyproject.toml` und `Cargo.toml` nutzt ihn keine.
+- Auf Nachfrage des Nutzers bestätigt: Die Lizenztexte bleiben in der Vorlage und werden
+  nicht bei jedem Anlegen geladen. Zu einer SPDX-Id gehört ein fester Text, und der
+  Render bleibt so offline und testbar.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+
+- Unabhängiges Review mit zwei Befunden, beide am Code bestätigt und behoben:
+  - Der CHANGELOG versprach Tests für jede Lizenzart mit jedem Modul auf jedem Host,
+    geprüft war das nur für die Doppellizenz. Jetzt kommt jede Lizenzart mit jedem vollen
+    Modul und auf jedem Host vor, auch ts-node mit einer Lizenz und „TBD“ mit allen fünf
+    Modulen, und der Satz sagt genau das. Alle Kombinationen hat nur die Doppellizenz;
+    bei einer Lizenz und „TBD“ deckt sie der Vergleich mit dem Stand vor F-100a ab.
+  - Eine Leerzeile mitten in der Liste unter `### Template` machte daraus eine lockere
+    Liste mit Absatzabstand. Sie ist entfernt.

@@ -19,8 +19,16 @@ hier.
 
 Neu ist das Stack-Modul `rust` (F-099). Dafür versteht die Lizenzprüfung zusammengesetzte
 Lizenzangaben, wie sie viele Rust-Pakete nutzen. Anführungszeichen und Backslashes in
-der Projektbeschreibung machen keine Dateien mehr kaputt.
+der Projektbeschreibung machen keine Dateien mehr kaputt. Projekte können außerdem unter
+zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
 
+- **`template-sync.sh render`:** leitet aus `LICENSE_SPDX` die Lizenzart ab (MANIFEST
+  § Answers). Genau `MIT OR Apache-2.0` oder `Apache-2.0 OR MIT` ist die Doppellizenz,
+  `TBD` lässt die Lizenz offen, jeder andere Wert ist wie bisher eine Lizenz und wird
+  nicht abgelehnt. Danach richten sich die Lizenzdateien, über die neuen Bedingungen
+  `license:single` und `license:dual` in der Core-Tabelle (MANIFEST § Policies), und die
+  Blöcke `license`, `license-single`, `license-dual` und `license-tbd`. In `OPTIONAL`
+  lehnt der Render jeden Lizenzblock ab, auch die neuen.
 - **`template-sync.sh render`:** maskiert `"` und `\` in den Werten der Platzhalter, wenn
   das Ziel auf `.toml`, `.json` oder `.py` endet (MANIFEST § Placeholders). In allen
   anderen Dateien, in Pfaden und in den globalen Kit-Regeln bleiben die Werte, wie sie
@@ -47,9 +55,23 @@ der Projektbeschreibung machen keine Dateien mehr kaputt.
   Rezepte `license-check` und `manifest-check` mit einem nachgestellten `cargo`, also
   ohne installiertes Rust. Als Beispiel für ein
   unbekanntes Tool dient in den Tests zur Erkennung jetzt `ruby`.
+  Weitere Render-Tests prüfen jede der drei Lizenzarten mit jedem vollen Modul und auf
+  jedem Host, die Doppellizenz in allen Kombinationen aus beiden. Dazu kommen beide
+  Schreibweisen der Doppellizenz und Werte, die ihr nur ähnlich sehen.
 
 ### Template
 
+- **Doppellizenz `MIT OR Apache-2.0` (neu):** Neue Projekte bekommen statt `LICENSE` die
+  Dateien `LICENSE-MIT` und `LICENSE-APACHE` (beide seed). Die Urheberzeile im MIT-Text
+  lautet `Copyright (c) The <Projektname> contributors`, ohne Jahr und Personennamen;
+  ändern lässt sie sich in der Datei. README und CONTRIBUTING verweisen auf beide Dateien,
+  und laut CONTRIBUTING stehen Beiträge unter beiden Lizenzen.
+- **Lizenz „TBD“ in neuen Projekten:** Der Render legt keine `LICENSE` mehr an, und die
+  README sagt „License: TBD“.
+- **`CONTRIBUTING.md` (managed):** Bei einer Lizenz und bei „TBD“ bleibt der Text gleich.
+  Projekte mit `LICENSE_SPDX=MIT OR Apache-2.0` oder `Apache-2.0 OR MIT` bekommen beim
+  Update den Text für die Doppellizenz, der auf `LICENSE-MIT` und `LICENSE-APACHE`
+  verweist. Diese Dateien legt das Update nicht an.
 - **Modul rust und Fragment `rust-lang` (neu):** Rust und cargo-deny kommen über mise.
   `just check` prüft Format, clippy, Rust-Doku, Tests, Lizenzen sowie mit cargo-deny
   Quellen und Verbote. Jede Lint-Warnung von Compiler, clippy, rustdoc und Cargo ist ein

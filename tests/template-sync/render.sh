@@ -139,14 +139,6 @@ run_render_cases() {
   check "without graphiti: project notes" contains nog/docs/notes.md "<!-- section:notes-head -->"
   check "without graphiti: CLAUDE.md imports the project notes" contains nog/CLAUDE.md "@docs/notes.md"
 
-  # license blocks follow LICENSE_SPDX
-  check "license chosen: license sentence" contains docs/CONTRIBUTING.md 'licensed under **Apache-2.0** (see `LICENSE`)'
-  refute "license chosen: no TBD sentence" contains docs/CONTRIBUTING.md "No license has been chosen"
-  check "TBD license renders" render tbd docs-only private -LICENSE_SPDX LICENSE_SPDX=TBD
-  check "TBD license: TBD sentence" contains tbd/CONTRIBUTING.md "No license has been chosen yet (TBD)"
-  refute "TBD license: no pointer to a LICENSE file" contains tbd/CONTRIBUTING.md '(see `LICENSE`)'
-  refute "license blocks in OPTIONAL refused" render e9 docs-only private OPTIONAL=license
-
   # a stub module renders on docs-only level
   check "stub module renders" render java java private
   refute "stub module: no module files" has_module_rows java
@@ -291,4 +283,168 @@ run_render_cases() {
   refute "host: empty HOST refused" render hx2 docs-only private HOST=
   refute "host: host block in OPTIONAL refused" render hx3 docs-only private OPTIONAL=host-git
   check "host: OPTIONAL refusal names the derivation" err_mentions hx3 'derived from HOST'
+
+  run_license_kind_cases
+}
+
+# --- license kinds follow LICENSE_SPDX (MANIFEST § Answers, § Policies, F-100) ----------
+
+# The license files in the root of rendered NAME are exactly FILES (space-separated, in
+# the order the shell sorts them; empty for none).
+license_files() {  # NAME FILES
+  lf_got=
+  for lf_f in "$TMP/$1"/LICENSE*; do
+    if [ -e "$lf_f" ]; then lf_got="$lf_got ${lf_f##*/}"; fi
+  done
+  [ "$lf_got" = "${2:+ $2}" ]
+}
+
+# The license files that README.md and CONTRIBUTING.md of NAME link or name in backticks
+# are exactly FILES (space-separated, sorted), and each of them exists.
+license_refs() {  # NAME FILES
+  lr_got=$(awk '{
+      s = $0
+      while (match(s, /LICENSE(-[A-Z]+)?[`)]/)) {
+        print substr(s, RSTART, RLENGTH - 1)
+        s = substr(s, RSTART + RLENGTH)
+      }
+    }' "$TMP/$1/README.md" "$TMP/$1/CONTRIBUTING.md" | LC_ALL=C sort -u | tr '\n' ' ')
+  [ "$lr_got" = "$2 " ] || return 1
+  for lr_f in $2; do
+    [ -f "$TMP/$1/$lr_f" ] || return 1
+  done
+}
+
+# LICENSE-MIT of NAME is the template's text with the project name of the test answers.
+mit_text_filled() {  # NAME
+  sed 's/[{][{]PROJECT_NAME[}][}]/demo-app/g' "$TEMPLATE/core/LICENSE-MIT" | cmp -s - "$TMP/$1/LICENSE-MIT"
+}
+
+run_license_kind_cases() {
+  # The test answers carry no YEAR: no license text may need it.
+  refute "license: the test answers have no YEAR" grep -q '^YEAR=' "$TMP/rs.answers"
+
+  # One license: LICENSE with the Apache text, README and CONTRIBUTING as before. The
+  # renders above cover every full module (docs-only below) and every host.
+  for l_name in rs rsg py hgh hgit haz hazr esc-ts-node; do
+    check "one license ($l_name): only LICENSE" license_files "$l_name" LICENSE
+  done
+  check "one license: LICENSE is the template's" cmp -s "$TMP/rs/LICENSE" "$TEMPLATE/core/LICENSE"
+  check "one license: the texts name only LICENSE" license_refs rs LICENSE
+  check "one license: README line" whole_line rs/README.md 'Apache-2.0 — see [LICENSE](LICENSE).'
+  check "one license: license sentence" contains rs/CONTRIBUTING.md 'licensed under **Apache-2.0** (see `LICENSE`)'
+  refute "one license: no TBD sentence" contains rs/CONTRIBUTING.md "No license has been chosen"
+  refute "one license: no block markers left" grep -rq template:optional "$TMP/rs"
+  # Values that only look like the dual license are one license, as before (R1, EC-2).
+  l_n=0
+  for l_spdx in 'MIT' 'MIT or Apache-2.0' 'MIT AND Apache-2.0' 'MPL-2.0 OR MIT' \
+    'MIT OR Apache-2.0 OR ISC' 'MIT  OR Apache-2.0'; do
+    l_n=$((l_n + 1))
+    check "one license [$l_spdx] renders" render "one$l_n" docs-only private --seeds \
+      -LICENSE_SPDX "LICENSE_SPDX=$l_spdx"
+    check "one license [$l_spdx]: only LICENSE" license_files "one$l_n" LICENSE
+    check "one license [$l_spdx]: the texts name only LICENSE" license_refs "one$l_n" LICENSE
+    check "one license [$l_spdx]: README line" whole_line "one$l_n/README.md" "$l_spdx — see [LICENSE](LICENSE)."
+    check "one license [$l_spdx]: license sentence" \
+      contains "one$l_n/CONTRIBUTING.md" "licensed under **$l_spdx** (see \`LICENSE\`)"
+  done
+  # A missing value is one license, too: the files that need it report it, as before.
+  refute "license value missing refused" render lmiss docs-only private --seeds -LICENSE_SPDX
+  check "license value missing: names the placeholder" err_mentions lmiss LICENSE_SPDX
+
+  # Dual license on every full module and host, the two spellings in turn (R1, R2, R3).
+  l_n=0
+  for l_module in docs-only go python rust ts-node; do
+    for l_host in github azure git; do
+      l_n=$((l_n + 1))
+      if [ $((l_n % 2)) -eq 1 ]; then l_spdx='MIT OR Apache-2.0'; else l_spdx='Apache-2.0 OR MIT'; fi
+      l_vis=public
+      if [ "$l_host" = azure ]; then l_vis=private; fi
+      l_owner=
+      if [ "$l_host" != github ]; then l_owner=-OWNER; fi
+      l_name=dual-$l_module-$l_host
+      # $l_owner is empty or one word, so it stays unquoted.
+      check "dual license: $l_module on $l_host renders" render "$l_name" "$l_module" "$l_vis" \
+        --seeds "HOST=$l_host" $l_owner -LICENSE_SPDX "LICENSE_SPDX=$l_spdx"
+      check "dual license: $l_module on $l_host, both files, no LICENSE" \
+        license_files "$l_name" 'LICENSE-APACHE LICENSE-MIT'
+      check "dual license: $l_module on $l_host, the texts name both files" \
+        license_refs "$l_name" 'LICENSE-APACHE LICENSE-MIT'
+      check "dual license: $l_module on $l_host, listing matches the files" listing_matches "$l_name"
+      check "dual license: $l_module on $l_host, no placeholder left" no_placeholders "$l_name"
+      refute "dual license: $l_module on $l_host, no block markers left" \
+        grep -rq template:optional "$TMP/$l_name"
+      check "dual license: $l_module on $l_host, spelling kept" \
+        contains "$l_name/CONTRIBUTING.md" "licensed under **$l_spdx**:"
+    done
+  done
+  check "dual license: LICENSE-APACHE is the Apache LICENSE" \
+    cmp -s "$TMP/dual-docs-only-github/LICENSE-APACHE" "$TEMPLATE/core/LICENSE"
+  check "dual license: LICENSE-MIT is the template's text" mit_text_filled dual-docs-only-github
+  check "dual license: copyright line" \
+    whole_line dual-docs-only-github/LICENSE-MIT 'Copyright (c) The demo-app contributors'
+  check "dual license: one copyright line" \
+    test "$(grep -c '^Copyright' "$TMP/dual-docs-only-github/LICENSE-MIT")" -eq 1
+  refute "dual license: no bracket placeholder in LICENSE-MIT" \
+    contains dual-docs-only-github/LICENSE-MIT '['
+  refute "dual license: no owner in the license files" grep -q octo \
+    "$TMP/dual-docs-only-github/LICENSE-MIT" "$TMP/dual-docs-only-github/LICENSE-APACHE"
+  check "dual license: README names both licenses" \
+    contains dual-docs-only-github/README.md 'MIT OR Apache-2.0 — at your option, either the MIT License'
+  check "dual license: contributions under both" \
+    contains dual-docs-only-github/CONTRIBUTING.md 'licensed under both, as above, without any additional terms'
+  refute "dual license: no one-license sentence" \
+    contains dual-docs-only-github/CONTRIBUTING.md '(see `LICENSE`)'
+  # Both spellings give the same files (EC-1).
+  check "dual license reversed renders" render dual-rev docs-only public --seeds \
+    -LICENSE_SPDX 'LICENSE_SPDX=Apache-2.0 OR MIT'
+  check "dual license reversed: same listing" cmp -s "$TMP/dual-rev.tsv" "$TMP/dual-docs-only-github.tsv"
+  for l_f in LICENSE-MIT LICENSE-APACHE; do
+    check "dual license reversed: same $l_f" cmp -s "$TMP/dual-rev/$l_f" "$TMP/dual-docs-only-github/$l_f"
+  done
+  check "dual license reversed: README keeps the spelling" \
+    contains dual-rev/README.md 'Apache-2.0 OR MIT — at your option'
+
+  # Open license: no license file, README says so, CONTRIBUTING as before (R2, R3). Every
+  # full module once, every host at least once.
+  for l_pair in docs-only:github go:azure python:git rust:azure ts-node:github; do
+    l_module=${l_pair%%:*}
+    l_host=${l_pair#*:}
+    l_name=tbd-$l_module
+    l_owner=
+    if [ "$l_host" != github ]; then l_owner=-OWNER; fi
+    # $l_owner is empty or one word, so it stays unquoted.
+    check "TBD license: $l_module on $l_host renders" render "$l_name" "$l_module" private --seeds \
+      "HOST=$l_host" $l_owner -LICENSE_SPDX LICENSE_SPDX=TBD
+    check "TBD license: $l_module on $l_host, no license file" license_files "$l_name" ''
+    check "TBD license: $l_module on $l_host, README line" \
+      whole_line "$l_name/README.md" 'License: TBD — no license has been chosen yet.'
+    refute "TBD license: $l_module on $l_host, README links no license file" \
+      contains "$l_name/README.md" '](LICENSE'
+    check "TBD license: $l_module on $l_host, TBD sentence" \
+      contains "$l_name/CONTRIBUTING.md" "No license has been chosen yet (TBD)"
+    refute "TBD license: $l_module on $l_host, no pointer to a LICENSE file" \
+      contains "$l_name/CONTRIBUTING.md" '(see `LICENSE'
+    refute "TBD license: $l_module on $l_host, no block markers left" \
+      grep -rq template:optional "$TMP/$l_name"
+    check "TBD license: $l_module on $l_host, no placeholder left" no_placeholders "$l_name"
+  done
+
+  # The license blocks are derived, never listed (EC-15).
+  for l_block in license license-single license-dual license-tbd; do
+    refute "license block $l_block in OPTIONAL refused" render "e9-$l_block" docs-only private \
+      "OPTIONAL=$l_block"
+    check "license block $l_block: refusal names the derivation" \
+      err_mentions "e9-$l_block" 'derived from LICENSE_SPDX'
+  done
+
+  # An unknown license condition in the MANIFEST stops the render, also without --seeds.
+  cp -R "$TEMPLATE" "$TMP/tpl-lic"
+  awk '/^\| `core\/LICENSE-MIT` \|/ { sub(/license:dual/, "license:triple") } { print }' \
+    "$TEMPLATE/MANIFEST.md" > "$TMP/tpl-lic/MANIFEST.md"
+  l_template=$TEMPLATE
+  TEMPLATE=$TMP/tpl-lic
+  refute "unknown license condition refused" render lcond docs-only private
+  TEMPLATE=$l_template
+  check "unknown license condition: names it" err_mentions lcond "unknown condition 'license:triple'"
 }

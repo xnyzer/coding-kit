@@ -8,7 +8,9 @@
 #       (.claude/template-answers, MANIFEST § Answers) into OUT (missing or empty).
 #       Line per file: <target> <managed|seed> <core|module>. Without --seeds only the
 #       managed targets; with --seeds the seed files follow as raw instantiation
-#       (template:adapt spots and the license text stay with the calling skill).
+#       (template:adapt spots stay with the calling skill, and so does the license text
+#       when the license is neither Apache-2.0 nor the dual license). The license files
+#       follow the license kind of LICENSE_SPDX (MANIFEST § Answers, § Policies).
 #       Refused: HOST azure with VISIBILITY public (Azure DevOps has no public projects).
 #   render-global KIT ENV OUT
 #       Renders the kit's global rules KIT (global/coding-kit.md of the plugin) with the
@@ -470,8 +472,10 @@ template_version() {
 
 # --- MANIFEST and MODULE.md tables ---------------------------------------------
 
-# § Core-managed files → "source<TAB>target<TAB>kind<TAB>public-only|-<TAB>hosts|-",
-# hosts as the policy names them: host:NAME[/NAME…], e.g. github/azure.
+# § Core-managed files →
+# "source<TAB>target<TAB>kind<TAB>public-only|-<TAB>hosts|-<TAB>license kind|-",
+# hosts as the policy names them: host:NAME[/NAME…], e.g. github/azure; the license kind
+# as in license:KIND, e.g. dual.
 core_rows() {
   awk -F'|' '
     /^## / { insec = ($0 ~ /^## Core-managed files[ \t]*$/); next }
@@ -484,7 +488,10 @@ core_rows() {
       kind = pol; sub(/[^a-z-].*$/, "", kind)
       host = "-"
       if (match(pol, /host:[a-z]+(\/[a-z]+)*/)) host = substr(pol, RSTART + 5, RLENGTH - 5)
-      print src "\t" tgt "\t" kind "\t" (pol ~ /public-only/ ? "public-only" : "-") "\t" host
+      lic = "-"
+      if (match(pol, /license:[a-z]+/)) lic = substr(pol, RSTART + 8, RLENGTH - 8)
+      pub = (pol ~ /public-only/ ? "public-only" : "-")
+      print src "\t" tgt "\t" kind "\t" pub "\t" host "\t" lic
     }' "$TEMPLATE/MANIFEST.md"
 }
 
@@ -818,17 +825,25 @@ render() {
   check_names "answers FRAGMENTS" $FRAGMENTS
   # The license blocks follow LICENSE_SPDX (MANIFEST § Answers), never the answers list.
   case " $OPTIONAL " in
-    *" license "* | *" license-tbd "*)
+    *" license "* | *" license-"*)
       die "answers OPTIONAL: the license blocks are derived from LICENSE_SPDX, do not list them"
       ;;
     *" host-"*)
       die "answers OPTIONAL: the host blocks are derived from HOST, do not list them"
       ;;
   esac
-  if [ "$(value_of LICENSE_SPDX || true)" = TBD ]; then
+  # The license kind (MANIFEST § Answers): exactly these two spellings are the dual
+  # license, TBD leaves it open, any other value is one license — also a missing one,
+  # which the placeholder check reports where a file needs it.
+  case $(value_of LICENSE_SPDX || true) in
+    'MIT OR Apache-2.0' | 'Apache-2.0 OR MIT') LICENSE_KIND=dual ;;
+    TBD) LICENSE_KIND=tbd ;;
+    *) LICENSE_KIND=single ;;
+  esac
+  if [ "$LICENSE_KIND" = tbd ]; then
     OPTIONAL="$OPTIONAL license-tbd"
   else
-    OPTIONAL="$OPTIONAL license"
+    OPTIONAL="$OPTIONAL license license-$LICENSE_KIND"
   fi
   OPTIONAL="$OPTIONAL host-$HOST"
 
@@ -861,7 +876,11 @@ render() {
 
   mkdir -p "$OUT"
 
-  while IFS="$TAB" read -r r_src r_tgt r_kind r_pub r_host; do
+  while IFS="$TAB" read -r r_src r_tgt r_kind r_pub r_host r_lic; do
+    case $r_lic in
+      - | single | dual) ;;
+      *) die "MANIFEST: unknown condition 'license:$r_lic' for $r_src" ;;
+    esac
     case $r_kind in
       seed)
         [ "$seeds" -eq 1 ] || continue
@@ -871,6 +890,7 @@ render() {
       *) die "MANIFEST: unknown policy '$r_kind' for $r_src" ;;
     esac
     if [ "$r_pub" = public-only ] && [ "$VISIBILITY" != public ]; then continue; fi
+    if [ "$r_lic" != - ] && [ "$r_lic" != "$LICENSE_KIND" ]; then continue; fi
     if [ "$r_host" != - ]; then
       case /$r_host/ in
         */"$HOST"/*) ;;
