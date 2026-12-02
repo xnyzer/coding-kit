@@ -1,7 +1,9 @@
 # Privacy lint cases for tests/template-sync/run.sh — sourced, uses its helpers. They
 # test the template script scripts/privacy-lint.sh along the rule table of F-069 (R1 to
-# R8). Values the kit's own validator would report as leaks (IP addresses, local paths,
-# email addresses) are put together at run time, so this file holds none of them.
+# R8) and run the shared cases of tests/privacy-cases.txt, which the kit's validator
+# checks itself against too (F-093). Values the kit's own validator would report as leaks
+# (IP addresses, local paths, email addresses) are put together at run time, so this
+# file holds none of them.
 
 PL=$TEMPLATE/core/scripts/privacy-lint.sh
 
@@ -54,6 +56,54 @@ pl_bad_line() {
 pl_count() {
   pl_scan "$1"
   [ "$(grep -cF -- " leaked — $2" "$TMP/pl-out")" = "$3" ]
+}
+
+# pl_names FILE VALUE — scanning FILE fails, and one finding names exactly VALUE, not a
+# longer or shorter value.
+pl_names() {
+  pl_scan "$1"
+  [ "$PL_RC" = 1 ] && sed -n 's/.* leaked — //p' "$TMP/pl-out" | grep -qxF -- "$2"
+}
+
+# pl_case KIND VALUE TEXT — a shared case: scanning TEXT gives no finding (clean) or
+# exactly one, the email address VALUE (find).
+pl_case() {
+  printf '%s\n' "$3" > "$TMP/pl-files/case.md"
+  pl_scan case.md
+  if [ "$1" = clean ]; then
+    [ "$PL_RC" = 0 ] && [ ! -s "$TMP/pl-out" ]
+    return
+  fi
+  [ "$PL_RC" = 1 ] && [ "$(grep -c ' leaked — ' "$TMP/pl-out")" = 1 ] &&
+    [ "$(sed -n 's/^case\.md:1: email address leaked — //p' "$TMP/pl-out")" = "$2" ]
+}
+
+# run_shared_privacy_cases — every case of tests/privacy-cases.txt (`clean <text>` or
+# `find <value> <text>`, @ written as {at}) through the lint.
+run_shared_privacy_cases() {
+  pc_file=$ROOT/tests/privacy-cases.txt
+  check "privacy cases: the shared case file exists" test -f "$pc_file"
+  [ -f "$pc_file" ] || return 0
+  pc_number=0
+  pc_ran=0
+  while IFS= read -r pc_line <&3; do
+    pc_number=$((pc_number + 1))
+    pc_line=$(printf '%s\n' "$pc_line" | sed 's/{at}/@/g')
+    case $pc_line in
+      '' | '#'*) ;;
+      'clean '?*)
+        pc_ran=$((pc_ran + 1))
+        check "privacy cases: line $pc_number" pl_case clean - "${pc_line#clean }"
+        ;;
+      'find '*' '?*)
+        pc_ran=$((pc_ran + 1))
+        pc_rest=${pc_line#find }
+        check "privacy cases: line $pc_number" pl_case find "${pc_rest%% *}" "${pc_rest#* }"
+        ;;
+      *) check "privacy cases: line $pc_number is a case" false ;;
+    esac
+  done 3< "$pc_file"
+  check "privacy cases: the file holds cases" test "$pc_ran" -gt 0
 }
 
 run_privacy_cases() {
@@ -130,6 +180,17 @@ run_privacy_cases() {
     "$(pl_ip 192 0 2 7) $(pl_ip 198 51 100 7) $(pl_ip 203 0 113 7) $(pl_ip 127 0 0 1)"
   check "privacy R7: documentation domains and addresses pass" pl_clean r7-clean.md
 
+  # Git addresses (F-093): the shared cases, then git dependencies in lock files.
+  run_shared_privacy_cases
+  pl_put package-lock.json \
+    "\"resolved\": \"git+ssh://git${PL_AT}github.com/o/r.git#abc\"," \
+    "\"resolved\": \"git+ssh://GIT${PL_AT}GitLab.com/o/r.git#abc\""
+  check "privacy git addresses: SSH users of git dependencies in a lock file pass" \
+    pl_clean package-lock.json
+  pl_put Cargo.lock "source = \"git+ssh://git${PL_AT}github.com-kunde/o/r.git#abc\""
+  check "privacy git addresses: an SSH alias in a lock file is found whole" \
+    pl_names Cargo.lock "git${PL_AT}github.com-kunde"
+
   # Files the lint cannot misread: names awk would take as an assignment, spaces, binary.
   pl_put 'a=b.md' "$pl_mail"
   check "privacy: a file name with = is scanned" pl_finds 'a=b.md' "$pl_mail"
@@ -186,6 +247,36 @@ run_privacy_cases() {
   # The lint reads a line as an entry once its first field is allow, indented or not.
   check "privacy R8: the template's allowlist frees nothing" \
     eval '! grep -Eq "^[[:space:]]*allow[[:space:]]" "$TEMPLATE/core/privacy-allowlist.txt"'
+
+  # Git addresses (F-093): a line frees exactly the whole address the lint reports.
+  pl_put privacy-allowlist.txt '# project allowlist' \
+    "allow git${PL_AT}github.com-kunde the alias the docs name" \
+    "allow org${PL_AT}dev.azure.com organization of the clone URL" \
+    "allow git${PL_AT}git.corp.lan the self-hosted git server" \
+    "allow git${PL_AT}github.com an old line, now built in" \
+    "allow \$TOKEN${PL_AT}github.com the variable in the CI docs"
+  pl_put ga-clean.md "git${PL_AT}github.com-kunde:o/r and GIT${PL_AT}GitHub.com-Kunde:o/r" \
+    "https://org${PL_AT}dev.azure.com/org/proj/_git/r and git${PL_AT}git.corp.lan:o/r" \
+    "git clone https://\$TOKEN${PL_AT}github.com/o/r.git"
+  check "privacy git addresses: allowed whole addresses pass, in any case and with a URL part" \
+    pl_clean ga-clean.md privacy-allowlist.txt
+  pl_put ga-found.md "git${PL_AT}github.com-kunde-x:o/r" \
+    "https://org:t0ken${PL_AT}dev.azure.com/org/proj/_git/r" "git${PL_AT}github.com-other:o/r"
+  check "privacy git addresses: a longer alias than the allowed one is found" \
+    pl_names ga-found.md "git${PL_AT}github.com-kunde-x"
+  check "privacy git addresses: a token in front of an allowed organization is found" \
+    pl_names ga-found.md "org:t0ken${PL_AT}dev.azure.com"
+  check "privacy git addresses: an old line for the SSH user frees no alias" \
+    pl_names ga-found.md "git${PL_AT}github.com-other"
+  check "privacy git addresses: a user and password are an invalid line" \
+    pl_bad_line "allow jane:git${PL_AT}github.com a public clone URL"
+  check "privacy git addresses: the line names why" \
+    grep -q 'credentials are never allowed' "$TMP/pl-out"
+  rm "$TMP/pl-files/privacy-allowlist.txt"
+  check "privacy git addresses: without a line the organization is found" \
+    pl_names ga-clean.md "org${PL_AT}dev.azure.com"
+  check "privacy git addresses: without a line the self-hosted server is found" \
+    pl_names ga-clean.md "git${PL_AT}git.corp.lan"
 
   # --all scans the tracked files only.
   mkdir -p "$TMP/pl-git/private"

@@ -17,9 +17,11 @@ hier.
 
 ## 3.11.0 — unveröffentlicht
 
-Git-Adressen werden streng geprüft (F-093): Der Validator des Kits erlaubt die festen
-SSH-Benutzer der öffentlichen Git-Hosts nur noch als ganze Adresse, und erlaubte Domains
-gelten bei ihm wie im Privacy-Lint.
+Git-Adressen werden streng geprüft (F-093): Privacy-Lint und Validator erlauben die
+festen SSH-Benutzer der öffentlichen Git-Hosts, aber nur als ganze Adresse, und folgen bei
+E-Mail-Adressen denselben Regeln. Eine Lock-Datei mit Git-Abhängigkeiten über SSH
+blockiert den Commit nicht mehr; SSH-Aliase, Benutzer und Passwörter in Adressen fallen
+auf.
 
 - **Validator (`just check` des Kits):** prüft E-Mail- und Git-Adressen neu.
   - Frei sind die SSH-Benutzer der Hosts, die das Kit erkennt (`git@github.com`,
@@ -36,11 +38,41 @@ gelten bei ihm wie im Privacy-Lint.
     samt Subdomains, die Endungen `.example`, `.test`, `.invalid` und `.localhost`,
     GitHub-noreply-Adressen und `anthropic.com`. Eine Domain, die nur auf eine erlaubte
     endet, ist ein Fund.
-  - Er prüft sich bei jedem Lauf gegen die Fälle in `tests/privacy-cases.txt`. Stimmt
-    ein Fall nicht, fehlt die Datei oder ist eine Zeile unlesbar, nennt ein Fund die
-    Zeile.
-- **Tests:** Clone-URLs mit Organisation oder Token vor dem Host setzen die Skript-Tests
-  erst beim Lauf zusammen, damit der Validator sie nicht meldet.
+  - Er prüft sich bei jedem Lauf gegen die gemeinsamen Fälle in
+    `tests/privacy-cases.txt`. Stimmt ein Fall nicht, fehlt die Datei oder ist eine Zeile
+    unlesbar, nennt ein Fund die Zeile.
+- **Tests:** Die Skript-Tests schicken dieselben Fälle durch den Privacy-Lint, dazu
+  Git-Abhängigkeiten in Lock-Dateien und Zeilen der Allowlist mit ganzen Adressen.
+  Clone-URLs mit Organisation oder Token vor dem Host setzen sie erst beim Lauf zusammen,
+  damit der Validator sie nicht meldet.
+
+### Template
+
+- **`scripts/privacy-lint.sh` (managed):** prüft E-Mail- und Git-Adressen wie der
+  Validator des Kits.
+  - Die SSH-Benutzer der Hosts, die das Kit erkennt (`git@github.com`,
+    `git@ssh.github.com`, `git@gitlab.com`, `git@codeberg.org`, `git@ssh.dev.azure.com`),
+    sind in jeder Datei frei, ohne Allowlist-Zeile und ohne Rücksicht auf Groß- und
+    Kleinschreibung.
+  - Eine Adresse zählt nur ganz. Geht sie nach dem Host weiter, etwa als SSH-Alias
+    `git@<host>-<name>`, oder steht in einer URL etwas zwischen `://` und dem Benutzer,
+    ist sie ein Fund, und die Meldung nennt die ganze Adresse. Hinter dem ersten `/`, `?`
+    oder `#` einer URL zählt davor nichts mit.
+  - Eine Zeile `allow` gibt genau die gemeldete ganze Adresse frei, auch mit
+    Fortsetzung oder mit dem, was in einer URL davor steht, etwa `$TOKEN`. Ein Wert mit
+    Benutzer und Passwort vor dem `@` ist eine ungültige Zeile.
+- **`privacy-allowlist.txt` (managed):** Der Kopf erklärt die ganze Adresse und nennt
+  selbst betriebene Git-Server (`git@<host>`) und Azure-Adressen mit Organisation
+  (`<org>@dev.azure.com`) als typische Zeilen. Eigene `allow`-Zeilen bleiben beim
+  Abgleich erhalten.
+- **Nach dem Abgleich:**
+  - Zeilen `allow` für einen der festen SSH-Benutzer, etwa `allow git@github.com …`, sind
+    überflüssig und können raus.
+  - Eine Adresse mit Fortsetzung oder mit etwas vor dem Benutzer ist jetzt ein Fund, auch
+    wenn eine alte Zeile ihren Anfang freigab. Der Lint meldet sie beim nächsten Commit
+    der Datei; `sh scripts/privacy-lint.sh --all` zeigt alle sofort. Ist der Zusatz
+    privat, gehört er in die Blocklist und die Adresse aus der Datei, sonst gibt eine
+    Zeile genau diese Adresse frei.
 
 ## 3.10.0 — 2026-12-02
 

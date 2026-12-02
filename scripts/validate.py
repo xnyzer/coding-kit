@@ -53,9 +53,10 @@ ABS_PATH_RE = re.compile(r"/(?:Users|home)/[A-Za-z0-9_.-]+")
 IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 ALLOWED_IPS = {"0.0.0.0", "127.0.0.1", "255.255.255.255"}
 ALLOWED_IP_PREFIXES = ("192.0.2.", "198.51.100.", "203.0.113.")  # RFC 5737 doc ranges
-# Email addresses — tests/privacy-cases.txt holds the cases the rules below must pass. The
-# pattern is the one of the template's privacy lint (core/scripts/privacy-lint.sh): the
-# last label is alphabetic, which keeps version pins like tool@1.2.3 from matching.
+# Email addresses follow the rules of the template's privacy lint
+# (core/scripts/privacy-lint.sh); tests/privacy-cases.txt holds the cases both must pass.
+# The pattern is the lint's: the last label is alphabetic, which keeps version pins like
+# tool@1.2.3 from matching.
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z]+")
 # The same pattern where no character of an address stands right before: a search then
 # tries each run of such characters once instead of at every character, which keeps it
@@ -78,7 +79,7 @@ ALLOWED_EMAIL_RE = re.compile(
 )
 # The SSH user of the public git hosts in remote URLs (git@github.com:owner/repo.git) —
 # a fixed account name, not a person's address. One entry per host template-sync.sh
-# recognizes (MANIFEST § Hosts).
+# recognizes (MANIFEST § Hosts); the privacy lint holds the same list.
 SSH_USERS = {
     "git@github.com",
     "git@ssh.github.com",
@@ -358,7 +359,8 @@ def email_leaks(text: str) -> list[str]:
 
 def check_privacy_cases(findings: list[str]) -> None:
     """The validator against the cases of tests/privacy-cases.txt: each must give the
-    result it names."""
+    result it names. The script tests run the same cases through the privacy lint, so
+    both keep the same rules."""
     rel = display_path(PRIVACY_CASES)
     if not PRIVACY_CASES.is_file():
         findings.append(f"{rel}: missing — the shared privacy cases live there")

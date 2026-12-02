@@ -1,5 +1,7 @@
-# Cases for email and git addresses (F-093). The kit's validator (scripts/validate.py)
-# checks itself against them on every run and must give the result each case names.
+# Shared cases for email and git addresses (F-093). The kit's validator
+# (scripts/validate.py) checks itself against them on every run, the script tests run
+# them through the template's privacy lint (core/scripts/privacy-lint.sh) — both must
+# give the result each case names.
 #
 #   clean <text>          no finding in <text>
 #   find <value> <text>   exactly one finding in <text>: the email address <value>
@@ -40,6 +42,7 @@ find jane:git{at}github.com https://jane:git{at}github.com/o/r.git
 find org:t0ken{at}dev.azure.com https://org:t0ken{at}dev.azure.com/org/proj/_git/r
 find x-access-token:t0ken{at}github.com https://x-access-token:t0ken{at}github.com/o/r
 find t0ken{at}github.com https://t0ken{at}github.com/o/r.git
+find $TOKEN{at}github.com git clone https://$TOKEN{at}github.com/o/r.git
 # The URL starts after a blank, quote or bracket; an address in its path is no user.
 clean <https://git{at}github.com/o/r.git> and ("ssh://git{at}github.com/o/r")
 clean https://example.org/git{at}github.com:o/r.git

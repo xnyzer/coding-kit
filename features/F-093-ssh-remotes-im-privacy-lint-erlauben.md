@@ -189,31 +189,37 @@ Der Abschnitt `### Template` im CHANGELOG sagt:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben die SSH-Benutzer aus R1 in jeder Schreibweise und Form (scp, `ssh://`
+- [x] AC-1 — Gegeben die SSH-Benutzer aus R1 in jeder Schreibweise und Form (scp, `ssh://`
   mit Port, `git+ssh://`, `https://`) in einer Text- und in einer Lock-Datei, wenn Lint
   und Validator prüfen, dann gibt es keinen Fund, ohne Allowlist. Negativ: Ein anderer
   Benutzer vor einem Host aus R1, ein selbst betriebener Host und der SSH-Benutzer von
-  Bitbucket sind ein Fund.
-- [ ] AC-2 — Gegeben eine Adresse, die nach dem Host weitergeht, oder eine URL mit etwas
+  Bitbucket sind ein Fund. — belegt: R1-Fälle in `tests/privacy-cases.txt` in Validator
+  und Lint (`just check`); Lock-Dateien in `privacy.sh` („privacy git addresses: SSH
+  users of git dependencies in a lock file pass“); Gegenproben (Verlauf F-093a, F-093b).
+- [x] AC-2 — Gegeben eine Adresse, die nach dem Host weitergeht, oder eine URL mit etwas
   zwischen `://` und dem Benutzer, wenn Lint und Validator prüfen, dann ist sie ein Fund,
   und die Meldung nennt die ganze Adresse. Negativ: Punkt am Satzende, `:` oder `/` mit
   Pfad, ein Platzhalter `-<name>` und eine Klammer oder ein Anführungszeichen vor der URL
-  machen keinen Fund.
-- [ ] AC-3 — Gegeben eine Allowlist-Zeile mit einer ganzen Adresse, wenn der Lint prüft,
+  machen keinen Fund. — belegt: R2-Fälle in Validator und Lint; „privacy git addresses:
+  an SSH alias in a lock file is found whole“; Gegenproben (Verlauf F-093a, F-093b).
+- [x] AC-3 — Gegeben eine Allowlist-Zeile mit einer ganzen Adresse, wenn der Lint prüft,
   dann ist genau diese Adresse frei, auch mit Fortsetzung und in anderer Schreibweise.
   Negativ: `allow git@<host>` gibt `git@<host>-<name>` nicht frei, ein Wert mit `:` vor
   dem `@` ist eine ungültige Zeile, und Azure mit Organisation sowie ein selbst
-  betriebener Host bleiben ohne Zeile ein Fund.
+  betriebener Host bleiben ohne Zeile ein Fund. — belegt: Prüfungen „privacy git
+  addresses: …“ in `privacy.sh`; Gegenprobe mit erlaubtem Passwort (Verlauf F-093b).
 - [x] AC-4 — Gegeben die Domains aus R4, wenn der Validator prüft, dann erlaubt er genau
   die Werte, die der Lint erlaubt. Negativ: Eine Domain, die nur auf eine erlaubte endet,
   ist ein Fund. — belegt: R4-Fälle in `tests/privacy-cases.txt` im Validator
   (`just validate`) und dieselben zehn Fälle ohne Fortsetzung im Lint; Mutationsprobe
   der Domain-Regeln (Verlauf F-093a).
-- [ ] AC-5 — Gegeben die Fall-Datei, wenn `just validate` und die Skript-Tests laufen,
+- [x] AC-5 — Gegeben die Fall-Datei, wenn `just validate` und die Skript-Tests laufen,
   dann bestehen beide mit denselben Fällen. Negativ: Ändert man eine Regel in nur einem
   der beiden Skripte, wird dessen Prüfung rot; eine fehlende Datei oder eine unlesbare
   Zeile ist ein Fund. Die Fall-Datei selbst meldet weder Validator noch Lint noch
-  gitleaks.
+  gitleaks. — belegt: `just validate` und die Gruppe `privacy` mit derselben Fall-Datei;
+  Gegenproben in beiden Skripten, fehlende Datei und unlesbare Zeile (Verlauf F-093a,
+  F-093b); Lint und `gitleaks dir` über die Fall-Datei ohne Fund.
 - [x] AC-6 — Gegeben das Kit ohne `ALLOWED_URL_USER_HOSTS`, wenn `just check-all` läuft,
   dann ist es grün, und die umgeschriebenen Tests in `host.sh` prüfen dieselben Adressen
   wie vorher. Negativ: Kein Test fällt weg. — belegt: `just check-all` (6.114
@@ -498,3 +504,64 @@ Selbst-Review dazu.
      F-093a.
 - Offen bis F-093b: AC-1, AC-2 und AC-5 sind auf der Seite des Validators belegt, die
   Seite des Lints fehlt noch.
+
+### F-093b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `privacy-lint.sh` (Template) geht vor wie der Validator: `whole_address` macht jede
+  gefundene Adresse ganz. Die Fortsetzung nach dem Host liest es Zeichen für Zeichen
+  vorwärts bis zum letzten Buchstaben oder zur letzten Ziffer, das Wort davor rückwärts
+  bis zu Leerzeichen, Tab, Anführungszeichen oder Klammer; hinter `/`, `?` oder `#` nach
+  dem letzten `://` zählt davor nichts. `allowed_mail` erlaubt die SSH-Benutzer aus R1
+  (`ssh_user`, ohne Rücksicht auf Groß- und Kleinschreibung) und die Doku-Domains, nur
+  für die ganze Adresse. Der Kopf beschreibt die Regeln.
+- `read_allowlist` nimmt ganze Adressen an, auch mit Fortsetzung und mit dem Teil, der in
+  einer URL davor steht (etwa `$TOKEN`), und lehnt einen Wert mit `:` vor dem `@` mit
+  eigener Meldung ab. Für einen Wert mit Teil davor gibt `from_user` zusätzlich die
+  Adresse ab dem Benutzernamen frei.
+- Kopf der `privacy-allowlist.txt`: ganze Adresse, typische Zeilen (eigener Git-Server,
+  Azure mit Organisation) und warum Zugangsdaten nie hineingehören.
+- `privacy.sh` schickt die 54 gemeinsamen Fälle durch den Lint
+  (`run_shared_privacy_cases`; eine fehlende Datei und eine unlesbare Zeile sind rot),
+  dazu zwei Prüfungen mit Lock-Dateien und zehn zur Allowlist. `script-tests.sh` ordnet
+  die Fall-Datei der Gruppe `privacy` zu. Alle Gruppen zusammen haben 6.312 Prüfungen.
+- Validator und Fall-Datei nennen den Lint wieder als zweiten Nutzer der Fälle. Der
+  CHANGELOG hat `### Template` mit den Schritten aus R8.
+- Belege über die Tests hinaus:
+  - Alle 54 Fälle geben mit System-awk und mawk dasselbe wie der Validator.
+  - Gegenproben in Kopien des Kits, je ein Fehler im Lint: ohne GitLab-Benutzer 9
+    Prüfungen rot, ohne Fortsetzung 27, Anführungszeichen ohne Grenze 3, `?` ungeprüft
+    3, Passwort erlaubt 3; ohne Fall-Datei und mit unlesbarer Zeile je 3.
+  - Der Lint und `gitleaks dir` melden in der Fall-Datei nichts.
+
+**Entscheidungen:**
+
+- Die Fortsetzung liest der Lint Zeichen für Zeichen statt mit einem Suchmuster über den
+  Rest der Zeile. Mit dem Suchmuster wurde er bei vielen Adressen in einer Zeile
+  quadratisch (System-awk, 1.000 Adressen 0,63 statt 0,04 Sekunden); jetzt 0,06
+  Sekunden, 2.000 Adressen 0,16 Sekunden.
+- Ein Wert mit Teil vor der Adresse gibt auch die Adresse ab dem Benutzernamen frei. In
+  der Allowlist steht er ohne URL, dort findet der Lint nur diesen Teil; der Text ist in
+  der versionierten Datei ohnehin veröffentlicht.
+- Ein Wert mit Benutzer und Passwort bekommt eine eigene Meldung, damit niemand ihn für
+  einen Tippfehler hält.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+
+- Selbst-Review: die quadratische Fortsetzung, behoben (siehe Entscheidungen).
+- Vorhandener Fehler aus F-069: Die E-Mail-Suche des Lints ist auf langen Folgen von
+  Adresszeichen quadratisch (20.000 Zeichen 1,15 Sekunden, 300.000 über vier Minuten,
+  System-awk und mawk). Entscheidung des Nutzers: eigene Aufgabe F-102 statt Umbau in
+  diesem Schritt.
+- Unabhängiges Review, zwei Befunde, beide am Code bestätigt und behoben:
+  1. Eine gemeldete Adresse mit Teil vor dem Benutzer (eine Variable wie `$GITHUB_TOKEN`
+     direkt vor `@github.com` in einer URL, ebenso mit `!`, `~`, `&`, `=`, `;`, `,` oder
+     `*`) ließ sich nicht freigeben (AC-3). Der Leser nimmt jetzt alles an, was der Lint
+     vor der Adresse melden kann, außer `:`, `/`, `?` und `#`. Der neue Test zeigte eine
+     Folgelücke: In der Allowlist selbst fand der Lint den Wert ohne URL; das löst
+     `from_user`. Neuer gemeinsamer Fall mit `$TOKEN`.
+  2. Ein Kommentar in `scan_emails` behauptete, `whole_address` rufe `match()` auf; er
+     beschreibt jetzt die Positionen. Der gleichlautende Kommentar in `scan_ips` stimmt.

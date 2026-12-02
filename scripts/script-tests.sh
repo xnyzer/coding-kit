@@ -26,8 +26,9 @@ groups_for() {
     # publish-release.sh calls the real release-notes.sh next to it.
     scripts/release-notes.sh) echo release-notes publish-release ;;
     scripts/publish-release.sh) echo publish-release ;;
-    # A privacy case scans the kit's own mise.lock.
-    mise.lock) echo privacy ;;
+    # A privacy case scans the kit's own mise.lock; the privacy cases run the shared cases
+    # of the lint and the validator.
+    mise.lock | tests/privacy-cases.txt) echo privacy ;;
     plugins/coding-kit/hooks/*) echo hook ;;
     # Most groups build their fixtures with the helpers of sync.sh.
     tests/template-sync/run.sh | tests/template-sync/sync.sh) echo all ;;
