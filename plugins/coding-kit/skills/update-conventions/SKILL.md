@@ -78,6 +78,19 @@ das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weiterma
 
 ## Ablauf — Template → Projekte
 
+**Sitzungsmarke für den Stop-Hook:** Der Stop-Hook des Plugins erinnert an
+`/coding-kit:step-done`, sobald ein Projekt ungesicherte Änderungen hat — mitten im
+Abgleich passt das nicht. Deshalb vor dem ersten Schreiben in ein Projekt (A2 bis A6)
+`sh <hook> mark-sync <projekt> ${CLAUDE_SESSION_ID}` — `<hook>` ist
+`${CLAUDE_PLUGIN_ROOT}/hooks/stop-reminder.sh`, in Shell-Befehlen der aufgelöste Pfad.
+Solange die Marke gilt (diese Sitzung, bis zum nächsten Commit), zeigt der Hook nur eine
+Notiz, dass die Commit-Frage am Ende kommt. Am Ende des Laufs für dieses Projekt — nach
+der Commit-Frage, wie auch immer sie ausgeht, und bei Abbruch —
+`sh <hook> clear-sync <projekt>`. Scheitert `mark-sync` (Exit 1 oder 2, etwa weil die
+Sitzungs-ID nicht eingesetzt wurde), ohne Marke weiter: Der Hook erkennt den Abgleich
+dann erst an Snapshot und Stempel. Keine Marke setzen die Modi `status` (schreibt
+nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekte.
+
 ### A1. Projekte bestimmen
 
 - **Standard:** das Projekt im aktuellen Ordner (siehe Argumente).

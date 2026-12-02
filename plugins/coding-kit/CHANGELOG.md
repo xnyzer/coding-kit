@@ -76,7 +76,23 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
 Der Stop-Hook unterscheidet, was offen ist (F-080): Liegen nur Feature-Dateien offen oder
 hat ein Template-Abgleich das Projekt geändert, blockiert er nicht mehr, sondern zeigt
 eine Notiz. Er schweigt, solange Claude auf Hintergrundaufgaben wartet, und mahnt
-denselben Stand nur einmal an.
+denselben Stand nur einmal an. Erfassungen und Pläne bekommen einen eigenen Doku-Commit,
+statt im Commit eines fremden Features zu landen.
+
+- **`/coding-kit:add-feature`:** bietet nach dem Schreiben einen eigenen Doku-Commit an
+  (z. B. `docs: add F-NNN to the backlog`), statt „nicht committen“ zu sagen. Er umfasst
+  nur die Dateien, die der Skill geschrieben hat; waren sie schon vorher ungesichert
+  geändert, sagt das die Frage. Nur nach OK, mit grünem `just check`, der Commit-Adresse
+  wie step-done und ohne Push. § 5 beschreibt den Ablauf für alle Skills.
+- **`/coding-kit:prep-step`:** bietet nach Spezifikation und Plan denselben Doku-Commit
+  an (`docs: specify and plan F-NNN`), bei M und L einen für beides.
+- **`/coding-kit:step-done`:** nennt in der Vorschau ungesicherte Feature-Dateien einer
+  anderen Nummer, mit der Wahl zwischen eigenem Doku-Commit davor und Mitnehmen.
+- **`/coding-kit:update-conventions`:** setzt vor dem ersten Schreiben in ein Projekt die
+  Sitzungsmarke des Stop-Hooks (`mark-sync` mit `${CLAUDE_SESSION_ID}`) und hebt sie am
+  Ende des Laufs auf, auch bei Abbruch. Scheitert `mark-sync`, etwa weil die Sitzungs-ID
+  nicht eingesetzt wurde, läuft der Abgleich ohne Marke weiter. Die Modi `status` und
+  `revise` setzen keine Marke; `revise` endet ohne Commit-Frage.
 
 - **`hooks/stop-reminder.sh`:**
   - Er ordnet die offenen Änderungen einer Art zu: Abgleich (`.claude/template-version`
@@ -126,7 +142,9 @@ denselben Stand nur einmal an.
   (`<org>@dev.azure.com`) als typische Zeilen. Eigene `allow`-Zeilen bleiben beim
   Abgleich erhalten.
 - **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Zeile zu `/update-conventions` nennt das
-  Angebot einer fehlenden `private/blocklist.txt`.
+  Angebot einer fehlenden `private/blocklist.txt`. Die Zeilen und Beispiele zu
+  `/add-feature` und `/prep-step` nennen den eigenen Doku-Commit, die Zeile zu
+  `/step-done` die Frage zu ungesicherten Feature-Dateien einer anderen Nummer (F-080).
 - **`scripts/features-index.sh` (managed) und Zone `index-head` in `features/INDEX.md`:**
   Der Index wird geprüft, wie die Regeln es sagen (F-081).
   - Offen sein müssen nur die Einträge: die F-Nummern ganz am Anfang eines Punkts, eine

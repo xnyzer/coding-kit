@@ -255,6 +255,9 @@ Feldnamen, Status-Token und Kürzel bleiben englisch:
   dort heraus; verschiebt sich sonst etwas (neue Abhängigkeit, ein Fund), eine Änderung
   vorschlagen, Stand-Datum auf heute.
 - **Tabelle:** wird nach dem Schreiben per Skript erzeugt (Schritt 5) — nie von Hand.
+- **Fremde Feature-Dateien:** `git status --porcelain -- features/` — liegen neue oder
+  geänderte Feature-Dateien einer anderen Nummer ungesichert im Arbeitsbaum (etwa eine
+  Erfassung, die keinen eigenen Commit bekam), kommen sie in die Vorschau (Schritt 5).
 
 **Done-Prüfung** vor der Vorschau: Schritte 1–3 grün, die Abnahmekriterien des Substeps
 belegt, der Verlauf-Eintrag vorbereitet, die Index-Änderungen vorbereitet. Fehlt etwas,
@@ -268,7 +271,14 @@ melden statt verbuchen.
   Conventional-Commits-Message zeigen — Prosa in der Commit-Sprache des Projekts
   (Languages-Block; ohne Block englisch), Format-Tokens immer englisch.
   Antwortmöglichkeiten: verbuchen und committen / nur verbuchen / Änderungen am Text.
-- **Nach OK:** Feature-Datei und `features/INDEX.md` schreiben, die Tabelle erzeugen
+- **Fremde Feature-Dateien** aus Schritt 4 nennt dieselbe Frage, mit der Wahl für den
+  Fall, dass committet wird: **eigener Doku-Commit davor** — Ablauf wie
+  `/coding-kit:add-feature` § 5, mit diesen Dateien und den Änderungen an
+  `features/INDEX.md`, die bis dahin vorliegen — **oder mitnehmen** in den Commit dieses
+  Schritts. Liegen lassen geht hier nicht: Die Tabelle, die dieser Schritt neu erzeugt,
+  führt die Dateien schon, und ohne sie wäre der Commit in sich falsch.
+- **Nach OK:** Ist ein Doku-Commit davor gewählt, ihn zuerst anlegen. Dann
+  Feature-Datei und `features/INDEX.md` schreiben, die Tabelle erzeugen
   (`just features-index`, ohne das Rezept `sh scripts/features-index.sh write`), alles
   re-lesen, `just check` erneut, dann (falls freigegeben) committen. **Nie automatisch
   committen** und nie ohne OK verbuchen. Einen Entwurf aus `private/` danach löschen.

@@ -53,6 +53,9 @@ Schritt weitermachen — erledigte Arbeit nicht wiederholen, nichts raten.
   neue Nummer (`/coding-kit:add-feature`).
 - **Abhängigkeiten** (`depends-on`, Erfassung): erledigt (Status `DONE` in der Tabelle)
   oder in der Reihenfolge davor eingeplant? Sonst melden.
+- **Stand merken**, bevor dieser Lauf etwas schreibt:
+  `git status --porcelain -- features/` zeigt, welche Feature-Dateien schon ungesichert
+  geändert sind; das sagt später die Frage nach dem Doku-Commit (§ 7).
 - **Maßstab laden:** die `CODING-STANDARDS.md` des Projekts lesen (falls noch nicht im
   Kontext); sie gilt, auch wo sie von der Vorlage abweicht. Fehlt sie, gelten als Ersatz
   die Abschnitte Mindset, Control flow und Secure coding der Vorlage
@@ -246,6 +249,11 @@ Nach Freigabe, in der Sprache der lebenden Doku:
   `sh scripts/features-index.sh write`); meldet das Skript etwas, beheben. Die Datei
   re-lesen.
 - Lange Entwürfe aus `private/` nach dem Übernehmen löschen.
+- **Doku-Commit anbieten**, Ablauf wie `/coding-kit:add-feature` § 5 — mit den Dateien,
+  die dieser Lauf geschrieben hat (Feature-Datei, ggf. `features/INDEX.md`), z. B.
+  `docs: specify and plan F-NNN`; ob diese Dateien vorher schon ungesichert geändert
+  waren, zeigt der Stand aus § 1. Bei M und L, wo die Spezifikation zuerst allein in die
+  Datei kommt, erst nach dem Plan — ein Commit für beides.
 
 ## 8. Fragen, ob es losgeht
 

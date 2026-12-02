@@ -19,6 +19,10 @@ prüfen, dann bauen.
   Skills verweisen darauf. `just check` prüft, dass jeder genannte
   `${CLAUDE_PLUGIN_ROOT}/…`-Pfad existiert und Formatangaben, Marker und Optional-Blöcke
   zum MANIFEST passen.
+- **Sitzungs-ID:** `${CLAUDE_SESSION_ID}` ersetzt Claude Code ebenso im Skill-Text, durch
+  die ID der laufenden Sitzung; als Umgebungsvariable gibt es sie nicht. Genutzt für die
+  Sitzungsmarke des Stop-Hooks (update-conventions). Ein Skript, das die ID annimmt, lässt
+  nur erlaubte Zeichen zu — so fällt ein nicht eingesetzter Platzhalter auf.
 
 ## Frontmatter
 
@@ -168,6 +172,10 @@ braucht, gibt ihm der Skill im Auftrag mit.
   Frage für Verbuchung und Commit).
 - **Nie automatisch committen** — Commits werden vorbereitet und vorgeschlagen, der
   Nutzer entscheidet.
+- **Doku-Commit:** Ein Skill, der nur Feature-Dateien und den Index schreibt
+  (add-feature, prep-step), bietet danach einen eigenen Commit nur mit diesen Dateien an;
+  den Ablauf beschreibt add-feature § 5, andere Skills verweisen darauf. step-done nennt
+  ungesicherte Feature-Dateien einer anderen Nummer vor seinem Commit.
 
 ## Hilfsskripte
 

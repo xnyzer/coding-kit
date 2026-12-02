@@ -155,7 +155,9 @@ ergänzen (Vorschau der geänderten Stelle); keine neue Nummer.
 - Entwurf zeigen — Datei, `next-feature`-Zeile und Vorschlag zur Reihenfolge in einer
   Vorschau; **erst nach explizitem OK** schreiben.
 - **Vor dem Schreiben** den Text auf Secrets/Interna scannen (keine echten Tokens, IPs,
-  Hostnames, Klarnamen, lokalen Pfade — lebende Doku bleibt publishbar).
+  Hostnames, Klarnamen, lokalen Pfade — lebende Doku bleibt publishbar) und mit
+  `git status --porcelain -- features/` merken, ob die Dateien, die gleich geschrieben
+  werden, schon ungesichert geändert sind (für den Doku-Commit unten).
 - Nach dem Schreiben die Tabelle erzeugen: `just features-index` (ohne das Rezept
   `sh scripts/features-index.sh write`). Meldet das Skript etwas, beheben und erneut
   laufen lassen; die Datei re-lesen.
@@ -163,5 +165,18 @@ ergänzen (Vorschau der geänderten Stelle); keine neue Nummer.
   kurzer Wegweiser nach der Graphiti-Regel der globalen Kit-Regeln: F-Nummer, Titel, Pfad
   der Feature-Datei, Grund. Sonst nichts in den Graph. Ist der Graph nicht erreichbar,
   in einem Satz melden, mit dem Text zum Nachtragen.
-- Nicht committen — das macht `/coding-kit:step-done` mit dem nächsten Abschluss, oder
-  der Nutzer entscheidet.
+- **Doku-Commit anbieten:** Nach dem Schreiben fragen, ob die Erfassung einen eigenen
+  Commit bekommt, z. B. `docs: add F-NNN to the backlog` — Prosa in der Commit-Sprache
+  des Projekts (Languages-Block; ohne Block englisch), Format-Tokens englisch. Diesen
+  Ablauf nutzen auch prep-step und step-done:
+  - Der Commit umfasst nur die Dateien, die der Skill geschrieben hat — hier die
+    Feature-Datei(en) und `features/INDEX.md`; andere offene Änderungen bleiben draußen.
+    Waren diese Dateien vorher schon ungesichert geändert, sagt das die Frage: Der Commit
+    nähme die früheren Änderungen mit.
+  - Nur nach ausdrücklichem OK, dann: `just check` (falls vorhanden) grün — ist es rot,
+    nicht committen und den Grund nennen; Commit-Adresse wie `/coding-kit:step-done`
+    § 5a, das Ende des Bodys wie § 5b; `git add` und `git commit` jeweils mit genau
+    diesen Pfaden — mit Pfaden committet git nur sie, auch wenn anderes schon gestagt
+    ist. Nie pushen.
+  - Lehnt der Nutzer ab, bleibt die Erfassung ungesichert liegen; liegt sonst nichts
+    offen, zeigt der Stop-Hook des Plugins dafür nur eine Notiz.

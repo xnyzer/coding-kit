@@ -2,10 +2,10 @@
 id: F-080
 title: Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-22
-done:
+done: 2026-12-02
 depends-on:
 superseded-by:
 ---
@@ -154,17 +154,23 @@ Inhalt der neuen Dateien. Ist er beim nächsten Stopp gleich, schweigt der Hook.
   versionierte und neue Datei, entfernte neue und gelöschte versionierte Datei, neue
   Marke, Inhalt hinter einem eingebetteten Repo) und zu `stop_hook_active`, Gruppe
   `hook` grün; Gegenproben im Verlauf F-080a.
-- [ ] AC-5 — Gegeben add-feature bzw. prep-step hat seine Dateien geschrieben, wenn der
+- [x] AC-5 — Gegeben add-feature bzw. prep-step hat seine Dateien geschrieben, wenn der
   Skill endet, dann bietet er den Doku-Commit aus R6 nur mit diesen Dateien an; step-done
   nennt fremde Feature-Dateien in der Vorschau mit der Frage aus R6; update-conventions
   setzt und entfernt die Marke wie in R4; README, `hooks.json` und die Anleitung des
   Templates beschreiben das neue Verhalten. Negativ: Kein Skill committet ohne Rückfrage
-  oder pusht.
-- [ ] AC-6 — Gegeben eine Session mit dem Arbeitsstand
+  oder pusht. — belegt: Texte in add-feature § 5, prep-step § 1 und § 7, step-done § 4
+  und § 5, update-conventions (Absatz „Sitzungsmarke für den Stop-Hook“), README,
+  Template-Anleitung und CHANGELOG 3.11.0 mit `### Template`; eigenes und unabhängiges
+  Review (Verlauf F-080b); `just check` grün, `just version-rule --since origin/main` OK.
+- [x] AC-6 — Gegeben eine Session mit dem Arbeitsstand
   (`claude --plugin-dir plugins/coding-kit`) in einer Wegwerf-Kopie eines Kit-Projekts,
   wenn nach einer reinen Erfassung angehalten wird, dann zeigt Claude Code die
   Doku-Notiz, ohne dass Claude erneut antwortet; ein Testlauf von `mark-sync` aus dem
   Skill-Text von update-conventions legt eine Marke mit eingesetzter Sitzungs-ID an.
+  — belegt: Testläufe A bis D im Print-Modus mit `--include-hook-events` (Verlauf
+  F-080b); die Notiz kommt als Hinweis an den Nutzer („Stop says: …“), die interaktive
+  Oberfläche ist dabei nicht eigens angesehen.
 
 ### Randfälle
 
@@ -215,10 +221,12 @@ Inhalt der neuen Dateien. Ist er beim nächsten Stopp gleich, schweigt der Hook.
 
 ### Offene Fragen
 
-- [ ] [CLARIFY] (nicht blockierend) Zeigt Claude Code die `systemMessage` eines
+- [x] [CLARIFY] (nicht blockierend) Zeigt Claude Code die `systemMessage` eines
   Stop-Hooks, der nicht blockiert? Die Referenz nennt das Feld für alle Hooks, für Stop
   aber nicht ausdrücklich. Geprüft wird von Hand in AC-6; erscheint die Notiz nicht, ist
   der Fall still — das ist mit der Entscheidung zur Hinweisform in Kauf genommen.
+  — geklärt 2026-12-02: ja, Claude Code gibt sie als Hinweis an den Nutzer aus (Test A
+  im Verlauf F-080b).
 
 ### Entscheidungen
 
@@ -373,3 +381,71 @@ Kit-Projekt.
      SHA-256-Repo prüft es.
   3. Zu EC-2 fehlte ein Fall mit Leerzeichen im Namen; ergänzt.
 - Offen für F-080b: ob Claude Code die Notiz anzeigt (AC-6).
+
+### F-080b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- add-feature § 5: Vor dem Schreiben merkt sich der Skill mit
+  `git status --porcelain -- features/`, ob seine Dateien schon ungesichert geändert
+  sind. Danach bietet er einen eigenen Doku-Commit nur mit diesen Dateien an: nach OK,
+  mit grünem `just check`, Commit-Adresse und Body-Ende wie step-done § 5a und § 5b,
+  `git add` und `git commit` mit genau diesen Pfaden, ohne Push. Der Abschnitt hält den
+  Ablauf für alle Skills.
+- prep-step: merkt den Stand in § 1, bevor etwas geschrieben wird; § 7 bietet nach dem
+  Plan den Commit `docs: specify and plan F-NNN` an, bei M und L einen für Spezifikation
+  und Plan.
+- step-done: § 4 sucht ungesicherte Feature-Dateien einer anderen Nummer, § 5 nennt sie
+  in der gemeinsamen Frage mit der Wahl „eigener Doku-Commit davor“ oder „mitnehmen“.
+- update-conventions: Absatz „Sitzungsmarke für den Stop-Hook“ am Anfang des Ablaufs —
+  `mark-sync` mit `${CLAUDE_SESSION_ID}` vor dem ersten Schreiben in ein Projekt (A2 bis
+  A6), `clear-sync` am Ende des Laufs und bei Abbruch; scheitert `mark-sync`, geht es
+  ohne Marke weiter; `status` und `revise` setzen keine.
+- README (Stop-Hook, Skill-Tabelle), `template/core/HOW-TO-CODE-WITH-CLAUDE.md` (Zeilen
+  und Beispieldialoge zu add-feature, prep-step und step-done), `docs/skill-authoring.md`
+  (Sitzungs-ID im Skill-Text, Doku-Commit), CHANGELOG 3.11.0 mit `### Template`.
+- Belege:
+  - `just check` mit allen Gruppen grün (6.735 Prüfungen),
+    `just version-rule --since origin/main` OK.
+  - Testläufe mit `claude -p --plugin-dir plugins/coding-kit --output-format
+    stream-json --include-hook-events` in einem Wegwerf-Klon des Kits; das Plugin aus
+    dem Arbeitsstand ersetzte das installierte:
+    - A: eine Feature-Datei angelegt → der Stop-Hook gibt ohne Blockade die
+      Doku-Notiz aus; Claude Code zeigt sie dem Nutzer als „Stop says: …“ (Stufe
+      `notice`), Claude antwortet nicht erneut.
+    - B: `/coding-kit:update-conventions status` mit vorgegebener Sitzungs-ID → im
+      geladenen Skill-Text steht diese ID statt `${CLAUDE_SESSION_ID}`.
+    - C: `mark-sync` mit dieser ID, dann in derselben Sitzung eine Code-Datei →
+      Abgleich-Notiz statt Blockade.
+    - D: nach `clear-sync` eine Änderung an der Code-Datei → Blockade mit dem Hinweis
+      auf step-done.
+  - Klon und Testsitzung sind danach gelöscht; die Läufe kosteten zusammen etwa
+    0,10 USD.
+
+**Entscheidungen:**
+
+- Die Prüfung von Hand für AC-6 hat auf Wunsch des Nutzers Claude übernommen, im
+  Print-Modus. Belegt ist das Hinweis-Ereignis, das Claude Code an den Nutzer gibt; die
+  interaktive Oberfläche ist dabei nicht eigens angesehen.
+
+**Abweichung vom Plan:**
+
+- AC-6 lief im Print-Modus statt von Hand (siehe Entscheidungen).
+- `docs/skill-authoring.md` kam dazu: Die Checkliste von add-skill verlangt, neue Muster
+  dort festzuhalten.
+
+**Funde:**
+
+- Offene Frage der Spezifikation geklärt: Die `systemMessage` eines nicht blockierenden
+  Stop-Hooks erscheint beim Nutzer (Test A).
+- Stolperfalle beim Testen: `claude -p` nimmt nach `--disallowedTools` alle folgenden
+  Wörter als Werkzeugnamen; der Prompt muss direkt nach `-p` stehen.
+- Unabhängiges Review, drei Befunde, alle am Code bestätigt und behoben:
+  1. Der Absatz zur Marke nannte auch `revise`; der Modus endet ohne Commit-Frage, die
+     Notiz hätte eine Frage versprochen, die nie kommt. `revise` setzt jetzt keine
+     Marke; A3, A5 und A6 münden in A2 mit Commit-Frage, A4 hat einen eigenen
+     Commit-Vorschlag.
+  2. Nur Exit 2 von `mark-sync` war behandelt. Jetzt geht es bei jedem Scheitern ohne
+     Marke weiter.
+  3. prep-step sollte sich den Stand erst in § 7 merken, geschrieben wird aber schon
+     davor. Der Schritt steht jetzt in § 1.
