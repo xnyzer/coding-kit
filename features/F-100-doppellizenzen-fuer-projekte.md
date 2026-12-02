@@ -2,10 +2,10 @@
 id: F-100
 title: Doppellizenzen für Projekte unterstützen
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-01
-done:
+done: 2026-12-02
 depends-on:
 superseded-by:
 ---
@@ -195,21 +195,27 @@ offiziellen Dokus und echte Pakete aus Wegwerf-Projekten:
   — belegt: Skript-Tests in `render.sh` („… the texts name …“, „README line“, „license
   sentence“, „no block markers left“); Vergleich mit dem Render von 3.9.0 und dem Stand
   vor F-100a (siehe Verlauf F-100a).
-- [ ] AC-3 — Gegeben die Vorlage, wenn man ihre Lizenztexte mit den offiziellen vergleicht,
+- [x] AC-3 — Gegeben die Vorlage, wenn man ihre Lizenztexte mit den offiziellen vergleicht,
   dann stimmt der MIT-Text bis auf die Urheberzeile überein und der Apache-Text ganz.
   Einrückung und Zeilenumbrüche zählen dabei nicht. `LICENSE-APACHE` ist gleich der
   Apache-`LICENSE`. Negativ: Kein Lizenztext enthält einen Personennamen oder einen
-  offenen Platzhalter.
-- [ ] AC-4 — Gegeben die Module python und rust, wenn man mit einer Lizenz, mit der
+  offenen Platzhalter. — belegt: Vergleich mit der Lizenz-Schnittstelle von GitHub (siehe
+  Verlauf F-100d); Skript-Tests in `render.sh` („LICENSE-APACHE is the Apache LICENSE“,
+  „copyright line“, „no owner in the license files“, „no placeholder left“).
+- [x] AC-4 — Gegeben die Module python und rust, wenn man mit einer Lizenz, mit der
   Doppellizenz und mit „TBD“ rendert, dann passen die Paketangaben zu R4. In allen drei
   Fällen ist `just check` grün, und `uv build` läuft. Negativ: Bei „TBD“ fehlen `license`
   und `license-files`. Sonst ändert sich `pyproject.toml` nur um die Zeile
-  `license-files`, und `Cargo.toml` bleibt gleich.
-- [ ] AC-5 — Gegeben echte Pakete eines Projekts mit Doppellizenz, dann enthalten Wheel,
+  `license-files`, und `Cargo.toml` bleibt gleich. — belegt: Skript-Tests in `render.sh`
+  (Lizenzfelder je Lizenzart); sechs erzeugte Projekte mit `just check`, die drei
+  Python-Projekte auch mit `uv build`, und der Vergleich mit dem Render vor F-100 (siehe
+  Verlauf F-100d).
+- [x] AC-5 — Gegeben echte Pakete eines Projekts mit Doppellizenz, dann enthalten Wheel,
   sdist und das Cargo-Paket beide Texte, npm- und pnpm-Pakete ebenso. Das gilt bei Cargo,
   npm und pnpm auch mit den Dateilisten aus der `MODULE.md`. Mit einer Lizenz enthalten
   Wheel und sdist die `LICENSE`. Negativ: Mit diesen Listen fehlen `private/README.md` und
-  `license-policy.txt`.
+  `license-policy.txt`. — belegt: `uv build`, `cargo package --list`, `npm pack` und
+  `pnpm pack` mit gelistetem Inhalt (siehe Verlauf F-100d).
 - [x] AC-6 — Gegeben `choose-license`, wenn man den Skill liest, dann bietet er
   `MIT OR Apache-2.0` an, empfiehlt es für Rust-Bibliotheken zum Veröffentlichen und folgt
   R5. Standard bleibt Apache-2.0. Negativ: Bei einem anderen Paar sagt er, dass das Kit
@@ -230,16 +236,21 @@ offiziellen Dokus und echte Pakete aus Wegwerf-Projekten:
   „TBD“, und bei „TBD“ bleibt der Wechsel auf öffentlich gesperrt. — belegt: `go-public`
   Schritt 3 und `update-conventions` A2 Schritt 2 (Abschnitt „Lizenz“) und A3 Schritt 1
   gegen R2 und R6 gelesen; `just check`.
-- [ ] AC-9 — Gegeben Projekte vom Stand 3.9.0 mit einer Lizenz, mit „TBD“, mit
+- [x] AC-9 — Gegeben Projekte vom Stand 3.9.0 mit einer Lizenz, mit „TBD“, mit
   `MIT OR Apache-2.0` und nur einer `LICENSE` sowie mit `MPL-2.0 OR MIT`, wenn man sie
   abgleicht, dann gibt es keinen Konflikt und keinen Abbruch, auch ohne `YEAR`. Beim
   Projekt mit Doppellizenz ändert sich CONTRIBUTING nach R3. Negativ: Bei den anderen
   bleibt CONTRIBUTING gleich. Der Abgleich verändert weder Lizenz- noch Paketdateien.
-- [ ] AC-10 — Gegeben das Kit, wenn `just check-all` läuft, dann ist es grün. Der Validator
+  — belegt: `merge` und `zones` mit vier Projekten vom Stand 3.9.0 ohne `YEAR` (siehe
+  Verlauf F-100d).
+- [x] AC-10 — Gegeben das Kit, wenn `just check-all` läuft, dann ist es grün. Der Validator
   prüft auch `#`-Blockmarken: ob ihr Name im MANIFEST steht und ob sie paarweise sind.
   MANIFEST, README, Skill-Übersicht und die `MODULE.md` von python, rust und ts-node sind
   angepasst. Der CHANGELOG hat `### Template` mit den Schritten für bestehende Projekte.
   Negativ: Eine unbekannte oder eine nicht geschlossene `#`-Marke ist ein Fund.
+  — belegt: `just check-all` (6.111 Skript-Tests) und
+  `just version-rule --since origin/main`; Gegenproben des Validators (siehe Verlauf
+  F-100b und F-100d); Dateien in F-100a bis F-100c angepasst.
 
 ### Randfälle
 
@@ -637,3 +648,45 @@ waren schon in F-100b erledigt.
   - Für andere einzelne Lizenzen war die Urheberzeile nicht geregelt (EC-10).
   - Der CHANGELOG schrieb `choose-stack` auch Lizenzdateien und Texte zu; es übernimmt
     nur die Paketangaben.
+
+### F-100d — fertig 2026-12-02
+
+**Umgesetzt:** Durchlauf mit echten Werkzeugen in Wegwerf-Projekten. Er fand keinen
+Fehler, am Kit änderte sich nichts.
+
+- **Lizenztexte (AC-3):** Gegen die Lizenz-Schnittstelle von GitHub ist der Apache-Text
+  gleich, Leerraum nicht gezählt. Der MIT-Text weicht nur in der Urheberzeile ab; ihr
+  Platzhalter `{{PROJECT_NAME}}` ist der einzige, und der Render füllt ihn.
+- **Paketangaben (AC-4):** python und rust je mit einer Lizenz, der Doppellizenz und
+  „TBD“: `just check` ist in allen sechs Projekten grün, `uv build` läuft in den drei
+  Python-Projekten. Gegen den Render vor F-100 hat `pyproject.toml` nur `license-files`
+  mehr, `Cargo.toml` bleibt gleich, und bei „TBD“ fehlt `license = "TBD"`.
+- **Pakete (AC-5):** Bei der Doppellizenz enthalten Wheel und sdist, `cargo package`,
+  `npm pack` und `pnpm pack` beide Texte, auch mit den Listen aus der `MODULE.md`. Mit
+  ihnen fehlen `private/README.md` und `license-policy.txt`. Mit einer Lizenz enthalten
+  Wheel und sdist die `LICENSE`, und die Metadaten nennen den Ausdruck als
+  `License-Expression`.
+- **Abgleich vom Stand 3.9.0 (AC-9):** vier Python-Projekte ohne `YEAR`, angelegt wie mit
+  `new-project` 3.9.0, mit `merge` und `zones`: kein Konflikt, kein Abbruch.
+  `CONTRIBUTING.md` ändert sich nur beim Projekt mit Doppellizenz. Lizenz- und
+  Paketdateien bleiben, und `zones` bietet keine Lizenzdatei an.
+- **Wechsel nach `choose-license` § 3** mit dessen Skript-Befehlen: eine Lizenz →
+  Doppellizenz → eine Lizenz, „TBD“ → Doppellizenz → „TBD“. Danach gleicht das Projekt
+  jeweils einem neuen mit dieser Lizenz. Die Zählung nannte zwei andere Adressen, davon
+  ein Bot. Eine behaltene `LICENSE` ergab drei Lizenzdateien (EC-4), eine eigene
+  Urheberzeile blieb mit gezeigtem Unterschied (EC-7), und `CONTRIBUTING.md` kam ohne
+  Konflikt.
+- **Gesamt (AC-10):** `just check-all` grün, `just version-rule --since origin/main` OK.
+  Eine unbekannte und eine nicht geschlossene `#`-Marke sind je ein Fund des Validators.
+
+**Entscheidungen:** keine.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+
+- Unabhängiges Review mit einem Befund, bestätigt und behoben: Der Beleg zu AC-4 nannte
+  `uv build` für alle sechs Projekte, es lief nur in den drei Python-Projekten.
+- Ohne die Dateilisten packen Cargo, npm und pnpm auch `license-policy.txt` und
+  `private/README.md` ein. Die `MODULE.md` empfiehlt die Listen, und die Vorlagen sperren
+  das Veröffentlichen (`publish = false`, `private`); eine neue Aufgabe entsteht nicht.
