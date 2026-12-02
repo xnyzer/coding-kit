@@ -44,10 +44,10 @@ with its reasons.
 
 Stand 2026-12-02.
 
-1. **[F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) → [F-081](F-081-index-pruefung-genauer.md) → [F-080](F-080-stop-hook-und-reine-erfassungen.md) →
-   [F-078](F-078-template-defaults-korrigieren.md)** — kommen noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): erst die Laufzeit des
-   Privacy-Lints, damit ein langer base64url-Block den Commit nicht aufhält, dann die
-   kleinen Korrekturen an Index-Prüfung, Stop-Hook und Template-Defaults.
+1. **[F-081](F-081-index-pruefung-genauer.md) → [F-080](F-080-stop-hook-und-reine-erfassungen.md) →
+   [F-078](F-078-template-defaults-korrigieren.md)** — kommen noch in Release 3.11.0, vor
+   [F-068](F-068-dokumentmodell-migration-verlustfrei.md): kleine Korrekturen an
+   Index-Prüfung, Stop-Hook und Template-Defaults.
 2. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen
    der Altdateien sperrt.
 3. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert
@@ -113,7 +113,6 @@ Stand 2026-12-02.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
-| [F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) | Privacy-Lint und Validator auf langen Zeilen linear machen | IN-PROGRESS |  |
 
 ### Closed
 
@@ -122,6 +121,7 @@ Stand 2026-12-02.
 | [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und die Blocklist anbieten | DONE | 2026-12-02 |
 | [F-100](F-100-doppellizenzen-fuer-projekte.md) | Doppellizenzen für Projekte unterstützen | DONE | 2026-12-02 |
 | [F-101](F-101-doppelten-testlauf-in-der-ci-beheben.md) | Doppelt gestarteten Skript-Testlauf in der CI beheben | DONE | 2026-12-02 |
+| [F-102](F-102-email-suche-im-privacy-lint-beschleunigen.md) | Privacy-Lint und Validator auf langen Zeilen linear machen | DONE | 2026-12-02 |
 | [F-096](F-096-projekte-ordner-ausserhalb-sync-ordner.md) | Projekte-Ordner außerhalb synchronisierter Ordner vorschlagen | DONE | 2026-12-01 |
 | [F-098](F-098-skript-tests-gruppen-parallel.md) | Skript-Tests nach Gruppen auswählen und parallel ausführen | DONE | 2026-12-01 |
 | [F-099](F-099-rust-als-stack-modul.md) | Rust als volles Stack-Modul aufnehmen | DONE | 2026-12-01 |

@@ -2,10 +2,10 @@
 id: F-102
 title: Privacy-Lint und Validator auf langen Zeilen linear machen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-02
-done:
+done: 2026-12-02
 depends-on: F-093
 superseded-by:
 ---
@@ -134,32 +134,44 @@ gezielte Fälle für jeden neuen Weg im Code.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben eine Zeile mit 300.000 Zeichen nur aus Buchstaben, nur aus Ziffern
+- [x] AC-1 — Gegeben eine Zeile mit 300.000 Zeichen nur aus Buchstaben, nur aus Ziffern
   oder aus base64url-Zeichen, wenn der Lint die Datei prüft, dann ist er mit System-awk
   und mit mawk in unter 1 Sekunde fertig, ohne Fund. Negativ: Steht am Ende der Zeile
-  ein `@` mit gültigem Host, ist das weiter ein Fund.
-- [ ] AC-2 — Gegeben die Testdatei aus R5, wenn der Zeittest in `privacy.sh` läuft, dann
+  ein `@` mit gültigem Host, ist das weiter ein Fund. — belegt: Messung mit dem fertigen
+  Lint (Verlauf F-102c), 300.000 Buchstaben, Ziffern oder base64url-Zeichen in 0,02 bis
+  0,04 s mit System-awk und mawk; mit einer Adresse am Ende ein Fund in 0,07 bzw.
+  0,05 s.
+- [x] AC-2 — Gegeben die Testdatei aus R5, wenn der Zeittest in `privacy.sh` läuft, dann
   ist der Lint in jeder Kombination aus Shell und awk in höchstens 3 Sekunden fertig, mit
   der erwarteten Zahl an Funden. Negativ: Mit dem alten Lint in einer Wegwerf-Kopie wird
-  der Test rot.
-- [ ] AC-3 — Gegeben die Dateien des Kits und die Zufallszeilen aus R6, wenn alter und
+  der Test rot. — belegt: Zeittest „privacy F-102: five kinds of long line take at most
+  3 seconds“ in `privacy.sh`, grün unter dash und bash, mit System-awk und mawk; mit dem
+  alten Lint scheitert genau er, je Kombination einmal (Verlauf F-102c).
+- [x] AC-3 — Gegeben die Dateien des Kits und die Zufallszeilen aus R6, wenn alter und
   neuer Lint sie prüfen, dann sind die Ausgaben mit System-awk und mit mawk Zeichen für
   Zeichen gleich; ebenso die Funde der E-Mail-Suche im alten und neuen Validator.
   Negativ: Eine absichtlich verfälschte Regel im neuen Lint macht den Vergleich rot —
-  so ist belegt, dass er greift.
-- [ ] AC-4 — Gegeben die gemeinsamen Fälle und neue gezielte Fälle für die neuen Wege
+  so ist belegt, dass er greift. — belegt: Vergleiche mit Wegwerf-Skripten (Verlauf
+  F-102a bis F-102c): im Validator 0 Abweichungen über 281 Dateien und 20.500 Texte, im
+  Lint Zeichen für Zeichen gleiche Ausgabe über 281 Dateien und 27 erzeugte Dateien mit
+  38.195 Funden; jede der 13 verfälschten Kopien (3 im Validator, 10 im Lint) weicht ab.
+- [x] AC-4 — Gegeben die gemeinsamen Fälle und neue gezielte Fälle für die neuen Wege
   (Treffer am Zeilenanfang, Adressen in einem Wort hinter `://`, Produktname am
   Zeilenanfang vor einer IP, viele Pfade in einem Wort), wenn `just check` läuft, dann
   bestehen Lint und Validator alle. Negativ: Je neuem Weg macht eine geänderte Regel in
-  einer Wegwerf-Kopie die Gruppe `privacy` rot.
+  einer Wegwerf-Kopie die Gruppe `privacy` rot. — belegt: `just check` mit 62
+  gemeinsamen und 5 gezielten Fällen, 6.423 Prüfungen, 0 Fehler; jede verfälschte Kopie
+  scheitert an ihrem Fall (Verlauf F-102a bis F-102c).
 - [x] AC-5 — Gegeben eine Zeile mit 10.000 Adressen nur durch Komma getrennt, wenn der
   Validator sie prüft, dann ist er in unter 1 Sekunde fertig, mit denselben 10.000
   Funden. Negativ: 300.000 Buchstaben bleiben so schnell wie heute. — belegt: Messung
   beim Bauen (Verlauf F-102a), 0,022 s mit 10.000 Funden statt 45 s; 300.000 Buchstaben
   0,005 s.
-- [ ] AC-6 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
+- [x] AC-6 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
   laufen, dann sind beide grün; der CHANGELOG nennt die Änderung unter 3.11.0 mit einem
-  Abschnitt `### Template`.
+  Abschnitt `### Template`. — belegt: `just check-all` grün (6.423 Prüfungen),
+  `just version-rule` OK; CHANGELOG 3.11.0 mit Punkten unter `### Template`, beim
+  Validator und bei den Tests.
 
 ### Randfälle
 
@@ -445,3 +457,63 @@ falsche Grenze im Code unbemerkt (Gegenprobe).
      nennt er die Kosten je gefundener Adresse.
 - Offen bis F-102c: AC-1 (Ziffern), AC-3 und AC-4 brauchen noch die IP- und
   Pfad-Suche; AC-3 belegt der letzte Vergleich über den fertigen Lint.
+
+### F-102c — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `privacy-lint.sh`:
+  - `scan_ips`: Das Suchmuster verlangt vor der ersten Ziffer ein Zeichen, das keine
+    Ziffer ist; vor dem Rest der Zeile steht ein Leerzeichen. So setzt die Suche nur am
+    Anfang einer Ziffernfolge an.
+  - `is_ip`: Den Produktnamen vor einem `/` sucht ein Muster mit dem Zeichen davor,
+    über dem Text davor mit einem Leerzeichen vorn — das steht für den Zeilenanfang und
+    ist selbst ein Öffner. So setzt die Suche nur am Anfang eines Namens an.
+  - `scan_paths`: Eine Suche findet die Folge von Pfadzeichen vor dem Treffer; der Teil
+    vor ihrem ersten Schrägstrich entscheidet wie bisher. Der Lauf zurück Zeichen für
+    Zeichen ist weg.
+  - Die Kommentare an allen drei nennen den Grund und die Kosten je Treffer.
+- `privacy.sh`: fünf gezielte Fälle — eine IP und ein Produktname am Zeilenanfang, `~`
+  vor einem Pfad, Pfade in einem Wort am Zeilenanfang, zwei Pfade hintereinander — und
+  der Zeittest. `pl_long_lines` schreibt die fünf Arten langer Zeilen (je 40.000
+  Buchstaben, Ziffern und Buchstaben vor einer IP, je 1.000 Adressen und Pfade in einem
+  Wort, zusammen 1.001 Funde); gemessen wird mit `date +%s`, die Grenze sind 3 Sekunden.
+- CHANGELOG 3.11.0: Der Punkt unter `### Template` nennt jetzt auch IPs, Produktnamen
+  und Pfade, der Punkt zu den Tests die Fälle und den Zeittest.
+- Belege:
+  - Vergleich alt gegen neu, mit System-awk und mawk: 281 Dateien des Kits und 27
+    erzeugte Dateien, davon 7 aus Bausteinen für IPs und Pfade (8.236 Zeilen mit einem
+    Namen vor einer IP, 114 mit `~` vor einem Pfad, 2.071 mit `§` vor einer IP), geben
+    Zeichen für Zeichen dieselbe Ausgabe — 38.195 Funde, davon 16.014 IPs und 11.496
+    Pfade.
+  - Fünf verfälschte Kopien der IP- und Pfad-Suche weichen im Vergleich ab. In der
+    Gruppe `privacy` blieben drei davon zuerst grün (IP am Zeilenanfang, `~` vor dem
+    Pfad, Pfadzeichen am Zeilenanfang); mit den gezielten Fällen scheitert jede an ihrem
+    Fall. Eine Namenssuche ab jedem Buchstaben erwischt zusätzlich der Zeittest.
+  - Für die Datei des Zeittests braucht der alte Lint 38 s mit System-awk und 51 s mit
+    mawk, der neue unter einer Sekunde; in den Tests scheitert mit dem alten genau der
+    Zeittest, der Lauf dauert 58 s.
+  - Laufzeit mit System-awk / mawk: 300.000 Ziffern 0,04 / 0,03 s; 20.000 Ziffern
+    0,01 / 0,01 s (vorher 2,4 / 5,0 s); Buchstaben vor einer IP 0,02 / 0,01 s (vorher
+    2,3 / 4,4 s); 2.200 Pfade in einem Wort 0,16 / 0,20 s (vorher 59 / 3,5 s).
+  - EC-9: 10 MB Text des Kits in einer Datei 1,05 / 0,31 s statt 1,10 / 0,64 s.
+  - `just check-all`: 6.423 Prüfungen, 0 Fehler; `just version-rule`: OK.
+
+**Entscheidungen:**
+
+- 2.500 IPs in einer Zeile brauchen im System-awk 0,55 statt 0,44 s, weil jeder Treffer
+  seine Zeile einmal mehr kopiert. Das liegt in der Grenze aus R3; eine Abkürzung nur
+  für diesen Fall wäre zusätzlicher Code ohne praktischen Nutzen.
+
+**Abweichung vom Plan:** Der Vergleich bekam sieben Dateien aus Bausteinen für IPs und
+Pfade, weil die Zufallszeilen kaum vollständige IPs enthielten.
+
+**Funde:**
+
+- Selbst-Review: Der Kommentar an `scan_paths` versprach zuerst zu viel; er nennt jetzt
+  die Kosten je Treffer wie der an `scan_emails`.
+- Unabhängiges Review, ein Befund, am Text bestätigt und behoben: Der CHANGELOG zählte
+  den Produktnamen zu den Suchen, die nicht mehr Zeichen für Zeichen zurückgehen. Der
+  alte Code war schon eine Suche, setzte aber bei jedem Buchstaben neu an; jetzt steht
+  der Name bei den Suchen, die nur am Anfang einer Folge ansetzen. Plan und Kommentar
+  im Lint sagten es schon richtig.

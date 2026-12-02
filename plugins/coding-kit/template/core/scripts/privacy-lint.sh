@@ -161,23 +161,29 @@ scan_patterns() {  # FILE LOCK (1 for a lock file or pin list, else 0)
       return (i < 1) ? "" : substr(s, i, 1)
     }
 
-    # Absolute local path: walk back from /Users/ or /home/ over the characters of the
-    # path to its first slash; a letter, digit, ".", "_" or "-" before that slash means
-    # a word list or a relative path.
-    function scan_paths(line,    rest, off, start, k, first) {
+    # Absolute local path: from /Users/ or /home/ back over the characters of the path to
+    # its first slash; a letter, digit, ".", "_" or "-" before that slash means a word
+    # list or a relative path. One search finds the run of path characters in front
+    # instead of a walk character by character: the macOS awk measures the whole line
+    # for every substr(). Each path found still costs a few passes over its line.
+    function scan_paths(line,    rest, off, at, len, start, run, head) {
       rest = line
       off = 0
       while (match(rest, /\/(Users|home)\/[A-Za-z0-9_.-]+/)) {
-        start = off + RSTART
-        first = start
-        for (k = start - 1; k >= 1 && char_at(line, k) ~ /[A-Za-z0-9._~\/-]/; k--) {
-          if (char_at(line, k) == "/") first = k
-        }
-        if (char_at(line, first - 1) !~ /[A-Za-z0-9._-]/) {
-          report("absolute local path", substr(rest, RSTART, RLENGTH))
-        }
-        off += RSTART + RLENGTH - 1
-        rest = substr(rest, RSTART + RLENGTH)
+        # Kept apart: the search for the run calls match() itself.
+        at = RSTART
+        len = RLENGTH
+        start = off + at
+        # The run of path characters right before START. A blank in front stands in for
+        # the start of the line, so the pattern can ask for a character that is not part
+        # of a path and starts only where a run begins.
+        match(" " substr(line, 1, start - 1), /[^A-Za-z0-9._~\/-][A-Za-z0-9._~\/-]*$/)
+        run = substr(line, start - RLENGTH + 1, RLENGTH - 1)
+        # What stands before the first slash of the run, or before START without one.
+        head = substr(run, 1, index(run "/", "/") - 1)
+        if (head !~ /[A-Za-z0-9._-]$/) report("absolute local path", substr(rest, at, len))
+        off += at + len - 1
+        rest = substr(rest, at + len)
       }
     }
 
@@ -198,19 +204,29 @@ scan_patterns() {  # FILE LOCK (1 for a lock file or pin list, else 0)
       before = substr(line, 1, start - 1)
       if (lock) return before ~ /(:\/\/|@)$/
       if (before ~ /§[ \t]*$/) return 0
-      if (match(before, /[A-Za-z][A-Za-z0-9_-]*\/$/)) {
-        if (RSTART == 1 || index(openers, char_at(before, RSTART - 1)) > 0) return 0
+      # A product name before the slash: it starts with a letter, at the start of the line
+      # or after an opener. The blank in front stands in for the start of the line (it is
+      # an opener too), so the pattern asks for the character before the name and starts
+      # only where a name begins, not at every letter of a long word.
+      if (match(" " before, /[^A-Za-z0-9_-][A-Za-z][A-Za-z0-9_-]*\/$/)) {
+        if (index(openers, substr(" " before, RSTART, 1)) > 0) return 0
       }
       return 1
     }
 
+    # Four numbers joined by dots. The search starts only where a run of digits begins —
+    # the pattern asks for a character before it that is no digit, and a blank in front
+    # of the rest stands in for the start of the rest — so a long run of digits is not
+    # tried at every one of its digits.
     function scan_ips(line,    rest, off, at, len, start, cand) {
       rest = line
       off = 0
-      while (match(rest, /[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) {
-        # Kept apart: is_ip calls match() itself, which resets RSTART and RLENGTH.
+      while (match(" " rest, /[^0-9][0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) {
+        # Kept apart: is_ip calls match() itself, which resets RSTART and RLENGTH. The
+        # match starts one character before the first digit, which therefore stands at
+        # RSTART of rest.
         at = RSTART
-        len = RLENGTH
+        len = RLENGTH - 1
         start = off + at
         cand = substr(rest, at, len)
         if (is_ip(line, cand, start, start + len)) report("IP address", cand)

@@ -68,7 +68,10 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
 - **Tests:** Die Skript-Tests schicken dieselben Fälle durch den Privacy-Lint, dazu
   Git-Abhängigkeiten in Lock-Dateien und Zeilen der Allowlist mit ganzen Adressen.
   Clone-URLs mit Organisation oder Token vor dem Host setzen sie erst beim Lauf zusammen,
-  damit der Validator sie nicht meldet.
+  damit der Validator sie nicht meldet. Für F-102 prüfen gezielte Fälle eine IP und einen
+  Produktnamen am Zeilenanfang, `~` vor einem Pfad und Pfade in einem Wort. Ein Zeittest
+  verlangt, dass der Lint fünf Arten langer Zeilen in höchstens 3 Sekunden prüft; der
+  alte brauchte dafür 30 bis 60 Sekunden.
 
 ### Template
 
@@ -85,11 +88,13 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   - Eine Zeile `allow` gibt genau die gemeldete ganze Adresse frei, auch mit
     Fortsetzung oder mit dem, was in einer URL davor steht, etwa `$TOKEN`. Ein Wert mit
     Benutzer und Passwort vor dem `@` ist eine ungültige Zeile.
-  - Lange Zeilen bremsen die E-Mail-Suche nicht mehr (F-102). Sie setzt nur am Anfang
-    einer Folge von Adresszeichen an statt ab jedem ihrer Zeichen, und den Teil einer URL
-    vor einer Adresse sucht sie nur seit der Adresse davor. Eine Zeile aus 300.000
-    Buchstaben dauerte Minuten, jetzt Bruchteile einer Sekunde. Die Funde bleiben
-    gleich; zu tun ist nichts.
+  - Lange Zeilen bremsen den Lint nicht mehr (F-102). Die Suchen nach E-Mail-Adressen,
+    IPs und einem Produktnamen vor einer IP setzen nur am Anfang einer Folge von
+    Adresszeichen, Ziffern oder Buchstaben an statt ab jedem ihrer Zeichen. Den Teil
+    einer URL vor einer Adresse und die Pfadzeichen vor einem lokalen Pfad findet je
+    eine Suche, statt Zeichen für Zeichen zurückzugehen. Eine Zeile aus 300.000
+    Buchstaben oder Ziffern dauerte Minuten, jetzt Bruchteile einer Sekunde; normale
+    Dateien sind nicht langsamer. Die Funde bleiben gleich; zu tun ist nichts.
 - **`privacy-allowlist.txt` (managed):** Der Kopf erklärt die ganze Adresse und nennt
   selbst betriebene Git-Server (`git@<host>`) und Azure-Adressen mit Organisation
   (`<org>@dev.azure.com`) als typische Zeilen. Eigene `allow`-Zeilen bleiben beim

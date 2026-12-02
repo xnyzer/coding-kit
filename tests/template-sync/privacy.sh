@@ -1,10 +1,10 @@
 # Privacy lint cases for tests/template-sync/run.sh — sourced after sync.sh, uses the
 # helpers of both. They test the template script scripts/privacy-lint.sh along the rule
 # table of F-069 (R1 to R8), run the shared cases of tests/privacy-cases.txt, which the
-# kit's validator checks itself against too, and test the blocklist command of
-# template-sync.sh (F-093). Values the kit's own validator would report as leaks (IP
-# addresses, local paths, email addresses) are put together at run time, so this file
-# holds none of them.
+# kit's validator checks itself against too, test the blocklist command of
+# template-sync.sh (F-093) and the time the lint takes on long lines (F-102). Values the
+# kit's own validator would report as leaks (IP addresses, local paths, email addresses)
+# are put together at run time, so this file holds none of them.
 
 PL=$TEMPLATE/core/scripts/privacy-lint.sh
 
@@ -64,6 +64,25 @@ pl_count() {
 pl_names() {
   pl_scan "$1"
   [ "$PL_RC" = 1 ] && sed -n 's/.* leaked — //p' "$TMP/pl-out" | grep -qxF -- "$2"
+}
+
+# pl_long_lines — one line each of the five kinds that took time in the square of their
+# length before F-102: 40,000 letters, 40,000 digits, 40,000 letters before an address,
+# 1,000 email addresses in one word and 1,000 local paths in one word. They hold 1,001
+# findings — the address and the email addresses; the paths stand inside a word.
+pl_long_lines() {
+  awk -v ip="$(pl_ip 10 1 2 3)" -v at="$PL_AT" -v users="$PL_USERS" '
+    function run(piece, count,    i) {
+      for (i = 0; i < count; i++) printf "%s", piece
+    }
+    BEGIN {
+      run("a", 40000); print ""
+      run("1", 40000); print ""
+      run("a", 40000); print ip
+      for (i = 0; i < 1000; i++) printf "x%d%scorp.lan,", i, at
+      print ""
+      run("a" users "/b", 1000); print ""
+    }'
 }
 
 # pl_case KIND VALUE TEXT — a shared case: scanning TEXT gives no finding (clean) or
@@ -261,6 +280,34 @@ run_privacy_cases() {
   check "privacy R6: a deeper path is found" pl_finds r6-found.md "$PL_USERS/joe"
   pl_put r6-clean.md "Columns: Name$PL_USERS/Groups" "relative: src$PL_HOME/x"
   check "privacy R6: a word list and a relative path pass" pl_clean r6-clean.md
+
+  # F-102 — the IP and path searches start only where a run begins and find what stands
+  # in front with one search. Each of these ways has a case of its own.
+  pl_put f102-ip.md "$(pl_ip 10 1 2 6) is the host"
+  check "privacy F-102: an address at the start of a line is found" \
+    pl_finds f102-ip.md "$(pl_ip 10 1 2 6)"
+  pl_put f102-name.ts "Chrome/$(pl_ip 131 0 0 0) is a version"
+  check "privacy F-102: a product name at the start of a line passes" pl_clean f102-name.ts
+  pl_put f102-tilde.md "see ~$PL_USERS/jane"
+  check "privacy F-102: a tilde is no word before a path" pl_finds f102-tilde.md "$PL_USERS/jane"
+  pl_put f102-word.md "Name$PL_USERS/Groups$PL_HOME/Teams"
+  check "privacy F-102: paths in a word at the start of a line pass" pl_clean f102-word.md
+  pl_put f102-paths.md "$PL_USERS/jane$PL_USERS/joe"
+  check "privacy F-102: two paths in a row are both found" \
+    eval 'pl_count f102-paths.md "$PL_USERS/jane" 1 && pl_count f102-paths.md "$PL_USERS/joe" 1'
+
+  # F-102 — a long line costs time in proportion to its length. The old lint needed 30
+  # to 60 seconds for these lines, the new one well under one; 3 seconds leave room for
+  # slow and busy machines. A return of the old behaviour fails after about a minute
+  # instead of hanging.
+  pl_long_lines > "$TMP/pl-files/f102-long.md"
+  pl_start=$(date +%s)
+  pl_scan f102-long.md
+  pl_seconds=$(($(date +%s) - pl_start))
+  check "privacy F-102: five kinds of long line take at most 3 seconds" \
+    test "$pl_seconds" -le 3
+  check "privacy F-102: the long lines give their 1,001 findings" \
+    eval '[ "$PL_RC" = 1 ] && [ "$(grep -c " leaked — " "$TMP/pl-out")" = 1001 ]'
 
   # R7 — reserved example domains pass, look-alikes do not.
   pl_put r7-found.md "jane${PL_AT}example.co and jane${PL_AT}example.com.evil.de"
