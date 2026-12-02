@@ -67,8 +67,10 @@ EMAIL_WORD_RE = re.compile(r"(?<![A-Za-z0-9._%+-])" + EMAIL_RE.pattern)
 HOST_CONTINUATION_RE = re.compile(r"(?:[-_.]*[A-Za-z0-9]+)+")
 # Blanks, quotes and brackets end the word in front of an address, and so does the end of
 # a line. When that word holds a URL, what stands between :// and the address (a user
-# name, a password) is part of it.
-WORD_BOUNDARIES = frozenset(" \t\n\"'`<>()[]{}")
+# name, a password) is part of it — unless a /, ? or # of the URL stands between, which
+# puts the address in the path or query. Each of these characters stops the part of a
+# URL in front of an address; an address itself holds none of them.
+URL_PART_STOPS = frozenset(" \t\n\"'`<>()[]{}/?#")
 # Documentation values: GitHub noreply addresses and anthropic.com (the Co-Authored-By
 # trailer), example.com, example.net, example.org with their subdomains and the reserved
 # top-level domains — matched against the whole address, from @ or a dot on.
@@ -321,20 +323,26 @@ def check_privacy(path: Path, text: str, findings: list[str]) -> None:
         findings.append(f"{rel}: email address leaked — {email}")
 
 
-def whole_address(text: str, start: int, end: int) -> tuple[str, int]:
+def last_url_stop(text: str, lo: int, hi: int, previous: int) -> int:
+    """The index of the last URL_PART_STOPS character in TEXT[lo:hi], or PREVIOUS when
+    that stretch holds none."""
+    found = max(text.rfind(c, lo, hi) for c in URL_PART_STOPS)
+    return found if found >= 0 else previous
+
+
+def whole_address(text: str, start: int, end: int, stop: int) -> tuple[str, int]:
     """The address EMAIL_RE found from START to END in TEXT, made whole: with what
     continues its host and, at the user position of a URL, with what stands between ://
-    and it. Returns the address and the index right after it."""
+    and it. STOP is the index of the last URL_PART_STOPS character before START, -1 when
+    there is none. Returns the address and the index right after it."""
     continuation = HOST_CONTINUATION_RE.match(text, end)
     if continuation:
         end = continuation.end()
-    word_start = start
-    while word_start > 0 and text[word_start - 1] not in WORD_BOUNDARIES:
-        word_start -= 1
-    _, separator, in_url = text[word_start:start].rpartition("://")
-    # Behind the first /, ? or # the address stands in the path or query, not as the user.
-    if not separator or any(c in in_url for c in "/?#"):
-        in_url = ""
+    # No stop stands between STOP and START, so a :// that ends at STOP is the last one in
+    # the word, and no /, ? or # follows it: what stands behind it is the user part.
+    in_url = ""
+    if stop >= 2 and text[stop - 2 : stop + 1] == "://":
+        in_url = text[stop + 1 : start]
     return in_url + text[start:end], end
 
 
@@ -346,11 +354,18 @@ def next_email(text: str, pos: int) -> re.Match[str] | None:
 
 
 def email_leaks(text: str) -> list[str]:
-    """Every whole email address in TEXT the privacy rules do not allow, in order."""
+    """Every whole email address in TEXT the privacy rules do not allow, in order.
+
+    The last stop before an address is searched only from the end of the address before
+    it: that address and the part of a URL in front of it hold no stop, so its stop still
+    holds when the stretch in between has none. Searching back to the word start for each
+    address instead takes quadratic time when many addresses share one word."""
     leaks = []
     pos = 0
+    stop = -1
     while match := next_email(text, pos):
-        email, pos = whole_address(text, match.start(), match.end())
+        stop = last_url_stop(text, pos, match.start(), stop)
+        email, pos = whole_address(text, match.start(), match.end(), stop)
         lower = email.lower()
         if lower not in SSH_USERS and not ALLOWED_EMAIL_RE.search(lower):
             leaks.append(email)

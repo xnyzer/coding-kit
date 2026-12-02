@@ -2,7 +2,7 @@
 id: F-102
 title: Privacy-Lint und Validator auf langen Zeilen linear machen
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-02
 done:
@@ -152,9 +152,11 @@ gezielte Fälle für jeden neuen Weg im Code.
   Zeilenanfang vor einer IP, viele Pfade in einem Wort), wenn `just check` läuft, dann
   bestehen Lint und Validator alle. Negativ: Je neuem Weg macht eine geänderte Regel in
   einer Wegwerf-Kopie die Gruppe `privacy` rot.
-- [ ] AC-5 — Gegeben eine Zeile mit 10.000 Adressen nur durch Komma getrennt, wenn der
+- [x] AC-5 — Gegeben eine Zeile mit 10.000 Adressen nur durch Komma getrennt, wenn der
   Validator sie prüft, dann ist er in unter 1 Sekunde fertig, mit denselben 10.000
-  Funden. Negativ: 300.000 Buchstaben bleiben so schnell wie heute.
+  Funden. Negativ: 300.000 Buchstaben bleiben so schnell wie heute. — belegt: Messung
+  beim Bauen (Verlauf F-102a), 0,022 s mit 10.000 Funden statt 45 s; 300.000 Buchstaben
+  0,005 s.
 - [ ] AC-6 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
   laufen, dann sind beide grün; der CHANGELOG nennt die Änderung unter 3.11.0 mit einem
   Abschnitt `### Template`.
@@ -336,3 +338,50 @@ Verworfen:
   Messung mit 300.000 Ziffern; ein Lauf über `--all` im Kit vorher und nachher (EC-9).
 - CHANGELOG 3.11.0: den Punkt unter `### Template` ergänzen.
 - Erfüllt AC-2, AC-6 und die übrigen Teile von AC-1, AC-3 und AC-4.
+
+## Verlauf
+
+### F-102a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `scripts/validate.py`: `email_leaks` merkt sich das letzte Zeichen, das den Teil einer
+  URL vor einer Adresse beendet (`URL_PART_STOPS`: Leerzeichen, Tab, Zeilenende,
+  Anführungszeichen, Klammern, `/`, `?`, `#`), und sucht ein neues nur in der Lücke seit
+  der vorigen Adresse (`last_url_stop`). Endet an dieser Stelle ein `://`, gehört der
+  Text dahinter zur Adresse (`whole_address`). Der Lauf zurück zum Wortanfang je Adresse
+  ist weg; `WORD_BOUNDARIES` geht in `URL_PART_STOPS` auf.
+- `tests/privacy-cases.txt`: sechs neue Fälle, jetzt 60 — mehrere Adressen in einem Wort
+  hinter `ssh://`, getrennt durch Komma, `/`, ein zweites `ssh://` oder ein Leerzeichen,
+  dazu zwei Adressen ohne URL und ein `://` ganz am Textanfang.
+- CHANGELOG 3.11.0: ein Unterpunkt beim Validator.
+- Belege:
+  - Vergleich alt gegen neu mit einem Wegwerf-Skript: 281 Dateien des Kits und 20.500
+    Zufallstexte aus den kritischen Zeichen, 0 Abweichungen bei 11.721 Funden, davon 391
+    mit URL-Teil oder zweitem `@`. Drei verfälschte Kopien weichen 577-, 2- und 38-mal
+    ab.
+  - Alle 60 Fälle bestehen im alten und im neuen Validator. Die verfälschten Kopien
+    scheitern daran, zwei nur an je einem der neuen Fälle.
+  - Gruppe `privacy` mit dem unveränderten Lint: 423 Prüfungen unter dash und bash, mit
+    System-awk und mawk, 0 Fehler.
+  - 10.000 Adressen in einem Wort: 0,022 s statt 45 s; 300.000 Buchstaben oder Ziffern
+    0,005 s.
+
+**Entscheidungen:**
+
+- Die letzte Stelle in der Lücke findet ein `rfind` je Zeichen aus `URL_PART_STOPS`
+  statt eines Suchmusters: leichter zu lesen, und jede Lücke wird nur einmal je Zeichen
+  durchsucht.
+
+**Abweichung vom Plan:** Geplant war ein Fall „Adresse am Zeilenanfang“; den decken alte
+Fälle schon ab. Neu ist stattdessen ein `://` ganz am Textanfang — ohne ihn bliebe eine
+falsche Grenze im Code unbemerkt (Gegenprobe).
+
+**Funde:**
+
+- Selbst-Review: keine.
+- Unabhängiges Review, ein Befund, am Text bestätigt und behoben: Der CHANGELOG sprach
+  von 10.000 Adressen „in einer Zeile“; langsam waren sie nur in einem Wort. Die übrigen
+  Stellen sagten schon „in einem Wort“.
+- Offen bis F-102b und F-102c: AC-3 und AC-4 sind auf der Seite des Validators belegt,
+  die Seite des Lints fehlt noch.

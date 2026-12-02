@@ -60,6 +60,11 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   - Er prüft sich bei jedem Lauf gegen die gemeinsamen Fälle in
     `tests/privacy-cases.txt`. Stimmt ein Fall nicht, fehlt die Datei oder ist eine Zeile
     unlesbar, nennt ein Fund die Zeile.
+  - Viele Adressen in einem Wort kosten keine quadratische Laufzeit mehr (F-102): Den
+    Teil einer URL vor einer Adresse sucht er nur noch ab der Adresse davor, statt für
+    jede bis zum Wortanfang zurückzugehen. 10.000 Adressen in einem Wort, nur durch Komma
+    getrennt, dauerten 45 s, jetzt Bruchteile einer Sekunde. Die Funde bleiben gleich;
+    neue gemeinsame Fälle decken mehrere Adressen in einem Wort ab.
 - **Tests:** Die Skript-Tests schicken dieselben Fälle durch den Privacy-Lint, dazu
   Git-Abhängigkeiten in Lock-Dateien und Zeilen der Allowlist mit ganzen Adressen.
   Clone-URLs mit Organisation oder Token vor dem Host setzen sie erst beim Lauf zusammen,

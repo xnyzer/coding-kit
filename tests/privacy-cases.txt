@@ -60,6 +60,16 @@ clean https://example.org[git{at}github.com] [https://example.org]git{at}github.
 clean https://example.org{git{at}github.com} {https://example.org}git{at}github.com
 # Every address of a line counts on its own.
 find git{at}github.com-kunde git{at}github.com:o/r.git and git{at}github.com-kunde:o/r.git
+# Several addresses in one word (F-102): what stands between the last :// and an address
+# belongs to it, also when other addresses stand in between — until a blank, quote or
+# bracket, or a /, ? or # of the URL comes. Without a URL, each address stands alone.
+find git{at}github.com,git{at}github.com ssh://git{at}github.com,git{at}github.com
+clean ssh://git{at}github.com/o/r.git,git{at}github.com
+clean ssh://git{at}github.com,ssh://git{at}github.com
+clean ssh://git{at}github.com git{at}github.com
+find jane{at}corp.lan git{at}github.com,jane{at}corp.lan
+# A :// at the very start of the text, right in front of the user part.
+find user:pw{at}corp.lan ://user:pw{at}corp.lan
 
 # R4 — documentation domains pass, as a whole domain or from a dot on.
 clean jane{at}example.com admin{at}mail.example.com jane{at}example.net JANE{at}EXAMPLE.ORG
