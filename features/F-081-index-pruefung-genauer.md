@@ -2,7 +2,7 @@
 id: F-081
 title: Index-Prüfung genauer machen und die H1 am Titel ausrichten
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -117,10 +117,13 @@ Tabellen. Es nennt die neuen Prüfungen und die H1 als abgeleitet.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben eine Reihenfolge mit den Beispielen aus R1, wenn `check` läuft, dann
+- [x] AC-1 — Gegeben eine Reihenfolge mit den Beispielen aus R1, wenn `check` läuft, dann
   gibt es genau die Funde aus R1: den erledigten Eintrag, den Eintrag ohne Datei und die
   Erwähnung ohne Datei. Negativ: Erledigte Nummern in einer Begründung, als Teilschritt
-  und in einem Abschnitt nach der Reihenfolge sind kein Fund.
+  und in einem Abschnitt nach der Reihenfolge sind kein Fund. — belegt: Fälle in
+  `tests/template-sync/features.sh` (Einträge und Erwähnungen, Abschnitt nach der
+  Reihenfolge, fehlende Überschrift, fette, verlinkte und verbundene Einträge), Gruppe
+  `features` grün; Gegenproben im Verlauf F-081a.
 - [ ] AC-2 — Gegeben eine Datei mit `done` vor `created`, wenn `check` läuft, dann ist
   das ein Fund, der beide Daten nennt, und `write` schreibt nichts. Negativ: Derselbe Tag
   und ein leeres `done` sind kein Fund.
@@ -293,3 +296,64 @@ Verworfen:
   `write` bei einem kaputten Kopfblock nichts schreibt.
 - CHANGELOG 3.11.0 mit dem Hinweis für bestehende Projekte (EC-11).
 - Erfüllt AC-4 und den Rest von AC-5: `just check-all`, `just version-rule`.
+
+## Verlauf
+
+### F-081a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `features-index.sh`:
+  - `order_end_line` bestimmt das Ende der Reihenfolge: die zweite `##`-Überschrift nach
+    der Zone `index-head`, sonst die Startmarke. Nur bis dorthin sammelt `link_line`
+    Nummern für die Prüfung; verlinkt wird wie bisher bis zur Startmarke.
+  - `entries_end` liest in einer Zeile, die einen Punkt beginnt, die Nummern ganz vorn:
+    bar oder verlinkt, verbunden durch Leerzeichen, `→`, `->`, Komma oder `/`, mit `*`
+    und `_` dazwischen. Ein Teilschritt wie `F-001a` beendet sie. `link_line` zählt eine
+    Nummer als Eintrag, wenn sie in diesem Bereich beginnt.
+  - Ein Eintrag braucht eine Datei und einen offenen Status, eine Erwähnung nur eine
+    Datei; die Meldung sagt `names` oder `mentions`. Ein fehlender Link nach der
+    Reihenfolge heißt „in a section after the recommended order“.
+  - Der Kopf des Skripts beschreibt Reihenfolge, Einträge und Erwähnungen.
+- Zone `index-head` in Template und Kit, MANIFEST § Features: Einträge, Erwähnungen,
+  Ende der Reihenfolge, eigene Abschnitte danach, ein Punkt je Zeile.
+- `features/INDEX.md` des Kits: die Reihenfolge ein Punkt je Zeile, nach Freigabe; ohne
+  Zeilenumbrüche Wort für Wort gleich, der Rest der Datei unverändert.
+- `tests/template-sync/features.sh`: neue Fälle für Einträge und Erwähnungen, einen
+  Abschnitt nach der Reihenfolge samt fehlendem Link, eine fehlende Überschrift, fette,
+  verlinkte und verbundene Einträge, Verbindungen ohne Leerzeichen. Der alte Fall mit
+  einer erledigten Nummer in der Begründung prüft jetzt einen erledigten Eintrag.
+- CHANGELOG 3.11.0: ein Punkt unter `### Template` und ein Hinweis für bestehende
+  Projekte.
+- Belege:
+  - Gruppe `features`: 213 Prüfungen, 0 Fehler; `just check` mit allen Gruppen grün
+    (6.459 Prüfungen).
+  - Gegenproben, je eine Zeile des Skripts verfälscht: jede Nummer als Eintrag, keine
+    Nummer als Eintrag, kein Ende an einer Überschrift, keine Meldung für Erwähnungen,
+    `*` und `_` nicht übersprungen, keine Verbindung ohne Leerzeichen, die alte Meldung
+    für fehlende Links. Jede macht die Gruppe rot, mit 3 bis 18 Fehlern.
+
+**Entscheidungen:**
+
+- Ob eine Nummer ein Eintrag ist, entscheidet allein ihre Stelle am Anfang des Punkts.
+  Direkt nach einer Nummer verbinden `/` und `->` zur nächsten, obwohl beide eine Nummer
+  sonst „ankleben“; solche Nummern bleiben unverlinkt, werden aber geprüft.
+- In eigenen Abschnitten nach der Reihenfolge prüft `check` weiter die Links, die
+  `write` setzt, aber nicht die Nummern.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+
+- Selbst-Review: Ein Apostroph in einem Kommentar hätte das awk-Programm zerbrochen,
+  das in der Shell zwischen einfachen Anführungszeichen steht; entfernt.
+- Unabhängiges Review, drei Befunde, alle am Code bestätigt und behoben:
+  1. `F-001/F-002` und `F-001->F-002` ohne Leerzeichen zählten nur als Erwähnungen; ein
+     erledigtes F-001 dort fiel nicht mehr auf. Jetzt verbinden `/` und `->` direkt nach
+     einer Nummer; ein Fall prüft beide Formen.
+  2. Der CHANGELOG nannte eine Nummer ohne Datei in einer Begründung als neuen Fund;
+     das prüfte schon der alte Code. Der Satz ist weg.
+  3. Ein fehlender Link in einem Abschnitt nach der Reihenfolge wurde als „in the
+     recommended order“ gemeldet. Die Meldung nennt jetzt den Abschnitt, ein Fall prüft
+     sie; Kommentar und CHANGELOG sagen, dass dort nur die Nummern nicht geprüft werden.
+- Offen bis F-081c: AC-5 braucht am Ende noch `just check-all` und `just version-rule`.

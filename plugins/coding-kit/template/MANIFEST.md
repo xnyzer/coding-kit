@@ -453,22 +453,25 @@ through and who sets what: the zone `index-head` of `features/INDEX.md`.
 specification, plan, history — the template carries them with their hints.
 
 **Index.** `features/INDEX.md` has the zone `index-head`, then the recommended order
-(written by hand; only open features), then the tables of all features between the
-marker lines `<!-- features-index -->` and `<!-- /features-index -->`, then the line
-`next-feature: F-NNN`. The tables are generated, never edited by hand: first the open
-features by number, then the closed ones (`DONE`, `DROPPED`, `SUPERSEDED`) with the latest
-done date first, each under a heading; one row per feature — ID linked to the file, the
-title exactly as in its header block, status (`SUPERSEDED → F-NNN`), done date. Headings
-and table head may be translated; the script keeps them. The title rule is checked in the
-feature file, never adjusted in the table. `write` also links the F-numbers of the
-recommended order to their files.
+(written by hand, one item per line; the F-numbers at the start of an item are its
+entries and must be open, its reason may name any feature that has a file; the order ends
+at the next `##` heading), then sections a project keeps of its own, if any, then the
+tables of all features between the marker lines `<!-- features-index -->` and
+`<!-- /features-index -->`, then the line `next-feature: F-NNN`. The tables are
+generated, never edited by hand: first the open features by number, then the closed ones
+(`DONE`, `DROPPED`, `SUPERSEDED`) with the latest done date first, each under a heading;
+one row per feature — ID linked to the file, the title exactly as in its header block,
+status (`SUPERSEDED → F-NNN`), done date. Headings and table head may be translated; the
+script keeps them. The title rule is checked in the feature file, never adjusted in the
+table. `write` also links the F-numbers between the zone and the tables to their files.
 
 **Script.** `scripts/features-index.sh` (managed, POSIX sh + awk) is the only writer of
 the tables: `write` regenerates them, `check` reports broken header blocks (a title that
 breaks the rule among them), duplicate numbers, stale tables or order links, a missing or
-too low `next-feature` and recommended-order entries that are not open. Every justfile
-runs `check` in `just check` and `write` as `just features-index` (§ Module contract); the
-pre-commit hook runs `check` when files in `features/` are staged and never writes.
+too low `next-feature`, F-numbers in the recommended order without a file and entries
+there that are not open. Every justfile runs `check` in `just check` and `write` as
+`just features-index` (§ Module contract); the pre-commit hook runs `check` when files in
+`features/` are staged and never writes.
 
 **Migration from the model before 2.0.0.** A project with `PROGRESS.md` (and its
 `FEATURE-INDEX` block), `PROGRESS-ARCHIVE.md` and possibly `REQUIREMENTS.md` moves once,

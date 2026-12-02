@@ -238,7 +238,7 @@ run_features_cases() {
   fx_feature fxdone 001 DONE 'Finished' 'done: 2026-10-02'
   fx_feature fxdone 002 IN-PROGRESS 'Running'
   fx_run fxdone write
-  fx_order fxdone '1. F-002 — running; F-001 is done.'
+  fx_order fxdone '1. F-002 → F-001 — running, then done.'
   check "done feature in the order" fx_finds fxdone 'names F-001, which is DONE — only open features'
   check "open feature in the order is fine" eval '! grep -qF "names F-002" "$TMP/fxdone.out"'
 
@@ -247,6 +247,57 @@ run_features_cases() {
   fx_run fxgone write
   fx_order fxgone '1. F-007 — not there.'
   check "order names a missing feature" fx_finds fxgone 'names F-007, which has no feature file'
+
+  # Entries and mentions (F-081): only the F-numbers at the start of an item must be open;
+  # any other number of the order needs a file; sections after the order are not checked.
+  fx_base fxe
+  fx_feature fxe 001 BACKLOG 'One'
+  fx_feature fxe 002 PLANNED 'Two'
+  fx_feature fxe 003 DONE 'Three' 'done: 2026-10-02'
+  fx_feature fxe 004 IN-PROGRESS 'Four'
+  fx_order fxe '1. **F-001 → F-002** — first; a find from F-003, after F-003c.\n2. F-004, then F-003 once it is done.\n- _F-002_, F-001 / F-004 -> F-001 — a strand with comma, slash and arrow.\n3. First clean up: F-003.\n4. F-003a — a substep at the start is a mention.'
+  check "entries and mentions: write succeeds" fx_run fxe write
+  check "entries and mentions: done features in reasons pass" fx_ok fxe
+  check "entries and mentions: linked and bold entries stay entries" \
+    contains fxe/features/INDEX.md '1. **[F-001](F-001-demo-001.md) → [F-002](F-002-demo-002.md)**'
+  awk '/^## All features$/ { print "## Notes"; print ""; print "Lessons from F-003 and F-099."; print "" } { print }' \
+    "$TMP/fxe/features/INDEX.md" > "$TMP/fxe.index"
+  mv "$TMP/fxe.index" "$TMP/fxe/features/INDEX.md"
+  check "a section after the order: write succeeds" fx_run fxe write
+  check "a section after the order is not checked" fx_ok fxe
+  sed 's/^Lessons from \[F-003\]([^)]*)/Lessons from F-003/' "$TMP/fxe/features/INDEX.md" > "$TMP/fxe.index"
+  mv "$TMP/fxe.index" "$TMP/fxe/features/INDEX.md"
+  check "a missing link in a section after the order is named as such" \
+    fx_finds fxe 'an F-number in a section after the recommended order has no link'
+  grep -v -e '^## Notes$' -e '^## All features$' "$TMP/fxe/features/INDEX.md" > "$TMP/fxe.index"
+  mv "$TMP/fxe.index" "$TMP/fxe/features/INDEX.md"
+  check "without a next heading the order runs to the tables" \
+    fx_finds fxe 'mentions F-099, which has no feature file'
+
+  fx_base fxf
+  fx_feature fxf 001 BACKLOG 'One'
+  fx_feature fxf 003 DONE 'Three' 'done: 2026-10-02'
+  fx_order fxf '1. F-001 → F-003 — the second one is done.\n2. F-001 — mentions F-009, which has no file.'
+  fx_run fxf write
+  check "a done feature in a strand is found" fx_finds fxf 'names F-003, which is DONE'
+  check "a mention without a file is found" fx_finds fxf 'mentions F-009, which has no feature file'
+  check "an entry is named, not mentioned" eval '! grep -qF "mentions F-003" "$TMP/fxf.out"'
+
+  fx_base fxb
+  fx_feature fxb 001 BACKLOG 'One'
+  fx_feature fxb 003 DONE 'Three' 'done: 2026-10-02'
+  fx_order fxb '1. **[F-003](old-name.md)** — bold, linked and done.\n- _F-001_ / F-003 — done after a slash.'
+  fx_run fxb write
+  check "bold, linked and slash-joined entries are checked" \
+    eval '[ "$(grep -cF "names F-003, which is DONE" "$TMP/fxb.out")" = 2 ]'
+
+  fx_base fxj
+  fx_feature fxj 001 BACKLOG 'One'
+  fx_feature fxj 003 DONE 'Three' 'done: 2026-10-02'
+  fx_order fxj '1. F-003/F-001 — joined by a slash without blanks.\n2. F-003->F-001 — joined by an arrow without blanks.\n3. F-001-x — glued to a word, a mention.'
+  fx_run fxj write
+  check "entries joined without blanks are checked" \
+    eval '[ "$(grep -cF "names F-003, which is DONE" "$TMP/fxj.out")" = 2 ]'
 
   fx_base fxmk
   grep -v '^<!-- /features-index -->$' "$TMP/fxmk/features/INDEX.md" > "$TMP/fxmk.index"

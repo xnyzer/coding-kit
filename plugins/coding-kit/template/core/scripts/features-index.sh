@@ -31,15 +31,22 @@
 # open features (BACKLOG, PLANNED, IN-PROGRESS) by number, then the closed ones (DONE,
 # DROPPED, SUPERSEDED) with the latest `done` first, those without a date last. Each
 # table stands under a heading; the first two headings and the first table head found
-# between the markers are kept, so a project can translate them. In the recommended order
-# — the text between the index-head zone and the markers — `write` links every F-number
-# to its file (`[F-001](F-001-short-name.md)`); a number glued to a word, a path or a
-# code span stays as it is. Everything else in INDEX.md is left as it is. While a header
-# block is broken, `write` writes nothing and lists the findings.
+# between the markers are kept, so a project can translate them. In the text between the
+# index-head zone and the markers `write` links every F-number to its file
+# (`[F-001](F-001-short-name.md)`); a number glued to a word, a path or a code span stays
+# as it is. Everything else in INDEX.md is left as it is. While a header block is broken,
+# `write` writes nothing and lists the findings.
 #
-# `check` reports broken header blocks, duplicate numbers, tables or order links that
+# The recommended order is the start of that text, up to the next `##` heading after its
+# own; a project may keep sections of its own after it. In an item of the order, the
+# F-numbers right at its start are its entries — one feature or a strand like
+# `F-001 → F-002` — and must be open; any other F-number there is a mention, in a reason
+# for instance, and may name any feature that has a file.
+#
+# `check` reports broken header blocks, duplicate numbers, tables or links that
 # differ from what `write` would produce, a missing or too low `next-feature: F-NNN`
-# line, and F-numbers in the recommended order that have no file or are not open.
+# line, F-numbers in the recommended order that have no file and entries that are not
+# open.
 #
 # POSIX sh + awk only, no other toolchain. awk runs with LC_ALL=C and counts title
 # characters itself, so every awk counts the same.
@@ -298,14 +305,58 @@ function build_block(    n, k, h, heads, head1, head2) {
   }
 }
 
-# Line N of the recommended order with every F-number linked to its file; a link with a
-# stale target is renewed. A bare number glued to a word, a path or a code span stays as
-# it is (e.g. a substep F-001a). Every number found goes to refs for the order check.
-function link_line(s, n,    out, pre, tok, id, prev, next_char, glued) {
+# The line where the recommended order ends: the second `##` heading after the
+# index-head zone — the first heads the order itself — or else the start marker.
+# Sections a project keeps after the order are linked, but their F-numbers not checked.
+function order_end_line(    n, headings) {
+  headings = 0
+  for (n = head_end + 1; n < table_start; n++)
+    if (line[n] ~ /^## / && ++headings == 2) return n
+  return table_start
+}
+
+# The position of the last character of the entries in line S of the order, or 0 when S
+# starts no item or no F-number stands at its start. An item starts with "1." or "1)" or
+# with "-", "*" or "+", then a blank. Its entries are the F-numbers right after that, bare
+# or linked, joined only by blanks, "→", "->", "," or "/" and the markup "*" and "_".
+# A bare number glued to a word (a substep F-001a) ends them, unless "/" or "->" joins
+# it to the next one; any other text ends them too.
+function entries_end(s,    pos, end, rest, next_char, after) {
+  if (!match(s, /^[ \t]*([0-9]+[.)]|[-*+])[ \t]/)) return 0
+  pos = RLENGTH
+  end = 0
+  rest = substr(s, pos + 1)
+  for (;;) {
+    if (match(rest, /^([ \t*_,\/]|→|->)+/)) {
+      pos += RLENGTH
+      rest = substr(rest, RLENGTH + 1)
+    }
+    if (!match(rest, /^\[F-[0-9][0-9][0-9][0-9]*\]\([^)]*\)|^F-[0-9][0-9][0-9][0-9]*/)) break
+    after = substr(rest, RLENGTH + 1)
+    next_char = substr(after, 1, 1)
+    if (substr(rest, 1, 1) != "[" && next_char != "" && index(word_chars, next_char) > 0 &&
+      next_char != "/" && substr(after, 1, 2) != "->") break
+    pos += RLENGTH
+    end = pos
+    rest = substr(rest, RLENGTH + 1)
+  }
+  return end
+}
+
+# Line N between the index-head zone and the markers with every F-number linked to its
+# file; a link with a stale target is renewed. A bare number glued to a word, a path or a
+# code span stays as it is (e.g. a substep F-001a). In the order (IN_ORDER), every number
+# found goes to refs for the order check — as an entry when it starts at or before
+# ENTRY_END, the end of the entries of an item.
+function link_line(s, n, in_order, entry_end,    out, pre, tok, id, prev, next_char, glued, at, used) {
   out = ""
+  used = 0
   while (match(s, /\[F-[0-9][0-9][0-9][0-9]*\]\([^)]*\)|F-[0-9][0-9][0-9][0-9]*/)) {
     pre = substr(s, 1, RSTART - 1)
     tok = substr(s, RSTART, RLENGTH)
+    # Position of the token in the line as written: used characters are already behind.
+    at = used + RSTART
+    used += RSTART + RLENGTH - 1
     s = substr(s, RSTART + RLENGTH)
     out = out pre
     prev = (out == "") ? "" : substr(out, length(out), 1)
@@ -317,9 +368,12 @@ function link_line(s, n,    out, pre, tok, id, prev, next_char, glued) {
       id = tok
       glued = (prev != "" && index(word_chars, prev) > 0) || (next_char != "" && index(word_chars, next_char) > 0)
     }
-    nrefs++
-    ref_id[nrefs] = id
-    ref_line[nrefs] = n
+    if (in_order) {
+      nrefs++
+      ref_id[nrefs] = id
+      ref_line[nrefs] = n
+      ref_entry[nrefs] = (at <= entry_end)
+    }
     if (!glued && (id in count) && count[id] == 1) tok = "[" id "](" file_of[id] ")"
     out = out tok
   }
@@ -398,7 +452,9 @@ END {
 
   if (markers_ok) {
     build_block()
-    for (n = head_end + 1; n < table_start; n++) linked[n] = link_line(line[n], n)
+    order_end = order_end_line()
+    for (n = head_end + 1; n < table_start; n++)
+      linked[n] = link_line(line[n], n, n < order_end, entries_end(line[n]))
   }
 
   if (mode == "write") {
@@ -410,14 +466,15 @@ END {
     exit 0
   }
 
-  # check: the tables, the links in the recommended order, next-feature and the order
+  # check: the tables, the links before them, next-feature and the order
   if (markers_ok && feature_findings == 0) {
     stale = (table_end - table_start - 1 != ngen)
     for (j = 1; !stale && j <= ngen; j++) stale = (line[table_start + j] != gen[j])
     if (stale) report(index_path, "the tables of all features are out of date — run `just features-index`")
     for (n = head_end + 1; n < table_start; n++)
       if (linked[n] != line[n]) {
-        report(index_path ":" n, "an F-number in the recommended order has no link to its file — run `just features-index`")
+        where = (n < order_end) ? "the recommended order" : "a section after the recommended order"
+        report(index_path ":" n, "an F-number in " where " has no link to its file — run `just features-index`")
         break
       }
   }
@@ -427,12 +484,14 @@ END {
   else if (number(next_id) <= highest)
     report(index_path, "next-feature " next_id " is not above the highest number " highest_id)
 
+  # Every number in the order needs a file; an entry must also be open, a mention in a
+  # reason may name any feature.
   for (k = 1; k <= nrefs; k++) {
     id = ref_id[k]
     n = ref_line[k]
     if (!(id in count))
-      report(index_path ":" n, "the recommended order names " id ", which has no feature file")
-    else if ((id in status_of) && !(status_of[id] in is_open))
+      report(index_path ":" n, "the recommended order " (ref_entry[k] ? "names " : "mentions ") id ", which has no feature file")
+    else if (ref_entry[k] && (id in status_of) && !(status_of[id] in is_open))
       report(index_path ":" n, "the recommended order names " id ", which is " status_of[id] " — only open features belong there")
   }
 }'

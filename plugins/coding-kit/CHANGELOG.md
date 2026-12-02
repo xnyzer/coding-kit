@@ -101,6 +101,16 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   Abgleich erhalten.
 - **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Zeile zu `/update-conventions` nennt das
   Angebot einer fehlenden `private/blocklist.txt`.
+- **`scripts/features-index.sh` (managed) und Zone `index-head` in `features/INDEX.md`:**
+  Die empfohlene Reihenfolge wird geprüft, wie die Regeln es sagen (F-081).
+  - Offen sein müssen nur die Einträge: die F-Nummern ganz am Anfang eines Punkts, eine
+    Aufgabe oder ein Strang wie `F-001 → F-002`. Eine Begründung darf jede Aufgabe
+    nennen, auch eine erledigte oder einen Teilschritt; die Nummer braucht nur eine
+    Datei.
+  - Die Reihenfolge endet an der nächsten `##`-Überschrift. Eigene Abschnitte des
+    Projekts danach verlinkt `just features-index` weiter; ihre Nummern prüft es nicht.
+  - Der Kopf des Index empfiehlt einen Punkt je Zeile: Das Verlinken macht jede Nummer
+    länger, und ein umbrochener Punkt wird ungleichmäßig.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -111,6 +121,9 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
     der Datei; `sh scripts/privacy-lint.sh --all` zeigt alle sofort. Ist der Zusatz
     privat, gehört er in die Blocklist und die Adresse aus der Datei, sonst gibt eine
     Zeile genau diese Adresse frei.
+  - Steht ein Eintrag der Reihenfolge in einer Folgezeile seines Punkts, gilt er jetzt
+    als Erwähnung und wird nicht mehr auf einen offenen Status geprüft. Den Punkt in eine
+    Zeile ziehen, dann zählt er wieder als Eintrag.
 
 ## 3.10.0 — 2026-12-02
 
