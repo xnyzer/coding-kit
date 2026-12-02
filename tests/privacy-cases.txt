@@ -68,6 +68,10 @@ clean ssh://git{at}github.com/o/r.git,git{at}github.com
 clean ssh://git{at}github.com,ssh://git{at}github.com
 clean ssh://git{at}github.com git{at}github.com
 find jane{at}corp.lan git{at}github.com,jane{at}corp.lan
+# An address right behind the one before, without anything in between: its user part
+# starts inside a run of address characters (% does not continue a host).
+find %jane{at}corp.lan git{at}github.com%jane{at}corp.lan
+find git{at}github.com%jane{at}corp.lan ssh://git{at}github.com%jane{at}corp.lan
 # A :// at the very start of the text, right in front of the user part.
 find user:pw{at}corp.lan ://user:pw{at}corp.lan
 

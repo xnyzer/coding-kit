@@ -141,8 +141,13 @@ scan_patterns() {  # FILE LOCK (1 for a lock file or pin list, else 0)
       n = split("git@github.com git@ssh.github.com git@gitlab.com git@codeberg.org " \
         "git@ssh.dev.azure.com", users, " ")
       for (i = 1; i <= n; i++) ssh_user[users[i]] = 1
-      # Blanks, quotes and brackets end the word in front of an email address.
-      word_ends = " \t\"`<>()[]{}" sq
+      # Blanks, quotes and brackets end the word in front of an email address; behind a
+      # /, ? or # of a URL an address stands in the path or query. Each of them stops the
+      # part of a URL that belongs to an address, and an address holds none of them.
+      # last_stop finds the last one in a stretch of a line; "]" leads its bracket
+      # expressions, where it stands for itself.
+      stops = "][ \t\"`<>(){}/?#" sq
+      last_stop = "[" stops "][^" stops "]*$"
     }
 
     function report(kind, value,    key) {
@@ -223,39 +228,54 @@ scan_patterns() {  # FILE LOCK (1 for a lock file or pin list, else 0)
         mail ~ /\.(example|test|invalid|localhost)$/
     }
 
+    # The position of the last stop character in LINE from LO to before HI, or PREVIOUS
+    # when that stretch holds none.
+    function url_stop(line, lo, hi, previous) {
+      if (match(substr(line, lo, hi - lo), last_stop)) return lo + RSTART - 1
+      return previous
+    }
+
     # The address found from START to before END in LINE, made whole: with what continues
     # its host and, at the user position of a URL, with what stands between :// and it.
     # The continuation runs over letters, digits, "-", "_" and "." up to its last letter
-    # or digit. The word in front ends at a blank, quote or bracket; behind a /, ? or #
-    # after its last :// the address stands in the path or query, not as the user. Both
-    # walk character by character over the address and its neighbours only, never over
-    # the rest of the line. Sets whole_end to the position right after the address.
-    function whole_address(line, start, end,    k, c, word_start, word, in_url) {
-      for (k = end; (c = char_at(line, k)) != "" && c ~ /[-_.A-Za-z0-9]/; k++) {
-        if (c ~ /[A-Za-z0-9]/) end = k + 1
-      }
+    # or digit. STOP is the position of the last stop character before START, 0 for none.
+    # No stop stands between STOP and START, so a :// that ends at STOP is the last one in
+    # the word, and no /, ? or # follows it: what stands behind it is the user part. Sets
+    # whole_end to the position right after the address.
+    function whole_address(line, start, end, stop,    in_url) {
+      if (match(substr(line, end), /^[-_.A-Za-z0-9]*[A-Za-z0-9]/)) end += RLENGTH
       whole_end = end
-      word_start = start
-      while (word_start > 1 && index(word_ends, char_at(line, word_start - 1)) == 0) {
-        word_start--
-      }
-      word = substr(line, word_start, start - word_start)
       in_url = ""
-      if (index(word, "://") > 0) {
-        while ((k = index(word, "://")) > 0) word = substr(word, k + 3)
-        if (word !~ /[\/?#]/) in_url = word
+      if (stop >= 3 && substr(line, stop - 2, 3) == "://") {
+        in_url = substr(line, stop + 1, start - stop - 1)
       }
       return in_url substr(line, start, end - start)
     }
 
-    function scan_emails(line,    rest, off, start, end, mail) {
+    # Every email address of LINE, made whole. A long run of address characters costs time
+    # in proportion to its length, not to its square, because nothing is tried at every
+    # character of it:
+    #   - The search starts only where a run of address characters begins. Its pattern
+    #     asks for a character that cannot stand in an address right before the user
+    #     part, and a blank in front of the rest stands in for the start of the rest.
+    #   - The stop before an address is looked for only since the address before it: that
+    #     address and the part of a URL in front of it hold no stop, so its stop still
+    #     holds when the stretch in between has none.
+    #   - The continuation of the host is one anchored search, not a walk character by
+    #     character: the macOS awk measures the whole line for every substr().
+    # Each address found still costs a few passes over its line, so many addresses in one
+    # long line cost their number times the length.
+    function scan_emails(line,    rest, off, start, end, stop, mail) {
       rest = line
       off = 0
-      while (match(rest, /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z]+/)) {
-        # Positions in LINE: rest is LINE from position off + 1 on.
+      stop = 0
+      while (match(" " rest, /[^A-Za-z0-9._%+-][A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z]+/)) {
+        # The match starts one character before the user part, which therefore stands
+        # at RSTART of rest. Positions in LINE: rest is LINE from position off + 1 on.
         start = off + RSTART
-        end = start + RLENGTH
-        mail = whole_address(line, start, end)
+        end = start + RLENGTH - 1
+        stop = url_stop(line, off + 1, start, stop)
+        mail = whole_address(line, start, end, stop)
         if (!allowed_mail(mail)) report("email address", mail)
         off = whole_end - 1
         rest = substr(line, whole_end)

@@ -385,3 +385,63 @@ falsche Grenze im Code unbemerkt (Gegenprobe).
   Stellen sagten schon „in einem Wort“.
 - Offen bis F-102b und F-102c: AC-3 und AC-4 sind auf der Seite des Validators belegt,
   die Seite des Lints fehlt noch.
+
+### F-102b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `privacy-lint.sh`, `scan_emails`: Das Suchmuster verlangt vor dem Benutzerteil ein
+  Zeichen, das nicht zu einer Adresse gehören kann; vor dem Rest der Zeile steht dafür
+  ein Leerzeichen. So setzt die Suche nur am Anfang einer Folge von Adresszeichen an.
+  Den Teil einer URL vor einer Adresse bestimmt das letzte Trennzeichen in der Lücke seit
+  der vorigen Adresse (`url_stop` mit dem Suchmuster `last_stop` aus der Zeichenliste
+  `stops`); fehlt dort eins, gilt das vorige. `whole_address` findet die Fortsetzung
+  nach dem Host mit einem verankerten Suchmuster statt Zeichen für Zeichen. `word_ends`
+  und der Lauf zurück zum Wortanfang sind weg. Der Kommentar an `scan_emails` nennt die
+  drei Gründe und die Grenze aus R3.
+- `tests/privacy-cases.txt`: zwei neue Fälle, jetzt 62 — eine Adresse direkt hinter der
+  vorigen, ohne URL und hinter `ssh://`.
+- CHANGELOG 3.11.0: ein Unterpunkt unter `### Template`.
+- Belege:
+  - Vergleich alt gegen neu mit einem Wegwerf-Skript, mit System-awk und mawk: 281
+    Dateien des Kits und 20 erzeugte Dateien (2,6 MB, darunter Lock-Dateien und
+    Pin-Listen) geben Zeichen für Zeichen dieselbe Ausgabe — 19.153 Funde, davon 10.674
+    E-Mail-Adressen und 198 mit URL-Teil.
+  - Fünf verfälschte Kopien, je eine Zeile anders (Trennzeichen ohne `/ ? #`, Grenze am
+    Zeilenanfang, vorige Stelle vergessen, Fortsetzung bis zum letzten Satzzeichen, kein
+    Leerzeichen vor dem Rest): Alle weichen im Vergleich ab, und die Gruppe `privacy`
+    wird rot (21, 3, 3, 9 und 60 von 423 Prüfungen).
+  - `just check` mit allen Gruppen: 6.402 Prüfungen, 0 Fehler.
+  - Laufzeit mit System-awk / mawk: 20.000 Buchstaben 0,01 / 0,01 s (vorher 1,2 /
+    2,5 s); 2.500 Adressen in einem Wort 0,42 / 0,03 s (vorher 55 / 3,2 s); 300.000
+    Buchstaben und 300.000 Zeichen base64url je 0,03 / 0,02 s (vorher Minuten); 300.000
+    Buchstaben mit Adresse am Ende 0,06 / 0,05 s mit einem Fund, der die ganze Adresse
+    nennt; eine Fortsetzung von 300.000 Zeichen nach dem Host 0,06 s, ganz gemeldet
+    (EC-6).
+
+**Entscheidungen:**
+
+- Die Trennzeichen stehen einmal als Zeichenliste `stops`, aus der das Suchmuster
+  `last_stop` entsteht; `]` steht vorn in den Klammerausdrücken, wo es für sich selbst
+  steht. System-awk und mawk lesen das gleich (Probe mit jedem Trennzeichen).
+- 2.500 Adressen in einem Wort brauchen im System-awk noch 0,42 s: Jede Adresse kostet
+  ein paar Durchläufe über ihre Zeile, und dieser awk misst bei jedem `substr()` die
+  ganze Zeile. Das ist die Grenze aus R3.
+
+**Abweichung vom Plan:** zwei gemeinsame Fälle mehr, siehe Funde.
+
+**Funde:**
+
+- Selbst-Review: keine.
+- Unabhängiges Review, zwei Befunde, beide am Code bestätigt und behoben:
+  1. Kein Fall prüfte eine Adresse direkt hinter der vorigen, deren Benutzerteil mitten
+     in einer Folge von Adresszeichen beginnt. Der Plan von F-102a sah ihn vor, der Fall
+     dort hatte aber ein Komma dazwischen. Zwei neue Fälle prüfen jetzt das Leerzeichen
+     vor dem Rest nach der ersten Adresse, die leere Lücke und im Validator den Zweig
+     `EMAIL_RE.match` in `next_email`. Gegenprobe: Ein Lint mit dem Leerzeichen nur am
+     Zeilenanfang wird rot (6 von 429), ein Validator ohne den Zweig scheitert an genau
+     diesen Fällen.
+  2. Der Kommentar an `scan_emails` versprach lineare Laufzeit ohne Einschränkung; jetzt
+     nennt er die Kosten je gefundener Adresse.
+- Offen bis F-102c: AC-1 (Ziffern), AC-3 und AC-4 brauchen noch die IP- und
+  Pfad-Suche; AC-3 belegt der letzte Vergleich über den fertigen Lint.

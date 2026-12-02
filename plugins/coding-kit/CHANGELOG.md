@@ -85,6 +85,11 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   - Eine Zeile `allow` gibt genau die gemeldete ganze Adresse frei, auch mit
     Fortsetzung oder mit dem, was in einer URL davor steht, etwa `$TOKEN`. Ein Wert mit
     Benutzer und Passwort vor dem `@` ist eine ungültige Zeile.
+  - Lange Zeilen bremsen die E-Mail-Suche nicht mehr (F-102). Sie setzt nur am Anfang
+    einer Folge von Adresszeichen an statt ab jedem ihrer Zeichen, und den Teil einer URL
+    vor einer Adresse sucht sie nur seit der Adresse davor. Eine Zeile aus 300.000
+    Buchstaben dauerte Minuten, jetzt Bruchteile einer Sekunde. Die Funde bleiben
+    gleich; zu tun ist nichts.
 - **`privacy-allowlist.txt` (managed):** Der Kopf erklärt die ganze Adresse und nennt
   selbst betriebene Git-Server (`git@<host>`) und Azure-Adressen mit Organisation
   (`<org>@dev.azure.com`) als typische Zeilen. Eigene `allow`-Zeilen bleiben beim
