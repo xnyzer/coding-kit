@@ -2,10 +2,10 @@
 id: F-103
 title: Hook-Test unter dash lauffähig machen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: S
 created: 2026-12-03
-done:
+done: 2026-12-03
 depends-on:
 superseded-by:
 ---
@@ -52,7 +52,9 @@ scheitert die Umleitung eines speziellen Builtins wie `:`, beendet dash die ganz
   `dash tests/template-sync/run.sh hook workflow-lint render` lokal (1.869 Prüfungen)
   und die Gruppe `hook` im Ubuntu-Container als normaler Benutzer (174 Prüfungen), beide
   grün; der alte Stand bricht unter dash wie in der CI ab (Verlauf F-103).
-- [ ] AC-2 — Gegeben der Push der Korrektur, wenn die CI auf main läuft, dann ist sie grün.
+- [x] AC-2 — Gegeben der Push der Korrektur, wenn die CI auf main läuft, dann ist sie grün.
+  — belegt: CI-Lauf nach dem Push von 795dfb0 grün (7.002 Prüfungen; dash und bash, gawk
+  und mawk).
 
 ### Randfälle
 
@@ -97,6 +99,7 @@ nur dieser Fall.
     OK.
   - Gegenprobe: Der alte Stand bricht unter dash lokal wie in der CI ab und lässt ein
     schreibgeschütztes `.git` im Temp-Verzeichnis zurück (aufgeräumt).
+  - CI auf main nach dem Push von 795dfb0: grün, 7.002 Prüfungen.
 
 **Entscheidungen:**
 

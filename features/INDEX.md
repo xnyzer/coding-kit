@@ -99,13 +99,13 @@ Stand 2026-12-03.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
-| [F-103](F-103-hook-test-unter-dash-lauffaehig.md) | Hook-Test unter dash lauffähig machen | IN-PROGRESS |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
 | [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten | DONE | 2026-12-03 |
+| [F-103](F-103-hook-test-unter-dash-lauffaehig.md) | Hook-Test unter dash lauffähig machen | DONE | 2026-12-03 |
 | [F-080](F-080-stop-hook-und-reine-erfassungen.md) | Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills | DONE | 2026-12-02 |
 | [F-081](F-081-index-pruefung-genauer.md) | Index-Prüfung genauer machen und die H1 am Titel ausrichten | DONE | 2026-12-02 |
 | [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und die Blocklist anbieten | DONE | 2026-12-02 |
