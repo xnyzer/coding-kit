@@ -13,7 +13,7 @@ written in {{LANG_LIVING_DOCS}}; field names and status tokens stay English.
   "merged into" belongs to the status. No colon and no `#`, and no quote, bracket, dash
   or other special character at the start: Markdown previews read the header block as
   YAML, and these break it — a dash replaces the colon. The file name stays when the
-  title changes.
+  title changes; `just features-index` brings the H1 `# F-NNN — title` along.
 - **Recommended order:** written by hand, with the date of its last revision; it ends at
   the next `##` heading, and a project may keep sections of its own after it. One item
   per line — `just features-index` links its F-numbers, which leaves a wrapped item

@@ -18,7 +18,7 @@ check-all: validate features test
 features:
     sh plugins/coding-kit/template/core/scripts/features-index.sh check features
 
-# Regenerate the table in features/INDEX.md from the feature files
+# Regenerate the table in features/INDEX.md from the feature files and align their H1
 features-index:
     sh plugins/coding-kit/template/core/scripts/features-index.sh write features
 

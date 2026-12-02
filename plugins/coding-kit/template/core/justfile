@@ -26,7 +26,7 @@ lint:
 format:
     @echo "docs-only: nothing to format."
 
-# Regenerate the table of all features in features/INDEX.md
+# Regenerate the tables in features/INDEX.md and align the H1 of the feature files
 features-index:
     sh scripts/features-index.sh write
 

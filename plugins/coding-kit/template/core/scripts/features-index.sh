@@ -3,7 +3,7 @@
 #
 # Usage:
 #   sh scripts/features-index.sh check [DIR]   report every finding; exit 1 when there is one
-#   sh scripts/features-index.sh write [DIR]   regenerate the table of all features, then check
+#   sh scripts/features-index.sh write [DIR]   regenerate the tables, align the H1s, then check
 #
 # DIR defaults to `features`. `just check` runs `check`, `just features-index` runs
 # `write`. The pre-commit hook only checks: a hook that rewrites files would put changes
@@ -35,8 +35,13 @@
 # between the markers are kept, so a project can translate them. In the text between the
 # index-head zone and the markers `write` links every F-number to its file
 # (`[F-001](F-001-short-name.md)`); a number glued to a word, a path or a code span stays
-# as it is. Everything else in INDEX.md is left as it is. While a header block is broken,
-# `write` writes nothing and lists the findings.
+# as it is. Everything else in INDEX.md is left as it is, but the file always ends with a
+# newline. While a header block is broken, `write` writes nothing and lists the findings.
+#
+# The H1 of a feature file follows its title like the table: the first line after the
+# header block that is not blank reads `# F-001 — Title`. `write` replaces an H1 that
+# differs and puts a missing one right after the header block; it rewrites only those
+# files and leaves every other line as it is, adding only a missing newline at the end.
 #
 # The recommended order is the start of that text, up to the next `##` heading after its
 # own; a project may keep sections of its own after it. In an item of the order, the
@@ -46,8 +51,8 @@
 #
 # `check` reports broken header blocks, duplicate numbers, tables or links that
 # differ from what `write` would produce, a missing or too low `next-feature: F-NNN`
-# line, F-numbers in the recommended order that have no file and entries that are not
-# open.
+# line, F-numbers in the recommended order that have no file, entries that are not open
+# and an H1 that differs from the title or is missing.
 #
 # POSIX sh + awk only, no other toolchain. awk runs with LC_ALL=C and counts title
 # characters itself, so every awk counts the same.
@@ -132,16 +137,29 @@ function bad(i, msg) {
 }
 
 # One line of feature file I. state: 0 nothing read, 1 inside the header block,
-# 2 after it, 3 the file does not start with one.
-function header_line(i,    key, val) {
-  sub(/\r$/, "")
+# 2 after it, 3 the file does not start with one, 4 the first line after it read.
+function header_line(i,    key, val, cr) {
+  cr = sub(/\r$/, "")
   if (state[i] == 0) {
     state[i] = ($0 == "---") ? 1 : 3
+    return
+  }
+  # After the header block: the first line that is not blank, where the H1 belongs
+  # (state 4 once it is read). Lines ending in CR are remembered, so a new H1 gets the
+  # same line ending.
+  if (state[i] == 2) {
+    if ($0 ~ /^[ \t]*$/) return
+    first_line[i] = FNR
+    first_text[i] = $0
+    first_cr[i] = cr
+    state[i] = 4
     return
   }
   if (state[i] != 1) return
   if ($0 == "---") {
     state[i] = 2
+    header_end[i] = FNR
+    header_cr[i] = cr
     return
   }
   if ($0 ~ /^[ \t]*$/) return
@@ -239,6 +257,44 @@ function check_feature(i,    base, prefix, id, st, d, k, n, t, last) {
       highest_id = id
     }
   }
+}
+
+# The H1 of feature file I as its header block says it should read.
+function wanted_h1(i) {
+  return "# " field[i, "id"] " — " field[i, "title"]
+}
+
+# Whether feature file I, with a valid id and a title, has an H1 other than wanted_h1 — or
+# none: the first line after the header block that is not blank does not start with "# ".
+function h1_differs(i) {
+  return (i in usable) && field[i, "title"] != "" && first_text[i] != wanted_h1(i)
+}
+
+# Feature file I with its H1 as wanted_h1, written to the file TMP: a differing H1 is
+# replaced, a missing one goes right after the header block, with a blank line before
+# it and, where text follows at once, after it. Every other line is copied as it is.
+# Returns 0 when the file cannot be read to its end or TMP cannot be written in full.
+function write_h1(i, tmp,    r, l, n, replace, cr) {
+  replace = (first_text[i] ~ /^# /)
+  n = 0
+  while ((r = (getline l < path[i])) > 0) {
+    n++
+    if (replace && n == first_line[i]) {
+      print wanted_h1(i) (first_cr[i] ? "\r" : "") > tmp
+      continue
+    }
+    print l > tmp
+    if (!replace && n == header_end[i]) {
+      cr = header_cr[i] ? "\r" : ""
+      print cr > tmp
+      print wanted_h1(i) cr > tmp
+      if (first_line[i] == header_end[i] + 1) print cr > tmp
+    }
+  }
+  close(path[i])
+  # close() reports a write that failed on the way, a full disk for instance.
+  if (close(tmp) != 0) return 0
+  return r == 0
 }
 
 # Whether feature file A comes before B: open ones by number; closed ones with the latest
@@ -474,7 +530,27 @@ END {
     for (n = 1; n <= table_start; n++) print ((n in linked) ? linked[n] : line[n]) > out
     for (j = 1; j <= ngen; j++) print gen[j] > out
     for (n = table_end; n <= nlines; n++) print line[n] > out
-    close(out)
+    # close() reports a write that failed on the way, a full disk for instance.
+    if (close(out) != 0) {
+      report(index_path, "could not be written in full — nothing written")
+      exit 1
+    }
+    # Each feature file with a differing H1 goes, rewritten, to a file next to OUT; the
+    # list OUT.h1 pairs it with its target for the shell, which puts it in place.
+    listed = 0
+    for (i = 1; i <= nfiles; i++) {
+      if (!h1_differs(i)) continue
+      if (!write_h1(i, out "." i)) {
+        report(path[i], "could not be read or written in full — nothing written")
+        exit 1
+      }
+      print out "." i "\t" path[i] > (out ".h1")
+      listed++
+    }
+    if (listed > 0 && close(out ".h1") != 0) {
+      report(index_path, "the list of H1 changes could not be written — nothing written")
+      exit 1
+    }
     exit 0
   }
 
@@ -506,12 +582,21 @@ END {
     else if (ref_entry[k] && (id in status_of) && !(status_of[id] in is_open))
       report(index_path ":" n, "the recommended order names " id ", which is " status_of[id] " — only open features belong there")
   }
+
+  # The H1 follows the title; write aligns it.
+  for (i = 1; i <= nfiles; i++) {
+    if (!h1_differs(i)) continue
+    if (first_text[i] ~ /^# /)
+      report(path[i], "the H1 is not `" wanted_h1(i) "` — run `just features-index`")
+    else
+      report(path[i], "no H1 after the header block, `" wanted_h1(i) "` — run `just features-index`")
+  }
 }'
 
 if [ "$mode" = write ]; then
   tmp=$(mktemp "${TMPDIR:-/tmp}/features-index.XXXXXX") || exit 1
   if ! LC_ALL=C awk -v mode=write -v out="$tmp" "$program" "$@" "$index"; then
-    rm -f "$tmp"
+    rm -f "$tmp" "$tmp".*
     echo 'features-index: table not written — fix the findings above' >&2
     exit 1
   fi
@@ -522,7 +607,23 @@ if [ "$mode" = write ]; then
     cat "$tmp" > "$index"
     echo "features-index: table written to $index"
   fi
-  rm -f "$tmp"
+  # Feature files with a new H1, as awk listed them: new file, tab, target. Each goes
+  # into a copy of its target first (cp -p keeps the mode) and then replaces the target
+  # in one step, so a failed write never leaves half a file. The check below reports any
+  # H1 that could not be written.
+  if [ -f "$tmp.h1" ]; then
+    tab=$(printf '\t')
+    while IFS=$tab read -r new target; do
+      side=${target%/*}/.${target##*/}.features-index
+      if cp -p "$target" "$side" && cat "$new" > "$side" && mv -f "$side" "$target"; then
+        echo "features-index: H1 aligned in $target"
+      else
+        rm -f "$side"
+        echo "features-index: could not write $target" >&2
+      fi
+    done < "$tmp.h1"
+  fi
+  rm -f "$tmp" "$tmp".*
 fi
 
 findings=$(LC_ALL=C awk -v mode=check -v out= "$program" "$@" "$index")

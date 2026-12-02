@@ -13,7 +13,7 @@ written in German; field names and status tokens stay English.
   "merged into" belongs to the status. No colon and no `#`, and no quote, bracket, dash
   or other special character at the start: Markdown previews read the header block as
   YAML, and these break it — a dash replaces the colon. The file name stays when the
-  title changes.
+  title changes; `just features-index` brings the H1 `# F-NNN — title` along.
 - **Recommended order:** written by hand, with the date of its last revision; it ends at
   the next `##` heading, and a project may keep sections of its own after it. One item
   per line — `just features-index` links its F-numbers, which leaves a wrapped item
@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-02.
 
-1. **[F-081](F-081-index-pruefung-genauer.md) → [F-080](F-080-stop-hook-und-reine-erfassungen.md) → [F-078](F-078-template-defaults-korrigieren.md)** — kommen noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): kleine Korrekturen an Index-Prüfung, Stop-Hook und Template-Defaults.
+1. **[F-080](F-080-stop-hook-und-reine-erfassungen.md) → [F-078](F-078-template-defaults-korrigieren.md)** — kommen noch in Release 3.11.0, vor [F-068](F-068-dokumentmodell-migration-verlustfrei.md): kleine Korrekturen an Stop-Hook und Template-Defaults.
 2. **[F-068](F-068-dokumentmodell-migration-verlustfrei.md)** — die Migration verliert still Inhalt; zuerst der Nachweis, der das Löschen der Altdateien sperrt.
 3. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert Projektinhalte; beide schützen laufende Migrationen.
 4. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange Migrationen laufen, und ist die Grundlage für den Angleich.
@@ -91,7 +91,6 @@ Stand 2026-12-02.
 | [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults aus den Migrationsläufen korrigieren | BACKLOG |  |
 | [F-079](F-079-widersprueche-zu-globalen-regeln.md) | Widersprüche zu den globalen Kit-Regeln erkennen | BACKLOG |  |
 | [F-080](F-080-stop-hook-und-reine-erfassungen.md) | Stop-Hook und add-feature für reine Erfassungen abstimmen | BACKLOG |  |
-| [F-081](F-081-index-pruefung-genauer.md) | Index-Prüfung genauer machen und die H1 am Titel ausrichten | IN-PROGRESS |  |
 | [F-082](F-082-bedienung-update-conventions.md) | Bedienung von update-conventions vereinfachen und klarstellen | BACKLOG |  |
 | [F-083](F-083-stabile-standards-nummern.md) | CODING-STANDARDS mit stabilen Nummern und Platz für Projektregeln | BACKLOG |  |
 | [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) | Tool-Versionen des Projekts gegen mise abgleichen | BACKLOG |  |
@@ -108,6 +107,7 @@ Stand 2026-12-02.
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-081](F-081-index-pruefung-genauer.md) | Index-Prüfung genauer machen und die H1 am Titel ausrichten | DONE | 2026-12-02 |
 | [F-093](F-093-ssh-remotes-im-privacy-lint-erlauben.md) | Git-Adressen streng prüfen und die Blocklist anbieten | DONE | 2026-12-02 |
 | [F-100](F-100-doppellizenzen-fuer-projekte.md) | Doppellizenzen für Projekte unterstützen | DONE | 2026-12-02 |
 | [F-101](F-101-doppelten-testlauf-in-der-ci-beheben.md) | Doppelt gestarteten Skript-Testlauf in der CI beheben | DONE | 2026-12-02 |

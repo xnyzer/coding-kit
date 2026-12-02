@@ -37,6 +37,18 @@ fx_feature() {
   } > "$TMP/$ff_name/features/F-$ff_num-demo-$ff_num.md"
 }
 
+# fx_body NAME NUMBER TITLE LINE… — features/F-NUMBER-demo-NUMBER.md with a valid BACKLOG
+# header block for TITLE, followed by LINE… as they are (no H1 of its own).
+fx_body() {
+  fb_name=$1 fb_num=$2 fb_title=$3
+  shift 3
+  {
+    printf '%s\n' --- "id: F-$fb_num" "title: $fb_title" 'type: feature' 'status: BACKLOG' \
+      'created: 2026-10-01' ---
+    if [ $# -gt 0 ]; then printf '%s\n' "$@"; fi
+  } > "$TMP/$fb_name/features/F-$fb_num-demo-$fb_num.md"
+}
+
 # fx_order NAME TEXT — the recommended order of project NAME says TEXT.
 fx_order() {
   awk -v t="$2" '/^_Nothing planned yet/ { print t; next } { print }' \
@@ -335,6 +347,85 @@ run_features_cases() {
   grep -v '^<!-- /features-index -->$' "$TMP/fxmk/features/INDEX.md" > "$TMP/fxmk.index"
   mv "$TMP/fxmk.index" "$TMP/fxmk/features/INDEX.md"
   check "end marker missing" fx_finds fxmk 'needs one `<!-- features-index -->` line'
+
+  # H1 (F-081): the first line after the header block that is not blank reads
+  # `# <id> — <title>`; check reports one that differs or is missing, write aligns it and
+  # touches nothing else.
+  fx_base fxh
+  fx_body fxh 001 'New title' '' '# F-001 — Old title' '' 'Text with # F-001 — Old title in it.'
+  fx_body fxh 002 'No H1' '' '<!-- a note -->' '' '```sh' '# not an H1' '```' '' '## Intake'
+  fx_body fxh 003 'Colon form' '' '# F-003: Colon form'
+  fx_body fxh 004 'Trailing blank' '' '# F-004 — Trailing blank '
+  fx_body fxh 005 'Heading first' '## Intake' 'Text'
+  fx_body fxh 006 'Code below' '' '# F-006 — Code below' '' '```sh' '# not an H1' '```'
+  fx_body fxh 007 'Pipe | in title' '' '# F-007 — Pipe | in title'
+  printf -- '---\r\nid: F-008\r\ntitle: Carriage\r\ntype: feature\r\nstatus: BACKLOG\r\ncreated: 2026-10-01\r\n---\r\n\r\n# F-008 — Old\r\n\r\nBody\r\n' \
+    > "$TMP/fxh/features/F-008-demo-008.md"
+  fx_body fxh 009 'Empty after header'
+  for fx_n in 006 007; do
+    cp "$TMP/fxh/features/F-$fx_n-demo-$fx_n.md" "$TMP/fxh.$fx_n"
+  done
+  fx_run fxh check
+  check "H1 differs from the title" \
+    grep -qF 'F-001-demo-001.md: the H1 is not `# F-001 — New title`' "$TMP/fxh.out"
+  check "H1 missing before a comment" \
+    grep -qF 'F-002-demo-002.md: no H1 after the header block, `# F-002 — No H1`' "$TMP/fxh.out"
+  check "H1 with a colon instead of the dash" grep -qF 'F-003-demo-003.md: the H1 is not' "$TMP/fxh.out"
+  check "H1 with a trailing blank" grep -qF 'F-004-demo-004.md: the H1 is not' "$TMP/fxh.out"
+  check "H1 missing before a heading" grep -qF 'F-005-demo-005.md: no H1 after the header block' "$TMP/fxh.out"
+  check "H1 differs in a file with CR line endings" grep -qF 'F-008-demo-008.md: the H1 is not' "$TMP/fxh.out"
+  check "H1 missing in a file that ends after its header block" \
+    grep -qF 'F-009-demo-009.md: no H1 after the header block' "$TMP/fxh.out"
+  check "right H1s pass, a # line in code too, a pipe in the title too" \
+    eval '! grep -qE "F-00[67]-demo" "$TMP/fxh.out"'
+  chmod 640 "$TMP/fxh/features/F-001-demo-001.md"
+  fx_mode=$(ls -l "$TMP/fxh/features/F-001-demo-001.md" | cut -c1-10)
+  check "H1: write succeeds" fx_run fxh write
+  check "H1: write names the files it aligned" \
+    eval '[ "$(grep -c "H1 aligned in" "$TMP/fxh.out")" = 7 ]'
+  printf '%s\n' --- 'id: F-001' 'title: New title' 'type: feature' 'status: BACKLOG' \
+    'created: 2026-10-01' --- '' '# F-001 — New title' '' 'Text with # F-001 — Old title in it.' \
+    > "$TMP/fxh.001"
+  check "H1: a differing H1 is replaced, the rest kept" \
+    cmp -s "$TMP/fxh/features/F-001-demo-001.md" "$TMP/fxh.001"
+  check "H1: the file keeps its mode" \
+    eval '[ "$(ls -l "$TMP/fxh/features/F-001-demo-001.md" | cut -c1-10)" = "$fx_mode" ]'
+  printf '%s\n' --- 'id: F-002' 'title: No H1' 'type: feature' 'status: BACKLOG' \
+    'created: 2026-10-01' --- '' '# F-002 — No H1' '' '<!-- a note -->' '' '```sh' '# not an H1' \
+    '```' '' '## Intake' > "$TMP/fxh.002"
+  check "H1: a missing H1 goes right after the header block, a # line in code stays" \
+    cmp -s "$TMP/fxh/features/F-002-demo-002.md" "$TMP/fxh.002"
+  printf '%s\n' --- 'id: F-005' 'title: Heading first' 'type: feature' 'status: BACKLOG' \
+    'created: 2026-10-01' --- '' '# F-005 — Heading first' '' '## Intake' 'Text' > "$TMP/fxh.005"
+  check "H1: a blank line separates it from text that follows at once" \
+    cmp -s "$TMP/fxh/features/F-005-demo-005.md" "$TMP/fxh.005"
+  printf -- '---\r\nid: F-008\r\ntitle: Carriage\r\ntype: feature\r\nstatus: BACKLOG\r\ncreated: 2026-10-01\r\n---\r\n\r\n# F-008 — Carriage\r\n\r\nBody\r\n' \
+    > "$TMP/fxh.008"
+  check "H1: CR line endings stay CR line endings" \
+    cmp -s "$TMP/fxh/features/F-008-demo-008.md" "$TMP/fxh.008"
+  printf '%s\n' --- 'id: F-009' 'title: Empty after header' 'type: feature' 'status: BACKLOG' \
+    'created: 2026-10-01' --- '' '# F-009 — Empty after header' > "$TMP/fxh.009"
+  check "H1: a file that ends after its header block gets one" \
+    cmp -s "$TMP/fxh/features/F-009-demo-009.md" "$TMP/fxh.009"
+  check "H1: right files stay as they were" \
+    eval 'cmp -s "$TMP/fxh/features/F-006-demo-006.md" "$TMP/fxh.006" && cmp -s "$TMP/fxh/features/F-007-demo-007.md" "$TMP/fxh.007"'
+  check "H1: no side file is left" eval '[ -z "$(ls -A "$TMP/fxh/features" | grep features-index)" ]'
+  check "H1: the check passes after write" fx_ok fxh
+  cp -R "$TMP/fxh/features" "$TMP/fxh.written"
+  check "H1: write again" fx_run fxh write
+  check "H1: write again aligns nothing" eval '! grep -q "H1 aligned" "$TMP/fxh.out"'
+  check "H1: write again reports up to date" grep -q 'is up to date' "$TMP/fxh.out"
+  check "H1: write again changes no file" diff -r "$TMP/fxh/features" "$TMP/fxh.written"
+
+  # write with a broken header block leaves the H1 of the other files alone, too
+  fx_base fxhb
+  fx_body fxhb 001 'Fine' '' '# F-001 — Old'
+  fx_feature fxhb 002 OPEN 'Broken'
+  cp "$TMP/fxhb/features/F-001-demo-001.md" "$TMP/fxhb.001"
+  cp "$TMP/fxhb/features/INDEX.md" "$TMP/fxhb.index"
+  refute "broken header block: write fails" fx_run fxhb write
+  check "broken header block: no H1 written" cmp -s "$TMP/fxhb/features/F-001-demo-001.md" "$TMP/fxhb.001"
+  check "broken header block: INDEX.md unchanged too" cmp -s "$TMP/fxhb/features/INDEX.md" "$TMP/fxhb.index"
 
   # write refuses while a header block is broken, and leaves INDEX.md alone
   fx_base fxwr

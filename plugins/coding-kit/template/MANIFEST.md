@@ -450,7 +450,9 @@ number), `DROPPED` (not, or no further, implemented; the reason is in the file),
 through and who sets what: the zone `index-head` of `features/INDEX.md`.
 
 **Sections** of a feature file, headed in the language of the living docs: intake,
-specification, plan, history — the template carries them with their hints.
+specification, plan, history — the template carries them with their hints. Above them
+stands the H1 `# <id> — <title>`, the first line after the header block that is not
+blank; it follows the title like the table does.
 
 **Index.** `features/INDEX.md` has the zone `index-head`, then the recommended order
 (written by hand, one item per line; the F-numbers at the start of an item are its
@@ -466,12 +468,15 @@ script keeps them. The title rule is checked in the feature file, never adjusted
 table. `write` also links the F-numbers between the zone and the tables to their files.
 
 **Script.** `scripts/features-index.sh` (managed, POSIX sh + awk) is the only writer of
-the tables: `write` regenerates them, `check` reports broken header blocks (a title that
-breaks the rule among them), duplicate numbers, stale tables or order links, a missing or
-too low `next-feature`, F-numbers in the recommended order without a file and entries
-there that are not open. Every justfile runs `check` in `just check` and `write` as
-`just features-index` (§ Module contract); the pre-commit hook runs `check` when files in
-`features/` are staged and never writes.
+the tables: `write` regenerates them and also aligns an H1 that differs or is missing,
+touching no other line of the feature file but a missing newline at its end;
+`/add-feature` and the migration write the H1 of a new file the same way. `check` reports
+broken header blocks (a title that breaks the rule among them), duplicate numbers, stale
+tables or order links, a missing or too low `next-feature`, F-numbers in the recommended
+order without a file, entries there that are not open and an H1 that differs or is
+missing. Every justfile runs `check` in `just check` and `write` as `just features-index`
+(§ Module contract); the pre-commit hook runs `check` when files in `features/` are
+staged and never writes.
 
 **Migration from the model before 2.0.0.** A project with `PROGRESS.md` (and its
 `FEATURE-INDEX` block), `PROGRESS-ARCHIVE.md` and possibly `REQUIREMENTS.md` moves once,

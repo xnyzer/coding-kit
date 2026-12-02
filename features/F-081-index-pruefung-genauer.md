@@ -2,10 +2,10 @@
 id: F-081
 title: Index-Prüfung genauer machen und die H1 am Titel ausrichten
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-02
 depends-on:
 superseded-by:
 ---
@@ -134,15 +134,18 @@ Tabellen. Es nennt die neuen Prüfungen und die H1 als abgeleitet.
   Status-Token als letztem Wort ein Fund. Negativ: Die drei Gegenbeispiele sind kein
   Fund. — belegt: Fälle zu R3 in `tests/template-sync/features.sh` (drei Funde, vier
   Gegenbeispiele), Gruppe `features` grün; Gegenproben im Verlauf F-081b.
-- [ ] AC-4 — Gegeben Dateien mit abweichender und fehlender H1, wenn `check` läuft, dann
+- [x] AC-4 — Gegeben Dateien mit abweichender und fehlender H1, wenn `check` läuft, dann
   nennt je ein Fund die Datei; nach `write` lauten beide `# <id> — <title>`, ein zweites
   `write` meldet „up to date“, und der Rest jeder Datei ist Byte für Byte gleich.
   Negativ: Bei einem kaputten Kopfblock ändert `write` weder `INDEX.md` noch eine
-  Feature-Datei.
-- [ ] AC-5 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
+  Feature-Datei. — belegt: Fälle zur H1 in `tests/template-sync/features.sh` (neun
+  Dateien, Vergleich Byte für Byte mit der erwarteten Fassung, zweites `write` „up to
+  date“, kaputter Kopfblock), Gruppe `features` grün; Gegenproben im Verlauf F-081c.
+- [x] AC-5 — Gegeben der fertige Umbau, wenn `just check-all` und `just version-rule`
   laufen, dann sind beide grün; Kopf des Index (Template und Kit), MANIFEST § Features
   und CHANGELOG 3.11.0 mit `### Template` beschreiben R1 bis R6, und die Reihenfolge des
-  Kits steht ein Punkt je Zeile.
+  Kits steht ein Punkt je Zeile. — belegt: `just check-all` grün (6.564 Prüfungen),
+  `just version-rule` OK; Texte in Verlauf F-081a bis F-081c.
 
 ### Randfälle
 
@@ -406,3 +409,71 @@ nicht auf, denn die drei Gegenbeispiele der Spezifikation enden auf andere Wört
   geprüft wird. Jetzt nennt er beide Gründe. Testkommentar, CHANGELOG und Spezifikation
   sagten es schon richtig.
 - Offen bis F-081c: AC-5 braucht am Ende noch `just check-all` und `just version-rule`.
+
+### F-081c — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `features-index.sh`:
+  - `header_line` merkt sich die erste nicht leere Zeile nach dem Kopfblock (Zustand 4)
+    und ob Kopfblock-Ende und H1 auf CR enden.
+  - `wanted_h1` und `h1_differs`: Die H1 muss `# <id> — <title>` lauten; beginnt die Zeile
+    nicht mit `# `, fehlt sie. `check` meldet beides.
+  - `write_h1` schreibt eine Datei neu: Es ersetzt die H1 oder setzt sie mit Leerzeile
+    hinter den Kopfblock, kopiert jede andere Zeile und prüft `close()`. `write` listet
+    die neuen Dateien; die Shell legt je eine Kopie des Ziels mit `cp -p` an, schreibt
+    hinein und ersetzt das Ziel mit `mv` in einem Schritt.
+  - Auch das Schreiben von `INDEX.md` prüft jetzt `close()`.
+  - Usage-Zeile und Kopf des Skripts nennen die H1.
+- Titelregel im Kopf des Index (Template und Kit, nach Freigabe), MANIFEST § Features
+  (Abschnitte und Skript), Kommentar zu `features-index` in den justfiles von Kit,
+  Core-Template und den vier Modulen.
+- `tests/template-sync/features.sh`: Hilfsfunktion `fx_body` und Fälle für eine H1, die
+  abweicht, fehlt, einen Doppelpunkt oder ein Leerzeichen am Ende hat, CR-Zeilenenden,
+  eine Datei, die nach dem Kopfblock endet, eine `#`-Zeile im Codeblock, `|` im Titel,
+  Dateirechte, keine Zwischendatei, zweites `write`, kaputter Kopfblock.
+- CHANGELOG 3.11.0: ein Unterpunkt unter `### Template` und ein Hinweis für bestehende
+  Projekte.
+- Belege:
+  - Gruppe `features`: 318 Prüfungen, 0 Fehler; `just check-all`: 6.564 Prüfungen,
+    0 Fehler; `just version-rule`: OK. Im Kit ändert `write` keine Datei, alle 102 H1
+    stimmten schon.
+  - Gegenproben, je eine Stelle verfälscht: keine H1-Prüfung, H1 nie ersetzt, ohne CR,
+    ohne Leerzeile vor folgendem Text, erste `#`-Zeile statt erster nicht leerer Zeile,
+    ohne `cp -p`. Jede macht die Gruppe rot, mit 3 bis 39 Fehlern.
+
+**Entscheidungen:**
+
+- Das Hauptprogramm schreibt die neuen Dateien selbst, statt den Titel über die Umgebung
+  an ein zweites awk zu geben: Es kennt den Titel schon, und ein Backslash darin bleibt
+  so ohnehin, wie er ist.
+- Eine Datei wird über eine Kopie des Ziels und `mv` ersetzt, nicht mit `cat` überschrieben
+  wie `INDEX.md`: Nur so bleibt nie eine halbe Datei (EC-9); `cp -p` hält die
+  Dateirechte.
+- Fehlt einer Datei der Zeilenumbruch am Ende, bekommt sie beim Angleichen einen. awk
+  erkennt ein fehlendes letztes Zeilenende nicht portabel, und Dateien aus den Skills
+  enden immer mit einem; Kopf des Skripts, MANIFEST und CHANGELOG sagen das.
+
+**Abweichung vom Plan:** zwei Fälle mehr als geplant — ein Codeblock mit `#`-Zeile in
+einer Datei ohne H1, ohne den die falsche Regel „erste `#`-Zeile“ unbemerkt bliebe, und
+die Dateirechte.
+
+**Funde:**
+
+- Selbst-Review: zwei Belege für AC-4 fehlten wörtlich — „up to date“ beim zweiten
+  `write` und `INDEX.md` unverändert bei kaputtem Kopfblock im selben Projekt; ergänzt.
+- Unabhängiges Review, sechs Befunde, alle am Code bestätigt und behoben:
+  1. Fehlt der Zeilenumbruch am Dateiende, kommt einer dazu; Texte versprachen
+     „jede andere Zeile wie sie ist“. Sie nennen die Ausnahme jetzt, auch für das alte
+     Schreiben von `INDEX.md`.
+  2. `close()` wurde nicht geprüft; ein Schreibfehler am Ende hätte eine abgeschnittene
+     Datei übernommen. Jetzt prüfen die H1-Dateien, ihre Liste und `INDEX.md` den
+     Rückgabewert. Den Fehlerweg kann der Test nicht nachstellen, auf macOS fehlt
+     `/dev/full`.
+  3. Der Kommentar an `h1_differs` sprach von „ohne Funde“; die Bedingung ist eine
+     gültige `id` und ein Titel.
+  4. Die Usage-Zeile und die Rezept-Kommentare zu `features-index` nannten nur die
+     Tabelle; jetzt auch die H1, in sechs justfiles.
+  5. MANIFEST nannte das Skript den einzigen Schreiber der H1; auch `/add-feature` und
+     die Migration schreiben sie.
+  6. `fx_body` gab ohne Zeilen 1 zurück; die Bedingung ist jetzt ein `if`.

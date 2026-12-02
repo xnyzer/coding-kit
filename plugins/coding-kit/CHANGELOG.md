@@ -114,6 +114,13 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   - Neu gemeldet werden ein `done`, das vor `created` liegt, und ein Status-Token in
     Großbuchstaben (`DONE`, `IN-PROGRESS` …) als letztes Wort des Titels, allein oder in
     Klammern. Wie jeder Fehler im Kopfblock halten beide `just features-index` an.
+  - Die H1 einer Feature-Datei folgt dem Titel wie die Tabelle: Die erste nicht leere
+    Zeile nach dem Kopfblock lautet `# F-NNN — Titel`. `just check` meldet eine H1, die
+    abweicht oder fehlt; `just features-index` ersetzt sie oder setzt sie hinter den
+    Kopfblock. Es schreibt nur diese Dateien neu, jede erst in eine Kopie, und lässt
+    jede andere Zeile, die Zeilenenden und die Dateirechte, wie sie sind; nur ein
+    fehlender Zeilenumbruch am Dateiende kommt dazu. Der Kommentar zu
+    `just features-index` in den justfiles nennt das Angleichen der H1.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -129,6 +136,8 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
     Zeile ziehen, dann zählt er wieder als Eintrag.
   - Meldet `just check` ein `done` vor `created` oder ein Status-Token am Titelende, ist
     der Kopfblock der Feature-Datei von Hand zu korrigieren.
+  - Weicht die H1 von Feature-Dateien vom Titel ab, wird `just check` rot, bis
+    `just features-index` einmal läuft; es gleicht alle betroffenen Dateien an.
 
 ## 3.10.0 — 2026-12-02
 
