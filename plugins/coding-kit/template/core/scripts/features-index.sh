@@ -16,13 +16,14 @@
 #
 #   id             F-NNN, the number of the file name                       required
 #   title          at most 70 characters; no colon, no `#`, no YAML          required
-#                  indicator (`-?,[]{}&*!|>%@` and backtick) at the start
+#                  indicator (`-?,[]{}&*!|>%@` and backtick) at the start, no
+#                  status token (DONE …) as its last word, alone or in brackets
 #   type           feature | fix | change                                   required
 #   status         BACKLOG | PLANNED | IN-PROGRESS | DONE | DROPPED | SUPERSEDED  required
 #   size           S | M | L; empty until /prep-step sets it
 #   created        YYYY-MM-DD                                               required
-#   done           YYYY-MM-DD; required for DONE, allowed for DROPPED and SUPERSEDED,
-#                  empty while the feature is open
+#   done           YYYY-MM-DD, not before `created`; required for DONE, allowed for
+#                  DROPPED and SUPERSEDED, empty while the feature is open
 #   depends-on     F-numbers
 #   superseded-by  F-numbers; required for SUPERSEDED, empty otherwise
 #
@@ -162,7 +163,7 @@ function header_line(i,    key, val) {
   field[i, key] = val
 }
 
-function check_feature(i,    base, prefix, id, st, d, k, n, t) {
+function check_feature(i,    base, prefix, id, st, d, k, n, t, last) {
   base = path[i]
   sub(/.*\//, "", base)
   file_base[i] = base
@@ -194,6 +195,14 @@ function check_feature(i,    base, prefix, id, st, d, k, n, t) {
   if (index(t, "#")) bad(i, "the title contains `#` — the header block must stay valid YAML")
   if (t ~ /^[][?,{}&*!|>%@`-]/)
     bad(i, "the title starts with `" substr(t, 1, 1) "` — the header block must stay valid YAML")
+  # The status has its own field. A status token as the last word of the title, alone or
+  # in brackets, is reported. Only the whole last word counts, so "in step-done" passes,
+  # and only the tokens in capitals, so "mark as done" passes.
+  last = t
+  sub(/.*[ \t]/, "", last)
+  sub(/^[[(]+/, "", last)
+  sub(/[])]+$/, "", last)
+  if (last in valid_status) bad(i, "the title ends with the status " last " — the status has its own field")
 
   if (field[i, "type"] != "" && !(field[i, "type"] in valid_type))
     bad(i, "type `" field[i, "type"] "` is not one of feature, fix, change")
@@ -207,6 +216,9 @@ function check_feature(i,    base, prefix, id, st, d, k, n, t) {
   if (st != "" && !(st in valid_status))
     bad(i, "status `" st "` is not one of BACKLOG, PLANNED, IN-PROGRESS, DONE, DROPPED, SUPERSEDED")
   if (d != "" && !is_date(d)) bad(i, "done `" d "` is not YYYY-MM-DD")
+  # Dates of the form YYYY-MM-DD compare as text.
+  if (is_date(d) && is_date(field[i, "created"]) && d < field[i, "created"])
+    bad(i, "done " d " lies before created " field[i, "created"])
   if (st == "DONE" && d == "") bad(i, "status DONE needs a `done` date")
   if ((st in is_open) && d != "") bad(i, "`done` is set, but the status " st " is open")
 

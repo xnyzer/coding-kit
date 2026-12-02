@@ -124,12 +124,16 @@ Tabellen. Es nennt die neuen Prüfungen und die H1 als abgeleitet.
   `tests/template-sync/features.sh` (Einträge und Erwähnungen, Abschnitt nach der
   Reihenfolge, fehlende Überschrift, fette, verlinkte und verbundene Einträge), Gruppe
   `features` grün; Gegenproben im Verlauf F-081a.
-- [ ] AC-2 — Gegeben eine Datei mit `done` vor `created`, wenn `check` läuft, dann ist
+- [x] AC-2 — Gegeben eine Datei mit `done` vor `created`, wenn `check` läuft, dann ist
   das ein Fund, der beide Daten nennt, und `write` schreibt nichts. Negativ: Derselbe Tag
-  und ein leeres `done` sind kein Fund.
-- [ ] AC-3 — Gegeben die Titel aus R3, wenn `check` läuft, dann ist jeder mit einem
+  und ein leeres `done` sind kein Fund. — belegt: Fälle „done before created“, „done on
+  the day of created passes“, „no done date passes“ und „done before created: write
+  fails / INDEX.md unchanged“ in `tests/template-sync/features.sh`, Gruppe `features`
+  grün; Gegenproben im Verlauf F-081b.
+- [x] AC-3 — Gegeben die Titel aus R3, wenn `check` läuft, dann ist jeder mit einem
   Status-Token als letztem Wort ein Fund. Negativ: Die drei Gegenbeispiele sind kein
-  Fund.
+  Fund. — belegt: Fälle zu R3 in `tests/template-sync/features.sh` (drei Funde, vier
+  Gegenbeispiele), Gruppe `features` grün; Gegenproben im Verlauf F-081b.
 - [ ] AC-4 — Gegeben Dateien mit abweichender und fehlender H1, wenn `check` läuft, dann
   nennt je ein Fund die Datei; nach `write` lauten beide `# <id> — <title>`, ein zweites
   `write` meldet „up to date“, und der Rest jeder Datei ist Byte für Byte gleich.
@@ -356,4 +360,49 @@ Verworfen:
   3. Ein fehlender Link in einem Abschnitt nach der Reihenfolge wurde als „in the
      recommended order“ gemeldet. Die Meldung nennt jetzt den Abschnitt, ein Fall prüft
      sie; Kommentar und CHANGELOG sagen, dass dort nur die Nummern nicht geprüft werden.
+- Offen bis F-081c: AC-5 braucht am Ende noch `just check-all` und `just version-rule`.
+
+### F-081b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `features-index.sh`, `check_feature`:
+  - `done` vor `created` ist ein Fehler im Kopfblock und nennt beide Daten; Daten der
+    Form JJJJ-MM-TT vergleicht das Skript als Text.
+  - Vom Titel nimmt es das letzte Wort, entfernt runde und eckige Klammern davor und
+    dahinter und meldet es, wenn es eins der sechs Status-Tokens ist — nur in
+    Großbuchstaben, wie die Schlüssel von `valid_status`.
+  - Beide Fehler halten `write` an wie jeder andere im Kopfblock.
+- Feldbeschreibung im Kopf des Skripts, Titelregel und Status-Absatz in der Zone
+  `index-head` von Template und Kit (nach Freigabe), Felder-Tabelle in MANIFEST
+  § Features.
+- `tests/template-sync/features.sh`: Fälle zu R2 und R3; zu den Gegenbeispielen der
+  Spezifikation kommt „Mark the import as done“.
+- CHANGELOG 3.11.0: ein Unterpunkt unter `### Template` und ein Hinweis für bestehende
+  Projekte.
+- Belege:
+  - Gruppe `features`: 240 Prüfungen, 0 Fehler; `just check` mit allen Gruppen grün
+    (6.486 Prüfungen).
+  - Gegenproben, je eine Zeile verfälscht: keine Datumsprüfung, derselbe Tag als Fehler,
+    keine Klammern entfernt, ohne Rücksicht auf Groß- und Kleinschreibung, erstes statt
+    letztes Wort. Jede macht die Gruppe rot, mit 6 bis 39 Fehlern; die Prüfung ohne
+    Rücksicht auf die Schreibweise trifft auch den alten Testtitel „Later done“.
+
+**Entscheidungen:**
+
+- Die Datumsregel steht im Kopf des Index im Status-Absatz, weil es dort keinen eigenen
+  Punkt für Daten gibt.
+
+**Abweichung vom Plan:** Ein Gegenbeispiel mehr: „Mark the import as done“ endet auf ein
+kleingeschriebenes „done“. Ohne es fiele eine Prüfung ohne Rücksicht auf die Schreibweise
+nicht auf, denn die drei Gegenbeispiele der Spezifikation enden auf andere Wörter.
+
+**Funde:**
+
+- Selbst-Review: Die Hilfsvariable `last` ist lokal angelegt; im awk-Programm steht kein
+  Apostroph.
+- Unabhängiges Review, ein Befund, am Kommentar bestätigt und behoben: Er begründete
+  „in step-done“ mit der Großschreibung; dort zählt aber, dass nur das ganze letzte Wort
+  geprüft wird. Jetzt nennt er beide Gründe. Testkommentar, CHANGELOG und Spezifikation
+  sagten es schon richtig.
 - Offen bis F-081c: AC-5 braucht am Ende noch `just check-all` und `just version-rule`.

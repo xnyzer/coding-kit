@@ -9,10 +9,11 @@ written in {{LANG_LIVING_DOCS}}; field names and status tokens stay English.
 
 - **Title:** at most 70 characters, the same in the file and the table. It says what
   changes — not how, not why, no result report; no status, no version, no list in
-  brackets. A "merged into" belongs to the status. No colon and no `#`, and no quote,
-  bracket, dash or other special character at the start: Markdown previews read the
-  header block as YAML, and these break it — a dash replaces the colon. The file name
-  stays when the title changes.
+  brackets — `just check` reports a status token such as `DONE` as its last word. A
+  "merged into" belongs to the status. No colon and no `#`, and no quote, bracket, dash
+  or other special character at the start: Markdown previews read the header block as
+  YAML, and these break it — a dash replaces the colon. The file name stays when the
+  title changes.
 - **Recommended order:** written by hand, with the date of its last revision; it ends at
   the next `##` heading, and a project may keep sections of its own after it. One item
   per line — `just features-index` links its F-numbers, which leaves a wrapped item
@@ -40,7 +41,7 @@ written in {{LANG_LIVING_DOCS}}; field names and status tokens stay English.
 The way through: `BACKLOG` → `PLANNED` → `IN-PROGRESS` → `DONE`; a small feature without
 substeps goes from `PLANNED` straight to `DONE`. Every open status can end in `DROPPED`
 or `SUPERSEDED`. Both keep their file and number, so a returning idea is found together
-with its reasons.
+with its reasons. A `done` date never lies before `created`.
 <!-- /section:index-head -->
 
 ## Recommended order

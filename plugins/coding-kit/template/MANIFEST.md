@@ -434,12 +434,12 @@ overview. A project's goals, non-goals and constraints live in the overview of `
 | Field | Value | Required |
 |-------|-------|----------|
 | `id` | `F-NNN`, the number of the file name | yes |
-| `title` | at most 70 characters; says what changes — not how, not why; no colon, no `#`, no special character at the start (the header block stays valid YAML for Markdown previews) | yes |
+| `title` | at most 70 characters; says what changes — not how, not why; no colon, no `#`, no special character at the start (the header block stays valid YAML for Markdown previews); no status token as its last word, alone or in brackets | yes |
 | `type` | `feature` (new behaviour), `fix` (wrong behaviour), `change` (rework, docs, upkeep, audit) | yes |
 | `status` | see below | yes |
 | `size` | `S`, `M`, `L`; empty until `/prep-step` sets it | — |
 | `created` | `YYYY-MM-DD` | yes |
-| `done` | `YYYY-MM-DD`; required for `DONE`, allowed for `DROPPED` and `SUPERSEDED`, empty while open | — |
+| `done` | `YYYY-MM-DD`, not before `created`; required for `DONE`, allowed for `DROPPED` and `SUPERSEDED`, empty while open | — |
 | `depends-on` | F-numbers | — |
 | `superseded-by` | F-numbers; required for `SUPERSEDED`, empty otherwise | — |
 

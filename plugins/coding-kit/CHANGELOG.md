@@ -102,7 +102,7 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
 - **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Zeile zu `/update-conventions` nennt das
   Angebot einer fehlenden `private/blocklist.txt`.
 - **`scripts/features-index.sh` (managed) und Zone `index-head` in `features/INDEX.md`:**
-  Die empfohlene Reihenfolge wird geprüft, wie die Regeln es sagen (F-081).
+  Der Index wird geprüft, wie die Regeln es sagen (F-081).
   - Offen sein müssen nur die Einträge: die F-Nummern ganz am Anfang eines Punkts, eine
     Aufgabe oder ein Strang wie `F-001 → F-002`. Eine Begründung darf jede Aufgabe
     nennen, auch eine erledigte oder einen Teilschritt; die Nummer braucht nur eine
@@ -111,6 +111,9 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
     Projekts danach verlinkt `just features-index` weiter; ihre Nummern prüft es nicht.
   - Der Kopf des Index empfiehlt einen Punkt je Zeile: Das Verlinken macht jede Nummer
     länger, und ein umbrochener Punkt wird ungleichmäßig.
+  - Neu gemeldet werden ein `done`, das vor `created` liegt, und ein Status-Token in
+    Großbuchstaben (`DONE`, `IN-PROGRESS` …) als letztes Wort des Titels, allein oder in
+    Klammern. Wie jeder Fehler im Kopfblock halten beide `just features-index` an.
 - **Nach dem Abgleich:**
   - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
     der Nutzer selbst ein.
@@ -124,6 +127,8 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   - Steht ein Eintrag der Reihenfolge in einer Folgezeile seines Punkts, gilt er jetzt
     als Erwähnung und wird nicht mehr auf einen offenen Status geprüft. Den Punkt in eine
     Zeile ziehen, dann zählt er wieder als Eintrag.
+  - Meldet `just check` ein `done` vor `created` oder ein Status-Token am Titelende, ist
+    der Kopfblock der Feature-Datei von Hand zu korrigieren.
 
 ## 3.10.0 — 2026-12-02
 

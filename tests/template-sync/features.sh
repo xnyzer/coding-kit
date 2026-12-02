@@ -199,6 +199,38 @@ run_features_cases() {
   check "dash at the title start" fx_finds fxy 'F-005-demo-005.md: the title starts with `-`'
   check "plain title with dash and comma passes" eval '! grep -qF "F-006-demo-006.md" "$TMP/fxy.out"'
 
+  # Dates (F-081): done may not come before created; write then writes nothing.
+  fx_base fxdt
+  fx_feature fxdt 001 DONE 'Early done' 'done: 2026-09-30'
+  fx_feature fxdt 002 DONE 'Same day' 'done: 2026-10-01'
+  fx_feature fxdt 003 BACKLOG 'Still open'
+  check "done before created" \
+    fx_finds fxdt 'F-001-demo-001.md: done 2026-09-30 lies before created 2026-10-01'
+  check "done on the day of created passes" eval '! grep -qF "F-002-demo-002.md" "$TMP/fxdt.out"'
+  check "no done date passes" eval '! grep -qF "F-003-demo-003.md" "$TMP/fxdt.out"'
+  cp "$TMP/fxdt/features/INDEX.md" "$TMP/fxdt.before"
+  refute "done before created: write fails" fx_run fxdt write
+  check "done before created: INDEX.md unchanged" cmp -s "$TMP/fxdt/features/INDEX.md" "$TMP/fxdt.before"
+
+  # Status words (F-081): a status token in capitals as the last word of the title, alone
+  # or in brackets, is reported; the same word in other places or cases passes.
+  fx_base fxsw
+  fx_feature fxsw 001 BACKLOG 'Login bauen DONE'
+  fx_feature fxsw 002 BACKLOG 'Login bauen (DONE)'
+  fx_feature fxsw 003 BACKLOG 'Login bauen [IN-PROGRESS]'
+  fx_feature fxsw 004 BACKLOG 'Standards-Coverage-Backstop in step-done'
+  fx_feature fxsw 005 BACKLOG 'Aufgaben als done markieren'
+  fx_feature fxsw 006 BACKLOG 'DONE-Status anzeigen'
+  fx_feature fxsw 007 BACKLOG 'Mark the import as done'
+  fx_run fxsw check
+  check "a status token as the last word of the title" \
+    grep -qF 'F-001-demo-001.md: the title ends with the status DONE' "$TMP/fxsw.out"
+  check "a status token in round brackets" \
+    grep -qF 'F-002-demo-002.md: the title ends with the status DONE' "$TMP/fxsw.out"
+  check "a status token in square brackets" \
+    grep -qF 'F-003-demo-003.md: the title ends with the status IN-PROGRESS' "$TMP/fxsw.out"
+  check "done in other places or cases passes" eval '! grep -qE "F-00[4-7]-demo" "$TMP/fxsw.out"'
+
   fx_base fxu
   fx_feature fxu 001 BACKLOG 'Fine' 'priority: high'
   check "unknown field" fx_finds fxu 'unknown header field `priority`'
