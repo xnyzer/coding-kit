@@ -90,7 +90,7 @@ Stand 2026-12-02.
 | [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md) | Eigene Lizenzpolitik eines Projekts im Vertrag vorsehen | BACKLOG |  |
 | [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults aus den Migrationsläufen korrigieren | BACKLOG |  |
 | [F-079](F-079-widersprueche-zu-globalen-regeln.md) | Widersprüche zu den globalen Kit-Regeln erkennen | BACKLOG |  |
-| [F-080](F-080-stop-hook-und-reine-erfassungen.md) | Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills | PLANNED |  |
+| [F-080](F-080-stop-hook-und-reine-erfassungen.md) | Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills | IN-PROGRESS |  |
 | [F-082](F-082-bedienung-update-conventions.md) | Bedienung von update-conventions vereinfachen und klarstellen | BACKLOG |  |
 | [F-083](F-083-stabile-standards-nummern.md) | CODING-STANDARDS mit stabilen Nummern und Platz für Projektregeln | BACKLOG |  |
 | [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) | Tool-Versionen des Projekts gegen mise abgleichen | BACKLOG |  |

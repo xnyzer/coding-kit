@@ -515,15 +515,35 @@ alten Schlüssel `CODING_KIT_GIT_NOREPLY_EMAIL` nach `CODING_KIT_EMAIL_GITHUB` u
 ### Stop-Hook
 
 Das Plugin bringt einen **projekterkennenden** Stop-Hook mit: Endet ein Claude-Turn,
-während im Projekt uncommittete Änderungen liegen, erinnert er einmal pro Stopp an
-`/coding-kit:step-done`.
+während im Projekt uncommittete Änderungen liegen, erinnert er an
+`/coding-kit:step-done` — nur wo step-done passt, und je Stand nur einmal.
 
 - **Feuert nur in Kit-Projekten:** erkannt an einer Datei `.claude/template-version`,
   an `features/INDEX.md` **oder** — bis zur Migration — an einer `PROGRESS.md` mit
   `FEATURE-INDEX`-Block. In allen anderen Repos ist der Hook vollständig still.
+- **Je nach Art der Änderungen:**
+  - Liegt alles Offene unter `features/` — eine Erfassung, ein Plan, eine Verbuchung —,
+    blockiert er nicht, sondern zeigt dir eine Notiz: als Doku-Commit sichern oder liegen
+    lassen.
+  - Hat ein Template-Abgleich das Projekt geändert (Stempel `.claude/template-version`,
+    Snapshot `.claude/template-base/` oder eine Sitzungsmarke, siehe unten), sagt die
+    Notiz, dass die Commit-Frage am Ende des Abgleichs kommt.
+  - Bei allem anderen blockiert er das Anhalten einmal und bittet Claude um
+    `/coding-kit:step-done`.
+- **Schweigt, wenn nichts Neues kommt:** solange Claude auf eigene Hintergrundaufgaben
+  wartet, und bei jedem Stopp, an dem sich seit seiner letzten Ausgabe nichts geändert
+  hat — etwa während Claude auf deine Freigabe wartet. Jede neue Änderung macht ihn
+  wieder scharf.
+- **Sitzungsmarke:** `hooks/stop-reminder.sh mark-sync <projekt> <sitzungs-id>` kennzeichnet
+  einen laufenden Abgleich, `clear-sync <projekt>` hebt das auf. Die Marke gilt nur in
+  derselben Sitzung und nur bis zum nächsten Commit; eine liegen gebliebene Marke dämpft
+  den Hook also nie auf Dauer.
+- **Ablage:** Der Fingerabdruck des letzten Stands und die Marke liegen als kleine Dateien
+  im Git-Verzeichnis (`.git/coding-kit-stop-hook`, `.git/coding-kit-sync`), nie im
+  Arbeitsbaum.
 - **Loop-Schutz:** pro Stopp maximal eine Erinnerung (`stop_hook_active`).
-- Als „uncommitted" zählen geänderte und neue (nicht ignorierte) Dateien; `private/` und
-  anderes Gitignoriertes lösen nichts aus.
+- Als „uncommitted" zählen geänderte, gestagte und neue (nicht ignorierte) Dateien;
+  `private/` und anderes Gitignoriertes lösen nichts aus.
 - Abschalten: Plugin deaktivieren (`claude plugin disable coding-kit`) oder committen. 😉
 
 ### Session-Hinweis

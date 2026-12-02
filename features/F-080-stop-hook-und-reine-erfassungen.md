@@ -2,7 +2,7 @@
 id: F-080
 title: Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-11-22
 done:
@@ -123,23 +123,37 @@ Inhalt der neuen Dateien. Ist er beim nächsten Stopp gleich, schweigt der Hook.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Kit-Projekt mit offener Code-Änderung, wenn der Stopp eine nicht
+- [x] AC-1 — Gegeben ein Kit-Projekt mit offener Code-Änderung, wenn der Stopp eine nicht
   leere Liste `background_tasks` mitbringt, dann gibt der Hook nichts aus. Negativ: Mit
-  leerer Liste und ohne das Feld blockiert er mit dem Hinweis auf step-done.
-- [ ] AC-2 — Gegeben offene Änderungen nur unter `features/`, wenn der Hook läuft, dann
+  leerer Liste und ohne das Feld blockiert er mit dem Hinweis auf step-done. — belegt:
+  Fälle zu Hintergrundaufgaben in `tests/template-sync/hook.sh` (laufende Aufgabe,
+  Eingabe über mehrere Zeilen, der Feldname in Claudes Nachricht, Eingabe ohne das
+  Feld), Gruppe `hook` grün; Gegenproben im Verlauf F-080a.
+- [x] AC-2 — Gegeben offene Änderungen nur unter `features/`, wenn der Hook läuft, dann
   blockiert er nicht und gibt die Doku-Notiz aus; gegeben eine Änderung an
   `.claude/template-version` oder unter `.claude/template-base/`, dann die
   Abgleich-Notiz, auch wenn `features/` mitgeändert ist. Negativ: Kommt zu Änderungen
   unter `features/` eine Datei außerhalb dazu, blockiert er mit dem Hinweis auf
-  step-done.
-- [ ] AC-3 — Gegeben eine gültige Marke (R4) und eine offene Code-Änderung, wenn der Hook
+  step-done. — belegt: Fälle zur Art in `tests/template-sync/hook.sh` (nur
+  Feature-Dateien, auch mit Leerzeichen und Umlauten im Namen und umbenannt;
+  Verschiebung nach `features/`; gemischt; Stempel mit Feature-Dateien und Code; neue
+  Datei im Snapshot), Gruppe `hook` grün; Gegenproben im Verlauf F-080a.
+- [x] AC-3 — Gegeben eine gültige Marke (R4) und eine offene Code-Änderung, wenn der Hook
   läuft, dann gibt er die Abgleich-Notiz aus. Negativ: Mit einer Marke einer anderen
   Sitzung, einer Marke von vor dem letzten Commit oder nach `clear-sync` blockiert er;
-  `mark-sync` mit leerer Sitzungs-ID endet mit Fehler und legt keine Marke an.
-- [ ] AC-4 — Gegeben ein Stopp mit Ausgabe, wenn der nächste Stopp denselben Stand findet,
+  `mark-sync` mit leerer Sitzungs-ID endet mit Fehler und legt keine Marke an. — belegt:
+  Fälle zur Marke in `tests/template-sync/hook.sh` (gleiche und andere Sitzung, Eingabe
+  ohne Sitzung, Commit nach dem Setzen, `clear-sync`, leere, nicht eingesetzte und
+  fehlende ID, außerhalb eines Repos), Gruppe `hook` grün; Gegenproben im Verlauf
+  F-080a.
+- [x] AC-4 — Gegeben ein Stopp mit Ausgabe, wenn der nächste Stopp denselben Stand findet,
   dann schweigt der Hook; nach einer neuen Datei, einer Inhaltsänderung an einer neuen
   oder versionierten Datei, einer gelöschten Datei oder einer neuen Marke gibt er wieder
-  aus. Negativ: Ein Stopp mit `stop_hook_active` gibt nie etwas aus.
+  aus. Negativ: Ein Stopp mit `stop_hook_active` gibt nie etwas aus. — belegt: Fälle zu
+  „einmal je Stand“ in `tests/template-sync/hook.sh` (gleicher Stand, geänderte
+  versionierte und neue Datei, entfernte neue und gelöschte versionierte Datei, neue
+  Marke, Inhalt hinter einem eingebetteten Repo) und zu `stop_hook_active`, Gruppe
+  `hook` grün; Gegenproben im Verlauf F-080a.
 - [ ] AC-5 — Gegeben add-feature bzw. prep-step hat seine Dateien geschrieben, wenn der
   Skill endet, dann bietet er den Doku-Commit aus R6 nur mit diesen Dateien an; step-done
   nennt fremde Feature-Dateien in der Vorschau mit der Frage aus R6; update-conventions
@@ -291,3 +305,71 @@ Kit-Projekt.
 
 **Erkennung:** keine neuen Frameworks, Sprachen, Toolchains oder Dependencies.
 **Neue Config:** keine; je Projekt zwei kleine Dateien im Git-Verzeichnis.
+
+## Verlauf
+
+### F-080a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `hooks/stop-reminder.sh`:
+  - Verglichen wird mit dem letzten Commit, vor dem ersten Commit mit dem leeren Baum im
+    Hash-Format des Projekts. Die offenen Pfade kommen aus `git diff --name-only
+    --no-renames` (Arbeitsbaum und Index) und den neuen, nicht ignorierten Dateien.
+  - Die Art: Abgleich bei Stempel, Datei im Snapshot oder gültiger Marke; Doku, wenn
+    alles unter `features/` liegt, auch in der Form, die git in Anführungszeichen setzt;
+    sonst Arbeit. Nur Arbeit blockiert, Abgleich und Doku geben eine `systemMessage`.
+  - Still bleibt er bei nicht leerer Liste `background_tasks` und bei einem Fingerabdruck
+    wie bei der letzten Ausgabe: ein `git hash-object` über Art, `git status`, den Diff
+    gegen die Basis und `cksum` der neuen Dateien, abgelegt in
+    `.git/coding-kit-stop-hook`.
+  - `mark-sync` schreibt die Marke `.git/coding-kit-sync` („Sitzungs-ID Commit“, `-`
+    vor dem ersten Commit), `clear-sync` löscht sie; der Kopf des Skripts beschreibt
+    Befehle, Dateien und Exit-Codes.
+- `tests/template-sync/hook.sh`: Fälle zu AC-1 bis AC-4 und EC-1 bis EC-4, dazu ein
+  schreibgeschütztes Git-Verzeichnis und ein SHA-256-Repo ohne Commit (beide
+  übersprungen, wo die Umgebung das nicht hergibt). Der alte Fall mit geänderter
+  `features/INDEX.md` prüft jetzt eine Code-Datei.
+- Beschreibung in `hooks.json`, README § Stop-Hook, CHANGELOG 3.11.0.
+- Belege:
+  - Gruppe `hook`: 261 Prüfungen, 0 Fehler; `just check` grün, `just check-all` grün
+    (6.735 Prüfungen).
+  - Gegenproben in Kopien des Kits, je eine Zeile des Hooks verfälscht: keine Prüfung
+    von `background_tasks` und `stop_hook_active`, ohne die eine oder andere Form von
+    `features/`, ohne Stempel, Marke ohne Commit- oder Sitzungsvergleich, ohne Prüfung
+    der Sitzungs-ID, Fingerabdruck ohne Art, Diff oder neue Dateien, ohne Vergleich mit
+    dem letzten Stand, ohne leeren Baum, Eingabe nicht auf eine Zeile gebracht, dazu
+    die Rücknahme der drei Review-Korrekturen. Jede macht die Gruppe rot, mit 3 bis 12
+    Fehlern.
+  - An einem Klon des Kits braucht der Hook 0,3 s; der zweite Stopp mit gleichem Stand
+    bleibt still.
+
+**Entscheidungen:**
+
+- Die Pfade gelten relativ zur Wurzel des Arbeitsbaums. Ein Kit-Projekt in einem
+  Unterordner eines größeren Repos bleibt deshalb bei „Arbeit“ wie bisher; Monorepos
+  regelt F-076.
+- Scheitert git beim Auflisten, zählt das als offene Arbeit, nie als Grund zu schweigen.
+
+**Abweichung vom Plan:**
+
+- Die neuen Dateien gehen mit `cksum` statt mit ihrem git-Hash in den Fingerabdruck
+  (Befund 1 des Reviews); `cksum` ist POSIX wie die übrigen Werkzeuge.
+- Den Satz der README, dass update-conventions die Marke setzt, bringt F-080b.
+
+**Funde:**
+
+- Vorhandener Fehler behoben: In einem Repo ohne Commit blockierte der Hook immer, weil
+  `git diff HEAD` dort scheitert; belegt durch die Fälle „no commit yet“.
+- Der Test-Helfer `repo` committet jetzt über `tgit`, damit Hooks und Signierung des
+  Rechners die Testcommits nicht stören.
+- Unabhängiges Review, drei Befunde, alle am Code bestätigt und behoben:
+  1. `git hash-object` brach am ersten nicht lesbaren neuen Eintrag ab, etwa einem
+     eingebetteten Repo, und ließ alle Dateien danach aus dem Fingerabdruck; eine
+     Änderung dort blieb still. Jetzt `cksum`, das weiterläuft; ein Fall prüft es.
+  2. Der leere Baum wurde ohne `-C` im Format des Ordners berechnet, in dem der Hook
+     läuft; in einem SHA-256-Projekt ohne Commit blockierte er dann auch bei reinen
+     Feature-Dateien. Beide `hash-object`-Aufrufe laufen jetzt im Projekt; ein Fall mit
+     SHA-256-Repo prüft es.
+  3. Zu EC-2 fehlte ein Fall mit Leerzeichen im Namen; ergänzt.
+- Offen für F-080b: ob Claude Code die Notiz anzeigt (AC-6).

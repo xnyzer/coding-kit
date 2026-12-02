@@ -73,6 +73,32 @@ auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project
   verlangt, dass der Lint fünf Arten langer Zeilen in höchstens 3 Sekunden prüft; der
   alte brauchte dafür 30 bis 60 Sekunden.
 
+Der Stop-Hook unterscheidet, was offen ist (F-080): Liegen nur Feature-Dateien offen oder
+hat ein Template-Abgleich das Projekt geändert, blockiert er nicht mehr, sondern zeigt
+eine Notiz. Er schweigt, solange Claude auf Hintergrundaufgaben wartet, und mahnt
+denselben Stand nur einmal an.
+
+- **`hooks/stop-reminder.sh`:**
+  - Er ordnet die offenen Änderungen einer Art zu: Abgleich (`.claude/template-version`
+    oder etwas unter `.claude/template-base/` geändert, oder eine gültige Sitzungsmarke),
+    Doku (alles unter `features/`) oder Arbeit. Nur Arbeit blockiert mit dem Hinweis auf
+    `/coding-kit:step-done`. Bei Abgleich und Doku hält Claude an, und der Nutzer sieht
+    eine Notiz (`systemMessage`).
+  - Er schweigt, solange die Liste `background_tasks` in der Eingabe nicht leer ist.
+  - Nach jeder Ausgabe merkt er sich einen Fingerabdruck der offenen Änderungen in
+    `.git/coding-kit-stop-hook`; ein Stopp mit demselben Stand bleibt still. Ist das
+    Git-Verzeichnis nicht beschreibbar, gibt jeder Stopp aus wie bisher.
+  - Neue Befehle `mark-sync DIR SESSION-ID` und `clear-sync DIR`: eine Marke in
+    `.git/coding-kit-sync` mit Sitzungs-ID und aktuellem Commit. Sie gilt nur für Stopps
+    derselben Sitzung, solange kein neuer Commit dazukommt. Eine Sitzungs-ID mit anderen
+    Zeichen als Buchstaben, Ziffern, `.`, `_` und `-` lehnt `mark-sync` ab.
+  - Vor dem ersten Commit vergleicht er mit dem leeren Baum. Ein frisches Repo ohne
+    offene Dateien bleibt still, bisher blockierte er dort immer.
+- **Tests:** Die Gruppe `hook` prüft jede Art, Hintergrundaufgaben, die Marke mit fremder
+  Sitzung, altem Commit und abgelehnter ID, „einmal je Stand“ bei geänderten, neuen und
+  gelöschten Dateien, auch hinter einem eingebetteten Repo, ein Repo ohne Commit (auch
+  mit SHA-256), einen Worktree und ein schreibgeschütztes Git-Verzeichnis.
+
 ### Template
 
 - **`scripts/privacy-lint.sh` (managed):** prüft E-Mail- und Git-Adressen wie der
