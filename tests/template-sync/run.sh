@@ -426,10 +426,20 @@ for extra in $extras; do
 done
 
 # Per job NUMBER: claim/NUMBER (taken by one lane), out/NUMBER (its output), result/NUMBER
-# ("checks failures skipped", written only when the job got to the end), done/NUMBER;
+# ("checks failures skipped", written only when the job got to the end), done/NUMBER
+# (taken by the lane that saw the job end), twice/NUMBER (the job ended more than once);
 # pid/LANE is the job a lane runs right now.
 mkdir "$BASE_TMP/claim" "$BASE_TMP/out" "$BASE_TMP/result" "$BASE_TMP/done" \
-  "$BASE_TMP/pid"
+  "$BASE_TMP/twice" "$BASE_TMP/pid"
+
+# claim FILE — creates FILE and succeeds only if it did not exist yet: of several callers
+# at the same moment, exactly one. The shell opens FILE itself with noclobber (set -C),
+# which creates it exclusively. Not mkdir: the mkdir of uutils coreutils (the default on
+# current Ubuntu, GitHub's ubuntu-latest included) lets several callers create the same
+# folder at the same moment.
+claim() {  # FILE
+  (set -C; : > "$1") 2> /dev/null
+}
 
 # The cases of GROUP with SHELL (and AWK), files below their own folder. Runs in a
 # subshell: the counters, PATH and TMP stay the job's own. Stopped (SIGTERM), it ends after
@@ -448,15 +458,15 @@ run_job() {  # NUMBER GROUP SHELL AWK
   printf '%d %d %d\n' "$checks" "$failures" "$skipped" > "$BASE_TMP/result/$1"
 }
 
-# A lane takes the next job nobody claimed (mkdir succeeds once), runs it, prints a
-# progress line, and goes on until no job is left or the run is stopped.
+# A lane takes the next job nobody claimed, runs it, prints a progress line, and goes on
+# until no job is left or the run is stopped.
 run_lane() {  # LANE
   rl_lane=$1
   rl_i=0
   while [ "$rl_i" -lt "$n_jobs" ]; do
     rl_i=$((rl_i + 1))
     [ ! -f "$BASE_TMP/stop" ] || return 0
-    mkdir "$BASE_TMP/claim/$rl_i" 2> /dev/null || continue
+    claim "$BASE_TMP/claim/$rl_i" || continue
     rl_spec=$(sed -n "${rl_i}p" "$BASE_TMP/jobs")
     # $rl_spec unquoted: three words without spaces or patterns.
     (run_job "$rl_i" $rl_spec) > "$BASE_TMP/out/$rl_i" 2>&1 &
@@ -468,8 +478,11 @@ run_lane() {  # LANE
     # The job is gone; a stop must not kill its pid, which the system may give away again.
     rm -f "$BASE_TMP/pid/$rl_lane"
     [ ! -f "$BASE_TMP/stop" ] || return 0
-    : > "$BASE_TMP/done/$rl_i"
-    if [ -f "$BASE_TMP/result/$rl_i" ]; then
+    if ! claim "$BASE_TMP/done/$rl_i"; then
+      # Another lane ran this job as well; output and result of both overwrite each other.
+      : > "$BASE_TMP/twice/$rl_i"
+      rl_state="ran more than once"
+    elif [ -f "$BASE_TMP/result/$rl_i" ]; then
       read -r rl_checks rl_failures rl_skipped < "$BASE_TMP/result/$rl_i"
       if [ "$rl_failures" -eq 0 ]; then rl_state=ok; else rl_state="$rl_failures failed"; fi
     else
@@ -506,7 +519,8 @@ wait
 trap - INT TERM HUP
 
 # The output of each job in the order of the jobs, then the totals. A job without a
-# result line ended early (it crashed or exited) and counts as a failure.
+# result line ended early (it crashed or exited) and counts as a failure, as does a job
+# that ran more than once: its output and result are those of whichever copy wrote last.
 checks=0
 failures=0
 skipped=0
@@ -522,6 +536,11 @@ while read -r t_group t_shell t_awk; do
   else
     failures=$((failures + 1))
     printf 'FAIL [%s] the job ended without a result\n' \
+      "$(job_label "$t_group" "$t_shell" "$t_awk")"
+  fi
+  if [ -f "$BASE_TMP/twice/$n" ]; then
+    failures=$((failures + 1))
+    printf 'FAIL [%s] the job ran more than once\n' \
       "$(job_label "$t_group" "$t_shell" "$t_awk")"
   fi
 done < "$BASE_TMP/jobs"

@@ -1,6 +1,7 @@
 # Runner cases for tests/template-sync/run.sh — sourced, uses its helpers. They ask the
 # runner itself for its plan (--plan prints the jobs and how many run at once, without
-# testing), with stand-ins for getconf and nproc that report the cores.
+# testing), with stand-ins for getconf and nproc that report the cores, and run one small
+# group in full.
 
 # ru_bin NAME GETCONF NPROC — a folder $TMP/runner/NAME with stand-ins for getconf and
 # nproc: each prints its value, or fails for the value "fail".
@@ -59,6 +60,21 @@ ru_lists() {
   [ -n "$rl_count" ] && [ "$(sed 1d "$TMP/runner/$1.out" | wc -l)" -eq "$rl_count" ]
 }
 
+# ru_once — in a whole run of the group release-notes, three jobs at once, each job has
+# exactly one progress line ("GROUP/SHELL ok — k of n": n lines, n labels). The lanes
+# start together and reach the claim of the first jobs at the same moment. The exit code
+# is not asked: a failing case of release-notes is that group's finding, not this one's.
+ru_once() {
+  mkdir -p "$TMP/runner"
+  TEST_JOBS=3 $SH "$ROOT/tests/template-sync/run.sh" release-notes \
+    > "$TMP/runner/once.out" 2> "$TMP/runner/once.err"
+  grep -E ' — [0-9]+ of [0-9]+$' "$TMP/runner/once.out" > "$TMP/runner/once.progress"
+  ro_jobs=$(sed -n '1s/.* of \([0-9]*\)$/\1/p' "$TMP/runner/once.progress")
+  [ -n "$ro_jobs" ] || return 1
+  [ "$(wc -l < "$TMP/runner/once.progress")" -eq "$ro_jobs" ] &&
+    [ "$(cut -d ' ' -f 1 "$TMP/runner/once.progress" | sort -u | wc -l)" -eq "$ro_jobs" ]
+}
+
 run_runner_cases() {
   # The cores minus one run at once, at least one; getconf first, then nproc.
   ru_bin eight 8 fail
@@ -89,4 +105,7 @@ run_runner_cases() {
      sed -n "\$p" "$TMP/runner/eight.out" | grep -q "^release-notes/"'
   check "runner: --plan with an unknown group ends with 2" eval \
     'ru_plan eight "" no-such-group; [ $? -eq 2 ]'
+
+  # Each job runs exactly once, also when lanes claim at the same moment.
+  check "runner: every job runs once" ru_once
 }
