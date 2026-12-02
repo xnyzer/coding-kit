@@ -290,7 +290,9 @@ run_hook_cases() {
   repo s-ro features/INDEX.md
   : > "$TMP/s-ro/code.txt"
   chmod a-w "$TMP/s-ro/.git"
-  if ! { : > "$TMP/s-ro/.git/probe"; } 2> /dev/null; then
+  # touch, not ": >": dash ends the whole shell when the redirection of a special built-in
+  # such as ":" fails.
+  if ! touch "$TMP/s-ro/.git/probe" 2> /dev/null; then
     stop_hook s-ro
     check "stop hook: read-only git directory: blocks" blocks s-ro
     stop_hook s-ro
