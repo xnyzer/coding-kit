@@ -1,9 +1,10 @@
-# Privacy lint cases for tests/template-sync/run.sh — sourced, uses its helpers. They
-# test the template script scripts/privacy-lint.sh along the rule table of F-069 (R1 to
-# R8) and run the shared cases of tests/privacy-cases.txt, which the kit's validator
-# checks itself against too (F-093). Values the kit's own validator would report as leaks
-# (IP addresses, local paths, email addresses) are put together at run time, so this
-# file holds none of them.
+# Privacy lint cases for tests/template-sync/run.sh — sourced after sync.sh, uses the
+# helpers of both. They test the template script scripts/privacy-lint.sh along the rule
+# table of F-069 (R1 to R8), run the shared cases of tests/privacy-cases.txt, which the
+# kit's validator checks itself against too, and test the blocklist command of
+# template-sync.sh (F-093). Values the kit's own validator would report as leaks (IP
+# addresses, local paths, email addresses) are put together at run time, so this file
+# holds none of them.
 
 PL=$TEMPLATE/core/scripts/privacy-lint.sh
 
@@ -104,6 +105,98 @@ run_shared_privacy_cases() {
     esac
   done 3< "$pc_file"
   check "privacy cases: the file holds cases" test "$pc_ran" -gt 0
+}
+
+# bl_project NAME RULES — a git work tree at $TMP/bl/NAME with RULES as its .gitignore
+# ("-" for none).
+bl_project() {
+  mkdir -p "$TMP/bl/$1"
+  tgit "$TMP/bl/$1" init -q
+  if [ "$2" != - ]; then printf '%s\n' "$2" > "$TMP/bl/$1/.gitignore"; fi
+}
+
+# bl_is NAME LINE — template-sync.sh blocklist for $TMP/bl/NAME succeeds and prints
+# exactly LINE.
+bl_is() {
+  bl_out=$(ts blocklist "$TMP/bl/$1" 2> "$TMP/bl/$1.err") && [ "$bl_out" = "$2" ]
+}
+
+# run_blocklist_cases — template-sync.sh blocklist (F-093): it creates
+# private/blocklist.txt with comments only, never over a file that is there, and only
+# where git ignores the path.
+run_blocklist_cases() {
+  bl_rules='private/*
+!private/README.md'
+
+  bl_project new "$bl_rules"
+  check "blocklist: created where git ignores it, private/ included" bl_is new created
+  check "blocklist: the new file holds comments only" \
+    eval '! grep -v "^#" "$TMP/bl/new/private/blocklist.txt"'
+  check "blocklist: the new file points to private/README.md" \
+    grep -q 'More: private/README.md' "$TMP/bl/new/private/blocklist.txt"
+  check "blocklist: no temp file is left" \
+    eval '[ "$(ls -A "$TMP/bl/new/private")" = blocklist.txt ]'
+  # A term the lint read from the new file would stand verbatim in its copy.
+  cp "$TMP/bl/new/private/blocklist.txt" "$TMP/bl/new/notes.md"
+  check "blocklist: the lint reads no term from the new file" \
+    eval '(cd "$TMP/bl/new" && $SH "$PL" notes.md) > "$TMP/bl/new.lint" 2>&1'
+  bl_sum=$(cksum < "$TMP/bl/new/private/blocklist.txt")
+  check "blocklist: a second run finds the file" bl_is new exists
+  check "blocklist: a second run leaves it as it was" \
+    eval '[ "$(cksum < "$TMP/bl/new/private/blocklist.txt")" = "$bl_sum" ]'
+
+  bl_project empty "$bl_rules"
+  mkdir -p "$TMP/bl/empty/private"
+  : > "$TMP/bl/empty/private/blocklist.txt"
+  check "blocklist: an empty file counts as there" bl_is empty exists
+  check "blocklist: an empty file stays empty" test ! -s "$TMP/bl/empty/private/blocklist.txt"
+
+  bl_project own "$bl_rules"
+  mkdir -p "$TMP/bl/own/private"
+  printf 'Codename Falcon\n' > "$TMP/bl/own/private/blocklist.txt"
+  bl_sum=$(cksum < "$TMP/bl/own/private/blocklist.txt")
+  check "blocklist: a file with terms counts as there" bl_is own exists
+  check "blocklist: a file with terms stays as it was" \
+    eval '[ "$(cksum < "$TMP/bl/own/private/blocklist.txt")" = "$bl_sum" ]'
+
+  # Only where the system makes real links (Git Bash may copy instead).
+  bl_project link "$bl_rules"
+  mkdir -p "$TMP/bl/link/private"
+  if ln -s nowhere.txt "$TMP/bl/link/private/blocklist.txt" 2> /dev/null &&
+    [ -L "$TMP/bl/link/private/blocklist.txt" ]; then
+    check "blocklist: a link counts as there, even a broken one" bl_is link exists
+    check "blocklist: a link stays a link" test -L "$TMP/bl/link/private/blocklist.txt"
+  fi
+
+  bl_project norule -
+  check "blocklist: without an ignore rule nothing is written" bl_is norule not-ignored
+  check "blocklist: without an ignore rule no folder appears" test ! -e "$TMP/bl/norule/private"
+  mkdir -p "$TMP/bl/nogit"
+  check "blocklist: outside a git work tree nothing is written" bl_is nogit not-ignored
+  check "blocklist: outside a git work tree no folder appears" test ! -e "$TMP/bl/nogit/private"
+
+  bl_project locked "$bl_rules"
+  mkdir -p "$TMP/bl/locked/private"
+  chmod 500 "$TMP/bl/locked/private"
+  # Only where the folder really is read-only (not as root).
+  if ! (: > "$TMP/bl/locked/private/probe") 2> /dev/null; then
+    check "blocklist: a failed write fails the command" \
+      eval '! ts blocklist "$TMP/bl/locked" > /dev/null 2>&1'
+    check "blocklist: a failed write leaves no file" \
+      eval '[ -z "$(ls -A "$TMP/bl/locked/private")" ]'
+  fi
+  chmod 700 "$TMP/bl/locked/private"
+
+  # An interrupted write: a stand-in for cat writes half a line, then kills the command.
+  mkdir -p "$TMP/bl-killcat"
+  printf '#!/bin/sh\nprintf "# Private blo"\nkill -KILL "$PPID"\n' > "$TMP/bl-killcat/cat"
+  chmod +x "$TMP/bl-killcat/cat"
+  bl_project cut "$bl_rules"
+  check "blocklist: an interrupted write leaves no blocklist.txt" \
+    eval '(PATH="$TMP/bl-killcat:$PATH" ts blocklist "$TMP/bl/cut") > /dev/null 2>&1; test ! -e "$TMP/bl/cut/private/blocklist.txt"'
+
+  refute "blocklist: without a project it is a usage error" ts blocklist
+  refute "blocklist: a missing project is refused" ts blocklist "$TMP/bl/missing"
 }
 
 run_privacy_cases() {
@@ -289,6 +382,8 @@ run_privacy_cases() {
   check "privacy --all: a tracked private/README.md is found" \
     eval '(cd "$TMP/pl-git" && $SH "$PL" --all) > "$TMP/pl-all" 2>&1; [ $? = 1 ] && grep -q "^private/README.md:1:" "$TMP/pl-all"'
   check "privacy --all: untracked files are left out" eval '! grep -q untracked.md "$TMP/pl-all"'
+
+  run_blocklist_cases
 
   # The template itself has nothing to report. Run where no blocklist lies — the kit's
   # own private blocklist must not reach the test output.

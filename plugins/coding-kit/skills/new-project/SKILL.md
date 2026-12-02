@@ -282,8 +282,28 @@ Platzhalter belassen.
 
 ### 4f. Abschlussprüfung + Erst-Commit (nur nach OK)
 
-- **Personendaten-grep** über den Baum: private E-Mail-Adressen, absolute lokale Pfade,
-  private IPs/Hostnames, Klarnamen (Muster wie `/step-done` § 3). Quell-Dokumente mit
+- **Blocklist anbieten:** fragen, ob `private/blocklist.txt` angelegt werden soll. Dort
+  trägt der Nutzer Namen ein, die der Privacy-Lint sonst nicht erkennt: Firmen, Kunden,
+  Personen, interne Projektnamen und die privaten Teile von Git-Adressen. Nach OK
+  `sh <skript> blocklist <projekt>` (`<skript>` wie in 4b); die Datei enthält dann nur
+  erklärende Kommentare. Je Ausgabe:
+  - `created` → sagen, dass der Nutzer die Namen jetzt selbst im Editor einträgt (die
+    Kommentare erklären, was hineingehört und was nicht) und Bescheid gibt; erst dann
+    weiter. Nie nach den Namen fragen, die Datei nie lesen oder zeigen — so landen sie
+    nicht im Gesprächsverlauf.
+  - `exists` → nichts tun; eine vorhandene Datei bleibt, wie sie ist.
+  - `not-ignored` → nichts angelegt: Git ignoriert `private/blocklist.txt` nicht. Den
+    Grund nennen — ohne die Regel ginge die Datei mit dem nächsten Commit ins Repo — und
+    auf den Abgleich der `.gitignore` mit dem Render aus 4b verweisen: Die Vorlage
+    enthält `private/*` und `!private/README.md`. Ist die Regel zurück, das Anlegen
+    erneut anbieten.
+
+  Lehnt der Nutzer ab, nennt der Abschlussbericht die Blocklist bei dem, was
+  aufgeschoben wurde.
+- **Personendaten-grep** über die Dateien, die der Erst-Commit aufnimmt
+  (`git ls-files --cached --others --exclude-standard`), nie über `private/` — so liest
+  er auch die Blocklist nicht: private E-Mail-Adressen, absolute lokale Pfade, private
+  IPs/Hostnames, Klarnamen (Muster wie `/step-done` § 3). Quell-Dokumente mit
   Privatbezug (z. B. die STARTPROMPT-Datei) nach `private/` des Projekts verschieben.
 - Erst-Commit **erst nach explizitem OK**, mit `.claude/template-answers` und
   `.claude/template-base/` — sonst stimmt die Basis späterer Updates nie. Vorschlag:
@@ -306,7 +326,7 @@ Kurz zusammenfassen: Repo-URL (bei `git` der Ordner), Host, Modul, Lizenz,
 Template-Version, Verifikationsstatus, die übersprungenen Host-Schritte (bei `git`: Repo
 anlegen, Settings, Topics, Push; bei `azure`: Repo anlegen — im Web —, Beschreibung und
 Topics, Repo-Einstellungen, Sichtbarkeit — immer privat), was aufgeschoben wurde
-(TBD-Lizenz? Anforderungen später?) — und der Hinweis, dass es
+(TBD-Lizenz? Anforderungen später? Blocklist?) — und der Hinweis, dass es
 jetzt mit `/add-feature` → `/prep-step` → `/step-done` weitergeht.
 
 Auf `azure` zusätzlich, was nur im Web oder in der Organisation geht:

@@ -89,7 +89,12 @@ geprüft werden (Werkzeug fehlt, Kommando schlägt fehl), gilt es als **rot**.
    in `private/` existieren. `scripts/privacy-lint.sh` nutzen, falls vorhanden,
    plus gezielte Greps für die genannten Muster. Erlaubt sind dokumentierte
    Platzhalter (example.com, example.net und example.org samt Subdomains, die Endungen
-   .example, .test, .invalid und .localhost, RFC-5737-IPs, GitHub-noreply-Adressen)
+   .example, .test, .invalid und .localhost, RFC-5737-IPs sowie 0.0.0.0, 127.0.0.1 und
+   255.255.255.255, GitHub-noreply-Adressen, `anthropic.com` aus dem Co-Authored-By der
+   Commits), die SSH-Benutzer der Git-Hosts, die das Kit erkennt (`git@github.com`,
+   `git@ssh.github.com`, `git@gitlab.com`, `git@codeberg.org`,
+   `git@ssh.dev.azure.com`) — nur als ganze Adresse: ein SSH-Alias wie
+   `git@github.com-<name>` oder etwas zwischen `://` und dem Benutzer ist ein Fund —
    und die Werte der `privacy-allowlist.txt` des Projekts — je Zeile ein Wert mit
    Grund; den Grund beim Audit mitlesen. **Auch Commit-Metadaten prüfen:**
    Autor-/Committer-E-Mails der gesamten Historie

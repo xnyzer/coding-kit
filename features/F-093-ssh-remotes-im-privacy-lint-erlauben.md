@@ -2,10 +2,10 @@
 id: F-093
 title: Git-Adressen streng prüfen und die Blocklist anbieten
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-23
-done:
+done: 2026-12-02
 depends-on: F-069
 superseded-by:
 ---
@@ -224,17 +224,24 @@ Der Abschnitt `### Template` im CHANGELOG sagt:
   dann ist es grün, und die umgeschriebenen Tests in `host.sh` prüfen dieselben Adressen
   wie vorher. Negativ: Kein Test fällt weg. — belegt: `just check-all` (6.114
   Skript-Prüfungen, 0 rot); Gruppe `host` vorher und nachher 354 Prüfungen.
-- [ ] AC-7 — Gegeben ein Projekt ohne Blocklist, wenn `template-sync.sh blocklist` läuft,
+- [x] AC-7 — Gegeben ein Projekt ohne Blocklist, wenn `template-sync.sh blocklist` läuft,
   dann entsteht die Datei nach R6, und der Lint findet mit ihr keinen Begriff. Negativ:
   Eine vorhandene Datei bleibt Byte für Byte gleich, und ohne Ignore-Regel entsteht
-  nichts.
-- [ ] AC-8 — Gegeben `new-project`, `update-conventions` und `go-public`, wenn man sie
+  nichts. — belegt: Prüfungen „blocklist: …“ in `privacy.sh` (`just check-all`);
+  Gegenproben (Verlauf F-093c).
+- [x] AC-8 — Gegeben `new-project`, `update-conventions` und `go-public`, wenn man sie
   liest, dann folgen sie R7. Negativ: Keiner fragt nach Namen, liest oder zeigt den
   Inhalt der Blocklist oder ändert eine vorhandene; im Modus `status` legt
-  `update-conventions` nichts an.
-- [ ] AC-9 — Gegeben das Kit, wenn man Lint-Kopf, Allowlist-Kopf, README und CHANGELOG
+  `update-conventions` nichts an. — belegt: `new-project` § 4f, `update-conventions` A2
+  Schritt 11 und Modus `status` sowie `go-public` Schritt 2 gegen R7 gelesen; die Suche
+  über alle Skills findet keine Stelle, die die Blocklist liest, zeigt oder nach Namen
+  fragt, und der Personendaten-grep in § 4f läuft nur über die Dateien des Erst-Commits.
+- [x] AC-9 — Gegeben das Kit, wenn man Lint-Kopf, Allowlist-Kopf, README und CHANGELOG
   liest, dann beschreiben sie R1 bis R8, und der CHANGELOG hat `### Template` mit den
-  Schritten aus R8. `just check-all` und `just version-rule` sind grün.
+  Schritten aus R8. `just check-all` und `just version-rule` sind grün. — belegt: Lint-
+  und Allowlist-Kopf (F-093b), README-Abschnitt „Private Namen sperren“ und CHANGELOG
+  3.11.0 mit `### Template` gegen R1 bis R8 gelesen; `just check-all` (6.378
+  Skript-Prüfungen, 0 rot), `just version-rule`.
 
 ### Randfälle
 
@@ -565,3 +572,74 @@ Selbst-Review dazu.
      `from_user`. Neuer gemeinsamer Fall mit `$TOKEN`.
   2. Ein Kommentar in `scan_emails` behauptete, `whole_address` rufe `match()` auf; er
      beschreibt jetzt die Positionen. Der gleichlautende Kommentar in `scan_ips` stimmt.
+
+### F-093c — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `template-sync.sh blocklist PROJECT` (R6): Er prüft zuerst, ob `private/blocklist.txt`
+  da ist, auch leer oder als Link (`exists`, nichts gelesen), dann mit
+  `git check-ignore`, ob Git den Pfad ignoriert (`not-ignored`, nichts geschrieben).
+  Sonst schreibt er die englischen Kommentare in eine temporäre Datei neben dem Ziel, die
+  danach an ihren Platz wandert (`created`). Kopf und `usage` nennen den Befehl.
+- Tests in `privacy.sh` (`run_blocklist_cases`): anlegen samt `private/`, nur
+  Kommentarzeilen, kein Rest der temporären Datei, der Lint findet mit der neuen Datei
+  keinen Begriff — er prüft dafür eine Kopie von ihr —, zweiter Lauf; eine vorhandene Datei — leer, mit Begriffen oder als Link
+  — bleibt unverändert; ohne Ignore-Regel und ohne Git entsteht nichts; ein
+  schreibgeschützter Ordner und ein harter Abbruch mitten im Schreiben hinterlassen keine
+  `blocklist.txt`; Aufruf ohne oder mit fehlendem Projekt. Alle Gruppen zusammen haben
+  6.378 Prüfungen.
+- Skills über `/add-skill` nach R7: `new-project` § 4f bietet die Blocklist vor dem
+  Personendaten-grep an und wartet, bis der Nutzer die Namen eingetragen hat; lehnt er
+  ab, nennt der Abschlussbericht sie. Der Personendaten-grep läuft nur über die Dateien,
+  die der Erst-Commit aufnimmt, nie über `private/`. `update-conventions` A2 Schritt 11
+  prüft nur, ob die Datei da ist, und bietet sie an; der Modus `status` berichtet nur.
+  Bei `not-ignored` verweisen beide auf den Abgleich der `.gitignore`. `go-public`
+  Schritt 2 zählt die festen SSH-Benutzer als ganze Adresse zu den erlaubten Werten,
+  dazu jetzt auch `anthropic.com` und 0.0.0.0, 127.0.0.1 und 255.255.255.255.
+- README: Der Abschnitt „Private Namen sperren“ nennt das Angebot, ein neuer Absatz
+  „Git-Adressen“ erklärt feste SSH-Benutzer, ganze Adresse und Allowlist, die
+  Skill-Tabelle ist ergänzt. Der CHANGELOG nennt Befehl und Skills, unter `### Template`
+  auch die Skill-Übersicht und den Hinweis für den Abgleich.
+- Belege über die Tests hinaus: Gegenproben in Kopien des Kits — ohne die Prüfung auf
+  eine vorhandene Datei 21 Prüfungen rot, ohne die Ignore-Prüfung 12, direktes Schreiben
+  statt der temporären Datei 3 (seit dem Test für den harten Abbruch), ein Begriff in der
+  Vorlage der Blocklist 6. Die Suche über alle Skills findet keine Stelle, die die
+  Blocklist liest, zeigt oder nach Namen fragt.
+
+**Entscheidungen:**
+
+- Die neue Blocklist hat die Rechte 0600, wie `mktemp` sie anlegt; sie ist privat, nur
+  der Nutzer liest und schreibt sie.
+- Den harten Abbruch stellt ein Ersatz für `cat` nach, der eine halbe Zeile schreibt und
+  den Befehl beendet. Nur so lässt sich belegen, dass die temporäre Datei eine halbe
+  Blocklist verhindert.
+
+**Abweichung vom Plan:**
+
+- Die Skill-Übersicht im Template (`HOW-TO-CODE-WITH-CLAUDE.md`) und die Zeilen der
+  README-Skill-Tabelle kamen dazu: Die Checkliste von `/add-skill` verlangt sie bei
+  geänderten Pflege-Skills. Weil Template-Inhalt betroffen ist, nennt der CHANGELOG sie
+  unter `### Template`.
+- Mehr Tests als geplant: Link, fehlgeschlagenes Schreiben, harter Abbruch und Aufruf
+  ohne Projekt.
+
+**Funde:**
+
+- Selbst-Review: Die Gegenprobe zeigte, dass kein Test die temporäre Datei absicherte;
+  der Test für den harten Abbruch schließt die Lücke.
+- Unabhängiges Review, vier Befunde, alle am Code bestätigt und behoben:
+  1. Die Prüfung, dass der Lint aus der neuen Blocklist keinen Begriff liest, konnte
+     nicht scheitern: Ihr Text hatte mit der Blocklist nichts gemeinsam (AC-7). Jetzt
+     prüft der Lint eine Kopie der Blocklist selbst; mit einem Begriff in ihrer Vorlage
+     wird die Prüfung rot.
+  2. Der Personendaten-grep in `new-project` § 4f lief über den ganzen Baum, direkt nach
+     dem Füllen der Blocklist, und hätte ihre Zeilen in den Gesprächsverlauf geholt
+     (AC-8). Er läuft jetzt nur über die Dateien des Erst-Commits, nie über `private/`.
+  3. Bei `not-ignored` nannten beide Skills nur den Grund, nicht den Weg zurück zur Regel
+     (EC-10). `new-project` verweist jetzt auf die `.gitignore` aus dem Render,
+     `update-conventions` auf ihren Abgleich in Schritt 4.
+  4. Vorhandener Fehler: In der Liste erlaubter Werte von `go-public` fehlte
+     `anthropic.com`, das jedes Template-Projekt im Co-Authored-By führt; die Greps
+     hätten es gemeldet. Gleichartig fehlten 0.0.0.0, 127.0.0.1 und 255.255.255.255, die
+     der Lint ebenfalls erlaubt. Alle vier stehen jetzt in der Liste.

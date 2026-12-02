@@ -311,7 +311,7 @@ ist er gegenstandslos.
 
 | Skill | GitHub | Zweck |
 |-------|:------:|-------|
-| `/coding-kit:new-project` | teils | **Der Orchestrator:** Short-Info → Abfragen (Git-Host/Name/Lizenz/Stack/…, Sub-Skills aufrufbar) → Plan (auch mit den Voraussetzungen des Moduls, die mise nicht installiert) → leeres Repo anlegen (auf GitHub, im Web auf Azure DevOps oder nur lokal mit Git) und aus dem mitgelieferten Template befüllen (Renderer, Antworten-Datei und Basis-Snapshot im Erst-Commit), verifizieren, Erst-Commit nach OK. Trockenlauf: Argument `dry-run`. |
+| `/coding-kit:new-project` | teils | **Der Orchestrator:** Short-Info → Abfragen (Git-Host/Name/Lizenz/Stack/…, Sub-Skills aufrufbar) → Plan (auch mit den Voraussetzungen des Moduls, die mise nicht installiert) → leeres Repo anlegen (auf GitHub, im Web auf Azure DevOps oder nur lokal mit Git) und aus dem mitgelieferten Template befüllen (Renderer, Antworten-Datei und Basis-Snapshot im Erst-Commit), verifizieren, die Blocklist `private/blocklist.txt` anbieten, Erst-Commit nach OK. Trockenlauf: Argument `dry-run`. |
 | `/coding-kit:add-feature` | – | Neue Aufgabe aufnehmen: erst das Problem, dann Beratung (stärkstes Gegenargument, Alternativen, eine von vier Empfehlungen — auch „nicht aufnehmen"), dann eine Datei `features/F-NNN-kurzname.md` mit Status `BACKLOG` und ein Vorschlag für die Reihenfolge; Umsetzungsideen nur als grobe Lösungsskizze. Startest du oder Claude selbst, angelegt wird nach deinem OK. |
 | `/coding-kit:prep-step` | – | Feature vor der Umsetzung spezifizieren und planen: Größe S/M/L aus Aufwand, Unsicherheit und Reichweite; Spezifikation in der Tiefe je Größe (Abnahmekriterien, Randfälle, Nicht-Ziele, Tests, Einbettung; ab M Interview, bei L Example Mapping), darf abraten; neue Frameworks, Sprachen und Toolchains per Erkennungs-Skript gegen Fragment-Katalog und Stack-Module prüfen; Substeps planen, Ready prüfen, Status `PLANNED`. |
 | `/coding-kit:build-step` | – | Aufgabe plan-treu aus ihrer Feature-Datei umsetzen: Substep für Substep mit Verifikation und Selbst-Review (verständlich, einfach, sicher, lesbar, kein Workaround — gegen die `CODING-STANDARDS.md`, ohne sie gegen drei Abschnitte der Vorlage), Nicht-Ziele als Grenze, Abweichungen gesammelt für step-done. Vorhandene Fehler im berührten Code behebt er mit (bei großen Korrekturen erst nach Rückfrage); lässt der Plan keine saubere Lösung zu, hält er an, statt einen Workaround zu bauen. Jeder Substep endet mit einer step-done-Empfehlung (du prüfst und schließt selbst ab). |
@@ -323,7 +323,7 @@ ist er gegenstandslos.
 | `/coding-kit:choose-stack` | – | Modul-Empfehlung für Neuanlage oder Nachrüsten/Wechsel EINES Moduls im Bestand (Empfehlung aus den Projektsignalen, Render und Drei-Wege-Merge, Diff + Bestätigung, Snapshot nachgezogen); baut die vom Modul deklarierten Standards-Fragmente komponierbar ein (an ihre Stelle aus dem Render, per Skript), Eigenschafts-Fragmente nachrüstbar auf Bestätigung; hält die Begleithandlungen, die einzelne Fragmente beim Einbau verlangen, samt `FRAGMENTS`-Eintrag und `keep`-Zeilen (referenziert von new-project, update-conventions, prep-step, step-done), die Regel, vor der Installation die Voraussetzungen des Moduls zu zeigen (`## Prerequisites`; referenziert von new-project), und die Regel zum Erzeugen und Prüfen der `mise.lock` mit Plattform-Einträgen (Prüfung per `template-sync.sh lock-check`; referenziert von new-project, update-conventions). |
 | `/coding-kit:define-requirements` | – | Interview → Ziele, Nicht-Ziele und Rahmenbedingungen im Überblick der Projekt-CLAUDE.md → je Kern-Feature eine Datei in `features/` (Status `BACKLOG`) mit empfohlener Reihenfolge; fragt die Eigenschafts-Trigger des Fragment-Katalogs ab. |
 | `/coding-kit:refine-requirements` | – | Zurück zur Spec: Diagnose mit drei Pfaden; arbeitet auf den Ziel-Abschnitten der CLAUDE.md, den Feature-Dateien und ADRs; teilt Features (`SUPERSEDED`), streicht sie (`DROPPED`), datiert Entscheidungen, plant die Reihenfolge um. |
-| `/coding-kit:update-conventions` | teils | Konventions-Sync Template → Projekte (nur abwärts), Update-Fenster aus dem CHANGELOG: managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot des Projekts (`scripts/template-sync.sh`) — Projektzusätze bleiben, Konflikte kommen mit Lösungsvorschlag; eine Projektfassung, die Git ignoriert, wird nie übernommen oder überschrieben, und Dateien, die die neue `.gitignore` sichtbar machen würde, kommen vorher auf den Tisch; Diff + Bestätigung je Datei, je Standards-Fragment und je markierter seed-Zone (`section:NAME`; Zonen und Fragmente vergleicht und setzt das Skript ein, neue und gestrichene Zonen erkennt es an der Basis des letzten Syncs); Abweichungs-Registry mit den Arten `skip`, `keep`, `adapt` samt Revision; erkennt bei jedem Lauf, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt (dauerhafte Ablehnung als Rules-Zeile); ohne Argument nur das aktuelle Projekt, `alle` für alle, Modi `status` und `revise`; Migration für Projekte ohne Snapshot (Basis aus der Template-Historie) und für Altprojekte; erkennt im Template entfernte/umbenannte Dateien (Rückbau/Umzug je Datei bestätigt); projektlokale Fragmente und Tools ohne Vorlage meldet er mit dem Angebot eines Übernahme-Vorschlags fürs Template (`propose-to-template`); prüft die `mise.lock` per Skript auf Plattform-Einträge für die CI und bietet `mise lock` an. Überträgt die Auto-Memory des Projekts auf diesem Rechner nach Freigabe in Graph oder `docs/notes.md` und löscht sie danach. Mit `global` gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`, Ersteinrichtung und Migration einer alten Kit-Kopie in `~/.claude/CLAUDE.md` inklusive) und bietet zwei Settings an (Auto-Memory aus, Transkripte 365 Tage), prüft, ob mise in jeder Shell aktiv ist, und bietet sonst die Zeile für das Ende der Startdatei an; liegt der Projekte-Ordner der Personal-Config in einem Sync-Ordner (OneDrive, Dropbox, auf dem Mac auch iCloud und andere Cloud-Dienste), weist er darauf hin; jeder andere Lauf prüft die Regeln einmal mit; eine selbst angelegte CLAUDE.md fasst er nie an. |
+| `/coding-kit:update-conventions` | teils | Konventions-Sync Template → Projekte (nur abwärts), Update-Fenster aus dem CHANGELOG: managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot des Projekts (`scripts/template-sync.sh`) — Projektzusätze bleiben, Konflikte kommen mit Lösungsvorschlag; eine Projektfassung, die Git ignoriert, wird nie übernommen oder überschrieben, und Dateien, die die neue `.gitignore` sichtbar machen würde, kommen vorher auf den Tisch; Diff + Bestätigung je Datei, je Standards-Fragment und je markierter seed-Zone (`section:NAME`; Zonen und Fragmente vergleicht und setzt das Skript ein, neue und gestrichene Zonen erkennt es an der Basis des letzten Syncs); Abweichungs-Registry mit den Arten `skip`, `keep`, `adapt` samt Revision; erkennt bei jedem Lauf, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt (dauerhafte Ablehnung als Rules-Zeile); ohne Argument nur das aktuelle Projekt, `alle` für alle, Modi `status` und `revise`; Migration für Projekte ohne Snapshot (Basis aus der Template-Historie) und für Altprojekte; erkennt im Template entfernte/umbenannte Dateien (Rückbau/Umzug je Datei bestätigt); projektlokale Fragmente und Tools ohne Vorlage meldet er mit dem Angebot eines Übernahme-Vorschlags fürs Template (`propose-to-template`); prüft die `mise.lock` per Skript auf Plattform-Einträge für die CI und bietet `mise lock` an; bietet eine fehlende `private/blocklist.txt` an (nur Kommentare, die Namen trägt der Nutzer ein). Überträgt die Auto-Memory des Projekts auf diesem Rechner nach Freigabe in Graph oder `docs/notes.md` und löscht sie danach. Mit `global` gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`, Ersteinrichtung und Migration einer alten Kit-Kopie in `~/.claude/CLAUDE.md` inklusive) und bietet zwei Settings an (Auto-Memory aus, Transkripte 365 Tage), prüft, ob mise in jeder Shell aktiv ist, und bietet sonst die Zeile für das Ende der Startdatei an; liegt der Projekte-Ordner der Personal-Config in einem Sync-Ordner (OneDrive, Dropbox, auf dem Mac auch iCloud und andere Cloud-Dienste), weist er darauf hin; jeder andere Lauf prüft die Regeln einmal mit; eine selbst angelegte CLAUDE.md fasst er nie an. |
 | `/coding-kit:explain-level` | – | Antwortsprache und Erklär-Niveau festlegen: kurzes Interview (Programmieren, Shell, Git, Frameworks, Projekt-Werkzeuge, Code mitlesen) → Vorschlag für Stufe (`einsteiger`, `junior`, `fortgeschritten`, `senior`) und Notiz mit dem Stufentext der Kit-Regeln; schreibt die Werte nach Freigabe in die Personal-Config. Wirksam, sobald `/coding-kit:update-conventions global` die globalen Regeln neu erzeugt; jederzeit erneut aufrufbar. |
 | `/coding-kit:check-upstreams` | teils | Watchliste externer Vorbild-Repos prüfen (`upstreams.json`), Neuerungen seit letztem Ref, Übernahme-Vorschläge. |
 | `/coding-kit:go-public` | ja | Projekt nachträglich public machen: blockierendes Preflight-Audit (Secrets in der vollen Historie, Privacy inkl. Commit-Metadaten, Lizenz, `private/`-Hygiene), Datei-Nachzug **vor** dem Umstellen (update-conventions mit Sichtbarkeits-Prämisse), dann Sichtbarkeitswechsel bzw. Repo-Anlage + Push nur nach laufbezogener Freigabe; Abschluss-Check (CodeQL, Settings). |
@@ -391,8 +391,11 @@ Bundler mit ausliefert, gehört in die Laufzeit-Abhängigkeiten.
 Der Privacy-Lint eines Projekts prüft vor jedem Commit die vorgemerkten Dateien
 (`just setup` richtet den Hook ein). Lokale Pfade, IP- und E-Mail-Adressen findet er
 selbst, Namen nicht: Die Firma in `https://github.com/<firma>/<repo>` fällt nur auf, wenn
-sie in der Blocklist steht. Leg dafür im Projekt die Datei `private/blocklist.txt` an,
-mit einem Begriff je Zeile:
+sie in der Blocklist steht. Das ist die Datei `private/blocklist.txt` im Projekt, mit
+einem Begriff je Zeile. `/coding-kit:new-project` bietet vor dem ersten Commit an, sie
+anzulegen, `/coding-kit:update-conventions` auf jedem Rechner, auf dem sie fehlt. Sie
+enthält dann nur erklärende Kommentare: Die Namen trägst du selbst im Editor ein, kein
+Skill fragt danach oder liest die Datei. Gefüllt sieht sie etwa so aus:
 
 ```text
 # Firma oder Kunde, auch so geschrieben wie in Git-Adressen
@@ -421,8 +424,8 @@ git.muster.example
 - **Nach dem Anlegen:** `sh scripts/privacy-lint.sh --all` im Projekt prüft den aktuellen
   Inhalt aller Dateien, die Git schon verwaltet.
 - **Grenzen:** Der Lint prüft Textdateien, aber keine Dateinamen, Commit-Messages und
-  früheren Commits. Git ignoriert die Blocklist: Leg sie auf jedem Rechner an. In der CI
-  fehlt sie.
+  früheren Commits. Git ignoriert die Blocklist, deshalb fehlt sie auf jedem neuen
+  Rechner; `/coding-kit:update-conventions` bietet sie dort an. In der CI fehlt sie.
 
 **Beispiele je Git-Dienst** — alle Namen sind erfunden. Trag nur die Teile ein, die
 privat sind und im Projekt nicht vorkommen müssen:
@@ -454,6 +457,18 @@ privacy-lint: 1 finding(s) — fix or move to private/ before committing
 Ersetze den Namen dann durch einen Platzhalter wie `<firma>` oder verschiebe den privaten
 Text nach `private/`. Danach merkst du die Datei mit `git add README.md` neu vor und
 committest noch einmal.
+
+**Git-Adressen:** Den festen SSH-Benutzer der Git-Dienste, die das Kit erkennt —
+`git@github.com`, `git@ssh.github.com`, `git@gitlab.com`, `git@codeberg.org` und
+`git@ssh.dev.azure.com` —, lässt der Lint in jeder Datei durch, etwa in einer Lock-Datei
+mit Git-Abhängigkeiten. Er prüft aber immer die ganze Adresse: Ein SSH-Alias wie
+`git@github.com-<name>` oder ein Benutzer mit Passwort in einer URL ist ein Fund, und die
+Meldung nennt die ganze Adresse. Eine Azure-Adresse mit der Organisation vor dem `@` und
+der SSH-Benutzer eines eigenen Git-Servers sind ebenfalls ein Fund. Ist so eine Adresse
+im Projekt in Ordnung, trag sie in die versionierte `privacy-allowlist.txt` ein, genau so,
+wie der Lint sie meldet, und mit Grund. Einen Wert mit Benutzer und Passwort vor dem `@`
+lehnt der Lint dort ab. Ein Name im Pfad einer Adresse (`git@github.com:<firma>/<repo>`)
+fällt weiterhin nur über die Blocklist auf.
 
 ### Projektwissen: Graphiti oder `docs/notes.md`
 

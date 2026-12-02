@@ -359,8 +359,18 @@ das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weiterma
 11. **Abschluss:** **Lock-Abgleich** — `sh <skript> lock-check <projekt>`, ausgewertet
     wie `/choose-stack` § Lock-Datei; meldet es `lockfile missing`, `unlocked` oder
     `stale` (die `mise.toml` hat sich geändert) oder eine Lücke:
-    `mise install && mise lock` anbieten, danach erneut prüfen. Stempel auf die aktuelle
-    Version setzen, `just check` muss grün sein (Write-then-Verify), Commit-Vorschlag (z. B.
+    `mise install && mise lock` anbieten, danach erneut prüfen. **Blocklist** — nur
+    prüfen, ob `private/blocklist.txt` da ist, die Datei nie lesen. Fehlt sie (Git
+    ignoriert sie, auf einem neuen Rechner fehlt sie deshalb immer), das Anlegen
+    anbieten: Dort trägt der Nutzer Namen ein, die der Privacy-Lint sonst nicht erkennt.
+    Nach OK `sh <skript> blocklist <projekt>`; bei `created` sagen, dass der Nutzer die
+    Namen selbst im Editor einträgt — nie nach ihnen fragen, die Datei nie zeigen; bei
+    `not-ignored` ist nichts angelegt, weil Git die Datei nicht ignoriert — den Grund
+    nennen und auf den Abgleich der `.gitignore` verweisen (Schritt 4): Die Vorlage
+    enthält `private/*`. Holt der Abgleich die Regel zurück, das Anlegen erneut anbieten;
+    weicht das Projekt dort bewusst ab (Registry), gehört sie von Hand hinein. Stempel
+    auf die aktuelle Version setzen, `just check` muss grün sein (Write-then-Verify),
+    Commit-Vorschlag (z. B.
     `chore: sync template conventions <alt> -> <neu>`) — **nur nach OK**, dann Push-Frage.
     Fehlt der Languages-Block in der Projekt-CLAUDE.md: die Migration aus A3 Schritt 4
     anbieten — CLAUDE.md ist `seed` und wird nie automatisch angefasst.
@@ -369,7 +379,8 @@ das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weiterma
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
 <tmp>/base`); die Erkennung aus Schritt 2 als Bericht (fehlende Module und Fragmente,
 Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones` (Schritt 6, nichts kopieren)
-und `lock-check` (Schritt 11), was Schritt 10 vorschlagen würde, und aus A5 Ordner und
+und `lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11, nichts
+anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner und
 Zahl der Auto-Memory-Einträge, als Hinweis. Ohne
 `.claude/template-answers` prüft das Skript keine Module — das im Bericht sagen.
 Antworten für die Vorschau nur in `<tmp>` anlegen. Nichts im Projekt schreiben. Hat das

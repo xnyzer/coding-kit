@@ -21,7 +21,26 @@ Git-Adressen werden streng geprüft (F-093): Privacy-Lint und Validator erlauben
 festen SSH-Benutzer der öffentlichen Git-Hosts, aber nur als ganze Adresse, und folgen bei
 E-Mail-Adressen denselben Regeln. Eine Lock-Datei mit Git-Abhängigkeiten über SSH
 blockiert den Commit nicht mehr; SSH-Aliase, Benutzer und Passwörter in Adressen fallen
-auf.
+auf. Die Blocklist für private Namen legt ein neuer Befehl an, und `new-project` und
+`update-conventions` bieten sie an.
+
+- **`template-sync.sh blocklist PROJECT` (neu):** legt `private/blocklist.txt` an, nur
+  mit erklärenden Kommentaren — die Namen trägt der Nutzer selbst ein. Ausgabe `created`;
+  `exists`, wenn die Datei da ist, auch leer oder als Link — sie wird weder gelesen noch
+  geändert; `not-ignored`, wenn Git den Pfad nicht ignoriert (kein Repo oder keine Regel
+  für `private/`) — dann entsteht nichts. Der Text geht erst in eine Datei daneben und
+  wird dann verschoben, ein abgebrochenes Schreiben hinterlässt keine halbe Datei.
+- **`/coding-kit:new-project`:** bietet in Schritt 4f vor dem Personendaten-grep an, die
+  Blocklist anzulegen, und wartet, bis der Nutzer die Namen eingetragen hat. Lehnt er ab,
+  nennt der Abschlussbericht sie bei dem, was aufgeschoben wurde.
+- **`/coding-kit:update-conventions`:** prüft im Abschluss (A2 Schritt 11) nur, ob
+  `private/blocklist.txt` da ist, und bietet das Anlegen an, wenn sie fehlt — etwa auf
+  einem neuen Rechner. Im Modus `status` berichtet er nur.
+- **`/coding-kit:go-public`:** zählt im Privacy-Scan die festen SSH-Benutzer zu den
+  erlaubten Werten, nur als ganze Adresse.
+- Kein Skill fragt nach den Namen, liest die Blocklist, zeigt ihren Inhalt oder ändert eine
+  vorhandene. Die README beschreibt im Abschnitt „Private Namen sperren“ das Angebot und
+  die Regeln für Git-Adressen.
 
 - **Validator (`just check` des Kits):** prüft E-Mail- und Git-Adressen neu.
   - Frei sind die SSH-Benutzer der Hosts, die das Kit erkennt (`git@github.com`,
@@ -65,7 +84,11 @@ auf.
   selbst betriebene Git-Server (`git@<host>`) und Azure-Adressen mit Organisation
   (`<org>@dev.azure.com`) als typische Zeilen. Eigene `allow`-Zeilen bleiben beim
   Abgleich erhalten.
+- **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Zeile zu `/update-conventions` nennt das
+  Angebot einer fehlenden `private/blocklist.txt`.
 - **Nach dem Abgleich:**
+  - Fehlt `private/blocklist.txt`, bietet der Abgleich an, sie anzulegen; die Namen trägt
+    der Nutzer selbst ein.
   - Zeilen `allow` für einen der festen SSH-Benutzer, etwa `allow git@github.com …`, sind
     überflüssig und können raus.
   - Eine Adresse mit Fortsetzung oder mit etwas vor dem Benutzer ist jetzt ein Fund, auch

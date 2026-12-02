@@ -282,6 +282,14 @@
 #       Reads PATH, HOME, MISE_DATA_DIR and XDG_DATA_HOME (on Windows LOCALAPPDATA, see
 #       mise-check). Line per TOOL: tool <name> <present|missing>. Refused: a TOOL that is
 #       empty or holds a slash.
+#   blocklist PROJECT
+#       Creates PROJECT/private/blocklist.txt, the project-private terms of the privacy
+#       lint, with explaining comments only — the user adds the names; no skill asks for
+#       them or reads the file. Line: created; exists when the file is there, also empty
+#       or as a link — it is neither read nor changed; not-ignored when git does not
+#       ignore the path (no work tree, or no rule for private/ in .gitignore) — then
+#       nothing is written. The text goes to a file next to its place first and is then
+#       moved there, so an interrupted write leaves no half file.
 #
 # Options name a stand-in for a file of PROJECT, so a skill can go on with files it
 # prepared in a temp folder while a write below .claude/ waits for approval:
@@ -357,6 +365,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh set-mise RC OUT
        sh template-sync.sh set-mise-path
        sh template-sync.sh tool-check TOOL...
+       sh template-sync.sh blocklist PROJECT
 EOF
   exit 2
 }
@@ -4409,6 +4418,54 @@ tool_check() {
   done
 }
 
+# --- blocklist: the private blocklist of a project -----------------------------------
+
+# The comments a new private/blocklist.txt starts with. Every line is a comment, so the
+# privacy lint reads no term from it until the user adds one.
+blocklist_text() {
+  cat << 'EOF'
+# Private blocklist — one term per line, matched in any case; `#` starts a comment.
+# The privacy lint (scripts/privacy-lint.sh) blocks every commit whose staged files
+# contain a listed term.
+#
+# Put here: names of companies, customers and people; internal project names; the
+# private parts of git URLs (organization, group, Azure project, the name in an SSH
+# alias such as github.com-<name>); your own server names.
+# Not here: names the project must contain — they would block every file that names
+# them, and privacy-allowlist.txt does not lift a term — and passwords or tokens: the
+# lint prints a term it finds in clear text.
+#
+# Git ignores this file: create it on every machine you work on; CI runs without it.
+# After adding terms, `sh scripts/privacy-lint.sh --all` checks every tracked file.
+# More: private/README.md.
+EOF
+}
+
+blocklist() {
+  [ $# -eq 1 ] || usage
+  bl_p=$1
+  [ -d "$bl_p" ] || die "project not found: $bl_p"
+  bl_file=$bl_p/private/blocklist.txt
+  # A file that is there stays as it is, unread — also an empty one or a link.
+  if [ -e "$bl_file" ] || [ -L "$bl_file" ]; then
+    printf 'exists\n'
+    return 0
+  fi
+  # Only where git keeps the file out of the repository. check-ignore: 0 ignored,
+  # 1 not ignored, 128 no work tree or an error — both of the latter write nothing.
+  if ! git -C "$bl_p" check-ignore -q private/blocklist.txt 2> /dev/null; then
+    printf 'not-ignored\n'
+    return 0
+  fi
+  mkdir -p "$bl_p/private" || die "cannot create $bl_p/private"
+  bl_tmp=$(mktemp "$bl_p/private/.blocklist.XXXXXX") || die "cannot write in $bl_p/private"
+  if ! blocklist_text > "$bl_tmp" || ! mv "$bl_tmp" "$bl_file"; then
+    rm -f "$bl_tmp"
+    die "could not write $bl_file"
+  fi
+  printf 'created\n'
+}
+
 cmd=${1:-}
 [ $# -eq 0 ] || shift
 parse_opts "$cmd" "$@"
@@ -4438,5 +4495,6 @@ case $cmd in
   set-mise-path) set_mise_path "$@" ;;
   set-mise) set_mise "$@" ;;
   tool-check) tool_check "$@" ;;
+  blocklist) blocklist "$@" ;;
   *) usage ;;
 esac
