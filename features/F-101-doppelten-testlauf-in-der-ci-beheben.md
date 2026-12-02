@@ -2,10 +2,10 @@
 id: F-101
 title: Doppelt gestarteten Skript-Testlauf in der CI beheben
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: S
 created: 2026-12-02
-done:
+done: 2026-12-02
 depends-on:
 superseded-by:
 ---
@@ -69,8 +69,11 @@ Fehler zählt. Solange `main` rot ist, fällt ein echter Fehler in der CI nicht 
   der Gruppe release-notes: jeder mit Exit 1, „ran more than once“ und
   `FAIL [release-notes/…] the job ran more than once`, teils lief jeder Job dreimal; der
   volle Lauf mit dem Fix zeigt beides nicht
-- [ ] AC-3 — Gegeben der Fix auf `main`, wenn die CI läuft, dann ist sie grün, mit 60
+- [x] AC-3 — Gegeben der Fix auf `main`, wenn die CI läuft, dann ist sie grün, mit 60
   Fortschrittszeilen und jedem Job einmal.
+  — belegt: CI-Lauf 46900753623 zu `21d738f` (Image `ubuntu-26.04`): grün, 60
+  Fortschrittszeilen für 60 verschiedene Jobs, keine „ran more than once“, 6114 Checks,
+  0 Fehler
 
 ### Randfälle
 
@@ -166,3 +169,4 @@ Keine.
   unabhängigen Reviews).
 - **Funde:** AC-3 steht aus — Beleg mit dem ersten CI-Lauf nach dem Push. EC-2 (Git
   Bash unter Windows) ist ungeprüft, nicht Teil der Abnahme.
+- **Abschluss:** AC-3 ist mit dem ersten CI-Lauf nach dem Push belegt; F-101 ist `DONE`.
