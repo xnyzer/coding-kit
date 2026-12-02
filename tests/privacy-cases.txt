@@ -1,0 +1,75 @@
+# Cases for email and git addresses (F-093). The kit's validator (scripts/validate.py)
+# checks itself against them on every run and must give the result each case names.
+#
+#   clean <text>          no finding in <text>
+#   find <value> <text>   exactly one finding in <text>: the email address <value>
+#
+# {at} stands for @, so this file holds no address itself. A line that is neither a case
+# nor a comment (#) or blank is an error.
+
+# R1 — the fixed SSH users of the hosts the kit recognizes pass in every form and case.
+clean git{at}github.com:o/r.git
+clean git{at}ssh.github.com:o/r.git
+clean git{at}gitlab.com:o/r.git
+clean git{at}codeberg.org:o/r.git
+clean git{at}ssh.dev.azure.com:v3/org/proj/r
+clean "resolved": "git+ssh://git{at}github.com/o/r.git#abc"
+clean ssh://git{at}ssh.github.com:443/o/r.git
+clean https://git{at}github.com/o/r.git
+clean GIT{at}GitHub.COM:o/r.git and Git{at}SSH.dev.Azure.com:v3/org/proj/r
+# Another user, a self-hosted server and hosts the kit does not recognize are found.
+find jane{at}github.com jane{at}github.com:o/r.git
+find git{at}git.corp.lan git{at}git.corp.lan:o/r.git
+find git{at}bitbucket.org git{at}bitbucket.org:o/r.git
+find org{at}dev.azure.com https://org{at}dev.azure.com/org/proj/_git/r
+find org{at}vs-ssh.visualstudio.com org{at}vs-ssh.visualstudio.com:v3/org/proj/r
+
+# R2 — an address that goes on after the host is another address, reported whole.
+find git{at}github.com-kunde git{at}github.com-kunde:o/r.git
+find git{at}github.com_kunde git{at}github.com_kunde:o/r.git
+find git{at}github.com.kunde git{at}github.com.kunde:o/r.git
+find git{at}github.com2 git{at}github.com2:o/r.git
+find git{at}github.com-kunde-x.y ssh://git{at}github.com-kunde-x.y/o/r.git
+# No continuation: the end of a sentence, a path, a placeholder, a closing character.
+clean clone it from git{at}github.com.
+clean git{at}github.com-<alias>:o/r.git
+clean ssh://git{at}github.com/o/r.git
+clean (git{at}github.com) "git{at}github.com" 'git{at}github.com' <git{at}github.com>
+# In a URL, what stands between :// and the user belongs to the address.
+find jane:git{at}github.com https://jane:git{at}github.com/o/r.git
+find org:t0ken{at}dev.azure.com https://org:t0ken{at}dev.azure.com/org/proj/_git/r
+find x-access-token:t0ken{at}github.com https://x-access-token:t0ken{at}github.com/o/r
+find t0ken{at}github.com https://t0ken{at}github.com/o/r.git
+# The URL starts after a blank, quote or bracket; an address in its path is no user.
+clean <https://git{at}github.com/o/r.git> and ("ssh://git{at}github.com/o/r")
+clean https://example.org/git{at}github.com:o/r.git
+clean https://example.org?from=git{at}github.com:o/r.git
+clean https://example.org#git{at}github.com:o/r.git
+# A blank, quote or bracket ends the word in front of an address, so a URL before it does
+# not reach the address. Each one is needed on its own: without it, the URL would.
+clean see https://example.org or git{at}github.com:o/r.git
+clean https://example.org	git{at}github.com:o/r.git
+clean url="https://example.org",remote="git{at}github.com:o/r.git"
+clean 'https://example.org','git{at}github.com' `https://example.org`,`git{at}github.com`
+clean https://example.org(git{at}github.com) (https://example.org)git{at}github.com
+clean https://example.org<git{at}github.com> <https://example.org>git{at}github.com
+clean https://example.org[git{at}github.com] [https://example.org]git{at}github.com
+clean https://example.org{git{at}github.com} {https://example.org}git{at}github.com
+# Every address of a line counts on its own.
+find git{at}github.com-kunde git{at}github.com:o/r.git and git{at}github.com-kunde:o/r.git
+
+# R4 — documentation domains pass, as a whole domain or from a dot on.
+clean jane{at}example.com admin{at}mail.example.com jane{at}example.net JANE{at}EXAMPLE.ORG
+clean jane{at}x.example jane{at}ci.test jane{at}host.invalid jane{at}box.localhost
+clean 1+octo{at}users.noreply.github.com noreply{at}anthropic.com
+clean https://user:secret{at}example.com/o/r.git
+find jane{at}notexample.com jane{at}notexample.com
+find jane{at}example.co jane{at}example.co
+find jane{at}example.com.evil.de jane{at}example.com.evil.de
+find jane{at}example.com-x jane{at}example.com-x
+find jane{at}evilanthropic.com jane{at}evilanthropic.com
+find jane{at}mail.anthropic.com jane{at}mail.anthropic.com
+find jane.roe{at}mailbox.org write to jane.roe{at}mailbox.org
+find jane%box{at}mailbox.org write to jane%box{at}mailbox.org
+# Not an address: a version pin, a name without a top-level domain, a one-letter one.
+clean pip install tool{at}1.2.3 and ssh deploy{at}localhost and jane{at}host.x

@@ -2,7 +2,7 @@
 id: F-093
 title: Git-Adressen streng prüfen und die Blocklist anbieten
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-23
 done:
@@ -204,17 +204,20 @@ Der Abschnitt `### Template` im CHANGELOG sagt:
   Negativ: `allow git@<host>` gibt `git@<host>-<name>` nicht frei, ein Wert mit `:` vor
   dem `@` ist eine ungültige Zeile, und Azure mit Organisation sowie ein selbst
   betriebener Host bleiben ohne Zeile ein Fund.
-- [ ] AC-4 — Gegeben die Domains aus R4, wenn der Validator prüft, dann erlaubt er genau
+- [x] AC-4 — Gegeben die Domains aus R4, wenn der Validator prüft, dann erlaubt er genau
   die Werte, die der Lint erlaubt. Negativ: Eine Domain, die nur auf eine erlaubte endet,
-  ist ein Fund.
+  ist ein Fund. — belegt: R4-Fälle in `tests/privacy-cases.txt` im Validator
+  (`just validate`) und dieselben zehn Fälle ohne Fortsetzung im Lint; Mutationsprobe
+  der Domain-Regeln (Verlauf F-093a).
 - [ ] AC-5 — Gegeben die Fall-Datei, wenn `just validate` und die Skript-Tests laufen,
   dann bestehen beide mit denselben Fällen. Negativ: Ändert man eine Regel in nur einem
   der beiden Skripte, wird dessen Prüfung rot; eine fehlende Datei oder eine unlesbare
   Zeile ist ein Fund. Die Fall-Datei selbst meldet weder Validator noch Lint noch
   gitleaks.
-- [ ] AC-6 — Gegeben das Kit ohne `ALLOWED_URL_USER_HOSTS`, wenn `just check-all` läuft,
+- [x] AC-6 — Gegeben das Kit ohne `ALLOWED_URL_USER_HOSTS`, wenn `just check-all` läuft,
   dann ist es grün, und die umgeschriebenen Tests in `host.sh` prüfen dieselben Adressen
-  wie vorher. Negativ: Kein Test fällt weg.
+  wie vorher. Negativ: Kein Test fällt weg. — belegt: `just check-all` (6.114
+  Skript-Prüfungen, 0 rot); Gruppe `host` vorher und nachher 354 Prüfungen.
 - [ ] AC-7 — Gegeben ein Projekt ohne Blocklist, wenn `template-sync.sh blocklist` läuft,
   dann entsteht die Datei nach R6, und der Lint findet mit ihr keinen Begriff. Negativ:
   Eine vorhandene Datei bleibt Byte für Byte gleich, und ohne Ignore-Regel entsteht
@@ -429,3 +432,69 @@ Verworfen:
 - README (Abschnitt „Private Namen sperren“) und CHANGELOG.
 - `just check-all` und `just version-rule`.
 - Erfüllt AC-7, AC-8 und AC-9.
+
+## Verlauf
+
+### F-093a — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- Neue Fall-Datei `tests/privacy-cases.txt` mit 53 Fällen zu R1, R2 und R4: je
+  SSH-Benutzer aus R1 einer, Schreibweisen und Formen, die Fortsetzung nach dem Host mit
+  Gegenbeispielen, Benutzer oder Token vor dem Host einer URL, Adressen im Pfad, in den
+  Parametern und hinter `#` einer URL, ein Fall für jedes Zeichen, das die URL davor
+  beendet, mehrere Adressen in einer Zeile, Domains und ähnlich aussehende Domains.
+  `{at}` steht für das `@`.
+- `scripts/validate.py`: `email_leaks` sucht Adressen mit dem Muster des Lints,
+  `whole_address` macht jede ganz — mit der Fortsetzung nach dem Host und, an der
+  Benutzer-Stelle einer URL, mit dem Teil nach `://`. Frei sind nur ganze Adressen: die
+  SSH-Benutzer aus R1 (`SSH_USERS`, ohne Rücksicht auf Groß- und Kleinschreibung) und
+  die Domains aus R4 (`ALLOWED_EMAIL_RE`). `ALLOWED_URL_USER_HOSTS` und die alte Liste
+  der Domain-Endungen sind weg. `check_privacy_cases` prüft bei jedem `just validate`
+  jeden Fall; eine Abweichung, eine fehlende Datei oder eine unlesbare Zeile ist ein Fund
+  mit Zeilennummer.
+- Kit-Stellen: `host.sh` setzt fünf Clone-URLs mit Organisation oder Token vor dem `@`
+  erst beim Lauf zusammen (`HOST_AT`), der Kommentar in `template-sync.sh` schreibt
+  `<org>@`. Version 3.11.0 mit CHANGELOG-Eintrag „— unveröffentlicht“.
+- Belege über die Tests hinaus:
+  - Vor dem Umschreiben meldete der neue Validator genau die sechs Kit-Stellen, danach
+    nichts.
+  - Mutationsprobe im Speicher: Jede einzelne geänderte Regel macht die Selbstprüfung
+    rot — SSH-Benutzer, Domain-Regeln, Trennzeichen der Fortsetzung, Pfadzeichen, jedes
+    Zeichen, das die URL davor beendet, `%` vor dem `@`, die Länge des letzten Labels.
+    Nur das Zeilenende kann die zeilenweise Fall-Datei nicht prüfen; ein direkter Aufruf
+    belegt es. Eine fehlende Fall-Datei und eine unlesbare Zeile sind je ein Fund.
+  - Die zehn R4-Fälle ohne Fortsetzung geben im heutigen Lint dasselbe wie im Validator.
+  - Die Gruppe `host` hat vorher und nachher 354 Prüfungen.
+
+**Entscheidungen:**
+
+- Die Suche nach Adressen beginnt nur dort, wo kein Adresszeichen davor steht, oder genau
+  an der Stelle, an der die vorige Suche aufhörte (`next_email`). Ohne das `\b` des alten
+  Musters war sie auf langen Zeichenfolgen ohne `@` quadratisch: 2 Millionen Zeichen
+  liefen über zwei Minuten, jetzt 0,03 Sekunden. Über alle 280 Texte des Kits findet sie
+  dieselben 188 Adressen wie die einfache Suche.
+- Den Anfang des Worts vor einer Adresse sucht der Validator Zeichen für Zeichen
+  rückwärts, wie der Lint bei lokalen Pfaden. Das Wort endet an Leerzeichen, Tab,
+  Zeilenende, Anführungszeichen und Klammern. `\r`, `\f` und `\v` gehören nicht dazu,
+  weil kein Fall sie prüfen kann; Zeilen trennt der Validator am `\n`.
+
+**Abweichung vom Plan:** Steht die Adresse hinter dem ersten `/`, `?` oder `#` nach
+`://`, also im Pfad, in den Parametern oder im Anker einer URL, zählt davor nichts mit.
+Grund: Dort ist sie nicht der Benutzer, und ein Link mit `?from=` und einer SSH-Adresse
+wäre sonst ein falscher Fund. Die schnelle Suche (Entscheidungen) kam aus dem
+Selbst-Review dazu.
+
+**Funde:**
+
+- Selbst-Review: die quadratische Suche, behoben (siehe Entscheidungen).
+- Unabhängiges Review, zwei Befunde, beide am Code bestätigt und behoben:
+  1. Kein Fall trennte die Zeichen, die die URL vor einer Adresse beenden, und die
+     Pfadzeichen `?` und `#` (AC-5). Die Mutationsprobe zeigte dieselbe Lücke bei allen
+     Grenzzeichen, bei `/`, bei `%` und bei der Länge des letzten Labels; alle bekamen
+     Fälle.
+  2. Kommentare in Validator, Fall-Datei und CHANGELOG schrieben dem Lint eine Liste und
+     Fälle zu, die er erst mit F-093b bekommt; jetzt beschreiben sie den Stand nach
+     F-093a.
+- Offen bis F-093b: AC-1, AC-2 und AC-5 sind auf der Seite des Validators belegt, die
+  Seite des Lints fehlt noch.

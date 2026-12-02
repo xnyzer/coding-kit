@@ -1,5 +1,8 @@
 # The project's git host (host) for tests/template-sync/run.sh — sourced after sync.sh,
-# uses its fixture helpers.
+# uses its fixture helpers. Clone URLs with a user or token in front of the host would be
+# leaks for the kit's validator, so they are put together at run time with $HOST_AT.
+
+HOST_AT=@
 
 # A git repository at $TMP/NAME whose remote origin is URL ("-" for none).
 host_repo() {  # NAME URL
@@ -60,16 +63,16 @@ run_host_cases() {
   check "host: an Azure DevOps remote is the whole output" \
     file_is hz1.out 'host\tazure\tremote\nremote\tazure\tdev.azure.com\n'
   check "host: Azure DevOps over HTTPS with the organization as user" \
-    remote_is hz2 https://org@dev.azure.com/org/proj/_git/r azure dev.azure.com azure
+    remote_is hz2 "https://org${HOST_AT}dev.azure.com/org/proj/_git/r" azure dev.azure.com azure
   refute "host: the organization user is not printed" grep -q 'org@' "$TMP/hz2.out"
   check "host: Azure DevOps over SSH" \
     remote_is hz3 git@ssh.dev.azure.com:v3/org/proj/r azure ssh.dev.azure.com azure
   check "host: Azure DevOps on visualstudio.com" \
     remote_is hz4 https://org.visualstudio.com/proj/_git/r azure org.visualstudio.com azure
   check "host: Azure DevOps over SSH on visualstudio.com" \
-    remote_is hz5 org@vs-ssh.visualstudio.com:v3/org/proj/r azure vs-ssh.visualstudio.com azure
+    remote_is hz5 "org${HOST_AT}vs-ssh.visualstudio.com:v3/org/proj/r" azure vs-ssh.visualstudio.com azure
   check "host: Azure DevOps with a token in the URL" \
-    remote_is hz6 https://org:t0ken42@dev.azure.com/org/proj/_git/r azure dev.azure.com azure
+    remote_is hz6 "https://org:t0ken42${HOST_AT}dev.azure.com/org/proj/_git/r" azure dev.azure.com azure
   refute "host: the Azure token is never printed" grep -q t0ken42 "$TMP/hz6.out"
   check "host: Azure DevOps Server on its own host name is plain git" \
     remote_is hz7 https://tfs.example.com/coll/proj/_git/r other tfs.example.com git
@@ -297,14 +300,14 @@ EOF
     "PATH=$TMP/rc-bin:$PATH" FAKE_SSH_ERR=x
   check "remote-check: ssh in batch mode" grep -q 'BatchMode=yes' "$TMP/rc10.ssh"
   check "remote-check: password in an HTTPS URL" \
-    rc_is rc11 https://org:t0ken42@dev.azure.com/org/proj/_git/r \
+    rc_is rc11 "https://org:t0ken42${HOST_AT}dev.azure.com/org/proj/_git/r" \
     'remote\tazure\tdev.azure.com\ncredentials\n'
   refute "remote-check: the token is never printed" grep -q t0ken42 "$TMP/rc11.rc"
   check "remote-check: password in an SSH URL" \
     rc_is rc12 ssh://u:t0ken42@fakehost/r.git 'remote\tother\tfakehost\ncredentials\n' "$RC_SSH"
   refute "remote-check: with credentials nothing is contacted" test -e "$TMP/rc12.ssh"
   check "remote-check: the organization as user is no credential" \
-    rc_is rc13 org@vs-ssh.visualstudio.com:v3/org/proj/r \
+    rc_is rc13 "org${HOST_AT}vs-ssh.visualstudio.com:v3/org/proj/r" \
     'remote\tazure\tvs-ssh.visualstudio.com\nreach\tnot-found\n' "$RC_SSH" "FAKE_SSH_ERR=$RC_TF"
   check "remote-check: a port is no credential" \
     rc_is rc14 "ssh://git@fakehost:22$TMP/rc-empty.git" 'remote\tother\tfakehost\nreach\tempty\n' \

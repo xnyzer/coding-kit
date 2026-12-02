@@ -3743,7 +3743,7 @@ remote_check() {
   printf 'remote\t%s\n' "$(remote_kind "$rc_url")"
   # A password or token in the URL (scheme://user:secret@host) would be stored in
   # .git/config and shown in git's messages: refused before any contact. A user name
-  # alone (https://org@dev.azure.com/…, git@host:…) is fine.
+  # alone (https://<org>@dev.azure.com/…, git@<host>:…) is fine.
   case $rc_url in
     *://*)
       rc_auth=${rc_url#*://}

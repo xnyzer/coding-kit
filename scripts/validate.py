@@ -53,28 +53,40 @@ ABS_PATH_RE = re.compile(r"/(?:Users|home)/[A-Za-z0-9_.-]+")
 IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 ALLOWED_IPS = {"0.0.0.0", "127.0.0.1", "255.255.255.255"}
 ALLOWED_IP_PREFIXES = ("192.0.2.", "198.51.100.", "203.0.113.")  # RFC 5737 doc ranges
-# Last label must be alphabetic — keeps version pins like tool@1.2.3 from matching.
-EMAIL_RE = re.compile(r"\b[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
-ALLOWED_EMAIL_DOMAINS = (
-    "users.noreply.github.com",
-    "anthropic.com",
-    "example.com",
-    "example.org",
+# Email addresses — tests/privacy-cases.txt holds the cases the rules below must pass. The
+# pattern is the one of the template's privacy lint (core/scripts/privacy-lint.sh): the
+# last label is alphabetic, which keeps version pins like tool@1.2.3 from matching.
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z][A-Za-z]+")
+# The same pattern where no character of an address stands right before: a search then
+# tries each run of such characters once instead of at every character, which keeps it
+# linear on long tokens without an @ (hashes, minified code).
+EMAIL_WORD_RE = re.compile(r"(?<![A-Za-z0-9._%+-])" + EMAIL_RE.pattern)
+# Letters or digits right after the host, also behind -, _ or ., continue it: an SSH
+# alias such as git@github.com-<name> is another address than git@github.com.
+HOST_CONTINUATION_RE = re.compile(r"(?:[-_.]*[A-Za-z0-9]+)+")
+# Blanks, quotes and brackets end the word in front of an address, and so does the end of
+# a line. When that word holds a URL, what stands between :// and the address (a user
+# name, a password) is part of it.
+WORD_BOUNDARIES = frozenset(" \t\n\"'`<>()[]{}")
+# Documentation values: GitHub noreply addresses and anthropic.com (the Co-Authored-By
+# trailer), example.com, example.net, example.org with their subdomains and the reserved
+# top-level domains — matched against the whole address, from @ or a dot on.
+ALLOWED_EMAIL_RE = re.compile(
+    r"@(?:users\.noreply\.github\.com|anthropic\.com)$"
+    r"|[@.]example\.(?:com|net|org)$"
+    r"|\.(?:example|test|invalid|localhost)$"
 )
 # The SSH user of the public git hosts in remote URLs (git@github.com:owner/repo.git) —
 # a fixed account name, not a person's address. One entry per host template-sync.sh
 # recognizes (MANIFEST § Hosts).
-ALLOWED_SSH_REMOTES = {
+SSH_USERS = {
     "git@github.com",
     "git@ssh.github.com",
     "git@gitlab.com",
     "git@codeberg.org",
     "git@ssh.dev.azure.com",
 }
-# Azure DevOps puts the organization in front of the host name of a clone URL
-# (<org>@vs-ssh.visualstudio.com:v3/…, https://<org>@dev.azure.com/…) — an account name
-# on hosts that receive no mail, never a person's address.
-ALLOWED_URL_USER_HOSTS = ("vs-ssh.visualstudio.com", "dev.azure.com")
+PRIVACY_CASES = REPO_ROOT / "tests" / "privacy-cases.txt"
 
 # Private name blocklist: gitignored, so absent in CI — the check silently skips there.
 # One term per line; `#` starts a comment. The file itself is never scanned (private/ is
@@ -304,13 +316,74 @@ def check_privacy(path: Path, text: str, findings: list[str]) -> None:
         if ip in ALLOWED_IPS or ip.startswith(ALLOWED_IP_PREFIXES):
             continue
         findings.append(f"{rel}: IP address leaked — {ip}")
-    for match in EMAIL_RE.finditer(text):
-        email = match.group(0)
-        if email.endswith(ALLOWED_EMAIL_DOMAINS) or email in ALLOWED_SSH_REMOTES:
-            continue
-        if email.split("@", 1)[1].lower() in ALLOWED_URL_USER_HOSTS:
-            continue
+    for email in email_leaks(text):
         findings.append(f"{rel}: email address leaked — {email}")
+
+
+def whole_address(text: str, start: int, end: int) -> tuple[str, int]:
+    """The address EMAIL_RE found from START to END in TEXT, made whole: with what
+    continues its host and, at the user position of a URL, with what stands between ://
+    and it. Returns the address and the index right after it."""
+    continuation = HOST_CONTINUATION_RE.match(text, end)
+    if continuation:
+        end = continuation.end()
+    word_start = start
+    while word_start > 0 and text[word_start - 1] not in WORD_BOUNDARIES:
+        word_start -= 1
+    _, separator, in_url = text[word_start:start].rpartition("://")
+    # Behind the first /, ? or # the address stands in the path or query, not as the user.
+    if not separator or any(c in in_url for c in "/?#"):
+        in_url = ""
+    return in_url + text[start:end], end
+
+
+def next_email(text: str, pos: int) -> re.Match[str] | None:
+    """The leftmost address from POS on, as the privacy lint finds it in the rest of a
+    line: right at POS, or else where a run of address characters begins. An address that
+    starts inside such a run also starts at its beginning, so none is missed."""
+    return EMAIL_RE.match(text, pos) or EMAIL_WORD_RE.search(text, pos)
+
+
+def email_leaks(text: str) -> list[str]:
+    """Every whole email address in TEXT the privacy rules do not allow, in order."""
+    leaks = []
+    pos = 0
+    while match := next_email(text, pos):
+        email, pos = whole_address(text, match.start(), match.end())
+        lower = email.lower()
+        if lower not in SSH_USERS and not ALLOWED_EMAIL_RE.search(lower):
+            leaks.append(email)
+    return leaks
+
+
+def check_privacy_cases(findings: list[str]) -> None:
+    """The validator against the cases of tests/privacy-cases.txt: each must give the
+    result it names."""
+    rel = display_path(PRIVACY_CASES)
+    if not PRIVACY_CASES.is_file():
+        findings.append(f"{rel}: missing — the shared privacy cases live there")
+        return
+    lines = PRIVACY_CASES.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        kind, _, rest = line.replace("{at}", "@").partition(" ")
+        if kind == "clean" and rest:
+            expected, text = [], rest
+        elif kind == "find" and " " in rest:
+            value, _, text = rest.partition(" ")
+            expected = [value]
+        else:
+            findings.append(
+                f"{rel}:{number}: unreadable case — use clean <text> or find <value> <text>"
+            )
+            continue
+        found = email_leaks(text)
+        if found != expected:
+            findings.append(
+                f"{rel}:{number}: the validator finds {found or 'nothing'}, "
+                f"the case expects {expected or 'nothing'}"
+            )
 
 
 def load_blocklist() -> list[str]:
@@ -1212,6 +1285,7 @@ def main() -> int:
         # template's features-index.sh) names it inside a line of code, not as a marker.
         if in_template(path) and path.suffix == ".md":
             check_paired_markers(path, text, findings)
+    check_privacy_cases(findings)
     check_plugin_contracts(findings)
     check_global_rules(findings, global_keys)
     check_template_excluded(findings)

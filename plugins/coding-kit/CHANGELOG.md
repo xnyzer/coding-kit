@@ -15,6 +15,33 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.11.0 — unveröffentlicht
+
+Git-Adressen werden streng geprüft (F-093): Der Validator des Kits erlaubt die festen
+SSH-Benutzer der öffentlichen Git-Hosts nur noch als ganze Adresse, und erlaubte Domains
+gelten bei ihm wie im Privacy-Lint.
+
+- **Validator (`just check` des Kits):** prüft E-Mail- und Git-Adressen neu.
+  - Frei sind die SSH-Benutzer der Hosts, die das Kit erkennt (`git@github.com`,
+    `git@ssh.github.com`, `git@gitlab.com`, `git@codeberg.org`, `git@ssh.dev.azure.com`),
+    ohne Rücksicht auf Groß- und Kleinschreibung.
+  - Eine Adresse zählt nur ganz. Geht sie nach dem Host weiter, etwa als SSH-Alias
+    `git@github.com-<name>`, oder steht in einer URL etwas zwischen `://` und dem
+    Benutzer, ist sie ein Fund, und die Meldung nennt die ganze Adresse. Steht die
+    Adresse hinter dem ersten `/`, `?` oder `#` einer URL, zählt davor nichts mit. Ein
+    Leerzeichen, Tab, Anführungszeichen oder eine Klammer beendet die URL davor.
+  - Die Organisation oder ein Token vor dem `@` einer Azure-Adresse ist ein Fund; die
+    Ausnahme `ALLOWED_URL_USER_HOSTS` entfällt.
+  - Erlaubte Domains gelten wie im Lint: `example.com`, `example.net` und `example.org`
+    samt Subdomains, die Endungen `.example`, `.test`, `.invalid` und `.localhost`,
+    GitHub-noreply-Adressen und `anthropic.com`. Eine Domain, die nur auf eine erlaubte
+    endet, ist ein Fund.
+  - Er prüft sich bei jedem Lauf gegen die Fälle in `tests/privacy-cases.txt`. Stimmt
+    ein Fall nicht, fehlt die Datei oder ist eine Zeile unlesbar, nennt ein Fund die
+    Zeile.
+- **Tests:** Clone-URLs mit Organisation oder Token vor dem Host setzen die Skript-Tests
+  erst beim Lauf zusammen, damit der Validator sie nicht meldet.
+
 ## 3.10.0 — 2026-12-02
 
 Neu ist das Stack-Modul `rust` (F-099). Dafür versteht die Lizenzprüfung zusammengesetzte
