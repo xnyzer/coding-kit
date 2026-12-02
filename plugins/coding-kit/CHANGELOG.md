@@ -45,13 +45,29 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   gewählten Moduls: Build-Werkzeuge, die mise nicht installiert, zuerst die für den
   eigenen Rechner. Ohne den Abschnitt zeigen sie nichts, und kein Skill installiert diese
   Werkzeuge selbst.
-- **Skill `choose-license`:** gleicht das Feld `license` auch in der `Cargo.toml` an.
-  Fehlt das Feld in einer Paket-Datei, etwa nach „TBD“, wird es ergänzt. Bei „TBD“
-  entfällt es.
-- **Skill `choose-stack`:** Rüstet ein Projekt mit der Lizenz „TBD“ ein Modul nach,
-  entfällt in der neuen `pyproject.toml` oder `Cargo.toml` das Feld `license`, wie schon
-  bei `new-project`. Bisher stand dort der ungültige Wert „TBD“, und bei Python brach
-  `uv sync` damit ab.
+- **Skill `choose-license`:** bietet die Doppellizenz `MIT OR Apache-2.0` an und
+  empfiehlt sie für Rust-Bibliotheken zum Veröffentlichen; andere Paare unterstützt das
+  Kit nicht. Im Bestandsprojekt nimmt er Lizenzdateien und README-Abschnitt aus dem
+  Render. Fehlende Dateien legt er an, vorhandene überschreibt oder löscht er nur nach
+  Rückfrage. Haben laut Git auch andere beigetragen, nennt er nur ihre Anzahl und weist
+  darauf hin, dass ein Wechsel ihre Zustimmung brauchen kann. Das Feld `license` gleicht
+  er in `pyproject.toml`, `package.json` und jetzt auch `Cargo.toml` an, ergänzt es, wenn
+  es fehlt, und entfernt es bei „TBD“. In der `pyproject.toml` gilt das ebenso für
+  `license-files`. Vorhandene Dateilisten (`include`, `files`) prüft er auf die
+  Lizenzdateien.
+- **Skills `new-project` und `choose-stack`:** `new-project` übernimmt Lizenzdateien,
+  Texte und Paketangaben aus dem Render, `choose-stack` die Paketangaben der neuen
+  Modul-Dateien; beide entfernen bei „TBD“ nichts mehr von Hand. Einen eigenen
+  Lizenztext setzt `new-project` nur bei einer anderen einzelnen Lizenz als Apache-2.0
+  ein, bei MIT den der Vorlage. Rüstete `choose-stack` bisher in einem Projekt mit „TBD“
+  ein Modul nach, stand in der neuen `pyproject.toml` der ungültige Wert „TBD“, und
+  `uv sync` brach ab.
+- **Skill `go-public`:** verlangt die Lizenzdateien passend zur Lizenz, bei der
+  Doppellizenz `LICENSE-MIT` und `LICENSE-APACHE` statt einer `LICENSE`.
+- **Skill `update-conventions`:** erkennt die Lizenz an den Lizenzdateien, auch die
+  Doppellizenz; zwei vorhandene Dateien ergeben nie „TBD“. Passen Antworten und Dateien
+  nicht zusammen, meldet er das, bevor er `CONTRIBUTING.md` anbietet, und bietet
+  `/coding-kit:choose-license` an.
 - **Validator (`just check` des Kits):** prüft die Lizenzprüfung auch im Modul rust und
   die Syntax von Quellen mit der Endung `.tmpl`, etwa `Cargo.toml.tmpl`. Die Blockmarken
   `template:optional` prüft er in beiden Schreibweisen: Der Name steht im MANIFEST, jede
@@ -83,7 +99,8 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
 - **`CONTRIBUTING.md` (managed):** Bei einer Lizenz und bei „TBD“ bleibt der Text gleich.
   Projekte mit `LICENSE_SPDX=MIT OR Apache-2.0` oder `Apache-2.0 OR MIT` bekommen beim
   Update den Text für die Doppellizenz, der auf `LICENSE-MIT` und `LICENSE-APACHE`
-  verweist. Diese Dateien legt das Update nicht an.
+  verweist. Diese Dateien legt das Update nicht an: Fehlen sie, meldet
+  `/update-conventions` das vor der Übernahme, und `/choose-license` legt sie an.
 - **Lizenzfelder in neuen Python- und Rust-Projekten (seed):** Die `pyproject.toml` hat
   zusätzlich `license-files = ["LICENSE*"]`. Damit enthalten Wheel und sdist die
   Lizenzdateien, bisher enthielten sie keine. Bei „TBD“ lässt der Render `license` und
@@ -105,7 +122,8 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   Sprachregeln nicht gewünscht sind, zusätzlich `fragment:rust-lang` ablehnen.
 - **`.editorconfig` (managed):** rückt `.rs`-Dateien mit vier Leerzeichen ein.
 - **`HOW-TO-CODE-WITH-CLAUDE.md` (managed):** Die Skill-Übersicht nennt bei
-  `/choose-stack`, dass der Plan die Voraussetzungen der Toolchain zeigt.
+  `/choose-stack`, dass der Plan die Voraussetzungen der Toolchain zeigt, und bei
+  `/choose-license` die Doppellizenz und was der Skill im Bestandsprojekt nachzieht.
 - **`scripts/license-check.sh` (managed):** wertet Lizenzangaben als Ausdruck aus.
   - `AND` bindet stärker als `OR`, und Klammern dürfen bis zu 20 Ebenen tief
     verschachtelt sein. `(MIT OR Apache-2.0) AND Unicode-3.0` ist jetzt erlaubt.

@@ -319,7 +319,7 @@ ist er gegenstandslos.
 | `/coding-kit:audit-code` | – | Vollaudit (Code, Security, Deps, Deployment) → `AUDIT-RESULTS.md`, fixt nichts. |
 | `/coding-kit:teach-step` | – | Lehrer-Modus: Aufgabe aus ihrer Feature-Datei selbst umsetzen, der Skill leitet sokratisch an, prüft nach denselben fünf Fragen wie step-done, zeigt vorhandene Fehler als Hinweis und testet — schreibt nie Code. |
 | `/coding-kit:name-it` | teils | Namenskandidaten nach Kriterien + Verfügbarkeits-Checks (GitHub/npm/PyPI, Domain optional). |
-| `/coding-kit:choose-license` | – | Kurzinterview → Lizenz-Empfehlung (Default Apache-2.0, „TBD" gültig); im Bestandsprojekt zieht sie Antworten-Datei und lizenzabhängige managed Dateien nach. |
+| `/coding-kit:choose-license` | – | Kurzinterview → Lizenz-Empfehlung (Default Apache-2.0, auch die Doppellizenz `MIT OR Apache-2.0`, „TBD" gültig); im Bestandsprojekt zieht sie Lizenzdateien, README-Abschnitt, Paketangaben, Antworten-Datei und lizenzabhängige managed Dateien nach — vorhandene Lizenzdateien nur nach Rückfrage, und haben andere beigetragen, mit dem Hinweis, dass ein Wechsel ihre Zustimmung brauchen kann. |
 | `/coding-kit:choose-stack` | – | Modul-Empfehlung für Neuanlage oder Nachrüsten/Wechsel EINES Moduls im Bestand (Empfehlung aus den Projektsignalen, Render und Drei-Wege-Merge, Diff + Bestätigung, Snapshot nachgezogen); baut die vom Modul deklarierten Standards-Fragmente komponierbar ein (an ihre Stelle aus dem Render, per Skript), Eigenschafts-Fragmente nachrüstbar auf Bestätigung; hält die Begleithandlungen, die einzelne Fragmente beim Einbau verlangen, samt `FRAGMENTS`-Eintrag und `keep`-Zeilen (referenziert von new-project, update-conventions, prep-step, step-done), die Regel, vor der Installation die Voraussetzungen des Moduls zu zeigen (`## Prerequisites`; referenziert von new-project), und die Regel zum Erzeugen und Prüfen der `mise.lock` mit Plattform-Einträgen (Prüfung per `template-sync.sh lock-check`; referenziert von new-project, update-conventions). |
 | `/coding-kit:define-requirements` | – | Interview → Ziele, Nicht-Ziele und Rahmenbedingungen im Überblick der Projekt-CLAUDE.md → je Kern-Feature eine Datei in `features/` (Status `BACKLOG`) mit empfohlener Reihenfolge; fragt die Eigenschafts-Trigger des Fragment-Katalogs ab. |
 | `/coding-kit:refine-requirements` | – | Zurück zur Spec: Diagnose mit drei Pfaden; arbeitet auf den Ziel-Abschnitten der CLAUDE.md, den Feature-Dateien und ADRs; teilt Features (`SUPERSEDED`), streicht sie (`DROPPED`), datiert Entscheidungen, plant die Reihenfolge um. |
@@ -373,6 +373,12 @@ Alle Skills sind **stack-agnostisch**: Sie rufen nur die just-Standardrezepte
 (`just check` / `test` / `lint`) auf und lesen Projektspezifika (Graphiti-group_id,
 Sprache der lebenden Doku, Sicherheits-Postur) aus der Projekt-CLAUDE.md — nichts ist
 hartkodiert.
+
+**Lizenz des Projekts:** `/new-project` fragt danach, Standard ist Apache-2.0. Zur Wahl
+stehen auch die Doppellizenz `MIT OR Apache-2.0` — das Projekt bekommt `LICENSE-MIT` und
+`LICENSE-APACHE`, Nutzer wählen eine der beiden — und „TBD" für eine noch offene Lizenz,
+dann ohne Lizenzdatei und nur privat. Gewechselt wird mit `/coding-kit:choose-license`;
+er überschreibt oder löscht keine Lizenzdatei ohne Rückfrage.
 
 **Lizenzen der Abhängigkeiten:** In Projekten mit den Modulen go, python, rust und
 ts-node prüft `just check` die Lizenzen der Laufzeit-Abhängigkeiten gegen

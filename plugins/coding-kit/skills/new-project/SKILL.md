@@ -58,8 +58,9 @@ merken — sie wird gestempelt und füllt `TEMPLATE_VERSION`.
    Sprachwahl hat sie keinen Einfluss. Auf `azure` entfällt die Frage: immer privat,
    denn Azure DevOps hat keine öffentlichen Projekte mehr (der Renderer lehnt `public`
    dort ab).
-4. **Lizenz?** _(Default: Apache-2.0)_ — direkt, `/choose-license`, oder „später" (TBD;
-   bei public nicht erlaubt — public braucht eine LICENSE).
+4. **Lizenz?** _(Default: Apache-2.0)_ — direkt (die Doppellizenz immer als
+   `MIT OR Apache-2.0`), `/choose-license`, oder „später" (TBD; bei public nicht erlaubt —
+   public braucht eine Lizenzdatei).
 5. **Stack/Modul?** — direkt oder `/choose-stack` (Modus Neuanlage); „offen" →
    `docs-only`. Ergebnis inkl. CodeQL-Sprache aus dem `MODULE.md`.
 6. **Sprachen?** Eine Frage mit Presets — den Vorschlag aus der Short-Info ableiten
@@ -206,7 +207,10 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
    Platzhalter, `template:optional`-Blöcke, public-only-Dateien, Modul-Teile,
    `files/**` (mit Pfad-Platzhaltern) und den Fragment-Slot (Modul-Fragment, deklarierte
    Katalog-Fragmente samt Sprachfragment, `FRAGMENTS`); `section:NAME`-Markerpaare
-   bleiben, wie sie sind.
+   bleiben, wie sie sind. Auch die Lizenz folgt `LICENSE_SPDX`: `LICENSE` bei einer
+   Lizenz, `LICENSE-MIT` und `LICENSE-APACHE` bei `MIT OR Apache-2.0`, keine Lizenzdatei
+   bei „TBD", dazu der passende Text in README und `CONTRIBUTING.md`; bei „TBD" fehlen
+   `license` und `license-files` in den Paket-Dateien.
 3. **Was der Renderer offen lässt, jetzt konkretisieren:**
    - **`<!-- template:adapt: … -->`**-Stellen aus der Short-Info konkretisieren (Zweck/
      Scope in CLAUDE.md, README-Intro, Status-Zeile) und den Marker entfernen. Die
@@ -215,10 +219,15 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
      stehen. Für jede
      **managed** Datei mit konkretisierter Stelle (z. B. `SECURITY.md`) eine Zeile mit
      Art `adapt` in die Files-Tabelle der `.claude/convention-overrides.md`.
-   - **LICENSE:** kanonischen Text der gewählten Lizenz einsetzen; bei **TBD** die
-     gerenderte LICENSE löschen und im README „License: TBD" vermerken. Paket-Metadaten
-     ohne gültigen SPDX-Wert (z. B. bei TBD `[project].license` in der `pyproject.toml`
-     oder `license` in der `Cargo.toml`) laut `MODULE.md` anpassen.
+   - **Lizenztext einer anderen einzelnen Lizenz:** Die gerenderte `LICENSE` trägt den
+     Apache-Text. Nur bei einer anderen einzelnen Lizenz als Apache-2.0 ihn ersetzen —
+     bei `MIT` durch `${CLAUDE_PLUGIN_ROOT}/template/core/LICENSE-MIT` mit dem
+     Projektnamen statt `{{PROJECT_NAME}}` in der Urheberzeile, sonst durch den aktuellen
+     kanonischen Text von der offiziellen Quelle, nie aus dem Gedächtnis. Hat dieser
+     Text selbst eine Urheberzeile mit Platzhaltern (etwa bei BSD oder ISC), dort wie bei
+     MIT `The <Projektname> contributors` einsetzen, ohne Jahr und ohne Personennamen.
+     Bei Apache-2.0, `MIT OR Apache-2.0` und „TBD" bleibt alles, wie der Renderer es
+     angelegt hat.
    - **Begleithandlungen:** Verlangt ein Fragment eine Handlung beim Einbau
      (`/choose-stack` § Begleithandlungen), gehört sie in denselben Schritt — hier ist
      sie am billigsten, weil sie greift, bevor der Stack das erste Mal läuft.
@@ -232,9 +241,9 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
    Templates.
 5. **Prüfen:** `sh <skript> status <projekt>` — nur die Dateien aus Schritt 3 dürfen
    `deviates` zeigen, und zwar mit Art `adapt`. **Nur Manifest-Ziele:** mit `git status`
-   gegenprüfen, dass außer den gerenderten Dateien, der LICENSE, den Antworten und dem
-   Snapshot nichts im Projekt liegt — nie Template-Interna wie `MANIFEST.md`, `modules/`
-   oder `MODULE.md`.
+   gegenprüfen, dass außer den gerenderten Dateien (Lizenzdateien eingeschlossen), den
+   Antworten und dem Snapshot nichts im Projekt liegt — nie Template-Interna wie
+   `MANIFEST.md`, `modules/` oder `MODULE.md`.
 6. **Stempeln:** die Version aus Schritt 1 nach `.claude/template-version`.
 
 Bejaht das Requirements-Interview (4e) weitere Eigenschafts-Fragmente, kommen sie nach der

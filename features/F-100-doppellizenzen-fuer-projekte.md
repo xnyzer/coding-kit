@@ -210,20 +210,26 @@ offiziellen Dokus und echte Pakete aus Wegwerf-Projekten:
   npm und pnpm auch mit den Dateilisten aus der `MODULE.md`. Mit einer Lizenz enthalten
   Wheel und sdist die `LICENSE`. Negativ: Mit diesen Listen fehlen `private/README.md` und
   `license-policy.txt`.
-- [ ] AC-6 — Gegeben `choose-license`, wenn man den Skill liest, dann bietet er
+- [x] AC-6 — Gegeben `choose-license`, wenn man den Skill liest, dann bietet er
   `MIT OR Apache-2.0` an, empfiehlt es für Rust-Bibliotheken zum Veröffentlichen und folgt
   R5. Standard bleibt Apache-2.0. Negativ: Bei einem anderen Paar sagt er, dass das Kit
   es nicht unterstützt, und bietet unterstützte Lizenzen an. Er überschreibt oder löscht
-  keine Lizenzdatei ohne Rückfrage.
-- [ ] AC-7 — Gegeben `new-project` und `choose-stack`, wenn man sie liest, dann übernehmen
+  keine Lizenzdatei ohne Rückfrage. — belegt: `choose-license` § 2 (Empfehlung, Absatz
+  „Doppellizenz“) und § 3 Schritte 1 bis 6 gegen R5 gelesen; `just check`.
+- [x] AC-7 — Gegeben `new-project` und `choose-stack`, wenn man sie liest, dann übernehmen
   sie Lizenzdateien (`new-project`) und Paketangaben aus dem Render. `new-project` setzt
   nur bei einer anderen einzelnen Lizenz als Apache-2.0 selbst einen Text ein. Negativ:
-  Keiner der beiden Skills entfernt bei „TBD“ Dateien oder Felder von Hand.
-- [ ] AC-8 — Gegeben `go-public` und `update-conventions`, wenn man sie liest, dann
+  Keiner der beiden Skills entfernt bei „TBD“ Dateien oder Felder von Hand. — belegt:
+  `new-project` § 4b Schritte 2 und 3 und `choose-stack` Modus B Schritt 2 gelesen; die
+  Suche über alle Skills findet keine Anweisung mehr, bei „TBD“ etwas zu entfernen;
+  `just check`.
+- [x] AC-8 — Gegeben `go-public` und `update-conventions`, wenn man sie liest, dann
   verlangt `go-public` die Dateien nach R2, und `update-conventions` folgt R6. Passen
   Antworten und Dateien nicht zusammen, meldet es das, bevor es CONTRIBUTING übernimmt,
   und bietet `choose-license` an. Negativ: Zwei vorhandene Lizenzdateien führen nie zu
-  „TBD“, und bei „TBD“ bleibt der Wechsel auf öffentlich gesperrt.
+  „TBD“, und bei „TBD“ bleibt der Wechsel auf öffentlich gesperrt. — belegt: `go-public`
+  Schritt 3 und `update-conventions` A2 Schritt 2 (Abschnitt „Lizenz“) und A3 Schritt 1
+  gegen R2 und R6 gelesen; `just check`.
 - [ ] AC-9 — Gegeben Projekte vom Stand 3.9.0 mit einer Lizenz, mit „TBD“, mit
   `MIT OR Apache-2.0` und nur einer `LICENSE` sowie mit `MPL-2.0 OR MIT`, wenn man sie
   abgleicht, dann gibt es keinen Konflikt und keinen Abbruch, auch ohne `YEAR`. Beim
@@ -573,3 +579,61 @@ sind schon hier angepasst statt in F-100c, weil sich das Verhalten mit diesem Sc
     auch ein Fund, und der Kommentar beschreibt die Ausdrücke genau.
 - AC-4 und AC-10 bleiben offen: `just check` und `uv build` in erzeugten Projekten folgen
   in F-100d, README und Skill-Übersicht in F-100c.
+
+### F-100c — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `choose-license` bietet `MIT OR Apache-2.0` an und empfiehlt sie für Rust-Bibliotheken
+  zum Veröffentlichen; andere Paare nennt er nicht unterstützt. Im Bestandsprojekt (§ 3)
+  zählt er zuerst die anderen Autoren-Adressen, rendert mit der neuen Lizenz in ein
+  Temp-Verzeichnis und gleicht dann Lizenzdateien, README-Abschnitt, die Zone
+  `claude-conventions` der Projekt-CLAUDE.md, Paketangaben und die managed Dateien ab.
+  Lizenzdateien legt er an, überschreibt oder löscht sie aber nur nach Rückfrage. Bei
+  MIT nimmt er den MIT-Text der Vorlage. Die Antworten-Datei schreibt er erst nach der
+  Bestätigung, bis dahin rechnet er mit einer Kopie in `<tmp>`.
+- `new-project` übernimmt Lizenzdateien, Texte und Paketangaben aus dem Render. Einen
+  eigenen Text setzt er nur bei einer anderen einzelnen Lizenz als Apache-2.0 ein. Die
+  Schritte für „TBD“ von Hand und die Anweisung in `choose-stack` sind weg.
+- `go-public` verlangt die Lizenzdateien nach R2 und stoppt, wenn sie fehlen oder nicht
+  zu den Antworten passen.
+- `update-conventions` erkennt die Lizenz nach der Tabelle aus R6, auch beim Anlegen der
+  Antworten (A3). Passen Antworten und Dateien nicht zusammen, meldet er das vor dem
+  Merge und bietet `choose-license` an. Lizenzdateien legt er nie an.
+- README mit dem Absatz „Lizenz des Projekts“ und der Zeile für `choose-license`,
+  Skill-Übersicht in `HOW-TO-CODE-WITH-CLAUDE.md`. Im CHANGELOG ersetzen die Punkte zu den
+  Skills die beiden aus F-099d zu `choose-license` und `choose-stack`.
+
+**Entscheidungen:**
+
+- Ohne Antworten-Datei rendert `choose-license` nicht, weil der Render sonst an fehlenden
+  Werten abbricht. Die Texte kommen dann direkt aus der Vorlage, mit gefüllten
+  Platzhaltern.
+- Hat der kanonische Text einer anderen einzelnen Lizenz eine Urheberzeile mit
+  Platzhaltern (etwa BSD oder ISC), setzen `choose-license` und `new-project` dort wie
+  bei MIT `The <Projektname> contributors` ein.
+- Adressen mit `[bot]` zählt `choose-license` gesondert, entscheidet aber nicht, ob sie
+  zählen.
+- Bei einer Unstimmigkeit bietet `update-conventions` außer `choose-license` an, die
+  Antworten an die Dateien anzugleichen oder es für diesen Lauf zu lassen.
+
+**Abweichung vom Plan:** Die Hinweise zu „TBD“ in der `MODULE.md` von python und rust
+waren schon in F-100b erledigt.
+
+**Funde:**
+
+- Unabhängiges Review mit sechs Befunden, fünf am Text bestätigt und behoben, einer
+  teils:
+  - Ohne Antworten-Datei nannte `choose-license` die Platzhalter in `LICENSE-MIT` und im
+    README-Block nicht. Eine `LICENSE-MIT` hätte so `{{PROJECT_NAME}}` behalten können.
+  - Ein Pfad zur Vorlage stand ohne `${CLAUDE_PLUGIN_ROOT}/`.
+  - Teils: `choose-license` schrieb die Antworten-Datei vor der Bestätigung. Jetzt rendert
+    es aus der Kopie in `<tmp>` und kopiert sie erst danach. Der zweite Render bleibt, weil
+    `merge` nur managed Ziele vergleicht und ein Render mit `--seeds` auch README und
+    Lizenzdateien enthielte.
+  - Vorhandener Fehler: Die Lizenzzeile der Projekt-CLAUDE.md blieb nach einem Wechsel
+    alt, bis `/update-conventions` die Zone `claude-conventions` anbot. `choose-license`
+    bietet die Zone jetzt selbst über `zones` an.
+  - Für andere einzelne Lizenzen war die Urheberzeile nicht geregelt (EC-10).
+  - Der CHANGELOG schrieb `choose-stack` auch Lizenzdateien und Texte zu; es übernimmt
+    nur die Paketangaben.

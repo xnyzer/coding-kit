@@ -113,10 +113,10 @@ das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weiterma
    gilt der Wert der Antworten, der Abgleich ist ausgewiesen übersprungen; auf `azure`
    immer `private` — Azure DevOps hat keine öffentlichen Projekte, der Renderer lehnt
    `public` dort ab; eine Prämisse des Aufrufers gilt vor allem), Languages-Block der
-   Projekt-CLAUDE.md (`LANG_*`), Lizenz (`LICENSE`), Modul (justfile-Kopf,
-   `mise.toml`), Graphiti-Block der CLAUDE.md (`OPTIONAL` enthält `graphiti`), Fragmente
-   im Slot (`FRAGMENTS` = die Fragmente im Slot ohne das Modul-Fragment und ohne die im
-   `MODULE.md` deklarierten).
+   Projekt-CLAUDE.md (`LANG_*`), Lizenz (Lizenzdateien, siehe unten), Modul
+   (justfile-Kopf, `mise.toml`), Graphiti-Block der CLAUDE.md (`OPTIONAL` enthält
+   `graphiti`), Fragmente im Slot (`FRAGMENTS` = die Fragmente im Slot ohne das
+   Modul-Fragment und ohne die im `MODULE.md` deklarierten).
    Unterschiede zeigen und je Wert fragen, welcher gilt; die Antworten-Datei nur nach
    Bestätigung ändern. Die Prämisse eines Aufrufers rendert nur diesen Lauf, sie ändert
    die Datei nicht.
@@ -145,6 +145,24 @@ das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weiterma
      ohne Zustimmung bleibt `HOST`.
    - Scheitert der Umzug oder bricht der Nutzer ab, bleibt `HOST` leer — die Frage kommt
      beim nächsten Lauf wieder. Mit `status` nur berichten.
+
+   **Lizenz** — aus den Lizenzdateien im Projektordner (`MANIFEST.md` § Policies):
+
+   | Gefunden | Lizenz |
+   |----------|--------|
+   | `LICENSE-MIT` und `LICENSE-APACHE`, keine `LICENSE` | `MIT OR Apache-2.0`; `Apache-2.0 OR MIT` in den Antworten gilt als gleich |
+   | nur `LICENSE` | die Lizenz ihres Texts |
+   | keine der drei | `TBD` |
+   | nur eine der beiden Dateien, oder sie neben einer `LICENSE` | nicht raten: zeigen und fragen |
+
+   Zwei vorhandene Lizenzdateien ergeben nie `TBD`. Passt die Lizenz aus den Dateien nicht
+   zu `LICENSE_SPDX` — etwa `MIT OR Apache-2.0` in den Antworten, aber nur eine
+   `LICENSE` —, das hier melden, also bevor der Merge `CONTRIBUTING.md` nach den Antworten
+   anbietet, und fragen: `/coding-kit:choose-license` (legt die Lizenzdateien an oder
+   wechselt die Lizenz; danach diesen Lauf fortsetzen), die Antworten an die Dateien
+   angleichen, oder für diesen Lauf so lassen — dann verweist `CONTRIBUTING.md` womöglich
+   auf Lizenzdateien, die fehlen. Lizenzdateien legt dieser Skill nie an und löscht sie
+   nie.
 
    **Erkennung** (jeder Lauf, nach den Antworten, vor dem Rendern): `sh <skript> detect
    <template> <projekt>` gleicht die Signale des Projekts mit den Modulen und dem
@@ -369,10 +387,10 @@ dann A2 ab Schritt 3.
    weglassen — kein Ziel außerhalb von GitHub braucht ihn), Beschreibung (Repo-Beschreibung, sonst
    README), `GROUP_ID` und die fünf `LANG_*` (Languages-Block der Projekt-CLAUDE.md;
    Alt-Projekte mit einzeiliger Doku-Sprach-Angabe: deren Wert für die lebende Doku,
-   übrige Dimensionen englisch), `LICENSE_SPDX` (`LICENSE`, ohne Datei `TBD`), `MODULE`
-   (justfile-Kopf, `mise.toml`, Modul-Dateien; im Zweifel fragen), `VISIBILITY` und
-   `HOST` wie A2 Schritt 2, `OPTIONAL` (Graphiti-Block vorhanden → `graphiti`) und
-   `FRAGMENTS` wie A2 Schritt 2. Zeigen, bestätigen lassen, als
+   übrige Dimensionen englisch), `LICENSE_SPDX` (aus den Lizenzdateien wie A2 Schritt 2,
+   Lizenz), `MODULE` (justfile-Kopf, `mise.toml`, Modul-Dateien; im Zweifel fragen),
+   `VISIBILITY` und `HOST` wie A2 Schritt 2, `OPTIONAL` (Graphiti-Block vorhanden →
+   `graphiti`) und `FRAGMENTS` wie A2 Schritt 2. Zeigen, bestätigen lassen, als
    `.claude/template-answers` schreiben (MANIFEST § Answers).
 2. **Basis wählen** — sie entscheidet, was der erste Merge als Projektabweichung sieht:
    - **(a) Template-Historie** (Standard): die Template-Fassung einer Version aus der

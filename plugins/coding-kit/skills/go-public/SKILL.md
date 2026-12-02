@@ -96,9 +96,14 @@ geprüft werden (Werkzeug fehlt, Kommando schlägt fehl), gilt es als **rot**.
    (`git log --all --format='%ae%n%ce' | sort -u`) müssen noreply- oder
    unkritische Adressen sein — private Adressen in der Historie sind ein Fund
    (Behebung nur via History-Rewrite, s. u.).
-3. **Lizenz:** LICENSE-Datei vorhanden und nicht TBD. Sonst stoppen und
-   `/coding-kit:choose-license` anbieten; ohne gewählte Lizenz kein Übergang
-   (auch der README-Vermerk „License: TBD" muss danach aufgelöst sein).
+3. **Lizenz:** gewählt (`LICENSE_SPDX` in `.claude/template-answers` nicht `TBD`), und
+   die Lizenzdateien passen dazu: bei `MIT OR Apache-2.0` (auch `Apache-2.0 OR MIT`)
+   `LICENSE-MIT` und `LICENSE-APACHE` ohne `LICENSE`, bei jeder anderen Lizenz `LICENSE`
+   (`${CLAUDE_PLUGIN_ROOT}/template/MANIFEST.md` § Policies). Ohne Antworten-Datei genügt
+   eine `LICENSE` oder genau diese beiden Dateien. Fehlt etwas oder passen Antworten und
+   Dateien nicht zusammen (etwa nur eine der beiden Dateien, oder sie neben einer
+   `LICENSE`): stoppen und `/coding-kit:choose-license` anbieten; ohne gewählte Lizenz
+   kein Übergang (auch der README-Vermerk „License: TBD" muss danach aufgelöst sein).
 4. **private/-Hygiene:** `private/` ist gitignored und — mit Ausnahme des
    managed `private/README.md` — **nie committet worden**, auch nicht in der
    Historie (`git log --all -- private/` prüfen, README ausnehmen).

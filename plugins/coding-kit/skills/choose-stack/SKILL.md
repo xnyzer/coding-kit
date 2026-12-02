@@ -70,10 +70,9 @@ Kandidaten.
    dazu (`new`), die des Alt-Moduls entfallen (`removed`). Die seed-Dateien des Moduls
    (`files/**` mit Policy seed, z. B. Paket-Manifest und Beispielcode) liefert
    `sh <skript> render --seeds <template> <tmp>/answers <tmp>/seeds` — nur anlegen, was
-   es im Projekt noch nicht gibt, nie überschreiben. Ist `LICENSE_SPDX` in den Antworten
-   `TBD`, aus den neu angelegten Paket-Dateien (`pyproject.toml`, `Cargo.toml`) das Feld
-   `license` entfernen, weil „TBD" kein gültiger SPDX-Ausdruck ist. Zum Plan gehören auch
-   die Voraussetzungen des neuen Moduls (§ Voraussetzungen der Toolchain).
+   es im Projekt noch nicht gibt, nie überschreiben. Die Lizenzangaben der Paket-Dateien
+   folgen dabei `LICENSE_SPDX` (bei „TBD" fehlen sie). Zum Plan gehören auch die
+   Voraussetzungen des neuen Moduls (§ Voraussetzungen der Toolchain).
    - **Standards-Fragmente** (der Slot ist im Merge ausgeblendet, er läuft hier) werden im
      Slot `<!-- module:coding-standards -->` **angehängt**, nie ersetzt — immer über
      `sh <skript> zones`, nie von Hand. Der Render in `<tmp>/seeds` enthält das
