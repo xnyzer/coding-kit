@@ -53,3 +53,8 @@ holds only the rules of this toolchain.
   (double quotes). Any change to `files/**/*.ts` runs through `biome check --write` before
   it lands, otherwise a fresh project starts with a red `just check`.
 - The `dev` recipe is a documented placeholder — projects wire their own entrypoint.
+- **Publishing to npm:** `package.json` starts as `private`. A `files` list names the
+  license files exactly, e.g. `"files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"]` for
+  the dual license: npm and pnpm add only `LICENSE` and `LICENSE.*` by themselves, and a
+  pattern such as `LICENSE-*` also packs `license-policy.txt` with pnpm. Without a
+  `files` list, every file the ignore rules let through is packed.

@@ -29,6 +29,13 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   `license:single` und `license:dual` in der Core-Tabelle (MANIFEST § Policies), und die
   Blöcke `license`, `license-single`, `license-dual` und `license-tbd`. In `OPTIONAL`
   lehnt der Render jeden Lizenzblock ab, auch die neuen.
+- **`template-sync.sh render`:** erkennt Blockmarken auch als `#`-Kommentar auf einer
+  eigenen Zeile, `# template:optional:NAME` … `# /template:optional:NAME`, für Dateien
+  ohne HTML-Kommentare wie TOML (MANIFEST § Markers).
+- **`MODULE.md` von python, rust und ts-node:** nennen die Lizenzangaben der Pakete. Bei
+  rust steht eine `include`-Liste, deren Einträge mit `/` beginnen und die Lizenzdateien
+  enthalten, bei ts-node eine `files`-Liste mit den genauen Dateinamen. Muster wie
+  `README.md` ohne `/` oder `LICENSE-*` nahmen im Versuch fremde Dateien mit ins Paket.
 - **`template-sync.sh render`:** maskiert `"` und `\` in den Werten der Platzhalter, wenn
   das Ziel auf `.toml`, `.json` oder `.py` endet (MANIFEST § Placeholders). In allen
   anderen Dateien, in Pfaden und in den globalen Kit-Regeln bleiben die Werte, wie sie
@@ -46,7 +53,10 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   bei `new-project`. Bisher stand dort der ungültige Wert „TBD“, und bei Python brach
   `uv sync` damit ab.
 - **Validator (`just check` des Kits):** prüft die Lizenzprüfung auch im Modul rust und
-  die Syntax von Quellen mit der Endung `.tmpl`, etwa `Cargo.toml.tmpl`.
+  die Syntax von Quellen mit der Endung `.tmpl`, etwa `Cargo.toml.tmpl`. Die Blockmarken
+  `template:optional` prüft er in beiden Schreibweisen: Der Name steht im MANIFEST, jede
+  Marke steht allein auf ihrer Zeile, und die Blöcke sind geschlossen und nicht
+  verschachtelt. Bisher fiel ein fehlerhafter Block erst beim Rendern auf.
 - **Tests:** neue Fälle für `scripts/license-check.sh` des Templates: gültige und
   fehlerhafte Ausdrücke, bis zu 5.000 Klammerebenen und Namen, die „and“, „with“ oder
   Klammern enthalten. Jeder Fund muss mit Exit-Code 1 enden und Paket und Lizenz nennen.
@@ -57,7 +67,9 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   unbekanntes Tool dient in den Tests zur Erkennung jetzt `ruby`.
   Weitere Render-Tests prüfen jede der drei Lizenzarten mit jedem vollen Modul und auf
   jedem Host, die Doppellizenz in allen Kombinationen aus beiden. Dazu kommen beide
-  Schreibweisen der Doppellizenz und Werte, die ihr nur ähnlich sehen.
+  Schreibweisen der Doppellizenz und Werte, die ihr nur ähnlich sehen, die Lizenzfelder
+  in `pyproject.toml` und `Cargo.toml` und `#`-Blöcke, die nicht geschlossen oder
+  verschachtelt sind.
 
 ### Template
 
@@ -72,6 +84,13 @@ zwei Lizenzen zur Wahl stehen, `MIT OR Apache-2.0` (F-100).
   Projekte mit `LICENSE_SPDX=MIT OR Apache-2.0` oder `Apache-2.0 OR MIT` bekommen beim
   Update den Text für die Doppellizenz, der auf `LICENSE-MIT` und `LICENSE-APACHE`
   verweist. Diese Dateien legt das Update nicht an.
+- **Lizenzfelder in neuen Python- und Rust-Projekten (seed):** Die `pyproject.toml` hat
+  zusätzlich `license-files = ["LICENSE*"]`. Damit enthalten Wheel und sdist die
+  Lizenzdateien, bisher enthielten sie keine. Bei „TBD“ lässt der Render `license` und
+  `license-files` weg, in der `Cargo.toml` das Feld `license`. **Bestehende
+  Python-Projekte mit Lizenzdatei:** Das Update ändert die `pyproject.toml` nicht. Die
+  Zeile `license-files = ["LICENSE*"]` unter `license` in `[project]` von Hand eintragen.
+  Ohne Lizenzdatei, also bei „TBD“, nicht eintragen, denn dann bricht `uv build` ab.
 - **Modul rust und Fragment `rust-lang` (neu):** Rust und cargo-deny kommen über mise.
   `just check` prüft Format, clippy, Rust-Doku, Tests, Lizenzen sowie mit cargo-deny
   Quellen und Verbote. Jede Lint-Warnung von Compiler, clippy, rustdoc und Cargo ist ein

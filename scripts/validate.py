@@ -95,7 +95,13 @@ CORE_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|\s*(`[^`]+`|same path)\s*\|"
 SEED_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|(.*)\|[ \t]*$", re.MULTILINE)
 SECTION_NAME_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
 OPTIONAL_USED_RE = re.compile(r"template:optional:NAME[^\n]*?\(used:([^)]*)\)")
-OPTIONAL_BLOCK_RE = re.compile(r"<!--\s*template:optional:([a-z0-9][a-z0-9-]*)\s*-->")
+# template:optional markers in both forms of MANIFEST § Markers: a whole marker line
+# (OPTIONAL_LINE_RE below, OPTIONAL_HASH_LINE_RE), a marker with a valid name anywhere in
+# a line (OPTIONAL_ANYWHERE_RE) and a line that starts like a marker, whatever its name
+# (OPTIONAL_LINE_LIKE_RE).
+OPTIONAL_ANYWHERE_RE = re.compile(r"(<!--|#)\s*/?template:optional:[a-z0-9][a-z0-9-]*")
+OPTIONAL_LINE_LIKE_RE = re.compile(r"^\s*(<!--|#)\s*/?template:optional:")
+OPTIONAL_HASH_LINE_RE = re.compile(r"^\s*#\s*(/?)template:optional:([a-z0-9][a-z0-9-]*)\s*$")
 OPTIONAL_NAMED_RE = re.compile(r"template:optional:([a-z0-9][a-z0-9-]*)")
 REMOVED_ROW_RE = re.compile(
     r"^\|\s*(\d+(?:\.\d+)*)\s*\|\s*`([^`]+)`\s*\|\s*(`[^`]+`|removed)\s*\|\s*([^|]*?)\s*\|",
@@ -544,9 +550,70 @@ def check_removed_table(text: str, targets: set[str], findings: list[str]) -> No
             findings.append(f"{rel}: removed/renamed row for '{old}' has no policy")
 
 
+def optional_markers(
+    text: str, strict: bool = False
+) -> tuple[list[tuple[int, bool, str]], list[int]]:
+    """The template:optional markers of a text as (line number, closing, name), in both
+    forms of MANIFEST § Markers, and the numbers of the stray lines: a marker that shares
+    its line with other text, or a line that starts like a marker but has an invalid
+    name — template-sync.sh would leave the first in the file and may misread the
+    second. Strict (the global rules, whose level check in template-sync.sh reads only
+    HTML markers): only the HTML form counts, and any other line that mentions
+    template:optional: is stray, too."""
+    markers: list[tuple[int, bool, str]] = []
+    stray: list[int] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        match = OPTIONAL_LINE_RE.match(line)
+        if not match and not strict:
+            match = OPTIONAL_HASH_LINE_RE.match(line)
+        if match:
+            markers.append((number, bool(match.group(1)), match.group(2)))
+        elif (
+            OPTIONAL_ANYWHERE_RE.search(line)
+            or OPTIONAL_LINE_LIKE_RE.match(line)
+            or (strict and "template:optional:" in line)
+        ):
+            stray.append(number)
+    return markers, stray
+
+
+def check_optional_pairs(
+    path: Path, text: str, findings: list[str], strict: bool = False
+) -> list[tuple[int, str]]:
+    """Every template:optional marker stands alone, and the blocks are flat and closed in
+    order — template-sync.sh stops on anything else. Returns (line number, name) of each
+    block."""
+    rel = display_path(path)
+    markers, stray = optional_markers(text, strict)
+    for number in stray:
+        findings.append(
+            f"{rel}:{number}: template:optional marker must stand on a line of its own, "
+            "with a name of lowercase letters, digits and hyphens"
+        )
+    open_block: str | None = None
+    for number, closing, name in markers:
+        where = f"{rel}:{number}"
+        if closing:
+            if name != open_block:
+                findings.append(
+                    f"{where}: closing '{name}' does not match the open block {open_block!r}"
+                )
+            open_block = None
+            continue
+        if open_block:
+            findings.append(
+                f"{where}: block '{name}' opens inside '{open_block}' (blocks are flat)"
+            )
+        open_block = name
+    if open_block:
+        findings.append(f"{rel}: block '{open_block}' is opened but never closed")
+    return [(number, name) for number, closing, name in markers if not closing]
+
+
 def check_optional_blocks(text: str, skills: list[Path], findings: list[str]) -> None:
     """Optional blocks: MANIFEST § Markers ('used: …'), template content and the
-    `template:optional:<name>` references in skills all name the same blocks."""
+    `template:optional:<name>` references in skills all name the same blocks; in the
+    template the blocks are paired and flat."""
     rel = display_path(MANIFEST_PATH)
     used = OPTIONAL_USED_RE.search(text)
     if not used:
@@ -555,7 +622,9 @@ def check_optional_blocks(text: str, skills: list[Path], findings: list[str]) ->
     present = {
         name
         for path in template_files("")
-        for name in OPTIONAL_BLOCK_RE.findall(path.read_text(encoding="utf-8", errors="replace"))
+        for _, name in check_optional_pairs(
+            path, path.read_text(encoding="utf-8", errors="replace"), findings
+        )
     }
     for name in sorted(declared - present):
         findings.append(f"{rel}: optional block '{name}' is listed as used but not in the template")
@@ -721,8 +790,8 @@ def check_host_blocks(hosts: set[str], findings: list[str]) -> None:
     host-NAME blocks for every host of § Hosts as for any other, none for an unknown one.
     A missing block would leave that host's projects without the text."""
     for path in template_files(""):
-        content = path.read_text(encoding="utf-8", errors="replace")
-        names = [n[5:] for n in OPTIONAL_BLOCK_RE.findall(content) if n.startswith("host-")]
+        markers, _ = optional_markers(path.read_text(encoding="utf-8", errors="replace"))
+        names = [n[5:] for _, closing, n in markers if not closing and n.startswith("host-")]
         if not names:
             continue
         rel = display_path(path)
@@ -839,29 +908,8 @@ def check_global_rules(findings: list[str], global_keys: set[str]) -> None:
     if text.split("\n", 1)[0] != GLOBAL_RULES_ID:
         findings.append(f"{rel}: the first line must be {GLOBAL_RULES_ID}")
     check_paired_markers(GLOBAL_RULES, text, findings)
-    open_block: str | None = None
     levels: list[str] = []
-    for number, line in enumerate(text.splitlines(), 1):
-        if "template:optional:" not in line:
-            continue
-        match = OPTIONAL_LINE_RE.match(line)
-        where = f"{rel}:{number}"
-        if not match:
-            findings.append(f"{where}: template:optional marker must stand on a line of its own")
-            continue
-        closing, name = match.group(1), match.group(2)
-        if closing:
-            if name != open_block:
-                findings.append(
-                    f"{where}: closing '{name}' does not match the open block {open_block!r}"
-                )
-            open_block = None
-            continue
-        if open_block:
-            findings.append(
-                f"{where}: block '{name}' opens inside '{open_block}' (blocks are flat)"
-            )
-        open_block = name
+    for number, name in check_optional_pairs(GLOBAL_RULES, text, findings, strict=True):
         if name.startswith("level-") and name != "level-":
             levels.append(name.removeprefix("level-"))
         elif name not in GLOBAL_FIXED_BLOCKS:
@@ -869,8 +917,6 @@ def check_global_rules(findings: list[str], global_keys: set[str]) -> None:
                 f"{rel}:{number}: unknown block '{name}' — render-global knows "
                 f"{', '.join(sorted(GLOBAL_FIXED_BLOCKS))} and level-NAME"
             )
-    if open_block:
-        findings.append(f"{rel}: block '{open_block}' is opened but never closed")
     for key in sorted(global_keys):
         if f"CODING_KIT_{key}=" not in text:
             findings.append(f"{rel}: the key comment lacks CODING_KIT_{key}")

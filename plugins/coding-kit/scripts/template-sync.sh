@@ -672,16 +672,20 @@ finalize() {  # SRC DST [TARGET]
       next
     }
     { t = $0; gsub(/^[ \t]+|[ \t]+$/, "", t) }
-    t ~ /^<!--[ \t]*template:optional:[a-z0-9-]+[ \t]*-->$/ {
-      if (name != "") exit 7
-      name = t; sub(/^<!--[ \t]*template:optional:/, "", name); sub(/[ \t]*-->$/, "", name)
-      drop = !index(keep, " " name " ")
-      next
-    }
-    t ~ /^<!--[ \t]*\/template:optional:[a-z0-9-]+[ \t]*-->$/ {
-      n = t; sub(/^<!--[ \t]*\/template:optional:/, "", n); sub(/[ \t]*-->$/, "", n)
-      if (n != name) exit 7
-      name = ""; drop = 0
+    # A block marker on a line of its own, as an HTML comment or, for files without
+    # them (TOML), as a # comment (MANIFEST § Markers).
+    t ~ /^<!--[ \t]*\/?template:optional:[a-z0-9-]+[ \t]*-->$/ ||
+    t ~ /^#[ \t]*\/?template:optional:[a-z0-9-]+$/ {
+      n = t; sub(/^(<!--|#)[ \t]*/, "", n); sub(/[ \t]*-->$/, "", n)
+      if (substr(n, 1, 1) == "/") {
+        sub(/^\/template:optional:/, "", n)
+        if (n != name) exit 7
+        name = ""; drop = 0
+      } else {
+        if (name != "") exit 7
+        sub(/^template:optional:/, "", n)
+        name = n; drop = !index(keep, " " name " ")
+      }
       next
     }
     drop { next }

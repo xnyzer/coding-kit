@@ -3,7 +3,10 @@ name = "{{PROJECT_NAME}}"
 version = "0.1.0"
 description = "{{PROJECT_DESCRIPTION}}"
 readme = "README.md"
+# template:optional:license
 license = "{{LICENSE_SPDX}}"
+license-files = ["LICENSE*"]
+# /template:optional:license
 requires-python = ">=3.15"
 dependencies = []
 

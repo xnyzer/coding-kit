@@ -62,9 +62,8 @@ rules of this toolchain.
   every `Cargo.toml` in the kit repo and fails on the placeholders.
 - The project name becomes the package name. Cargo rejects a name that starts with a
   digit; in that case, choose another `name` in `Cargo.toml`.
-- `license` expects a valid SPDX expression — when the license decision is "TBD",
-  `/new-project` and `/choose-stack` remove the field instead of writing an invalid
-  value.
+- `license` stands in the block `template:optional:license`: while the license is "TBD",
+  the render leaves it out, because Cargo expects a valid SPDX expression.
 - `Cargo.lock` is created by `just setup` and committed, also for libraries. The recipes
   never change it: after editing the dependencies, update it with Cargo (e.g.
   `cargo add` or `cargo update`).
@@ -92,7 +91,12 @@ rules of this toolchain.
 - `mise.lock` holds only the version of `rust` (rustup installs it). cargo-deny comes as a
   prebuilt binary with a checksum per platform.
 - **Library projects:** replace `src/main.rs` with `src/lib.rs`; `dev` then has nothing to
-  run. Before a release on crates.io, remove `publish = false` and add an `include` list.
+  run. Before a release on crates.io, remove `publish = false` and add an `include` list,
+  e.g. `include = ["/src/**", "/README.md", "/LICENSE*"]`. Without it, Cargo packs every
+  file git does not ignore, `CLAUDE.md` and `features/` included; `cargo package --list`
+  shows the content. Every entry starts with `/`, so it matches only at the package root
+  (`README.md` alone also packs `private/README.md`), and `/LICENSE*` takes the license
+  files of every license kind.
 - **Cargo features:** the license gate covers all features; clippy, rustdoc and the tests
   use the default features. A crate with features adds `--all-features` there, unless
   its features exclude each other.

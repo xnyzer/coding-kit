@@ -515,3 +515,61 @@ Projekts bekommen keinen neuen Schlüssel.
     bei einer Lizenz und „TBD“ deckt sie der Vergleich mit dem Stand vor F-100a ab.
   - Eine Leerzeile mitten in der Liste unter `### Template` machte daraus eine lockere
     Liste mit Absatzabstand. Sie ist entfernt.
+
+### F-100b — fertig 2026-12-02
+
+**Umgesetzt:**
+
+- `finalize` in `template-sync.sh` erkennt Blockmarken auch als `#`-Kommentar auf einer
+  eigenen Zeile. Beide Schreibweisen laufen durch denselben Zweig. Ein Block, der nicht
+  schließt oder in einem anderen öffnet, stoppt den Render wie bisher.
+- `pyproject.toml` und `Cargo.toml.tmpl` haben einen Block `license` um ihre
+  Lizenzzeilen, `pyproject.toml` dazu `license-files = ["LICENSE*"]`. Das MANIFEST nennt
+  die `#`-Form, und `license` steht in der Liste „used“.
+- Der Validator liest die Marken beider Schreibweisen zeilenweise (`optional_markers`).
+  `check_optional_pairs` prüft, dass jede allein auf ihrer Zeile steht und einen
+  gültigen Namen hat und dass die Blöcke geschlossen und nicht verschachtelt sind. Die
+  globalen Kit-Regeln nutzen dieselbe Prüfung, dort zählt nur die HTML-Form.
+- `MODULE.md`: python erklärt `license-files` und „TBD“, rust nennt
+  `include = ["/src/**", "/README.md", "/LICENSE*"]`, ts-node die genauen Dateinamen für
+  `files`. Der CHANGELOG nennt die Zeile, die bestehende Python-Projekte mit
+  Lizenzdatei nachtragen.
+- Tests in `render.sh`: die Felder bei einer Lizenz, der Doppellizenz und „TBD“ für
+  python und rust, die `#`-Marken in den Quellen und keine im Ergebnis, ein nicht
+  geschlossener und ein verschachtelter `#`-Block. `filled_plainly` lässt die
+  Markenzeilen der Quelle weg und vergleicht sonst weiter Byte für Byte. 75 Prüfungen
+  mehr, zusammen 6.111.
+- Belege über die Tests hinaus:
+  - Gegen den Stand nach F-100a (fünf Module, drei Hosts, sechs Werte) unterscheidet sich
+    der Render nur so: `license-files` in `pyproject.toml` bei gewählter Lizenz, und bei
+    „TBD“ fehlt `license = "TBD"` in `pyproject.toml` und `Cargo.toml`.
+  - `tomllib` liest die Paketdateien von python und rust in allen drei Lizenzarten.
+  - Elf Gegenproben des Validators in Wegwerf-Kopien ergeben je einen Fund, darunter
+    eine unbekannte und eine nicht geschlossene `#`-Marke (AC-10).
+  - Drei absichtlich eingebaute Fehler fanden die Tests: der Render ohne `#`-Form,
+    `license-files` fehlt, `Cargo.toml.tmpl` ohne Block.
+
+**Entscheidungen:**
+
+- Der Kommentar zu `include` in `Cargo.toml.tmpl` bleibt, damit `Cargo.toml` bei
+  gewählter Lizenz gleich bleibt (AC-4). Die genaue Liste steht in der `MODULE.md`.
+- In den globalen Kit-Regeln ist eine `#`-Marke ein Fund, weil `render-global` dort die
+  Blocknamen nur in der HTML-Form prüft.
+
+**Abweichung vom Plan:** Die Hinweise zu „TBD“ in der `MODULE.md` von python und rust
+sind schon hier angepasst statt in F-100c, weil sich das Verhalten mit diesem Schritt
+ändert.
+
+**Funde:**
+
+- Unabhängiges Review mit zwei Befunden, beide am Code bestätigt und behoben:
+  - Eine HTML-Marke mit ungültigem Namen, etwa `Graphiti` oder `-x`, meldete der
+    Validator nicht, eine `#`-Marke schon. Diese Lücke bestand bei HTML-Marken schon
+    vor F-100b. Jetzt gilt für beide Formen dieselbe Regel: Eine Marke mit gültigem
+    Namen irgendwo in einer anderen Zeile ist ein Fund, ebenso eine Zeile, die wie eine
+    Marke beginnt, aber einen ungültigen Namen hat.
+  - Der Kommentar zu den Ausdrücken versprach eine Suche in der ganzen Zeile, der
+    `#`-Ausdruck prüfte nur den Zeilenanfang. Eine `#`-Marke hinter einem Wert ist jetzt
+    auch ein Fund, und der Kommentar beschreibt die Ausdrücke genau.
+- AC-4 und AC-10 bleiben offen: `just check` und `uv build` in erzeugten Projekten folgen
+  in F-100d, README und Skill-Übersicht in F-100c.

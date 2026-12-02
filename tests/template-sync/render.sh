@@ -1,9 +1,10 @@
 # Render cases for tests/template-sync/run.sh — sourced, uses its helpers.
 
 # filled_plainly RENDERED SOURCE — RENDERED is byte for byte SOURCE with the plain values
-# of the escaping cases below.
+# of the escaping cases below, without the marker lines of its kept # blocks.
 filled_plainly() {
-  sed -e 's/[{][{]PROJECT_NAME[}][}]/demo-app/g' -e 's/[{][{]LICENSE_SPDX[}][}]/Apache-2.0/g' \
+  sed -e '/^# template:optional:[a-z0-9-]*$/d' -e '/^# \/template:optional:[a-z0-9-]*$/d' \
+    -e 's/[{][{]PROJECT_NAME[}][}]/demo-app/g' -e 's/[{][{]LICENSE_SPDX[}][}]/Apache-2.0/g' \
     -e "s/[{][{]PROJECT_DESCRIPTION[}][}]/It's a tool: fast \\& small/g" "$2" | cmp -s - "$TMP/$1"
 }
 
@@ -376,6 +377,19 @@ run_license_kind_cases() {
         grep -rq template:optional "$TMP/$l_name"
       check "dual license: $l_module on $l_host, spelling kept" \
         contains "$l_name/CONTRIBUTING.md" "licensed under **$l_spdx**:"
+      # The package fields (R4).
+      case $l_module in
+        python)
+          check "dual license: python on $l_host, license field" \
+            whole_line "$l_name/pyproject.toml" "license = \"$l_spdx\""
+          check "dual license: python on $l_host, license files" \
+            whole_line "$l_name/pyproject.toml" 'license-files = ["LICENSE*"]'
+          ;;
+        rust)
+          check "dual license: rust on $l_host, license field" \
+            whole_line "$l_name/Cargo.toml" "license = \"$l_spdx\""
+          ;;
+      esac
     done
   done
   check "dual license: LICENSE-APACHE is the Apache LICENSE" \
@@ -429,6 +443,44 @@ run_license_kind_cases() {
       grep -rq template:optional "$TMP/$l_name"
     check "TBD license: $l_module on $l_host, no placeholder left" no_placeholders "$l_name"
   done
+  # No license fields while the license is open: Cargo and uv refuse "TBD", and
+  # license-files fails the build without a license file (R4).
+  refute "TBD license: no license fields in pyproject.toml" \
+    grep -qE '^license(-files)? =' "$TMP/tbd-python/pyproject.toml"
+  refute "TBD license: no license field in Cargo.toml" grep -qE '^license(-files)? =' "$TMP/tbd-rust/Cargo.toml"
+  check "TBD license: pyproject.toml keeps its other fields" \
+    whole_line tbd-python/pyproject.toml 'requires-python = ">=3.15"'
+  check "TBD license: Cargo.toml keeps its other fields" whole_line tbd-rust/Cargo.toml 'readme = "README.md"'
+
+  # One license: the field as chosen, in Python with the license files (R4). The block
+  # markers in the sources are # comments, gone from the result.
+  check "one license: python license field" whole_line py/pyproject.toml 'license = "Apache-2.0"'
+  check "one license: python license files" whole_line py/pyproject.toml 'license-files = ["LICENSE*"]'
+  check "one license: rust license field" whole_line rs/Cargo.toml 'license = "Apache-2.0"'
+  refute "one license: no license-files in Cargo.toml" contains rs/Cargo.toml 'license-files'
+  check "one license: # markers in pyproject.toml source" \
+    grep -qx '# template:optional:license' "$TEMPLATE/modules/python/files/pyproject.toml"
+  check "one license: # markers in Cargo.toml source" \
+    grep -qx '# template:optional:license' "$TEMPLATE/modules/rust/files/Cargo.toml.tmpl"
+  refute "one license: no # markers left in pyproject.toml" contains py/pyproject.toml 'template:optional'
+  refute "one license: no # markers left in Cargo.toml" contains rs/Cargo.toml 'template:optional'
+
+  # A # block opened but not closed, or opened inside another, stops the render.
+  cp -R "$TEMPLATE" "$TMP/tpl-hash"
+  printf '%s\n' '# template:optional:license' 'x = 1' >> "$TMP/tpl-hash/modules/python/files/pyproject.toml"
+  l_template=$TEMPLATE
+  TEMPLATE=$TMP/tpl-hash
+  refute "unclosed # block refused" render lhash1 python private --seeds
+  TEMPLATE=$l_template
+  check "unclosed # block: names the file" \
+    err_mentions lhash1 'unbalanced or nested template:optional block in pyproject.toml'
+  awk '{ print } /^# template:optional:license$/ { print "# template:optional:graphiti" }' \
+    "$TEMPLATE/modules/rust/files/Cargo.toml.tmpl" > "$TMP/tpl-hash/modules/rust/files/Cargo.toml.tmpl"
+  TEMPLATE=$TMP/tpl-hash
+  refute "nested # block refused" render lhash2 rust private --seeds
+  TEMPLATE=$l_template
+  check "nested # block: names the file" \
+    err_mentions lhash2 'unbalanced or nested template:optional block in Cargo.toml'
 
   # The license blocks are derived, never listed (EC-15).
   for l_block in license license-single license-dual license-tbd; do
