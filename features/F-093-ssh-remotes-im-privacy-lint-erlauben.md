@@ -1,16 +1,16 @@
 ---
 id: F-093
-title: Git-Adressen streng prüfen und auf die Blocklist hinweisen
+title: Git-Adressen streng prüfen und die Blocklist anbieten
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-11-23
 done:
 depends-on: F-069
 superseded-by:
 ---
 
-# F-093 — Git-Adressen streng prüfen und auf die Blocklist hinweisen
+# F-093 — Git-Adressen streng prüfen und die Blocklist anbieten
 
 ## Erfassung
 
@@ -58,8 +58,10 @@ hin, deshalb fehlt sie leicht.
 - Der Kopf der `privacy-allowlist.txt` nennt selbst betriebene Hosts und Azure als
   Beispiele.
 - `new-project` macht das Angebot in der Abschlussprüfung (Schritt 4f),
-  `update-conventions` prüft nur, ob die Datei da ist. Die Kommentare fassen den
-  README-Abschnitt „Private Namen sperren“ kurz zusammen.
+  `update-conventions` prüft nur, ob die Datei da ist, und bietet sie an, wenn sie
+  fehlt. Anlegen lässt sie ein Befehl in `template-sync.sh`; ihre englischen Kommentare
+  fassen den README-Abschnitt „Private Namen sperren“ kurz zusammen. `go-public` nennt
+  die festen SSH-Benutzer bei den erlaubten Werten.
 - Verworfen:
   - Den Benutzer jeder URL erlauben: Interne Git-Hosts fielen nicht mehr auf.
   - Nur auf die Allowlist verweisen: Jedes betroffene Projekt bräuchte dieselbe Zeile.
@@ -76,10 +78,354 @@ fällt nur noch über die Blocklist auf, wie bei HTTPS-Adressen schon heute.
 **Abhängigkeiten:** F-069 (neuer Lint, Allowlist als Rückfall). Die Host-Liste berührt
 F-053 und F-054, die weitere Git-Hosts bringen.
 
-**Noch zu analysieren:**
-- Wie der Lint eine Adresse meldet, die weitergeht, damit niemand nur ihren erlaubten
-  Teil freigibt, und wie Projekte alte Freigaben wie `git@<host>` loswerden.
-- Wie die gemeinsamen Testfälle für das Shell-Skript und das Python-Skript laufen.
-- Woher die Vorlage der Blocklist kommt, denn Git ignoriert in `private/` alles außer
-  der README, und in welcher Sprache ihre Kommentare stehen.
-- Ob `update-conventions` die Datei auch anlegt oder nur auf sie hinweist.
+**Noch zu analysieren:** beantwortet in der Spezifikation (Entscheidungen vom
+2026-12-02).
+
+## Spezifikation
+
+Grundlage ist der Code-Stand vom 2026-12-02 (nach F-101), nachgestellt in einem
+Wegwerf-Ordner:
+- **Lint:** Eine SSH-Adresse in einer `package-lock.json` ist ein Fund. Mit
+  `allow git@github.com` geht auch der Alias `git@github.com-<name>` durch. Ohne die
+  Zeile nennt die Meldung beim Alias nur `git@github.com`. Wer sie abschreibt, gibt also
+  genau den harmlosen Teil frei.
+- **Validator:** Kein Fund bei einem Token in einer Azure-Adresse, beim SSH-Alias, bei
+  `<name>@notexample.com` und bei `https://<user>:git@github.com/…`. Ein Fund dagegen bei
+  `<name>@example.net`, das der Lint erlaubt.
+- Der Lint läuft in Projekten nur im Pre-Commit-Hook, nicht in der CI. Der Validator hat
+  keine eigenen Tests, er läuft nur über das Repo.
+- Die `.gitignore` des Templates sperrt `private/blocklist.txt` auch im Kit-Repo; eine
+  Vorlagendatei dort ließe sich nicht committen.
+- Ohne `ALLOWED_URL_USER_HOSTS` werden sechs Stellen des Kits zum Fund: Testadressen in
+  `tests/template-sync/host.sh` und ein Kommentar in `template-sync.sh`.
+
+### Stories (nach Priorität)
+
+1. Als Nutzer committe ich eine Lock-Datei mit einer Git-Abhängigkeit über SSH von einem
+   öffentlichen Host, ohne dass der Lint blockiert und ohne eigene Allowlist-Zeile.
+2. Als Nutzer sehe ich in jeder Meldung die ganze Adresse. So gebe ich nie nur den
+   harmlosen Teil frei, und Aliase, Benutzer und Passwörter in Adressen fallen auf.
+3. Als Pfleger des Kits verlasse ich mich darauf, dass Validator und Lint dieselben
+   Adressen erlauben.
+4. Als Nutzer bekomme ich in jedem neuen Projekt und auf jedem Rechner die Blocklist
+   angeboten, ohne Namen im Chat zu nennen.
+
+### Regeln mit Beispielen
+
+**R1 — Feste SSH-Benutzer.** In jeder Datei frei, ohne Allowlist und ohne Rücksicht auf
+Groß- und Kleinschreibung: `git@github.com`, `git@ssh.github.com`, `git@gitlab.com`,
+`git@codeberg.org` und `git@ssh.dev.azure.com` — je ein Eintrag für jeden Host, den das
+Kit erkennt (MANIFEST § Hosts). Lint und Validator führen die Liste je selbst, weil der
+Lint in Projekten allein läuft.
+- Frei: `git@github.com:<org>/<repo>.git`, `git+ssh://git@github.com/<org>/<repo>.git` in
+  einer `package-lock.json`, `ssh://git@ssh.github.com:443/<org>/<repo>`,
+  dieselben Adressen in Großbuchstaben, `https://git@github.com/<org>/<repo>`.
+- Fund: `<name>@github.com` (ein anderer Benutzer), `git@<eigener-host>`, der SSH-Benutzer
+  von Bitbucket.
+
+**R2 — Ganze Adresse.** Eine Ausnahme aus R1 und eine Zeile der Allowlist gelten nur,
+wenn die Adresse für sich steht:
+- **Nach dem Host geht sie nicht weiter.** Folgt direkt ein Buchstabe oder eine Ziffer,
+  auch nach `-`, `_` oder `.`, gehört das zur Adresse: `git@github.com-<name>` mit einem
+  echten Namen statt `<name>` ist ein SSH-Alias und ein Fund. Kein Weitergehen: ein Punkt
+  am Satzende, `:` oder `/` mit Pfad, ein Platzhalter wie `-<name>`.
+- **In einer URL steht nichts zwischen `://` und dem Benutzer.** Die URL reicht zurück
+  bis zum letzten Leerzeichen, Anführungszeichen oder einer Klammer. Steht dort etwas,
+  etwa ein Benutzer mit Passwort vor `git@github.com`, gehört es zur Adresse.
+- **Die Meldung nennt die ganze Adresse**, mit Fortsetzung und mit dem, was nach `://`
+  davor steht. Das gilt für jede gemeldete E-Mail-Adresse, nicht nur für die aus R1:
+  Ein Token in einer Azure-Adresse erscheint mit dem Benutzer davor.
+
+**R3 — Allowlist.** `allow <Wert> <Grund>` gibt genau die gemeldete ganze Adresse frei,
+ohne Rücksicht auf Groß- und Kleinschreibung, auch mit Fortsetzung
+(`git@<host>-<name>`).
+- `allow git@<host>` gibt `git@<host>-<name>` nicht frei.
+- Ein Wert mit `:` vor dem `@` (Benutzer und Passwort) ist eine ungültige Zeile und
+  blockiert wie jede ungültige Zeile.
+- Azure-Adressen mit der Organisation vor dem `@` (`<org>@dev.azure.com`,
+  `<org>@vs-ssh.visualstudio.com`) und selbst betriebene Hosts (`git@<host>`) sind ein
+  Fund, bis eine Zeile sie freigibt. Der Kopf der `privacy-allowlist.txt` nennt beide als
+  Beispiele und erklärt die ganze Adresse.
+
+**R4 — Erlaubte Domains.** Der Validator erlaubt dieselben wie der Lint (F-069, R7) und
+sucht Adressen mit demselben Muster: `example.com`, `example.net` und `example.org` samt
+Subdomains, die Endungen `.example`, `.test`, `.invalid` und `.localhost`,
+GitHub-noreply-Adressen und `anthropic.com`. Eine Domain zählt nur ganz oder ab einem
+Punkt.
+- Frei: `<name>@mail.example.com`, `<name>@example.net`, `<name>@ci.test`.
+- Fund: `<name>@notexample.com`, `<name>@example.com.evil.de`, `<name>@example.co`.
+
+**R5 — Gemeinsame Testfälle.** Eine Fall-Datei `tests/privacy-cases.txt`: je Zeile
+`clean <Text>` oder `find <ganze Adresse> <Text>`, das `@` als `{at}`, damit die Datei
+selbst nichts meldet; `#` beginnt einen Kommentar. `privacy.sh` prüft damit den Lint, der
+Validator bei jedem Lauf sich selbst. Stimmt ein Fall nicht, nennt der Fund die Zeile.
+Die Fälle decken R1, R2 und R4 ab. Fälle mit Allowlist bleiben in `privacy.sh`, weil der
+Validator keine Allowlist kennt.
+
+**R6 — Blocklist anlegen.** Neuer Befehl `template-sync.sh blocklist <projekt>`:
+
+| Zustand | Ergebnis |
+|---------|----------|
+| `private/blocklist.txt` fehlt | Er legt sie an, nur mit englischen Kommentaren: was hinein gehört und was nicht, dass Git sie ignoriert, Verweis auf `private/README.md`. `private/` legt er bei Bedarf an. Ausgabe `created`. |
+| Sie ist da, auch leer oder nur mit Kommentaren | Er liest und ändert nichts. Ausgabe `exists`. |
+| Git ignoriert den Pfad nicht (alte `.gitignore`, kein Git-Repo) | Er legt nichts an. Ausgabe `not-ignored`. |
+
+Kein Skill fragt nach Namen, liest die Datei oder zeigt ihren Inhalt.
+
+**R7 — Angebot in den Skills.**
+- `new-project` § 4f bietet das Anlegen vor dem Personendaten-grep und der
+  Commit-Freigabe an. Nach dem OK ruft er den Befehl auf und sagt, dass der Nutzer die
+  Namen jetzt selbst im Editor einträgt und danach Bescheid gibt. Lehnt der Nutzer ab,
+  nennt der Abschlussbericht es bei dem, was aufgeschoben wurde.
+- `update-conventions` A2 Schritt 11 prüft nur, ob die Datei da ist. Fehlt sie, bietet
+  er das Anlegen mit demselben Befehl an, im Modus `status` berichtet er nur.
+- `go-public` Schritt 2 nennt die festen SSH-Benutzer aus R1 bei den erlaubten Werten.
+
+**R8 — Bestehende Projekte.** Lint und Allowlist-Kopf kommen über `update-conventions`.
+Der Abschnitt `### Template` im CHANGELOG sagt:
+- Zeilen `allow git@<host>` für die Hosts aus R1 sind überflüssig und können raus.
+- Eine Adresse mit Fortsetzung oder mit etwas vor dem Benutzer ist jetzt ein Fund, auch
+  wenn eine alte Zeile ihren Anfang freigab.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben die SSH-Benutzer aus R1 in jeder Schreibweise und Form (scp, `ssh://`
+  mit Port, `git+ssh://`, `https://`) in einer Text- und in einer Lock-Datei, wenn Lint
+  und Validator prüfen, dann gibt es keinen Fund, ohne Allowlist. Negativ: Ein anderer
+  Benutzer vor einem Host aus R1, ein selbst betriebener Host und der SSH-Benutzer von
+  Bitbucket sind ein Fund.
+- [ ] AC-2 — Gegeben eine Adresse, die nach dem Host weitergeht, oder eine URL mit etwas
+  zwischen `://` und dem Benutzer, wenn Lint und Validator prüfen, dann ist sie ein Fund,
+  und die Meldung nennt die ganze Adresse. Negativ: Punkt am Satzende, `:` oder `/` mit
+  Pfad, ein Platzhalter `-<name>` und eine Klammer oder ein Anführungszeichen vor der URL
+  machen keinen Fund.
+- [ ] AC-3 — Gegeben eine Allowlist-Zeile mit einer ganzen Adresse, wenn der Lint prüft,
+  dann ist genau diese Adresse frei, auch mit Fortsetzung und in anderer Schreibweise.
+  Negativ: `allow git@<host>` gibt `git@<host>-<name>` nicht frei, ein Wert mit `:` vor
+  dem `@` ist eine ungültige Zeile, und Azure mit Organisation sowie ein selbst
+  betriebener Host bleiben ohne Zeile ein Fund.
+- [ ] AC-4 — Gegeben die Domains aus R4, wenn der Validator prüft, dann erlaubt er genau
+  die Werte, die der Lint erlaubt. Negativ: Eine Domain, die nur auf eine erlaubte endet,
+  ist ein Fund.
+- [ ] AC-5 — Gegeben die Fall-Datei, wenn `just validate` und die Skript-Tests laufen,
+  dann bestehen beide mit denselben Fällen. Negativ: Ändert man eine Regel in nur einem
+  der beiden Skripte, wird dessen Prüfung rot; eine fehlende Datei oder eine unlesbare
+  Zeile ist ein Fund. Die Fall-Datei selbst meldet weder Validator noch Lint noch
+  gitleaks.
+- [ ] AC-6 — Gegeben das Kit ohne `ALLOWED_URL_USER_HOSTS`, wenn `just check-all` läuft,
+  dann ist es grün, und die umgeschriebenen Tests in `host.sh` prüfen dieselben Adressen
+  wie vorher. Negativ: Kein Test fällt weg.
+- [ ] AC-7 — Gegeben ein Projekt ohne Blocklist, wenn `template-sync.sh blocklist` läuft,
+  dann entsteht die Datei nach R6, und der Lint findet mit ihr keinen Begriff. Negativ:
+  Eine vorhandene Datei bleibt Byte für Byte gleich, und ohne Ignore-Regel entsteht
+  nichts.
+- [ ] AC-8 — Gegeben `new-project`, `update-conventions` und `go-public`, wenn man sie
+  liest, dann folgen sie R7. Negativ: Keiner fragt nach Namen, liest oder zeigt den
+  Inhalt der Blocklist oder ändert eine vorhandene; im Modus `status` legt
+  `update-conventions` nichts an.
+- [ ] AC-9 — Gegeben das Kit, wenn man Lint-Kopf, Allowlist-Kopf, README und CHANGELOG
+  liest, dann beschreiben sie R1 bis R8, und der CHANGELOG hat `### Template` mit den
+  Schritten aus R8. `just check-all` und `just version-rule` sind grün.
+
+### Randfälle
+
+**Daten**
+- EC-1 — Eine Adresse aus R1 ganz oder teils in Großbuchstaben → frei; Allowlist-Werte
+  zählen ebenso ohne Rücksicht auf Groß- und Kleinschreibung.
+- EC-2 — Mehrere Adressen in einer Zeile, etwa eine erlaubte und ein Alias → jede wird
+  einzeln geprüft und gemeldet.
+- EC-3 — URL in Klammern, spitzen Klammern oder Anführungszeichen → wie ohne; das
+  Zeichen davor gehört nicht zur URL.
+- EC-4 — Token als Benutzer (`https://<token>@github.com`) → Fund mit dem Token, wie
+  heute. Benutzer und Token (`https://<user>:<token>@<host>`) → Fund mit beiden.
+- EC-5 — Adresse am Zeilenende oder vor `"`, `'`, `)` → keine Fortsetzung.
+
+**Zustände**
+- EC-6 — Projekt mit `allow git@github.com` → die Zeile bleibt gültig und harmlos; der
+  CHANGELOG nennt sie als überflüssig.
+- EC-7 — Eine Datei mit Alias, die bisher eine alte Zeile freigab → beim nächsten Commit
+  dieser Datei ein Fund, die Meldung nennt den Alias.
+- EC-8 — Blocklist leer oder nur mit Kommentaren → `exists`, unverändert; der Abgleich
+  bietet nichts an.
+- EC-9 — `private/` fehlt → der Befehl legt den Ordner an.
+
+**Fehler**
+- EC-10 — Git ignoriert `private/blocklist.txt` nicht → `not-ignored`, nichts angelegt;
+  der Skill nennt den Grund und verweist auf den Abgleich der `.gitignore`.
+- EC-11 — Schreiben scheitert (keine Rechte) → Fehlermeldung und Exit-Code ungleich 0,
+  keine halbe Datei.
+- EC-12 — Fall-Datei fehlt oder hat eine Zeile ohne `clean`/`find` → Fund im Validator,
+  roter Test in `privacy.sh` (fail closed).
+
+**Sicherheit und Datenschutz**
+- EC-13 — Passwort oder Token in einer gemeldeten Adresse → die Meldung zeigt es, wie
+  heute; der Lint läuft nur lokal. Die Allowlist nimmt keinen Wert mit Passwort an.
+- EC-14 — Name im Pfad einer erlaubten Adresse (`git@github.com:<kunde>/<repo>`) → fällt
+  nur über die Blocklist auf (Grenze aus der Erfassung).
+- EC-15 — Inhalt der Blocklist → kein Skill und kein Befehl liest ihn; der Befehl prüft
+  nur, ob die Datei da ist.
+
+**Migration**
+- EC-16 — Bestehendes Projekt ohne Blocklist → `update-conventions` bietet das Anlegen
+  an, mit `alle` je Projekt.
+- EC-17 — Projekt mit eigenen Allowlist-Zeilen → sie überstehen den Abgleich wie bisher
+  (F-069); nur der Kopf ändert sich.
+
+### Nicht-Ziele
+
+- Namen im Pfad erlaubter Adressen erkennen; das bleibt Sache der Blocklist.
+- Weitere feste SSH-Benutzer wie Bitbucket oder eigene Server. Neue kommen mit der
+  Host-Erkennung (MANIFEST § Hosts), etwa durch F-053 und F-054.
+- IP- und Pfad-Regeln des Validators an den Lint angleichen.
+- Die Blocklist füllen, Namen vorschlagen, ihren Inhalt prüfen oder eine vorhandene
+  ändern.
+- Alte Allowlist-Zeilen automatisch entfernen.
+- Ein Hinweis im Installer und ein Lint-Lauf in der CI.
+
+### Tests
+
+- AC-1, AC-2, AC-4 → die gemeinsamen Fälle aus R5, im Validator und in `privacy.sh`; dazu
+  in `privacy.sh` Fälle in einer Lock-Datei.
+- AC-3 → Fälle zu R8 der Allowlist in `privacy.sh`, erweitert um ganze Adressen, Alias
+  und Passwort.
+- AC-5 → beide Läufe grün; Gegenprobe in einer Wegwerf-Kopie: je eine Regel in nur einem
+  Skript geändert, der Lauf wird rot; dazu `gitleaks` über die Fall-Datei.
+- AC-6 → `just check-all`; die Zahl der Tests in `host.sh` vorher und nachher.
+- AC-7 → Skript-Tests für `blocklist`: anlegen, vorhandene Datei (Prüfsumme gleich),
+  ohne Ignore-Regel, ohne `private/`, danach ein Lint-Lauf ohne Fund.
+- AC-8 → Check: Skill-Texte gegen R7 lesen, dazu eine Suche über alle Skills, dass keiner
+  den Inhalt liest oder zeigt. Ein eigener Skill-Lauf folgt mit dem nächsten neuen
+  Projekt.
+- AC-9 → Check: Texte gegen R1 bis R8 lesen, `just check-all`, `just version-rule`.
+
+### Einbettung
+
+- **Template, managed:** `scripts/privacy-lint.sh` und der Kopf der
+  `privacy-allowlist.txt`. Projekte bekommen beide über `update-conventions`; ihre
+  `allow`-Zeilen bleiben (F-069). Keine neue Template-Datei, das MANIFEST bleibt.
+- **Plugin:** `template-sync.sh` bekommt den Befehl `blocklist`, der Kommentar zu Azure
+  wird umgeschrieben. Skills `new-project`, `update-conventions` und `go-public` über
+  `/add-skill`.
+- **Kit:** `scripts/validate.py`, neu `tests/privacy-cases.txt`, `privacy.sh`, `host.sh`
+  und die Zuordnung der Fall-Datei in `scripts/script-tests.sh`.
+- **Doku und Version:** README (Abschnitt „Private Namen sperren“: Angebot in
+  `new-project` und `update-conventions`, ganze Adresse), CHANGELOG mit `### Template`,
+  neue Version über 3.10.0.
+- **Rückweg:** Nichts wird gelöscht oder überschrieben; eine angelegte Blocklist lässt
+  sich von Hand entfernen.
+- **Andere Features:** F-053 und F-054 ergänzen bei einem neuen öffentlichen Host mit
+  festem SSH-Benutzer beide Listen und einen Fall in der Fall-Datei. Neue Aufgaben
+  entstehen nicht.
+- **Ziele:** F-093 dient den Zielen, Projekte aufzusetzen und aktuell zu halten, und der
+  Publishing-Hygiene; es widerspricht keinem Nicht-Ziel. Das Kit hat keine ADRs.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-02 — Die Meldung nennt die ganze Adresse, und die Allowlist gibt genau sie
+  frei, auch mit Fortsetzung. Ein Wert mit Benutzer und Passwort ist nie freigebbar.
+  Verworfen: eine Adresse mit Fortsetzung nie freigeben (ein bewusst öffentlicher Alias
+  ließe sich nicht committen) und nur den erkannten Teil mit Hinweis melden (bliebe
+  missverständlich). Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Gemeinsame Fall-Datei; der Validator prüft sich bei jedem
+  `just validate` selbst. Verworfen: ein eigener Python-Testlauf (mehr Teile: Datei,
+  Rezept, CI-Schritt) und zwei Listen von Hand (so sind beide auseinandergelaufen).
+  Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Die Blocklist legt ein Befehl in `template-sync.sh` an, mit englischen
+  Kommentaren wie alle Template-Inhalte. Verworfen: Kommentare in der Doku-Sprache (je
+  Sprache ein eigener Text) und der Text im Skill (kein Test für „nie überschreiben“).
+  Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — `update-conventions` bietet das Anlegen an, statt nur hinzuweisen.
+  Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Alte Allowlist-Zeilen nennt nur der CHANGELOG. Verworfen: eine eigene
+  Erkennung im Abgleich und ein Fund im Lint, der Projekte wegen einer harmlosen Zeile
+  blockiert. Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-02 — Die feste Liste umfasst nur die Hosts, die das Kit erkennt; Bitbucket und
+  eigene Server laufen über die Allowlist. Grund: Die Liste folgt einer prüfbaren Regel
+  statt einer Auswahl.
+- 2026-12-02 — `go-public` kommt dazu, obwohl die Erfassung es nicht nennt: Seine
+  eigenen Suchen würden die festen SSH-Benutzer sonst weiter melden.
+
+## Plan
+
+**Größe:** L. Der Lint ist ein Sicherheits-Gate in jedem Projekt, dazu kommen etwa 15
+Dateien in Template, Plugin und Kit. Einen Spike braucht es nicht: Die Nachstellung hat
+die Fehler belegt, und die Regeln stehen mit Beispielen fest.
+
+**Ansatz:** Zuerst der Validator mit der gemeinsamen Fall-Datei, weil er das Kit selbst
+prüft und sonst die Beispiele der nächsten Schritte falsch bewertet. Dann der Lint gegen
+dieselben Fälle, zuletzt Blocklist, Skills und Doku. Lint und Validator gehen gleich vor:
+Sie finden eine Adresse mit dem bisherigen Muster, ergänzen sie um die Fortsetzung nach
+dem Host und den Teil der URL davor und prüfen erst dann die Ausnahmen, und zwar nur für
+die ganze Adresse. Jeder Teilschritt läuft für sich, hat einen eigenen Commit und endet
+mit grünem `just check`. Alle teilen sich die unveröffentlichte Version 3.11.0, weil ein
+Befehl dazukommt und sich das Verhalten des Lints ändert. Der Release gehört nicht zu
+F-093.
+
+Neue Frameworks, Abhängigkeiten, Sprachen oder Werkzeuge kommen nicht dazu, ebenso keine
+Config und keine Endpunkte. Neu ist der Befehl `template-sync.sh blocklist PROJECT`.
+
+Verworfen:
+- Ein einziges größeres Suchmuster für die ganze Adresse: Es wäre schwer zu lesen und
+  müsste in zwei Dialekten (awk und Python) gleich bleiben. Treffer plus Blick davor und
+  danach ist in beiden Skripten derselbe kurze Schritt.
+- Die Blocklist direkt an ihren Platz schreiben: Bricht das Schreiben ab, bliebe eine
+  halbe Datei liegen (EC-11).
+- Eine eigene Testgruppe für die Blocklist: Die Gruppe `privacy` prüft schon Lint und
+  Blocklist; eine neue Gruppe bräuchte eigene Zuordnung und Lane.
+
+### F-093a — Gemeinsame Fälle und Validator
+
+- Neu `tests/privacy-cases.txt` nach R5: je SSH-Benutzer aus R1 ein Fall, dazu
+  Schreibweisen und Formen (scp, `ssh://` mit Port, `git+ssh://`, `https://`), Fortsetzung
+  und ihre Gegenbeispiele, URL mit Benutzer oder Token davor, mehrere Adressen in einer
+  Zeile, Klammern und Anführungszeichen, Domains und ähnlich aussehende Domains nach R4
+  (EC-1 bis EC-5).
+- `scripts/validate.py`:
+  - sucht Adressen mit dem Muster des Lints und meldet die ganze Adresse (R2);
+  - erlaubt die SSH-Benutzer aus R1 und die Domains aus R4 nur für die ganze Adresse;
+  - `ALLOWED_URL_USER_HOSTS` entfällt;
+  - neue Prüfung: Sie liest die Fall-Datei und vergleicht je Fall das Ergebnis. Eine
+    Abweichung, eine fehlende Datei oder eine unlesbare Zeile ist ein Fund mit
+    Zeilennummer (EC-12).
+- Kit-Beispiele: `host.sh` setzt die Adressen mit Organisation oder Token vor dem `@` erst
+  beim Testlauf zusammen; der Kommentar in `template-sync.sh` schreibt `<org>@`.
+- Version 3.11.0 in `plugin.json` und ein CHANGELOG-Eintrag „— unveröffentlicht“, weil
+  der Kommentar in `template-sync.sh` zum Plugin gehört.
+- Gegenprobe in einer Wegwerf-Kopie: Eine Regel des Validators geändert, dann wird
+  `just validate` rot.
+- Erfüllt AC-4, AC-6 und den Validator-Teil von AC-1, AC-2 und AC-5.
+
+### F-093b — Lint und Allowlist
+
+- `privacy-lint.sh` geht vor wie der Validator (R1, R2). Die Allowlist gilt nur für die
+  ganze Adresse; ihr Leser nimmt Werte mit Fortsetzung an und lehnt einen Wert mit `:`
+  vor dem `@` mit eigener Meldung ab (R3). Der Kopf beschreibt SSH-Benutzer und ganze
+  Adresse.
+- Kopf der `privacy-allowlist.txt`: selbst betriebene Hosts und Azure als Beispiele, die
+  ganze Adresse und warum ein Wert mit Passwort nie hineingehört.
+- `privacy.sh` liest dieselbe Fall-Datei wie der Validator. Dazu kommen Fälle in einer
+  Lock-Datei (AC-1), die Allowlist-Fälle zu R3 und EC-6/EC-7. `scripts/script-tests.sh`
+  ordnet die Fall-Datei der Gruppe `privacy` zu.
+- CHANGELOG mit `### Template` nach R8.
+- Gegenprobe: Eine Regel des Lints geändert, dann wird die Gruppe `privacy` rot; dazu
+  `gitleaks` über die Fall-Datei.
+- Erfüllt AC-1, AC-2, AC-3 und AC-5.
+
+### F-093c — Blocklist, Skills und Doku
+
+- `template-sync.sh blocklist PROJECT` nach R6. Er prüft zuerst, ob die Datei da ist,
+  auch als Link, dann, ob Git den Pfad ignoriert. Die Kommentare schreibt er in eine
+  temporäre Datei neben dem Ziel und schiebt sie erst danach an ihren Platz. Kopf und
+  `usage` nennen den Befehl.
+- Tests in `privacy.sh`: anlegen, vorhandene Datei (gleiche Prüfsumme, auch leer), ohne
+  Ignore-Regel, ohne Git, ohne `private/`; die neue Datei hat nur Kommentarzeilen, und
+  der Lint findet mit ihr keinen Begriff.
+- Über `/add-skill`: `new-project` (§ 4f und Abschlussbericht), `update-conventions` (A2
+  Schritt 11 und Modus `status`) und `go-public` (Schritt 2) nach R7.
+- README (Abschnitt „Private Namen sperren“) und CHANGELOG.
+- `just check-all` und `just version-rule`.
+- Erfüllt AC-7, AC-8 und AC-9.
