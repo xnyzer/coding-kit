@@ -176,6 +176,10 @@ folder, git applies nested `.gitignore` and `.gitattributes` files.
   standards slot do not count as differences — fragments are synced one by one. A list
   (§ Policies `union`) keeps both sides: without a base the project's own lines follow
   the template as a block, and a conflict keeps both, the project's lines first.
+- **Migration:** a project without a snapshot is merged once against a base rendered
+  from the template history of its stamp (`template-sync.sh merge --base`). Such a base
+  does not prove that the project had a file: one its git history never had is
+  `never-had` and is offered like a new target, not as a deletion.
 - **Deferred hunks:** `/update-conventions` can hold back single hunks of a template
   change (`template-sync.sh hunks`, `defer`, then `snapshot --deferred`). The base is then
   the render without them, so the next merge offers them again and they never count as

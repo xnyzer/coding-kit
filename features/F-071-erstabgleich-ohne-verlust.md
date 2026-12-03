@@ -2,10 +2,10 @@
 id: F-071
 title: Erstabgleich von Bestandsprojekten ohne Verlust führen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-03
 depends-on:
 superseded-by:
 ---
@@ -229,30 +229,52 @@ braucht es. `base-from-history`:
   „übernehmen“) und Grundsatz mit den zwei Ausnahmen; jede Stelle mit `two-way` in den
   Skills per Suche geprüft, choose-stack trifft die Entscheidungen aus Schritt 5; Probe
   an einer `ci.yml` im Scratchpad; unabhängiges Review von F-071b.
-- [ ] AC-5 — Gegeben ein Projekt mit Alt-Tabelle und einer `keep`-Zeile für die justfile,
+- [x] AC-5 — Gegeben ein Projekt mit Alt-Tabelle und einer `keep`-Zeile für die justfile,
   wenn A3 läuft, dann überführt Schritt 2 die Registry vor dem Merge, und der erste
   Merge meldet `kept`; `status`, `changed`, `merge` und `zones` warnen bei Zeilen
-  außerhalb der beiden Tabellen. Negativ: Registry nach der Vorlage → keine Warnung.
-- [ ] AC-6 — Gegeben Beispiel und Gegenbeispiel aus R8, wenn `merge` und `status` mit
+  außerhalb der beiden Tabellen. Negativ: Registry nach der Vorlage → keine Warnung. —
+  belegt: Fälle „old registry: its keep row is not read“, „old registry: merge warns“
+  bis „old registry: zones warns“, „transferred registry: the keep row applies“,
+  „transferred registry: no warning“ und „half transferred registry: still warns“ in
+  `tests/template-sync/sync.sh`; update-conventions A3 Schritt 2 vor Schritt 3; Probe
+  (a) im Scratchpad: vor dem Überführen `conflict`, danach `kept`.
+- [x] AC-6 — Gegeben Beispiel und Gegenbeispiel aus R8, wenn `merge` und `status` mit
   `--base` laufen, dann melden sie `never-had` bzw. `missing`. Negativ: ohne Git oder
   ohne `--base` → `missing`. Der Skill legt ein `never-had`-Ziel nur nach Zustimmung an
-  und gibt ihm sonst keine Basis.
-- [ ] AC-7 — Gegeben die Fälle aus R9, wenn `base-from-history` läuft, dann nennt die
+  und gibt ihm sonst keine Basis. — belegt: Fälle „merge --base: never in the history:
+  never-had“, „merge --base: deleted in the history: missing“, „status --base: …“
+  (beide), „merge with a snapshot: missing, not never-had“, „merge --base outside git:
+  missing“, „below the top level: …“ (beide), „without a commit: never-had“ und „merge
+  --base: a name with a glob character counts literally“; update-conventions A2
+  Schritte 5 und 9, A3 Schritt 3; Probe (a).
+- [x] AC-7 — Gegeben die Fälle aus R9, wenn `base-from-history` läuft, dann nennt die
   Meldung den Klonbefehl bzw. `git fetch --unshallow`, und eine Version mit mehreren
   Template-Ständen bekommt `varies`-Zeilen. Negativ: eine Version mit einem Stand → keine
-  `varies`-Zeile. A3 Schritte 1 und 3 enthalten die Texte aus R9.
-- [ ] AC-8 — Gegeben der Vertrag, dann beschreiben MANIFEST (§ Policies, § Markers,
+  `varies`-Zeile. A3 Schritte 1 und 3 enthalten die Texte aus R9. — belegt: Fälle
+  „base-from-history: no git checkout — the message names the clone command“, „… a file
+  that changed within the version varies“, „… bumped before the change — the change
+  varies“, „… bump and change in one commit — nothing varies“, „… changes outside core/
+  and modules/ do not vary“, „… a release without a template change does not vary“ und
+  „… a version missing from a shallow clone names fetch --unshallow“; update-conventions
+  A3 Schritte 1 und 3.
+- [x] AC-8 — Gegeben der Vertrag, dann beschreiben MANIFEST (§ Policies, § Markers,
   Core-managed files, § Base snapshot), die vier Template-Dateien mit Markerzeile, Kopf
   und `usage` des Skripts sowie die Template-Doku die Vereinigung, `result-check` und
   `never-had`; der Kit-Validator prüft, dass Policy `union` und Markerzeile zueinander
-  passen. `just check-all` und `just version-rule` sind grün.
-- [ ] AC-9 — Gegeben ein Testprojekt im Scratchpad ohne Stempel, mit eigenem CI-Job,
+  passen. `just check-all` und `just version-rule` sind grün. — belegt: MANIFEST
+  § Policies, § Markers, Core-managed files und § Base snapshot (Punkte Merge und
+  Migration); die vier Template-Dateien mit Markerzeile; Kopf und `usage` des Skripts
+  (Vereinigung, `result-check`, `never-had`); Zeile `/update-conventions` in
+  `HOW-TO-CODE-WITH-CLAUDE.md`; Prüfung im Kit-Validator mit Gegenprobe (F-071a);
+  `just check-all` und `just version-rule` grün.
+- [x] AC-9 — Gegeben ein Testprojekt im Scratchpad ohne Stempel, mit eigenem CI-Job,
   erweiterter `.gitignore`, eigenem Abschnitt in `SECURITY.md` und einer Alt-Registry
   mit `keep`-Zeile für die justfile, wenn die Befehlsfolge aus update-conventions läuft
   — A3 (b) und in einer Kopie A3 (a) —, dann vereinigt (b) die `.gitignore`, der Umzug
   von `ci.yml` und `SECURITY.md` endet mit `total 0 0 0` oder bestätigten Zeilen, und
   `status` meldet danach `extends`; (a) meldet für die justfile `kept`. Ein zweiter Lauf
-  mit einer Template-Ergänzung am Ende der `.gitignore` meldet `merged` ohne Konflikt.
+  mit einer Template-Ergänzung am Ende der `.gitignore` meldet `merged` ohne Konflikt. —
+  belegt: Probe vom 2026-12-03 im Scratchpad, Ausgaben im Verlauf F-071c.
 
 ### Randfälle
 
@@ -521,3 +543,58 @@ Umzugs war bis zur Spezifikation offen.
 - **Funde:**
   - Unabhängiges Review: ein Befund — der Ort des Vorschlags weicht vom Wortlaut von R5
     ab; am Text bestätigt und als Abweichung vom Plan festgehalten.
+
+### F-071c — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - `load_registry` warnt auf stderr, wenn die Registry Tabellenzeilen außerhalb von
+    `## Files` und `## Rules` hat (R7) — damit `status`, `changed`, `merge` und `zones`.
+  - `never-had` (R8): Mit `--base` fragen `merge` und `status` in einem
+    Git-Arbeitsbaum `git log` nach dem Pfad, wörtlich (`:(literal)`) und relativ zum
+    Projektordner; ein Repo ohne Commit hatte nie eine Datei. `merge` legt das Ergebnis
+    wie bei `new` an.
+  - `base-from-history` (R9): ohne Checkout der Klonbefehl mit der `homepage` der
+    `plugin.json` neben dem Skript; fehlt die Version in einem flachen Klon, `git fetch
+    --unshallow`. `varies` je Datei unter `core/` und `modules/`, die sich zwischen dem
+    ersten Stand mit der Version und dem gewählten unterscheidet; der erste Stand ist
+    der Elter des ältesten Template-Commits, wenn die Version dort schon galt.
+  - update-conventions (über `/add-skill`): A3 in der Reihenfolge Antworten, Registry,
+    Basis; Schritt 1 nennt `YEAR`; Schritt 3 empfiehlt (a) bei Stempel, nennt die
+    Folgen von (b) und erklärt Stempel vor 1.0.0, Format 1, `MODULE` der Version,
+    vollen Klon und `varies`. `never-had` in A2 Schritten 5 und 9, im Modus `status` und
+    in A3; die Verweise auf A3-Schritte sind nachgezogen.
+  - MANIFEST § Base snapshot, Punkt Migration; Kopf des Skripts, README-Zeile und
+    CHANGELOG 3.12.0.
+  - Tests in `tests/template-sync/sync.sh` für R7 bis R9, EC-9 und EC-10, mit einer
+    kleinen Kit-Historie für fünf Versionsfälle und einem flachen Klon; gegen den Stand
+    vor dem Schritt 15 Fehlschläge je Kombination aus Shell und awk, ohne `:(literal)`
+    scheitert der Fall mit dem Glob-Zeichen. `just check-all` grün.
+  - Probe AC-9 im Scratchpad, (b): Warnung vor dem Überführen, keine danach;
+    `.gitignore` vereinigt mit `total 0 0 0`; Umzug von `SECURITY.md` `total 0 0 0`,
+    von `ci.yml` `total 1 0 2` — die vom Template ersetzte `on:`-Zeile und `runs-on:`
+    und `steps:` des zweiten Jobs, je mit Grund zu bestätigen; `status` danach
+    `extends` für alle drei; ein zweiter Lauf mit einer Template-Ergänzung am Ende der
+    `.gitignore` meldet `merged` mit einem vereinigten Konflikt. (a) mit Basis 3.0.0:
+    vor dem Überführen der Registry `justfile` `conflict` samt Warnung, danach `kept`;
+    `lefthook.yml` `never-had`, das gelöschte ADR-Template `missing`, in `merge` wie in
+    `status`.
+- **Entscheidungen:**
+  - `foreign` bleibt wie in R4: öfter als im Projekt und öfter als im Template. In der
+    Probe hatte ich die Grenze auf beide zusammen gelegt, weil ein zweiter Job
+    `runs-on:` und `steps:` braucht; das unabhängige Review zeigte, dass dann ein
+    Vorschlag mit doppelten gemeinsamen Zeilen `total 0 0 0` ergäbe. Entscheidung des
+    Nutzers nach Empfehlung: zurück zu R4, die zweite Kopie wird mit Grund bestätigt.
+    Belegt mit den Fällen „a second copy of a line both sides bring is foreign“ und „the
+    template with the whole project file behind it doubles lines“.
+  - Die Warnung kommt aus `load_registry`, damit sie jeden Befehl erreicht, der die
+    Files-Tabelle liest; sie meldet auch eine leere Alt-Tabelle, die entfernt gehört.
+  - Ohne Commit gilt jede fehlende Datei als `never-had`; außerhalb von Git bleibt
+    `missing`.
+- **Abweichung vom Plan:** Die README-Zeile ist dazugekommen (Checkliste von add-skill).
+  A3 sagt zusätzlich, was bei einem `MODULE` zu tun ist, das es in der Basis-Version
+  nicht gab (eine Kopie der Antworten in `<tmp>` für den Basis-Render).
+- **Funde:**
+  - Unabhängiges Review, zwei Befunde: (1) die geänderte `foreign`-Grenze — am Code
+    bestätigt und nach Entscheidung des Nutzers zurückgenommen, die gleichen Stellen in
+    Kopf, Kommentar, Skill und CHANGELOG mit; (2) der Kommentar über `compare_line`
+    nannte `never-had` nicht — behoben.

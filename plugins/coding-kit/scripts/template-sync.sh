@@ -44,11 +44,15 @@
 #       Compares every target of the base snapshot (.claude/template-base/<target>.base)
 #       with the project. Line: <target> <state> <registry> <+a -d> <deferred>, states:
 #       unchanged, extends (the project only added lines), deviates (it changed or
-#       deleted lines), missing; <deferred> is the number of hunks deferred for the
-#       target (entries of <target>.deferred in the snapshot, see defer), "-" without.
+#       deleted lines), missing, never-had (below); <deferred> is the number of hunks
+#       deferred for the target (entries of <target>.deferred in the snapshot, see
+#       defer), "-" without.
 #       Deferred hunks are not in the base, so they never count as a deviation.
 #       --base takes the bases from a rendered DIR instead (no suffix) — for a project
-#       that has no snapshot yet; merge accepts it the same way.
+#       that has no snapshot yet; merge accepts it the same way. Such a base does not
+#       prove that the project had a file: in a git work tree, a target the project
+#       lacks whose path its git history never had is never-had instead of missing (a
+#       repository without a commit never had any).
 #   changed [--registry FILE] [--snapshot DIR] PROJECT
 #       Like status, for the targets the working tree touches (against HEAD, plus
 #       untracked files) — the backstop of /step-done. Edits below the snapshot itself
@@ -62,19 +66,20 @@
 #       result equals the template), caught-up (project and template are equal, the
 #       base differs — the template has caught up), conflict, kept (keep row: conflicts
 #       resolved to the project), two-way (no base), new, missing (project deleted it),
-#       removed (no longer rendered), skipped, ignored (git ignores the project's copy
-#       and it differs from SOLL — likely private content; no result). A list — a
-#       target whose SOLL carries the line "# template:union" (MANIFEST § Policies) —
-#       keeps both sides: as two-way its result is SOLL, then — after a blank line,
-#       unless SOLL ends with one — every line the project has more often than SOLL, in
-#       the project's order (blank lines do not count); a conflict without a keep row
-#       is resolved with both sides, the project's lines first, and is merged with the
-#       number of conflicts in the third field. In a git work tree, a merged .gitignore
-#       that differs from the project's adds one line per file git ignores today and the
-#       result would not: <path> unignored 0 <registry> - (an unresolved conflict counts
-#       with the template side winning, a deleted .gitignore with the template's
-#       version). A project below the top level of its work tree gets a warning instead
-#       of these lines.
+#       never-had (with --base: the project never had it, as in status; its result is
+#       SOLL, as for new), removed (no longer rendered), skipped, ignored (git ignores
+#       the project's copy and it differs from SOLL — likely private content; no
+#       result). A list — a target whose SOLL carries the line "# template:union"
+#       (MANIFEST § Policies) — keeps both sides: as two-way its result is SOLL, then,
+#       after a blank line unless SOLL ends with one, every line the project has more
+#       often than SOLL, in the project's order (blank lines do not count); a conflict
+#       without a keep row is resolved with both sides, the project's lines first, and
+#       is merged with the number of conflicts in the third field. In a git work tree,
+#       a merged .gitignore that differs from the project's adds one line per file git
+#       ignores today and the result would not: <path> unignored 0 <registry> - (an
+#       unresolved conflict counts with the template side winning, a deleted .gitignore
+#       with the template's version). A project below the top level of its work tree
+#       gets a warning instead of these lines.
 #   result-check PROJECT SOLL OUT TARGET
 #       Checks a result OUT/TARGET — of merge, or one the skill wrote — against the
 #       project's copy and the rendered SOLL/TARGET, all normalized as merge does
@@ -82,9 +87,10 @@
 #       exactly, indentation included, and as often as it stands. Per occurrence a line
 #       lost <line> (the project has it more often than the result: project content
 #       would be gone), declined <line> (the template has it more often: the project
-#       declines it) or foreign <line> (the result has it more often than project and
-#       template), each in the order of its file; then total <lost> <declined>
-#       <foreign>. Writes nothing.
+#       declines it) or foreign <line> (the result has it more often than the project
+#       and more often than the template — also a second copy of a line both bring,
+#       such as "steps:" for another job), each in the order of its file; then total
+#       <lost> <declined> <foreign>. Writes nothing.
 #   hunks PROJECT OUT TARGET
 #       Numbers the hunks of the diff from the project's copy of TARGET to its merge
 #       result OUT/TARGET — both normalized as merge does, without the standards slot —
@@ -115,8 +121,14 @@
 #       <target>.seed, which only zones reads; a TARGET with a managed base is refused.
 #   base-from-history KIT VERSION OUT
 #       Exports the template of VERSION from the git history of a coding-kit checkout
-#       into OUT/template (missing or empty OUT); a release without template changes
-#       has the template of the commit that set its version. Line: <template dir> <commit>.
+#       into OUT/template (missing or empty OUT): the newest template commit with that
+#       version; a release without template changes has the template of the commit that
+#       set its version. Line: <template dir> <commit>; then varies <path> for each file
+#       below core/ or modules/ of the template that differs between the first commit
+#       with VERSION and that commit — a project made in between had another state.
+#       Refused: a KIT that is no git checkout (the message names the clone command
+#       with the homepage of the plugin.json next to this script), a version that is
+#       not in the history (in a shallow clone the message names git fetch --unshallow).
 #   zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME…]
 #       Compares the marked blocks of PROJECT with SEEDS (a render with --seeds): the
 #       section:NAME zones of the seed files and the fragment:NAME blocks in the
@@ -415,7 +427,9 @@
 #
 # <registry> is the kind of the matching row in the Files table of
 # .claude/convention-overrides.md: skip, keep, adapt, registered (row without kind) or
-# none. Comparisons ignore CR line ends, a missing final newline and the content of the
+# none. Table rows outside ## Files and ## Rules — the registry format before 1.1.0 —
+# are not read; status, changed, merge and zones warn about them on stderr.
+# Comparisons ignore CR line ends, a missing final newline and the content of the
 # module:coding-standards slot (fragments are synced one by one, never with the file).
 # A marker (slot, section, fragment, override) counts only on a line of its own.
 #
@@ -449,6 +463,8 @@ RENAME_LEGACY=0
 CONFIG_OPT=
 CHANGED=0
 SEEDS=0
+# Set by git_state (merge; status with --base).
+GIT_STATE=none
 
 die() {
   printf 'template-sync: %s\n' "$*" >&2
@@ -1132,13 +1148,20 @@ unmask() {  # IN SLOT OUT
 
 # Files table of the deviation registry → "path-or-glob<TAB>kind" lines in
 # $WORK/registry.tsv. A row lists one or more paths (comma-separated, backticks allowed);
-# its kind is skip, keep, adapt or empty ("registered").
+# its kind is skip, keep, adapt or empty ("registered"). Table rows outside ## Files and
+# ## Rules — the registry format before coding-kit 1.1.0, or a row in the wrong place —
+# are not read; a warning says so.
 load_registry() {
   : > "$WORK/registry.tsv"
   [ -f "$REG_PATH" ] || return 0
   awk '
     function fail(msg) { print "template-sync: " FILENAME ": " msg | "cat 1>&2"; bad = 1 }
-    /^#+[ \t]/ { insec = ($0 ~ /^## Files[ \t]*$/); next }
+    /^#+[ \t]/ {
+      insec = ($0 ~ /^## Files[ \t]*$/)
+      inrules = ($0 ~ /^## Rules[ \t]*$/)
+      next
+    }
+    !insec && !inrules && /^\|/ { outside = 1; next }
     insec && /^\|/ {
       split($0, c, "|")
       paths = c[2]; kind = c[3]
@@ -1154,7 +1177,15 @@ load_registry() {
         if (x != "") print x "\t" kind
       }
     }
-    END { close("cat 1>&2"); exit bad }' "$REG_PATH" > "$WORK/registry.tsv" \
+    END {
+      if (outside) {
+        print "template-sync: " FILENAME ": table rows outside ## Files and ## Rules are" \
+          " not read — an old registry format? /update-conventions (A3) transfers them" \
+          | "cat 1>&2"
+      }
+      close("cat 1>&2")
+      exit bad
+    }' "$REG_PATH" > "$WORK/registry.tsv" \
     || die "invalid Files table in $REG_PATH"
 }
 
@@ -1294,13 +1325,15 @@ deferred_count() {  # TARGET
 }
 
 # State of TARGET in $P against its base: unchanged, extends (lines only added),
-# deviates or missing, plus the diffstat ("-" when there is nothing to count) and the
-# number of deferred hunks.
+# deviates, missing or never-had (with --base, see never_had), plus the diffstat ("-"
+# when there is nothing to count) and the number of deferred hunks.
 compare_line() {  # TARGET
   cl_kind=$(kind_of "$1")
   cl_deferred=$(deferred_count "$1")
   if [ ! -e "$P/$1" ]; then
-    printf '%s\tmissing\t%s\t-\t%s\n' "$1" "$cl_kind" "$cl_deferred"
+    cl_state=missing
+    if never_had "$1"; then cl_state=never-had; fi
+    printf '%s\t%s\t%s\t-\t%s\n' "$1" "$cl_state" "$cl_kind" "$cl_deferred"
     return 0
   fi
   normalize "$(base_of "$1")" "$WORK/cl.base" mask
@@ -1336,6 +1369,8 @@ status() {
   [ -d "$P" ] || die "project not found: $P"
   setup_work
   load_registry
+  # A rendered base tells never-had from missing by the project's git history.
+  if [ -n "$BASE_DIR" ]; then git_state; fi
   base_targets > "$WORK/targets.lst"
   while IFS= read -r st_t; do
     compare_line "$st_t"
@@ -1399,6 +1434,18 @@ git_state() {
   fi
   gs_prefix=$(git -C "$P" rev-parse --show-prefix) || die "git failed in $P"
   if [ -z "$gs_prefix" ]; then GIT_STATE=root; else GIT_STATE=sub; fi
+}
+
+# Succeeds when TARGET, which the project lacks, was never in its git history: with a
+# rendered base (--base, a migration) the base does not prove that the project had the
+# file, so a target it never had is never-had, not missing. Needs a git work tree
+# (GIT_STATE); a repository without a commit never had any file.
+never_had() {  # TARGET
+  [ -n "$BASE_DIR" ] || return 1
+  [ "$GIT_STATE" != none ] || return 1
+  git -C "$P" rev-parse --verify -q HEAD > /dev/null || return 0
+  nh_commit=$(git -C "$P" log -1 --format=%H -- ":(literal)$1") || die "git log failed in $P"
+  [ -z "$nh_commit" ]
 }
 
 # Targets of $WORK/targets.lst whose project copy git ignores (untracked and matched by
@@ -1554,7 +1601,11 @@ merge_one() {  # TARGET
   elif [ ! -f "$mg_theirs" ]; then
     mg_class=removed
   elif [ ! -f "$mg_ours" ]; then
-    if [ -f "$mg_base" ]; then
+    if [ -f "$mg_base" ] && never_had "$mg_t"; then
+      mg_class=never-had
+      mkdir -p "${MG_RES%/*}"
+      normalize "$mg_theirs" "$MG_RES"
+    elif [ -f "$mg_base" ]; then
       mg_class=missing
     else
       mg_class=new
@@ -1653,7 +1704,7 @@ merge() {
 # A result OUT/TARGET against the project's copy and the rendered SOLL/TARGET, all three
 # normalized as merge does: per occurrence the result lacks or has too many, a line
 # lost (the project has it more often), declined (the template has it more often) or
-# foreign (more often than in both), each in the order of its file; then the totals.
+# foreign (more often than in either), each in the order of its file; then the totals.
 # Blank lines do not count; every other line counts exactly, indentation included.
 result_check() {
   [ $# -eq 4 ] || usage
@@ -1680,6 +1731,8 @@ result_check() {
         x = tmpl_line[i]
         if (++seen_t[x] > res[x]) { print "declined\t" x; declined++ }
       }
+      # A line both sides bring stands once; a second copy is foreign even when a second
+      # block needs it (such as "steps:" for another job) — the skill names its reason.
       for (i = 1; i <= nr; i++) {
         x = res_line[i]
         most = (proj[x] > tmpl[x]) ? proj[x] : tmpl[x]
@@ -1992,40 +2045,75 @@ version_at() {  # KIT COMMIT
   printf '%s\n' "$va_v"
 }
 
+# The command that clones the kit repository, with the homepage of the plugin.json next
+# to this script; a placeholder when there is none.
+clone_hint() {
+  ch_json=${0%/*}/../.claude-plugin/plugin.json
+  ch_url=
+  if [ -f "$ch_json" ]; then
+    ch_url=$(sed -n 's/.*"homepage"[ ]*:[ ]*"\([^"]*\)".*/\1/p' "$ch_json" | sed -n 1p)
+  fi
+  printf 'git clone %s <folder>\n' "${ch_url:-<coding-kit repository>}"
+}
+
+# Succeeds when COMMIT of KIT carries VERSION and has the template in the plugin — kit
+# commits from before the template moved into the plugin carry versions of another series.
+template_version_at() {  # KIT COMMIT VERSION
+  git -C "$1" cat-file -e "$2:plugins/coding-kit/template/MANIFEST.md" 2> /dev/null \
+    && [ "$(version_at "$1" "$2")" = "$3" ]
+}
+
 # The template of a version is its state at the newest commit that touches the template
-# while carrying that version: later commits of a released version cannot change the
-# template, because the version rule demands a bump for that.
+# while carrying that version: a released version ends with that state, because the
+# version rule demands a bump for any later change. Commits before it may carry the
+# version with another state (the version is unreleased until its last commit; the
+# history imported from project-template had no version rule) — a project made then
+# had that state, so the files that differ are listed.
 base_from_history() {
   [ $# -eq 3 ] || usage
   KIT=$1 WANT=$2 OUT=$3
   case $WANT in
     '' | *[!0-9.]*) die "invalid version '$WANT'" ;;
   esac
-  git -C "$KIT" rev-parse --git-dir > /dev/null 2>&1 || die "$KIT is not a git checkout"
+  git -C "$KIT" rev-parse --git-dir > /dev/null 2>&1 \
+    || die "$KIT is not a git checkout — a base from the history needs a full clone of the coding-kit repository: $(clone_hint)"
   check_out_dir "$OUT"
   setup_work
   git -C "$KIT" log --format=%H -- plugins/coding-kit/template > "$WORK/commits"
+  # The newest template commit with the version, and the oldest of the run that follows.
   bf_commit=
+  bf_oldest=
   while IFS= read -r bf_c; do
     if [ "$(version_at "$KIT" "$bf_c")" = "$WANT" ]; then
-      bf_commit=$bf_c
+      [ -n "$bf_commit" ] || bf_commit=$bf_c
+      bf_oldest=$bf_c
+    elif [ -n "$bf_commit" ]; then
       break
     fi
   done < "$WORK/commits"
+  # The first state with the version: the parent of the oldest template commit, when the
+  # version was set before it.
+  bf_first=$bf_oldest
+  if [ -n "$bf_oldest" ] && template_version_at "$KIT" "$bf_oldest^" "$WANT"; then
+    bf_first=$bf_oldest^
+  fi
   if [ -z "$bf_commit" ]; then
     # No template change in this release: the commit that set the version has its template.
     # Kit commits from before the template moved into the plugin carry none and are skipped.
     git -C "$KIT" log --format=%H -- plugins/coding-kit/.claude-plugin/plugin.json > "$WORK/bumps"
     while IFS= read -r bf_c; do
-      git -C "$KIT" cat-file -e "$bf_c:plugins/coding-kit/template/MANIFEST.md" 2> /dev/null \
-        || continue
-      if [ "$(version_at "$KIT" "$bf_c")" = "$WANT" ]; then
+      if template_version_at "$KIT" "$bf_c" "$WANT"; then
         bf_commit=$bf_c
         break
       fi
     done < "$WORK/bumps"
   fi
-  [ -n "$bf_commit" ] || die "no template of version $WANT in the history of $KIT (shallow clone?)"
+  if [ -z "$bf_commit" ]; then
+    if [ "$(git -C "$KIT" rev-parse --is-shallow-repository 2> /dev/null)" = true ]; then
+      die "no template of version $WANT in $KIT, a shallow clone — fetch the full history: git -C $KIT fetch --unshallow"
+    fi
+    die "no template of version $WANT in the history of $KIT"
+  fi
   mkdir -p "$WORK/x" "$OUT"
   git -C "$KIT" archive "$bf_commit" plugins/coding-kit/template | (cd "$WORK/x" && tar -xf -)
   mv "$WORK/x/plugins/coding-kit/template" "$OUT/template"
@@ -2035,6 +2123,12 @@ base_from_history() {
       > "$OUT/.claude-plugin/plugin.json"
   fi
   printf '%s\t%s\n' "$OUT/template" "$bf_commit"
+  if [ -n "$bf_first" ] && [ "$bf_first" != "$bf_commit" ]; then
+    git -C "$KIT" -c core.quotePath=false diff --name-only "$bf_first" "$bf_commit" -- \
+      plugins/coding-kit/template/core plugins/coding-kit/template/modules \
+      > "$WORK/varies" || die "git diff failed in $KIT"
+    sed "s|^plugins/coding-kit/template/|varies$TAB|" "$WORK/varies"
+  fi
 }
 
 # --- zones ----------------------------------------------------------------------

@@ -55,6 +55,19 @@ rc_case() {  # NAME PROJECT TEMPLATE RESULT
   put "rco/$1.txt" "$4"
 }
 
+# A commit of the fixture kit $TMP/bk: its plugin.json gets VERSION, and FILE below the
+# template gets CONTENT ("-" leaves the template as it is).
+bk_commit() {  # VERSION FILE CONTENT
+  mkdir -p "$TMP/bk/plugins/coding-kit/.claude-plugin"
+  printf '{\n  "version": "%s"\n}\n' "$1" > "$TMP/bk/plugins/coding-kit/.claude-plugin/plugin.json"
+  if [ "$2" != - ]; then
+    mkdir -p "$(dirname "$TMP/bk/plugins/coding-kit/template/$2")"
+    printf '%s\n' "$3" > "$TMP/bk/plugins/coding-kit/template/$2"
+  fi
+  tgit "$TMP/bk" add -A
+  tgit "$TMP/bk" commit -q -m "$1 $2"
+}
+
 # $TMP/PATH holds exactly what printf FORMAT produces.
 file_is() {  # PATH FORMAT
   printf "$2" > "$TMP/expected"
@@ -332,6 +345,9 @@ run_sync_cases() {
   rc_case slot "h\n$S\nFRAG\n$E\n\n" "h\n$S\nNEW\n$E\n" "h\n$S\nOTHER\n$E\n\n\n"
   rc_case crlf 'a\r\nb\r\n' 'a\nb\n' 'a\nb'
   rc_case order 'c\nb\na\n' 'b\ny\n' 'y\n'
+  rc_case both 'deploy:\n  steps:\n' 'check:\n  steps:\n' 'check:\n  steps:\ndeploy:\n  steps:\n'
+  rc_case doubled 'name: CI\njobs:\n  deploy:\n' 'name: CI\njobs:\n  check:\n' \
+    'name: CI\njobs:\n  check:\nname: CI\njobs:\n  deploy:\n'
   put rc.soll/no-project.txt 'a\n'
   put rco/no-project.txt 'a\n'
   put rc/no-render.txt 'a\n'
@@ -339,7 +355,7 @@ run_sync_cases() {
   put rc/no-result.txt 'a\n'
   put rc.soll/no-result.txt 'a\n'
   rc_before=$(tree_sum rc; tree_sum rc.soll; tree_sum rco)
-  for rc_n in lost union same declined foreign indent twice slot crlf order; do
+  for rc_n in lost union same declined foreign indent twice slot crlf order both doubled; do
     check "result-check runs: $rc_n" \
       eval 'ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" "$rc_n.txt" > "$TMP/rc-$rc_n.out"'
   done
@@ -358,6 +374,10 @@ run_sync_cases() {
     file_is rc-crlf.out 'total\t0\t0\t0\n'
   check "result-check: lines in the order of their file" \
     file_is rc-order.out 'lost\tc\nlost\tb\nlost\ta\ndeclined\tb\ntotal\t3\t1\t0\n'
+  check "result-check: a second copy of a line both sides bring is foreign" \
+    file_is rc-both.out 'foreign\t  steps:\ntotal\t0\t0\t1\n'
+  check "result-check: the template with the whole project file behind it doubles lines" \
+    file_is rc-doubled.out 'foreign\tname: CI\nforeign\tjobs:\ntotal\t0\t0\t2\n'
   refute "result-check: no project copy refused" \
     ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-project.txt
   refute "result-check: not rendered refused" \
@@ -662,4 +682,133 @@ run_sync_cases() {
   fi
   refute "base-from-history: invalid version refused" ts base-from-history "$ROOT" 1.x "$TMP/h-y"
   refute "base-from-history: not a git checkout refused" ts base-from-history "$TMP/nosnap" 1.0.0 "$TMP/h-z"
+  check "base-from-history: no git checkout — the message names the clone command" \
+    eval '! ts base-from-history "$TMP/nosnap" 1.0.0 "$TMP/h-z" 2> "$TMP/h-z.err" && grep -q "git clone https://" "$TMP/h-z.err"'
+
+  # A small kit history: 9.1.0 changes core/a.txt twice; 9.2.0 bumps and changes the
+  # template in one commit; 9.3.0 is bumped first and changes the template later; 9.4.0
+  # changes only the MANIFEST twice; 9.5.0 is a release without a template change.
+  mkdir -p "$TMP/bk/plugins/coding-kit/template"
+  printf 'manifest\n' > "$TMP/bk/plugins/coding-kit/template/MANIFEST.md"
+  tgit "$TMP/bk" init -q
+  bk_commit 9.0.0 core/a.txt 0
+  bk_commit 9.1.0 core/a.txt 1
+  bk_commit 9.1.0 core/a.txt 2
+  bk_commit 9.2.0 core/b.txt 1
+  bk_commit 9.3.0 - -
+  bk_commit 9.3.0 modules/m/x.txt 1
+  bk_commit 9.4.0 MANIFEST.md 'manifest 2'
+  bk_commit 9.4.0 MANIFEST.md 'manifest 3'
+  bk_commit 9.5.0 - -
+  for bk_v in 9.1.0 9.2.0 9.3.0 9.4.0 9.5.0; do
+    check "base-from-history of the fixture kit runs: $bk_v" \
+      eval 'ts base-from-history "$TMP/bk" "$bk_v" "$TMP/bk-$bk_v" > "$TMP/bk-$bk_v.tsv"'
+  done
+  check "base-from-history: the newest state of the version" file_is bk-9.1.0/template/core/a.txt '2\n'
+  check "base-from-history: a file that changed within the version varies" \
+    eval '[ "$(grep "^varies" "$TMP/bk-9.1.0.tsv")" = "$(printf "varies\tcore/a.txt")" ]'
+  refute "base-from-history: bump and change in one commit — nothing varies" \
+    grep -q '^varies' "$TMP/bk-9.2.0.tsv"
+  check "base-from-history: bumped before the change — the change varies" \
+    eval '[ "$(grep "^varies" "$TMP/bk-9.3.0.tsv")" = "$(printf "varies\tmodules/m/x.txt")" ]'
+  refute "base-from-history: changes outside core/ and modules/ do not vary" \
+    grep -q '^varies' "$TMP/bk-9.4.0.tsv"
+  refute "base-from-history: a release without a template change does not vary" \
+    grep -q '^varies' "$TMP/bk-9.5.0.tsv"
+  git -c core.hooksPath=/dev/null clone -q --depth 1 "file://$TMP/bk" "$TMP/bk-shallow"
+  check "base-from-history: a version missing from a shallow clone names fetch --unshallow" \
+    eval '! ts base-from-history "$TMP/bk-shallow" 9.1.0 "$TMP/bk-s" 2> "$TMP/bk-s.err" && grep -q "fetch --unshallow" "$TMP/bk-s.err"'
+  check "base-from-history: an unknown version in a full clone does not name it" \
+    eval '! ts base-from-history "$TMP/bk" 8.0.0 "$TMP/bk-u" 2> "$TMP/bk-u.err" && ! grep -q unshallow "$TMP/bk-u.err"'
+
+  # --- registry: rows outside ## Files and ## Rules ---------------------------------
+  # The format before 1.1.0 has one table without a kind column: its keep row is not
+  # read, and every command that reads the registry warns.
+  fixture or justfile 'a\nb\n' 'a\nP\n' 'a\nT\n'
+  mkdir -p "$TMP/or/.claude" "$TMP/or.seeds"
+  printf '# Convention Overrides\n\n| File / rule | Deviation | Reason | Since |\n|---|---|---|---|\n| justfile | project keeps its version | own recipes | 2026-01-01 |\n' \
+    > "$TMP/or/.claude/convention-overrides.md"
+  tgit "$TMP/or" init -q
+  tgit "$TMP/or" add -A
+  tgit "$TMP/or" commit -q -m base
+  check "old registry: merge runs" \
+    eval 'ts merge "$TMP/or" "$TMP/or.soll" "$TMP/or-m" > "$TMP/or-m.tsv" 2> "$TMP/or-m.err"'
+  check "old registry: its keep row is not read" line_in or-m justfile conflict 1 none -
+  check "old registry: merge warns" grep -q 'outside ## Files and ## Rules' "$TMP/or-m.err"
+  check "old registry: status warns" \
+    eval 'ts status "$TMP/or" > /dev/null 2> "$TMP/or-s.err" && grep -q "outside ## Files and ## Rules" "$TMP/or-s.err"'
+  check "old registry: changed warns" \
+    eval 'ts changed "$TMP/or" > /dev/null 2> "$TMP/or-c.err" && grep -q "outside ## Files and ## Rules" "$TMP/or-c.err"'
+  check "old registry: zones warns" \
+    eval 'ts zones "$TMP/or" "$TMP/or.seeds" "$TMP/or-z" > /dev/null 2> "$TMP/or-z.err" && grep -q "outside ## Files and ## Rules" "$TMP/or-z.err"'
+  # Transferred into ## Files: kept and no warning; a rest of the old table still warns.
+  fixture ot justfile 'a\nb\n' 'a\nP\n' 'a\nT\n'
+  registry ot '| `justfile` | keep | own recipes | 2026-01-01 |'
+  check "transferred registry: merge runs" \
+    eval 'ts merge "$TMP/ot" "$TMP/ot.soll" "$TMP/ot-m" > "$TMP/ot-m.tsv" 2> "$TMP/ot-m.err"'
+  check "transferred registry: the keep row applies" line_in ot-m justfile kept 1 keep -
+  refute "transferred registry: no warning" grep -q 'outside' "$TMP/ot-m.err"
+  # The rest of the old table stands where it stood: under the title, before ## Files.
+  {
+    printf '# Convention Overrides\n\n| File / rule | Deviation | Reason | Since |\n|---|---|---|---|\n'
+    sed 1d "$TMP/ot/.claude/convention-overrides.md"
+  } > "$TMP/ot-registry"
+  mv "$TMP/ot-registry" "$TMP/ot/.claude/convention-overrides.md"
+  check "half transferred registry: still warns" \
+    eval 'ts status "$TMP/ot" > /dev/null 2> "$TMP/ot-s.err" && grep -q "outside ## Files and ## Rules" "$TMP/ot-s.err"'
+
+  # --- never-had: a rendered base against the project's git history ------------------
+  # nh had gone.txt and deleted it, and has ab.txt; it never had never.txt and a*.txt
+  # (as a glob, a*.txt would match ab.txt).
+  put nh/keep.txt 'k\n'
+  put nh/gone.txt 'g\n'
+  put nh/ab.txt 'x\n'
+  tgit "$TMP/nh" init -q
+  tgit "$TMP/nh" add -A
+  tgit "$TMP/nh" commit -q -m one
+  rm "$TMP/nh/gone.txt"
+  tgit "$TMP/nh" add -A
+  tgit "$TMP/nh" commit -q -m two
+  for nh_t in keep.txt gone.txt never.txt 'a*.txt'; do
+    put "nh.base/$nh_t" 'n\n'
+    put "nh.soll/$nh_t" 'n\n'
+  done
+  check "merge --base in a git project runs" \
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nh" "$TMP/nh.soll" "$TMP/nh-m" > "$TMP/nh-m.tsv"'
+  check "merge --base: never in the history: never-had" line_in nh-m never.txt never-had 0 none -
+  check "never-had: the result is the template" file_is nh-m/never.txt 'n\n'
+  check "merge --base: deleted in the history: missing" line_in nh-m gone.txt missing 0 none -
+  check "merge --base: a name with a glob character counts literally" \
+    line_in nh-m 'a*.txt' never-had 0 none -
+  check "status --base in a git project runs" \
+    eval 'ts status --base "$TMP/nh.base" "$TMP/nh" > "$TMP/nh-s.tsv"'
+  check "status --base: never in the history: never-had" line_in nh-s never.txt never-had none - -
+  check "status --base: deleted in the history: missing" line_in nh-s gone.txt missing none - -
+  # Without --base the snapshot proves that the project had the file.
+  put nh/.claude/template-base/never.txt.base 'n\n'
+  check "merge with a snapshot runs" \
+    eval 'ts merge "$TMP/nh" "$TMP/nh.soll" "$TMP/nh-w" > "$TMP/nh-w.tsv"'
+  check "merge with a snapshot: missing, not never-had" line_in nh-w never.txt missing 0 none -
+  # Outside git there is no history to ask.
+  put nn/keep.txt 'k\n'
+  check "merge --base outside git runs" \
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nn" "$TMP/nh.soll" "$TMP/nn-m" > "$TMP/nn-m.tsv"'
+  check "merge --base outside git: missing" line_in nn-m never.txt missing 0 none -
+  # A project below the top level of its repository; a repository without a commit.
+  put nhs/proj/keep.txt 'k\n'
+  put nhs/proj/gone.txt 'g\n'
+  tgit "$TMP/nhs" init -q
+  tgit "$TMP/nhs" add -A
+  tgit "$TMP/nhs" commit -q -m one
+  rm "$TMP/nhs/proj/gone.txt"
+  check "merge --base below the top level runs" \
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhs/proj" "$TMP/nh.soll" "$TMP/nhs-m" > "$TMP/nhs-m.tsv" 2> /dev/null'
+  check "below the top level: the history of the project folder counts" \
+    line_in nhs-m gone.txt missing 0 none -
+  check "below the top level: never-had" line_in nhs-m never.txt never-had 0 none -
+  put nhu/keep.txt 'k\n'
+  tgit "$TMP/nhu" init -q
+  check "merge --base without a commit runs" \
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhu" "$TMP/nh.soll" "$TMP/nhu-m" > "$TMP/nhu-m.tsv"'
+  check "without a commit: never-had" line_in nhu-m gone.txt never-had 0 none -
 }

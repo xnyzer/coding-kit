@@ -134,8 +134,8 @@ Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-
   eine `keep`-Zeile geht weiter vor.
 - **`template-sync.sh result-check PROJECT SOLL OUT TARGET` (neu):** prüft ein Ergebnis
   Zeile für Zeile gegen Projekt und Template und meldet, was verloren ginge (`lost`), was
-  vom Template fehlt (`declined`) und was in keiner der beiden Fassungen steht
-  (`foreign`), dazu die Summen. Leerzeilen und der Inhalt des Standards-Slots zählen
+  vom Template fehlt (`declined`) und was öfter dasteht als im Projekt und als im
+  Template (`foreign`), dazu die Summen. Leerzeilen und der Inhalt des Standards-Slots zählen
   nicht, Einrückung zählt.
 - **`/coding-kit:update-conventions`:** Eine Datei ohne Basis (`two-way`) bekommt in
   Schritt 5 einen eigenen Punkt; vor jeder Wahl laufen `result-check` und der Diff. Eine
@@ -147,6 +147,26 @@ Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-
   beiden Fälle, in denen Claude selbst eine Fassung schreibt (Konfliktauflösung,
   Umzug); Schritte 9 und 10 sagen, dass eine umgezogene Datei danach als Ergänzung
   (`extends`) zählt. A3 Variante (b) beschreibt den Erstabgleich entsprechend.
+- **`template-sync.sh merge --base` und `status --base`:** Eine Datei, die die Basis
+  hat und die laut Git-Historie nie im Projekt war, heißt `never-had` statt `missing`
+  — bisher sah sie bei der Migration aus wie gelöscht, und „diesmal nicht“ gab ihr eine
+  Basis, sodass sie dauerhaft als gelöscht galt. `merge` legt ihr Ergebnis wie bei
+  `new` an.
+- **`template-sync.sh status`, `changed`, `merge` und `zones`:** warnen, wenn die
+  Registry Tabellenzeilen außerhalb von `## Files` und `## Rules` hat — etwa die
+  Alt-Tabelle von vor 1.1.0, die das Skript nicht liest.
+- **`template-sync.sh base-from-history`:** Ohne Git-Checkout nennt die Meldung den
+  Klonbefehl, fehlt die Version in einem flachen Klon, `git fetch --unshallow`. Hatte
+  das Template einer Version mehrere Stände, folgt je Datei unter `core/` und
+  `modules/`, die sich zwischen dem ersten Commit mit der Version und dem gewählten
+  unterscheidet, eine Zeile `varies`.
+- **`/coding-kit:update-conventions`, Migration (A3):** überführt die Registry vor der
+  Basiswahl, sodass eine `keep`-Zeile schon im ersten Merge gilt (bisher meldete er dort
+  `conflict` statt `kept`). Die Basiswahl empfiehlt die Template-Historie, sobald ein
+  Stempel da ist, nennt die Folgen des zweiwegigen Abgleichs und erklärt, was die
+  Historie kann: Stempel vor 1.0.0, Templates im Format 1, voller Klon statt
+  Plugin-Cache, `varies`. Schritt 1 sagt, dass `YEAR` wegfällt. `never-had` behandelt
+  der Skill wie `new` und gibt ihm ohne Anlegen keine Basis.
 
 ### Template
 
@@ -174,6 +194,8 @@ Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-
   Datei.
 - **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): Listen behalten beide
   Seiten, und eine Datei ohne Basis wird ohne Verlust auf das Template umgezogen.
+- **`MANIFEST.md` § Base snapshot**, Punkt Migration: der Merge gegen eine Basis aus der
+  Template-Historie und `never-had`. Im Projekt ändert sich dadurch keine Datei.
 - **Nach dem Abgleich:**
   - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
     jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem

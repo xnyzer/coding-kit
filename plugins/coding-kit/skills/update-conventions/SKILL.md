@@ -270,8 +270,10 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
      <tmp>/soll <tmp>/out <Ziel>` laufen lassen und mit dem Diff Projekt → Ergebnis
      zeigen. Der Check zählt, was das Ergebnis gegenüber Projekt und Template ändert:
      `lost` (nur im Projekt, ginge verloren), `declined` (vom Template, fehlt im
-     Ergebnis), `foreign` (in keiner der beiden Fassungen), zum Schluss `total`. Hunks
-     zurückstellen gibt es hier nicht (ohne Basis verweigert `defer`).
+     Ergebnis), `foreign` (öfter als im Projekt und öfter als im Template — auch die
+     zweite Kopie einer Zeile, die beide haben, etwa `steps:` für einen weiteren Job),
+     zum Schluss `total`. Hunks zurückstellen gibt es hier nicht (ohne Basis verweigert
+     `defer`).
      - **Liste:** Das Ergebnis ist das Template und dahinter als Block die eigenen
        Zeilen des Projekts; der Check meldet `lost` 0. **übernehmen** / **diesmal nicht**
        / **dauerhaft ablehnen**.
@@ -310,6 +312,8 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
    - `project-only`: nichts zu übernehmen; ohne Registry-Zeile entscheidet Schritt 10,
      ob es eine reine Ergänzung (`extends`) oder eine unregistrierte Abweichung ist.
    - `new`: den Inhalt zeigen und anlegen anbieten — oder als `skip` registrieren.
+   - `never-had` (nur bei der Migration mit `--base`): Die Basis hat die Datei, das
+     Projekt laut seiner Git-Historie nie — wie `new` behandeln, nicht wie eine Löschung.
    - `missing`: das Projekt hat die Datei gelöscht — den Inhalt der Template-Fassung
      zeigen und wiederherstellen anbieten oder als `skip` registrieren.
    - `removed`: Schritt 8 — außer das Ziel gehört zu einem anderen Host (Policy
@@ -421,15 +425,15 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
    löscht. Die Klasse `removed` aus Schritt 4 meint dasselbe aus Sicht des Snapshots.
 9. **Snapshot setzen:** `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/soll
    <Ziele…>` für jedes Ziel dieses Laufs **außer** „diesmal nicht", `skipped`, `ignored`,
-   nicht angelegten `new`- und nicht wiederhergestellten `missing`-Zielen. Damit ist die
-   neue Template-Fassung die Basis; „dauerhaft abgelehnt" zählt ab jetzt als
-   Projektabweichung. Ein umgezogenes `two-way`-Ziel bekommt den Render wie ein
-   übernommenes: Die Blöcke des Projekts zählen danach als Ergänzung (`extends`),
-   abgelehnte Template-Zeilen als Abweichung. Ein Ziel mit zurückgestellten Hunks
-   (Zeile `deferred`) bekommt die Basis ohne sie und ihre Einträge als `<Ziel>.deferred`;
-   jedes andere verliert einen alten Eintrag. `removed`-Ziele verlieren Basis und
-   Einträge über denselben Aufruf.
-   Ein „diesmal nicht"-Ziel behält beides, wie es ist.
+   nicht angelegten `new`- und `never-had`- und nicht wiederhergestellten
+   `missing`-Zielen. Damit ist die neue Template-Fassung die Basis; „dauerhaft
+   abgelehnt" zählt ab jetzt als Projektabweichung. Ein umgezogenes `two-way`-Ziel
+   bekommt den Render wie ein übernommenes: Die Blöcke des Projekts zählen danach als
+   Ergänzung (`extends`), abgelehnte Template-Zeilen als Abweichung. Ein Ziel mit
+   zurückgestellten Hunks (Zeile `deferred`) bekommt die Basis ohne sie und ihre
+   Einträge als `<Ziel>.deferred`; jedes andere verliert einen alten Eintrag.
+   `removed`-Ziele verlieren Basis und Einträge über denselben Aufruf. Ein „diesmal
+   nicht"-Ziel behält beides, wie es ist.
    **Seed-Basen:** `sh <skript> snapshot
    --seeds <projekt> <tmp>/seeds <Ziele…>` für jede seed-Datei mit `section`-Zeilen aus
    Schritt 7 außer `no-file`, nicht angelegten `new-file`-Dateien (mit Basis hielte der
@@ -453,7 +457,7 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
       kennt das Tool inzwischen —, zum Austragen anbieten.
 
     Jede Änderung einzeln bestätigen. Sinngleiche Zeilen eines Alt-Formats übernimmt A3
-    Schritt 3. Danach A5 (Auto-Memory übertragen).
+    Schritt 2. Danach A5 (Auto-Memory übertragen).
 11. **Abschluss:** **Lock-Abgleich** — `sh <skript> lock-check <projekt>`, ausgewertet
     wie `/choose-stack` § Lock-Datei; meldet es `lockfile missing`, `unlocked` oder
     `stale` (die `mise.toml` hat sich geändert) oder eine Lücke:
@@ -473,9 +477,11 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
     Fehlt der Languages-Block in der Projekt-CLAUDE.md: die Migration aus A3 Schritt 4
     anbieten — CLAUDE.md ist `seed` und wird nie automatisch angefasst.
 
-**Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 2) und
+**Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 3) und
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
-<tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`), und
+<tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`) und
+Dateien, die das Projekt nie hatte (`never-had`, nur mit `--base`), getrennt von
+gelöschten (`missing`), und
 je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
 `.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
 (fehlende Module und Fragmente, Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones`
@@ -488,8 +494,9 @@ und die Ausgabe von `migrate` (A4 Schritt 3) zusammengefasst zeigen.
 
 ### A3. Migration — Projekte ohne Snapshot oder Antworten
 
-Jede Migration ist ein eigener bestätigter Schritt; danach die Erkennung aus A2 Schritt 2,
-dann A2 ab Schritt 3.
+Jede Migration ist ein eigener bestätigter Schritt, in dieser Reihenfolge: Antworten,
+Registry, Basis — so gilt die Registry schon beim ersten Merge. Danach die Erkennung aus
+A2 Schritt 2, dann A2 ab Schritt 3.
 
 1. **Antworten-Datei anlegen:** die Werte aus dem Projekt zurückgewinnen — Name (Repo
    bzw. Ordner), `OWNER` (für ein Projekt auf GitHub aus der `origin`-URL
@@ -500,10 +507,25 @@ dann A2 ab Schritt 3.
    übrige Dimensionen englisch), `LICENSE_SPDX` (aus den Lizenzdateien wie A2 Schritt 2,
    Lizenz), `MODULE` (justfile-Kopf, `mise.toml`, Modul-Dateien; im Zweifel fragen),
    `VISIBILITY` und `HOST` wie A2 Schritt 2, `OPTIONAL` (Graphiti-Block vorhanden →
-   `graphiti`) und `FRAGMENTS` wie A2 Schritt 2. Zeigen, bestätigen lassen, als
+   `graphiti`) und `FRAGMENTS` wie A2 Schritt 2; `YEAR` weglassen — keine gerenderte
+   Datei braucht es (MANIFEST § Answers). Zeigen, bestätigen lassen, als
    `.claude/template-answers` schreiben (MANIFEST § Answers).
-2. **Basis wählen** — sie entscheidet, was der erste Merge als Projektabweichung sieht:
-   - **(a) Template-Historie** (Standard): die Template-Fassung einer Version aus der
+2. **Registry überführen** — vor dem ersten Merge, sonst greift dort etwa eine
+   `keep`-Zeile der Alt-Tabelle noch nicht. Zeilen einer Alt-Tabelle („File / rule |
+   Deviation | …", das Format vor 1.1.0; solange Tabellenzeilen außerhalb von `## Files`
+   und `## Rules` stehen, warnen `merge`, `status`, `changed` und `zones`) einzeln in
+   die Tabellen `## Files` (eine Datei bzw. ein Glob; „nie anlegen/anbieten" → `skip`,
+   „Projekt behält seine Fassung" → `keep`, konkretisierte `template:adapt`-Stellen →
+   `adapt`, sonst Art leer) oder `## Rules` überführen, jeweils bestätigt, danach die
+   Alt-Tabelle entfernen; den Kopf bringt der Zonen-Abgleich (A2 Schritt 7).
+   Override-Kommentare in managed Dateien (außerhalb von Zonen und Fragmenten) →
+   `keep`-Zeile anbieten; der Kommentar darf bleiben, er wirkt dort nicht mehr. Ohne
+   Freigabe für `.claude/` rechnen die folgenden Schritte mit der vorbereiteten Registry
+   (`--registry <tmp>/…`, § 0).
+3. **Basis wählen** — sie entscheidet, was der erste Merge als Projektabweichung sieht.
+   **(a) empfehlen, sobald das Projekt einen Stempel hat**; (b) nur ohne Stempel oder
+   wenn kein Checkout mit Historie erreichbar ist.
+   - **(a) Template-Historie:** die Template-Fassung einer Version aus der
      Historie eines coding-kit-Checkouts. **Version:** standardmäßig der Stempel; auf
      Wunsch eine ältere — z. B. die beim Anlegen gestempelte (`git log --diff-filter=A
      -- .claude/template-version`) —, damit früher abgelehnte Template-Änderungen erneut
@@ -512,6 +534,17 @@ dann A2 ab Schritt 3.
      oder einen Klon des Repos aus `homepage` in `plugin.json` nach `<tmp>` anbieten
      (Netzzugriff — nur nach OK). Dann `sh <skript> base-from-history <checkout> <version>
      <tmp>/kit` und `sh <skript> render <tmp>/kit/template <antworten> <tmp>/base`.
+     **Was die Historie kann:** Stempel ab 1.0.0 findet das Skript über die Version des
+     Plugins, ältere über die importierte Historie des früheren project-template. Ein
+     Template mit `manifest-format: 1` rendert ebenso; nur muss `MODULE` ein Modul dieser
+     Version nennen, sonst lehnt `render` ab — dann für den Basis-Render eine Kopie der
+     Antworten in `<tmp>` mit dem damaligen Namen nehmen. Es braucht einen vollen Klon:
+     Der Plugin-Cache ist kein Git-Checkout, ein flacher Klon hat zu wenig Historie;
+     `base-from-history` nennt dann den Klonbefehl bzw. `git fetch --unshallow`.
+     **`varies`-Zeilen:** Das Template dieser Version hatte mehrere Stände, die Basis ist
+     der neueste. Ein Projekt, das dazwischen entstand, hatte für die genannten Dateien
+     einen älteren Stand — ein Konflikt dort kann von der Basis kommen statt vom
+     Projekt; das beim Konflikt (A2 Schritt 5) dazusagen.
      Fragmente aus `FRAGMENTS`, die es in dieser Version noch nicht gab, für den
      Basis-Render weglassen — der Slot zählt beim Vergleich ohnehin nicht.
      **Mischbasis** (empfohlen bei älterer Version): Dateien, die ein früherer Sync schon
@@ -520,26 +553,25 @@ dann A2 ab Schritt 3.
      Dateien, die der Commit mit dem letzten Stempel-Wechsel geändert hat (`git show
      --stat` auf `git log -1 -- .claude/template-version`), die Fassung der
      Stempel-Version nehmen, für alle übrigen die ältere.
-   - **(b) Zweiwegig:** ohne Historie (oder ohne Stempel) — der erste Merge vergleicht
+   - **(b) Zweiwegig:** ohne Stempel oder ohne Historie — der erste Merge vergleicht
      Projekt und Soll direkt (`two-way`): Listen wie die `.gitignore` behalten die
      eigenen Zeilen des Projekts, jede andere abweichende Datei entscheidet A2 Schritt 5
      (Umzug auf das Template, übernehmen, diesmal nicht oder dauerhaft ablehnen).
+     **Folgen:** Jede abweichende Datei kommt einzeln als `two-way`, Hunks lassen sich
+     nicht zurückstellen, und „diesmal nicht“ hinterlässt keine Basis — die Datei kommt
+     im nächsten Lauf wieder als Ganzes.
 
    Danach A2 Schritte 3–5, bei (a) mit `merge --base <tmp>/base` und, wo Hunks
    zurückgestellt werden, `defer --base <tmp>/base`; bei (b) gibt es kein Zurückstellen
-   (`two-way`). In Schritt 9 erhalten „diesmal nicht"-Ziele bei (a) die gewählte Basis
-   (`snapshot <projekt> <tmp>/base <Ziele…>`), damit der nächste Lauf sie wieder anbietet;
-   bei (b) bekommen sie keine.
+   (`two-way`). Mit `--base` meldet `merge` eine Datei, die die Basis hat und die laut
+   Git-Historie nie im Projekt war, als `never-had` statt `missing` (A2 Schritt 5). In
+   Schritt 9 erhalten „diesmal nicht"-Ziele bei (a) die gewählte Basis (`snapshot
+   <projekt> <tmp>/base <Ziele…>`), damit der nächste Lauf sie wieder anbietet — außer
+   `never-had`-Zielen, die wie `new` ohne Basis bleiben, solange das Projekt sie nicht
+   anlegt; bei (b) bekommen sie keine.
    Seed-Basen gibt es bei der Migration nicht (der Basis-Render enthält nur managed
    Ziele): Fehlende Zonen meldet `zones` als `unconfirmed` (A2 Schritt 7), die
    Seed-Basen setzt A2 Schritt 9 wie in jedem Lauf.
-3. **Registry überführen:** Zeilen einer Alt-Tabelle („File / rule | Deviation | …")
-   einzeln in die Tabellen `## Files` (eine Datei bzw. ein Glob; „nie anlegen/anbieten" →
-   `skip`, „Projekt behält seine Fassung" → `keep`, konkretisierte `template:adapt`-Stellen
-   → `adapt`, sonst Art leer) oder `## Rules` überführen, jeweils bestätigt; den Kopf
-   bringt der Zonen-Abgleich (A2 Schritt 7). Override-Kommentare in managed Dateien
-   (außerhalb von Zonen und Fragmenten) → `keep`-Zeile anbieten; der Kommentar darf
-   bleiben, er wirkt dort nicht mehr.
 4. **Altprojekte** (ohne Stempel oder vor dem jeweiligen Vertrag), je Punkt bestätigt:
    - `.claude/instructions.md` (bzw. Legacy-Orte) → in die Root-CLAUDE.md überführen
      (Graphiti-Block mit group_id!), Alt-Datei entfernen.
