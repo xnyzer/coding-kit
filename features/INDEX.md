@@ -77,7 +77,7 @@ Stand 2026-12-03.
 | [F-053](F-053-gitlab-als-git-host.md) | GitLab als Git-Host | BACKLOG |  |
 | [F-054](F-054-forgejo-als-git-host.md) | Forgejo als Git-Host | BACKLOG |  |
 | [F-063](F-063-projekt-als-fork-eines-github-repos.md) | Neues Projekt als Fork eines GitHub-Repos anlegen | BACKLOG |  |
-| [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | BACKLOG |  |
+| [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | PLANNED |  |
 | [F-071](F-071-erstabgleich-ohne-verlust.md) | Erstabgleich von Bestandsprojekten ohne Verlust führen | BACKLOG |  |
 | [F-072](F-072-workspaces-erkennen-lizenz-gate.md) | Workspaces erkennen und das Lizenz-Gate dort absichern | BACKLOG |  |
 | [F-073](F-073-vertrags-pruefung-im-abgleich.md) | Abgleich prüft Toolchain, Pflicht-Rezepte und Standards-Slot | BACKLOG |  |
