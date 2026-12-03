@@ -76,11 +76,37 @@ danach.
   Status-Token `IN-PROGRESS` nicht trifft, und meldet Fundstellen in zurückgestellten
   Zonen, statt sie umzustellen.
 
+Der Abgleich übernimmt nichts mehr ungesehen, und reine Ergänzungen sind als solche
+erkennbar (F-070, erster Teil):
+
+- **`template-sync.sh merge`:** `caught-up` heißt nur noch, dass Projekt und Template
+  gleich sind. Hatte das Projekt erst einen Teil einer Template-Änderung, meldete `merge`
+  bisher ebenfalls `caught-up`, und der Rest kam ohne Diff ins Projekt; jetzt heißt das
+  `merged`.
+- **`template-sync.sh status` und `changed`:** Der neue Zustand `extends` steht für eine
+  Datei, die gegenüber der Basis nur Zeilen ergänzt; `deviates` heißt jetzt, dass das
+  Projekt Zeilen geändert oder gelöscht hat.
+- **`/coding-kit:update-conventions`:** Neuer Grundsatz — ein Ergebnis, das vom Projekt
+  abweicht, wird nie ohne Diff übernommen. Auch `kept` und `conflict` nach der Auflösung
+  zeigen jetzt den Diff Projekt → Ergebnis, `new`, `missing` und ein neues Fragment ihren
+  Inhalt; `caught-up` hat nichts mehr zu übernehmen. Wo der Skill eine Registry-Zeile
+  anbietet, sagt er, was sie bewirkt: Eine Zeile ohne Art oder mit `adapt` dokumentiert
+  nur. Für `extends` bietet die Registry-Revision eine Zeile nur freiwillig an, und der
+  Modus `status` führt Ergänzungen getrennt von Abweichungen.
+- **`/coding-kit:step-done`:** Der Backstop nennt eine Datei mit `extends` ohne Zeile nur
+  und bietet die Zeile freiwillig an; als unregistrierte Abweichung im Verlauf zählt nur
+  noch `deviates`. Eine gelöschte managed Datei (`missing`) lief bisher still durch;
+  jetzt bietet er eine `skip`-Zeile oder das Zurücknehmen der Löschung an.
+
 ### Template
 
 - **`MANIFEST.md` § Features:** Der Absatz zur Migration beschreibt den Zitatblock, die
   erkannten Nummern- und Status-Formen, die Datumsquellen und den Nachweis per
   `migrate-check`. Im Projekt ändert sich dadurch keine Datei.
+- **`MANIFEST.md` § Base snapshot und § Deviation registry:** `status` unterscheidet
+  `extends` (nur ergänzte Zeilen) von `deviates`. Für eine reine Ergänzung ist eine
+  Registry-Zeile freiwillig, und eine Zeile ohne Art oder mit `adapt` ändert keine Datei
+  und nicht den Merge. Im Projekt ändert sich dadurch keine Datei.
 - **Nach dem Abgleich:**
   - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
     jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem
@@ -96,6 +122,8 @@ danach.
     zugeordnete Abschnitte —, von Hand nachtragen. Ein neuer Lauf von `migrate` über die
     Altdateien zeigt, wohin eine Zeile gehört; seine Dateien ersetzen die seitdem
     weitergeführten Feature-Dateien nicht.
+  - Registry-Zeilen für Dateien, die nur Zeilen ergänzen, dürfen bleiben; nötig sind sie
+    dafür nicht mehr.
 
 ## 3.11.0 — 2026-12-03
 

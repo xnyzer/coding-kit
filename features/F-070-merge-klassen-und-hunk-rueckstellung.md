@@ -2,7 +2,7 @@
 id: F-070
 title: Merge-Klassen korrigieren und einzelne Hunks zurückstellen
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -154,9 +154,12 @@ Abgleich.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben das Beispiel aus R1, wenn `merge` läuft, dann meldet es `merged`
+- [x] AC-1 — Gegeben das Beispiel aus R1, wenn `merge` läuft, dann meldet es `merged`
   mit dem Ergebnis `a X c d`. Negativ: Die Gegenbeispiele bleiben `caught-up` bzw.
-  `identical`.
+  `identical`. — belegt: Fälle „project has part of the template change: merged“ und
+  „part of the change: result brings the rest“, Gegenbeispiele „same change on both
+  sides: caught-up“ und „no base, equal: identical“ in `tests/template-sync/sync.sh`,
+  Gruppe `sync` grün; die Nachstellung vom 2026-12-03 meldet jetzt `merged`.
 - [ ] AC-2 — Gegeben update-conventions Schritt 5, dann verlangt der Text für jede
   Klasse, deren Ergebnis vom Projekt abweicht, den Diff Projekt → Ergebnis vor dem
   Übernehmen, auch für `kept`; `caught-up` hat nichts mehr zu übernehmen; jedes Angebot
@@ -174,10 +177,13 @@ Abgleich.
   `status` laufen, dann bietet der Merge genau den zurückgestellten Hunk wieder an und
   meldet die Zahl im fünften Feld, und `status` meldet nur die eigene Änderung des
   Projekts. Negativ: Nimmt das Template die Änderung zurück, bietet der Merge nichts an.
-- [ ] AC-6 — Gegeben die Beispiele aus R8, dann melden `status` und `changed` `extends`
+- [x] AC-6 — Gegeben die Beispiele aus R8, dann melden `status` und `changed` `extends`
   bzw. `deviates` wie dort; update-conventions Schritt 10 und step-done 1b bieten für
   `extends` die Zeile nur freiwillig an. Negativ: Die Gegenbeispiele bleiben `deviates`
-  und werden wie heute als unregistriert gemeldet.
+  und werden wie heute als unregistriert gemeldet. — belegt: Fälle „status: lines only
+  added: extends, with diffstat“, „status: a changed line: deviates“, „status: a deleted
+  line: deviates“ und „changed: touched managed file, lines only added: extends“ in
+  `tests/template-sync/sync.sh`; Texte in update-conventions Schritt 10 und step-done 1b.
 - [ ] AC-7 — Gegeben der Vertrag, dann beschreiben MANIFEST (§ Base snapshot,
   § Deviation registry), der Kopf des Skripts, `.claude/README.md` und
   `HOW-TO-CODE-WITH-CLAUDE.md` des Templates das neue `caught-up`, `extends`, das
@@ -369,3 +375,52 @@ waren mehrere Fragen offen.
 - CHANGELOG ergänzt (`### Template`).
 - Probe AC-8: die Befehlsfolge des Skills an einem Testprojekt im Scratchpad, zwei Läufe.
 - Erfüllt AC-7, AC-8 und den Rest von AC-2.
+
+## Verlauf
+
+### F-070a — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - `template-sync.sh merge`: Ein sauberer Dreiwege-Merge heißt immer `merged`;
+    `caught-up` bleibt für Projekt = Template bei abweichender Basis (R1). Der Kopf des
+    Skripts beschreibt beide Klassen neu.
+  - `template-sync.sh status` und `changed` (`compare_line`): `extends`, wenn die
+    Zählung keine gelöschte und mindestens eine hinzugefügte Zeile hat, sonst
+    `deviates` (R8). Ein Unterschied, den git nicht zählen kann (binär), bleibt
+    `deviates`.
+  - update-conventions: Grundsatz „Nie ohne Diff“ (R2). Schritt 5 erklärt, was eine
+    Registry-Zeile bewirkt (R9), nennt bei `merged` den Rest-Fall, zeigt bei `kept` und
+    bei `conflict` nach der Auflösung den Diff Projekt → Ergebnis, bei `new` und
+    `missing` den Inhalt; `caught-up` übernimmt nichts, `project-only` verweist auf
+    Schritt 10. Schritt 6 zeigt ein neues Fragment vor dem Anhängen. Schritt 10 trennt
+    `extends` (Zeile freiwillig) von `deviates`, der Modus `status` ebenso.
+  - step-done 1b: `extends` ohne Zeile wird genannt, die Zeile ist freiwillig; `missing`
+    bietet eine `skip`-Zeile oder das Zurücknehmen der Löschung an; beim Anbieten einer
+    Zeile sagt der Skill, was sie bewirkt (R9).
+  - MANIFEST § Base snapshot (Punkt Deviation) und § Deviation registry; CHANGELOG
+    3.12.0 mit `### Template` und einem Punkt unter „Nach dem Abgleich“.
+  - Tests in `tests/template-sync/sync.sh`: Teil einer Template-Änderung → `merged` mit
+    Ergebnis; ergänzte, geänderte und gelöschte Zeilen in `status`; eine gelöschte Datei
+    in `changed`; die bisherigen Fälle mit reiner Ergänzung erwarten `extends`. Gegen den
+    Stand vor dem Schritt 18 Fehlschläge (6 je Kombination aus Shell und awk), danach
+    `just check` grün.
+- **Entscheidungen:**
+  - `kept` bietet neben „übernehmen“ auch „diesmal nicht“ an: Mit dem Diff ist es eine
+    echte Entscheidung.
+  - Dauerhaft abgelehnt wird eine Template-Änderung durch den Snapshot, nicht durch die
+    Registry-Zeile; das steht jetzt in update-conventions und im MANIFEST.
+  - Die aufgelöste Fassung eines Konflikts kommt vor dem Übernehmen nach
+    `<tmp>/out/<Ziel>`, damit der Diff sie zeigen kann.
+  - AC-2 bleibt bis F-070c offen: Der Teil ohne Zurückstellen ist belegt (Schritte 5
+    und 6 in update-conventions, jede Übernahmestelle geprüft); das Zurückstellen kommt
+    dort erst mit F-070c dazu.
+- **Abweichung vom Plan:** Im MANIFEST zusätzlich § Base snapshot, Punkt Deviation, statt
+  erst in F-070c. Die README bleibt unverändert, ihre Zeilen zu update-conventions und
+  step-done stimmen weiter.
+- **Funde:**
+  - Behoben nach dem unabhängigen Review: `conflict`, `new` und `missing` in Schritt 5
+    sowie ein neues Fragment in Schritt 6 übernahmen ohne Diff bzw. ohne gezeigten
+    Inhalt; R2 gilt jetzt auch dort.
+  - Behoben, vorhandener Fehler: Der Backstop von step-done überging eine gelöschte
+    managed Datei (`missing`); belegt mit dem Fall „changed: deleted managed file:
+    missing“.

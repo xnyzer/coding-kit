@@ -75,6 +75,7 @@ run_sync_cases() {
   fixture mp crlf.txt 'a\nb\nc\n' 'a\r\nb\r\nc\r\nP\r\n' 'A\nb\nc\n'
   fixture mp append.txt 'a\nb\n' 'a\nb\nP\n' 'a\nb\nT\n'
   fixture mp same.txt 'a\nb\n' 'a\nX\n' 'a\nX\n'
+  fixture mp part.txt 'a\nb\nc\n' 'a\nX\nc\n' 'a\nX\nc\nd\n'
   fixture mp ident.txt 'a\n' 'a\n' 'a\n'
   fixture mp tonly.txt 'a\nb\n' 'a\nb\n' 'a\nB\n'
   fixture mp ponly.txt 'a\nb\n' 'a\nB\n' 'a\nb\n'
@@ -99,6 +100,8 @@ run_sync_cases() {
   check "both append at the end: conflict" row_is m append.txt conflict 1
   check "conflict result carries diff3 markers" grep -q '^<<<<<<< project' "$TMP/mo/append.txt"
   check "same change on both sides: caught-up" row_is m same.txt caught-up 0 registered
+  check "project has part of the template change: merged" row_is m part.txt merged 0
+  check "part of the change: result brings the rest" file_is mo/part.txt 'a\nX\nc\nd\n'
   check "no change: identical" row_is m ident.txt identical
   check "template-only change" row_is m tonly.txt template-only
   check "template-only: result is the template" file_is mo/tonly.txt 'a\nB\n'
@@ -253,14 +256,18 @@ run_sync_cases() {
   # --- status --------------------------------------------------------------------
   fixture sp same.txt 'a\nb\n' 'a\nb\n' -
   fixture sp crlf.txt 'a\nb\n' 'a\r\nb' -
-  fixture sp dev.txt 'a\n' 'a\nb\n' -
+  fixture sp dev.txt 'a\nb\n' 'a\nb\nP\n' -
+  fixture sp rep.txt 'a\nb\n' 'a\nB\n' -
+  fixture sp del.txt 'a\nb\n' 'a\n' -
   fixture sp gone.txt 'g\n' - -
   fixture sp STD.md "x\n$S\nOLD\n$E\n" "x\n$S\nNEW-FRAGMENT\n$E\n" -
   registry sp '| `dev.txt` | | reason | 2026-10-24 |'
   check "status runs" eval 'ts status "$TMP/sp" > "$TMP/s.tsv"'
   check "status: unchanged" row_is s same.txt unchanged none
   check "status: line ends and final newline ignored" row_is s crlf.txt unchanged
-  check "status: deviation with diffstat" row_is s dev.txt deviates registered "+1 -0"
+  check "status: lines only added: extends, with diffstat" row_is s dev.txt extends registered "+1 -0"
+  check "status: a changed line: deviates" row_is s rep.txt deviates none "+1 -1"
+  check "status: a deleted line: deviates" row_is s del.txt deviates none "+0 -1"
   check "status: missing" row_is s gone.txt missing
   check "status: slot content ignored" row_is s STD.md unchanged
   mkdir -p "$TMP/nosnap"
@@ -273,17 +280,20 @@ run_sync_cases() {
   fixture cp dev.txt 'a\n' 'a\n' -
   fixture cp calm.txt 'c\n' 'c\n' -
   fixture cp fresh.txt 'f\n' - -
+  fixture cp gone.txt 'g\n' 'g\n' -
   put cp/other.txt 'o\n'
   tgit "$TMP/cp" init -q
   tgit "$TMP/cp" add -A
   tgit "$TMP/cp" commit -q -m base
+  rm "$TMP/cp/gone.txt"
   put cp/dev.txt 'a\nb\n'
   put cp/other.txt 'o2\n'
   put cp/fresh.txt 'F\n'
   put cp/.claude/template-base/calm.txt.base 'hand-edited\n'
   check "changed runs" eval 'ts changed "$TMP/cp" > "$TMP/c.tsv"'
-  check "changed: touched managed file deviates" row_is c dev.txt deviates none
-  check "changed: untracked managed file listed" row_is c fresh.txt deviates
+  check "changed: touched managed file, lines only added: extends" row_is c dev.txt extends none
+  check "changed: untracked managed file with a changed line: deviates" row_is c fresh.txt deviates
+  check "changed: deleted managed file: missing" row_is c gone.txt missing none
   check "changed: hand edit of the snapshot" row_is c .claude/template-base/calm.txt.base snapshot-edited
   check "changed: file without base not listed" no_row c other.txt
   check "changed: untouched managed file not listed" no_row c calm.txt
@@ -293,7 +303,7 @@ run_sync_cases() {
   put bp.soll/a.txt 'A\nb\n'
   put bp/a.txt 'a\nb\nP\n'
   check "status --base without snapshot" eval 'ts status --base "$TMP/bp.base" "$TMP/bp" > "$TMP/b.tsv"'
-  check "status --base: deviation" row_is b a.txt deviates none "+1 -0"
+  check "status --base: lines only added" row_is b a.txt extends none "+1 -0"
   check "merge --base" eval 'ts merge --base "$TMP/bp.base" "$TMP/bp" "$TMP/bp.soll" "$TMP/bo" > "$TMP/bm.tsv"'
   check "merge --base: merged" row_is bm a.txt merged 0
   check "merge --base: result" file_is bo/a.txt 'A\nb\nP\n'
@@ -326,7 +336,7 @@ run_sync_cases() {
   put op.reg '## Files\n\n| Path | Kind | Reason | Since |\n|---|---|---|---|\n| `k.txt` | keep | project wins | 2026-10-25 |\n'
   check "status with stand-ins runs" \
     eval 'ts status --registry "$TMP/op.reg" --snapshot "$TMP/op.snap" "$TMP/op" > "$TMP/os.tsv"'
-  check "status: bases from the stand-in snapshot" row_is os a.txt deviates none "+1 -0"
+  check "status: bases from the stand-in snapshot" row_is os a.txt extends none "+1 -0"
   check "status: kind from the stand-in registry" row_is os k.txt deviates keep
   ts status "$TMP/op" > /dev/null 2>&1
   check "status without stand-in: no snapshot, exit 3" test $? -eq 3
@@ -344,7 +354,7 @@ run_sync_cases() {
   put op/a.txt 'a\nb\nc\nQ\n'
   check "changed with stand-ins runs" \
     eval 'ts changed --registry "$TMP/op.reg" --snapshot "$TMP/op.snap" "$TMP/op" > "$TMP/oc.tsv"'
-  check "changed: touched file against the stand-in base" row_is oc a.txt deviates none
+  check "changed: touched file against the stand-in base" row_is oc a.txt extends none
   refute "an option the command does not take is refused" \
     ts render --registry "$TMP/op.reg" "$TEMPLATE" "$TMP/op.reg" "$TMP/ox"
   refute "snapshot takes no --base" ts snapshot --base "$TMP/op.snap" "$TMP/op" "$TMP/op.soll" a.txt

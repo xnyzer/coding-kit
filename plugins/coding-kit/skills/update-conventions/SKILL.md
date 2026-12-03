@@ -10,12 +10,15 @@ user-invocable: true
 
 **Grundsätze:** Vererbung fließt **ausschließlich abwärts** — Konventionen werden immer
 zuerst in der Vorlage geändert und von dort verteilt, in die Projekte wie auf den Rechner
-(Teil G); dieser Skill schreibt nie ins Template und nie in die Kit-Datei. Nichts ungefragt überschreiben, nie automatisch committen. Seed-Dateien
-(lebende Doku) werden **nie als Ganzes** ersetzt — nur markierte `section:NAME`-Zonen
-(A2 Schritt 7). **Rendern, Mergen, Vergleichen — auch von Zonen, Fragmenten und
-Lock-Datei — und den Snapshot setzt das Skript** deterministisch; du zeigst die
-Ergebnisse, berätst bei Konflikten und führst den Dialog — managed Dateien, Zonen und
-Fragmente nie selbst zusammenführen, einsetzen oder aus dem Template abschreiben.
+(Teil G); dieser Skill schreibt nie ins Template und nie in die Kit-Datei. Nichts
+ungefragt überschreiben, nie automatisch committen. **Nie ohne Diff:** Weicht ein
+Ergebnis vom Projekt ab, wird es erst übernommen, nachdem der Diff Projekt → Ergebnis
+gezeigt wurde — bei jeder Klasse. Seed-Dateien (lebende Doku) werden **nie als Ganzes**
+ersetzt — nur markierte `section:NAME`-Zonen (A2 Schritt 7). **Rendern, Mergen,
+Vergleichen — auch von Zonen, Fragmenten und Lock-Datei — und den Snapshot setzt das
+Skript** deterministisch; du zeigst die Ergebnisse, berätst bei Konflikten und führst den
+Dialog — managed Dateien, Zonen und Fragmente nie selbst zusammenführen, einsetzen oder
+aus dem Template abschreiben.
 
 **Argumente** (optional, kombinierbar):
 
@@ -214,6 +217,11 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
 5. **Je Datei entscheiden.** Das Ergebnis liegt in `<tmp>/out/<Ziel>`; übernehmen heißt
    dorthin kopieren. Hält der Nutzer die Projektfassung für besser als das Template:
    `propose-to-template` mit dem Fund starten (managed Datei, Ziel, Diff).
+   **Registry-Zeilen:** Wo dieser Skill eine Zeile anbietet (hier und in Schritt 10), sagt
+   er dazu, was sie bewirkt: Eine Zeile mit leerer Art oder `adapt` ändert keine Datei und
+   nicht den Merge, sie dokumentiert nur den Grund; `keep` lässt das Projekt bei
+   Konflikten gewinnen, `skip` nimmt die Datei aus dem Abgleich. Dauerhaft abgelehnt wird
+   eine Template-Änderung durch den Snapshot (Schritt 9), nicht durch die Zeile.
    - `unignored` (keine Datei des Templates): Git ignoriert die Datei heute, mit dem
      Ergebnis der `.gitignore` nicht mehr — `git add -A` nähme sie mit. Die Liste zeigen,
      **bevor** die `.gitignore` angeboten wird; bei einem `conflict` der `.gitignore` gilt
@@ -224,20 +232,25 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
      Die `.gitignore` erst übernehmen, wenn jede dieser Dateien entschieden ist.
    - `template-only`, `merged`, `two-way` (keine Basis): Diff Projekt → Ergebnis zeigen;
      **übernehmen** / **diesmal nicht** (beim nächsten Lauf wieder angeboten) /
-     **dauerhaft ablehnen** (Registry-Zeile mit Grund).
+     **dauerhaft ablehnen** (Registry-Zeile mit Grund). `merged` heißt auch ein
+     Ergebnis, das dem Template gleicht, wenn das Projekt einen Teil der
+     Template-Änderung schon hatte — der Diff zeigt dann den Rest.
    - `conflict`: die Konfliktblöcke zeigen (diff3: Projekt, Basis, Template), eine
      Auflösung vorschlagen und begründen; Wahl: **Vorschlag** / **Projekt** /
      **Template** / **als `keep` registrieren** (Projekt gewinnt, auch künftig) /
-     **diesmal nicht**. Die gewählte Fassung schreiben — Konfliktmarker gelangen nie ins
-     Projekt.
-   - `kept`: zeigen, wo das Projekt gewonnen hat (`keep`-Zeile); übernehmen.
-   - `caught-up`: Das Template enthält die Abweichung jetzt selbst — übernehmen und eine
-     vorhandene Registry-Zeile zum Austragen vormerken (Schritt 10).
-   - `project-only`: nichts zu übernehmen; ohne Registry-Zeile als unregistrierte
-     Abweichung melden (Schritt 10).
-   - `new`: anlegen anbieten — oder als `skip` registrieren.
-   - `missing`: das Projekt hat die Datei gelöscht — wiederherstellen anbieten oder als
-     `skip` registrieren.
+     **diesmal nicht**. Die gewählte Fassung nach `<tmp>/out/<Ziel>` schreiben —
+     Konfliktmarker gelangen nie ins Projekt — und vor dem Übernehmen den Diff Projekt →
+     Ergebnis zeigen: Die Template-Änderungen außerhalb der Konflikte kommen mit.
+   - `kept`: Diff Projekt → Ergebnis zeigen — die Template-Änderungen außerhalb der
+     Konflikte kommen mit — und dazu, wo das Projekt gewonnen hat (`keep`-Zeile);
+     **übernehmen** / **diesmal nicht**.
+   - `caught-up`: Projekt und Template sind gleich, nur die Basis ist älter — nichts zu
+     übernehmen; eine vorhandene Registry-Zeile zum Austragen vormerken (Schritt 10).
+   - `project-only`: nichts zu übernehmen; ohne Registry-Zeile entscheidet Schritt 10,
+     ob es eine reine Ergänzung (`extends`) oder eine unregistrierte Abweichung ist.
+   - `new`: den Inhalt zeigen und anlegen anbieten — oder als `skip` registrieren.
+   - `missing`: das Projekt hat die Datei gelöscht — den Inhalt der Template-Fassung
+     zeigen und wiederherstellen anbieten oder als `skip` registrieren.
    - `removed`: Schritt 8 — außer das Ziel gehört zu einem anderen Host (Policy
      `host:NAME` im MANIFEST, etwa nach einem Wechsel auf `git`): dann je Datei
      **entfernen** anbieten; weicht die Datei ab oder hat sie eine `keep`-Zeile, vorher
@@ -270,9 +283,9 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
    Fragment-Zeile:
    - `differs` → Diff zeigen; **übernehmen** / **diesmal nicht**.
    - `new` → das `MODULE.md` deklariert es inzwischen, oder es kam aus der Erkennung
-     (Schritt 2) nach `FRAGMENTS`: Anhängen anbieten. Das Skript setzt es hinter seinen
-     nächsten Vorgänger aus dem Render bzw. anstelle des Platzhaltertexts — nie
-     umsortieren.
+     (Schritt 2) nach `FRAGMENTS`: den Inhalt (`.template`) zeigen und Anhängen anbieten.
+     Das Skript setzt es hinter seinen nächsten Vorgänger aus dem Render bzw. anstelle
+     des Platzhaltertexts — nie umsortieren.
    - `override` → eine Override-Zeile schützt das Fragment: nicht anbieten. Steht statt
      `-` eine Zählung, hat das Template den Block seit dem letzten Sync geändert: den Diff
      `.base` → `.template` **zur Info** zeigen; übernommen wird von Hand.
@@ -361,7 +374,11 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
     `.claude/convention-overrides.md` nebeneinanderlegen —
     - Zeile, deren Ziele alle `unchanged` sind (Abweichung verschwunden) oder die in
       Schritt 5 `caught-up` waren → **austragen** anbieten;
-    - `deviates` ohne Zeile → Zeile mit Grund anbieten (Art leer, `keep` oder `adapt`);
+    - `deviates` ohne Zeile (das Projekt hat Zeilen geändert oder gelöscht) → Zeile mit
+      Grund anbieten (Art leer, `keep` oder `adapt`) und sagen, was sie bewirkt
+      (Schritt 5);
+    - `extends` ohne Zeile (das Projekt hat nur Zeilen ergänzt) → mit Zählung nennen und
+      eine Zeile nur als freiwillig anbieten; nicht als unregistrierte Abweichung führen;
     - `skip`-Zeilen und die Rules-Tabelle nur auflisten („noch gültig?"); eine Ablehnung
       `module:NAME`, `fragment:NAME` oder `tool:NAME`, für die die Erkennung (Schritt 2)
       keine Zeile mehr meldet — das Projekt hat die Signale nicht mehr, oder das Template
@@ -390,7 +407,8 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
 
 **Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 2) und
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
-<tmp>/base`); die Erkennung aus Schritt 2 als Bericht (fehlende Module und Fragmente,
+<tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`); die
+Erkennung aus Schritt 2 als Bericht (fehlende Module und Fragmente,
 Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones` (Schritt 6, nichts kopieren)
 und `lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11, nichts
 anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner und

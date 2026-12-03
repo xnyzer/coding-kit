@@ -175,19 +175,31 @@ und mit Grund festhalten, nicht erst beim nächsten Template-Update auffallen.
   `${CLAUDE_PLUGIN_ROOT}/scripts/template-sync.sh`, in Shell-Befehlen der aufgelöste Pfad.
   Es listet die managed Dateien, die der Arbeitsbaum gegenüber HEAD berührt, mit Zustand
   und Registry-Art (Files-Tabelle der `.claude/convention-overrides.md`).
-- Je Zeile `deviates` mit Registry `none`: die Abweichung zeigen
-  (`git diff --no-index .claude/template-base/<Datei>.base <Datei>`) und anbieten:
-  **(a)** eine Zeile mit Grund in die Files-Tabelle (Art leer, `keep` oder `adapt`),
-  **(b)** die Änderung zurücknehmen, **(c)** sie dem Template vorschlagen
+- Je Zeile `deviates` mit Registry `none` (Zeilen geändert oder gelöscht): die
+  Abweichung zeigen (`git diff --no-index .claude/template-base/<Datei>.base <Datei>`)
+  und anbieten: **(a)** eine Zeile mit Grund in die Files-Tabelle (Art leer, `keep` oder
+  `adapt`), **(b)** die Änderung zurücknehmen, **(c)** sie dem Template vorschlagen
   (`propose-to-template` mit dem Fund starten: Datei, Diff), wenn sie allen Projekten
   nützt. Zeilen mit einer Art sind registriert — nichts melden.
+- Je Zeile `extends` mit Registry `none` (nur Zeilen ergänzt): die Datei mit Zählung
+  nennen und die Ergänzung zeigen (Diff wie oben). Eine Zeile ist hier freiwillig —
+  anbieten, aber nicht als unregistrierte Abweichung führen; (c) gilt wie oben.
+- Je Zeile `missing` mit Registry `none` (eine managed Datei gelöscht): nennen und
+  anbieten: **(a)** eine Zeile mit Art `skip` und Grund — die Datei soll fehlen, der
+  Abgleich legt sie dann nicht wieder an —, **(b)** die Löschung zurücknehmen
+  (`git checkout -- <Datei>`).
+- Wer eine Zeile anbietet, sagt dazu, was sie bewirkt: Eine Zeile mit leerer Art oder
+  `adapt` ändert keine Datei und nicht den Merge, sie dokumentiert nur den Grund; `keep`
+  lässt das Projekt bei Konflikten des nächsten Abgleichs gewinnen, `skip` nimmt die
+  Datei aus dem Abgleich.
 - `snapshot-edited`: Den Snapshot setzen nur `/coding-kit:update-conventions`,
   `/coding-kit:new-project`, `/coding-kit:choose-stack` und `/coding-kit:choose-license`.
   War dieser Schritt ein solcher Lauf, ist die Änderung erwartet; sonst wurde der
   Snapshot von Hand geändert — als Fehler melden und das Zurücknehmen anbieten
   (`git checkout -- <Pfad>`).
-- **Nicht blockierend:** Lehnt der Nutzer alles ab, geht der Abschluss weiter; die
-  unregistrierte Abweichung im Verlauf-Eintrag (Schritt 4) vermerken.
+- **Nicht blockierend:** Lehnt der Nutzer alles ab, geht der Abschluss weiter; eine
+  unregistrierte Abweichung (`deviates`) oder gelöschte Datei (`missing`) im
+  Verlauf-Eintrag (Schritt 4) vermerken.
 
 ## 2. Secrets-Scan (KRITISCH)
 

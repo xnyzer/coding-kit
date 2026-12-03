@@ -168,7 +168,9 @@ tools from reading the copies: Biome rejects a second root `biome.json`, Renovat
   overlapping changes conflict. Line ends, a missing final newline and the content of the
   standards slot do not count as differences — fragments are synced one by one.
 - **Deviation:** what a project changed is `diff(base, project)` — computed, never
-  described. `/step-done` reports changed managed files that have no registry row.
+  described. `template-sync.sh status` calls a file that only added lines `extends`, one
+  that changed or deleted lines `deviates`. `/step-done` reports changed managed files
+  that have no registry row.
 - **Generated:** written only by the skills, after the user confirmed the result; never
   edited by hand. `.gitattributes` marks the folder `linguist-generated`.
 
@@ -197,9 +199,12 @@ The kind decides how updates treat a file:
 | `adapt` | carries spots concretised for this project (`template:adapt`); merged normally |
 | *(empty)* | merged normally; the row documents the reason |
 
+A row with an empty kind or `adapt` changes no file and not the merge — it only records
+the reason; a template change is declined for good by the base snapshot, not by the row.
 A deviation without a row is merged like any other and reported as unregistered until it
-has one. A row whose file no longer deviates, or whose deviation the template now
-contains itself, is offered for removal.
+has one — except a pure addition (`extends`), for which a row is optional. A row whose
+file no longer deviates, or whose deviation the template now contains itself, is offered
+for removal.
 
 ## Core-managed files
 

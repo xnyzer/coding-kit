@@ -42,7 +42,9 @@
 #       block in KIT.
 #   status [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT
 #       Compares every target of the base snapshot (.claude/template-base/<target>.base)
-#       with the project. Line: <target> <unchanged|deviates|missing> <registry> <+a -d>.
+#       with the project. Line: <target> <state> <registry> <+a -d>, states: unchanged,
+#       extends (the project only added lines), deviates (it changed or deleted lines),
+#       missing.
 #       --base takes the bases from a rendered DIR instead (no suffix) — for a project
 #       that has no snapshot yet; merge accepts it the same way.
 #   changed [--registry FILE] [--snapshot DIR] PROJECT
@@ -52,17 +54,17 @@
 #   merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
 #       Three-way merge per target: base snapshot, project, rendered SOLL. Results go to
 #       OUT (missing or empty). Line: <target> <class> <conflicts> <registry>, classes:
-#       identical, template-only, project-only, merged, caught-up (the result equals
-#       the template although the project deviated — the template has caught up),
-#       conflict, kept (keep row: conflicts resolved to the project), two-way (no base),
-#       new, missing (project deleted it), removed (no longer rendered), skipped,
-#       ignored (git ignores the project's copy and it differs from SOLL — likely
-#       private content; no result). In a git work tree, a merged .gitignore that
-#       differs from the project's adds one line per file git ignores today and the
-#       result would not: <path> unignored 0 <registry> (an unresolved conflict counts
-#       with the template side winning, a deleted .gitignore with the template's version).
-#       A project below the top level of its work tree gets a warning instead of these
-#       lines.
+#       identical, template-only, project-only, merged (a clean merge, also when its
+#       result equals the template), caught-up (project and template are equal, the
+#       base differs — the template has caught up), conflict, kept (keep row: conflicts
+#       resolved to the project), two-way (no base), new, missing (project deleted it),
+#       removed (no longer rendered), skipped, ignored (git ignores the project's copy
+#       and it differs from SOLL — likely private content; no result). In a git work
+#       tree, a merged .gitignore that differs from the project's adds one line per file
+#       git ignores today and the result would not: <path> unignored 0 <registry> (an
+#       unresolved conflict counts with the template side winning, a deleted .gitignore
+#       with the template's version). A project below the top level of its work tree
+#       gets a warning instead of these lines.
 #   snapshot [--seeds] [--snapshot DIR] PROJECT SOLL TARGET…
 #       Sets the base of each TARGET to its rendered version; a TARGET that SOLL no
 #       longer has loses its base. Line: <target> <set|removed>. A TARGET that is neither
@@ -1229,8 +1231,8 @@ diffstat() {  # A B
   git diff --no-index --numstat -- "$1" "$2" | awk '{ a += $1; d += $2 } END { printf "+%d -%d\n", a, d }'
 }
 
-# State of TARGET in $P against its base: unchanged, deviates or missing, plus the
-# diffstat ("-" when there is nothing to count).
+# State of TARGET in $P against its base: unchanged, extends (lines only added),
+# deviates or missing, plus the diffstat ("-" when there is nothing to count).
 compare_line() {  # TARGET
   cl_kind=$(kind_of "$1")
   if [ ! -e "$P/$1" ]; then
@@ -1241,9 +1243,17 @@ compare_line() {  # TARGET
   normalize "$P/$1" "$WORK/cl.project" mask
   if cmp -s "$WORK/cl.base" "$WORK/cl.project"; then
     printf '%s\tunchanged\t%s\t-\n' "$1" "$cl_kind"
-  else
-    printf '%s\tdeviates\t%s\t%s\n' "$1" "$cl_kind" "$(diffstat "$WORK/cl.base" "$WORK/cl.project")"
+    return 0
   fi
+  cl_count=$(diffstat "$WORK/cl.base" "$WORK/cl.project")
+  # "+3 -0" → added 3, deleted 0. A difference git cannot count (binary) adds nothing
+  # and stays deviates.
+  cl_added=${cl_count%% *}
+  cl_added=${cl_added#+}
+  cl_deleted=${cl_count##*-}
+  cl_state=deviates
+  if [ "$cl_deleted" -eq 0 ] && [ "$cl_added" -gt 0 ]; then cl_state=extends; fi
+  printf '%s\t%s\t%s\t%s\n' "$1" "$cl_state" "$cl_kind" "$cl_count"
 }
 
 check_target() {  # TARGET — relative, inside the project
@@ -1492,8 +1502,11 @@ merge_one() {  # TARGET
       mg_n=$?
       set -e
       [ "$mg_n" -lt 128 ] || die "git merge-file failed for $mg_t"
+      # A clean merge is merged even when its result equals the template: the project
+      # differs from the template, so taking the result changes it (caught-up needs
+      # project and template to be equal, the first case above).
       if [ "$mg_n" -eq 0 ]; then
-        if cmp -s "$WORK/mg.result" "$WORK/mg.theirs"; then mg_class=caught-up; else mg_class=merged; fi
+        mg_class=merged
       elif [ "$mg_kind" = keep ]; then
         mg_class=kept
         git merge-file -p --ours $ALGORITHM "$WORK/mg.ours" "$WORK/mg.base" "$WORK/mg.theirs" \
