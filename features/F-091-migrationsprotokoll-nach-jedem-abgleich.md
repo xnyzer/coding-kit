@@ -2,7 +2,7 @@
 id: F-091
 title: Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-11-22
 done:
@@ -149,12 +149,13 @@ Abschnitt in die Datei statt in den Chat. Ein Abschnitt hat den Issue-Titel als
 Überschrift, darunter die Zeilen `category`, `source` (Skill und Schritt bzw. Datei),
 `date` und `kit-version`, dann den Issue-Body in einem `~~~~`-Block, generalisiert wie
 heute. Vor dem Anhängen liest der Skill die Datei: Ein Fund, der schon dasteht (dieselbe
-Art, derselbe Gegenstand), kommt nicht noch einmal. Den Kopfblock — `updated`, `run`
-(`<von>-to-<nach>` des Laufs, der die Datei zuletzt geändert hat) und `count` (die Zahl
-der Abschnitte) — setzt das Skript am Ende des Laufs. Der Nutzer übergibt die Datei und
-löscht danach die übergebenen Abschnitte. Zu Beginn jedes Laufs prüft der Skill jeden
-Vorschlag gegen die CHANGELOG-Einträge über seiner `kit-version`: Enthält das Kit ihn
-inzwischen, entfernt er den Abschnitt und nennt ihn im Protokoll.
+Art, derselbe Gegenstand), kommt nicht noch einmal. Den Kopfblock — `updated` und `run`
+(`<von>-to-<nach>`) des Laufs, der die Datei zuletzt geprüft hat, und `count` (die Zahl
+der Abschnitte) — setzt das Skript am Ende jedes Laufs (`log-end --proposals`). Der
+Nutzer übergibt die Datei und löscht danach die übergebenen Abschnitte. Zu Beginn jedes
+Laufs prüft der Skill jeden Vorschlag gegen die CHANGELOG-Einträge über seiner
+`kit-version`: Enthält das Kit ihn inzwischen, entfernt er den Abschnitt und nennt ihn im
+Protokoll.
 
 **R5 — Kontext-Recovery.** Nach einer Verdichtung des Kontexts liest der Skill das
 offene Protokoll dieses Laufs (Pfad aus `log-start`) und übernimmt daraus, was schon
@@ -162,18 +163,24 @@ entschieden ist; er macht beim ersten Punkt weiter, den es nicht nennt.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Projekt, in dem Git `private/template-migration/` ignoriert,
+- [x] AC-1 — Gegeben ein Projekt, in dem Git `private/template-migration/` ignoriert,
   wenn `log-start` läuft, dann legt es das Protokoll nach R2 mit dem Kopfblock des Starts
   an und meldet Pfad und vorheriges Protokoll samt dessen `state`; ein zweiter Start mit
   demselben Namen ergibt `-2`. Negativ: Ignoriert Git die Datei nicht oder ist das
   Projekt kein Git-Arbeitsbaum → `not-ignored`, nichts geschrieben; Dateien im Ordner
-  ohne Kopfblock zählen nicht als vorige Protokolle.
-- [ ] AC-2 — Gegeben ein Protokoll mit `state: running`, wenn `log-end` mit Zustand und
+  ohne Kopfblock zählen nicht als vorige Protokolle. — belegt: die Fälle „log-start: …“
+  in `tests/template-sync/log.sh`, Gruppe `log` grün unter dash und bash, mit System-awk
+  und mawk; `just check` grün.
+- [x] AC-2 — Gegeben ein Protokoll mit `state: running`, wenn `log-end` mit Zustand und
   Prüfergebnis läuft, dann setzt es die Felder des Endes nach R2 — die Antworten auch aus
   `--answers` — und lässt alles unter dem Kopfblock Byte für Byte stehen. Mit
   `--proposals` setzt es den Kopfblock der `proposals.md` nach R4 und stellt ihn voran,
   wo er fehlt. Negativ: ein unbekannter Zustand oder Prüfwert, ein Protokoll außerhalb
   von `private/template-migration/` oder ohne Kopfblock → verweigert, nichts geschrieben.
+  — belegt: die Fälle „log-end: …“ in `tests/template-sync/log.sh` (Endfelder,
+  `--answers`, Text Byte für Byte, `--proposals` mit und ohne Kopfblock, alle
+  Verweigerungen ohne Schreiben, auch ein Pfad durch einen Ordner `log-a`); `just check`
+  grün.
 - [ ] AC-3 — Gegeben ein Lauf nach R1, dann öffnet update-conventions das Protokoll vor
   dem ersten Schreiben ins Projekt, schreibt nach R3 und schließt es nach der
   Commit-Frage bzw. beim Abbruch (`aborted`) mit der Übersicht; nach einer Verdichtung
@@ -343,3 +350,54 @@ das Interview geklärt; Projektinhalte können nicht verloren gehen.
 - Probe AC-5 im Scratchpad: ein Abgleich eines Testprojekts nach dem Skill-Text, mit
   einer Template-Änderung und einem Tool ohne Vorlage.
 - Erfüllt AC-4 und AC-5.
+
+## Verlauf
+
+### F-091a — fertig 2026-12-03
+
+**Umgesetzt:**
+- `template-sync.sh log-start PROJECT KIND` legt das Protokoll unter
+  `private/template-migration/` an. Der Name kommt aus Datum, Stempel und der Version der
+  `plugin.json` neben dem Skript, bei vergebenem Namen mit `-2`, `-3` …. Geschrieben wird
+  nur, wenn Git die Datei ignoriert, über eine Temp-Datei im Ordner wie bei `blocklist`.
+  Die Datei hat nur den Kopfblock zwischen `---`-Zeilen; das vorige Protokoll findet der
+  Befehl über `started` in den Kopfblöcken.
+- `template-sync.sh log-end [--answers FILE] [--proposals] PROJECT LOG STATE CHECK`
+  ersetzt nur die Zeilen des Kopfblocks, der Rest kommt per `tail` Byte für Byte mit.
+  `--proposals` zählt die `## `-Überschriften der `proposals.md` außerhalb von
+  Codeblöcken — ein Zaun der anderen Art im Issue-Text schließt keinen — und setzt oder
+  ergänzt deren Kopfblock. Protokoll und `proposals.md` werden erst ersetzt, wenn beide
+  fertig vorbereitet sind.
+- Neue Testgruppe `log` (`tests/template-sync/log.sh`, in `ALL_GROUPS` von `run.sh`), 165
+  Prüfungen unter dash und bash, mit System-awk und mawk; ein neuer Fall in `sync.sh`.
+  Vor dem Bau rot: 29 Fälle (28 in `log`, 1 in `sync`); die Verweigerungsfälle waren
+  schon grün, weil das Skript die Befehle nicht kannte.
+- Version 3.13.0, CHANGELOG-Abschnitt „— unveröffentlicht“.
+
+**Entscheidungen:**
+- `log-end` verweigert ein Protokoll, das nicht mehr `running` ist: Ein falscher Pfad
+  kann so kein abgeschlossenes Protokoll umschreiben.
+- Zwei Läufe mit derselben Startzeit ordnet `log-start` nach dem Namen ohne `.md`, sodass
+  `X-2` nach `X` kommt; mit `.md` sortiert `-` vor `.`.
+- R4 angepasst, Entscheidung des Nutzers nach Empfehlung: `updated` und `run` der
+  `proposals.md` nennen den Lauf, der sie zuletzt geprüft hat, und jeder Lauf schließt mit
+  `--proposals`. Sonst bliebe `count` nach dem Löschen übergebener Abschnitte falsch.
+  Verworfen: „zuletzt geändert“ mit `--proposals` nur nach einer Änderung.
+
+**Abweichung vom Plan:** keine im Ansatz; dazu kamen die Entscheidungen oben und der
+behobene Fehler unten. Nebenwirkung: `proposals.md` hat nach `log-end --proposals` die
+Rechte 600 wie die Temp-Datei, aus der sie entsteht.
+
+**Funde:**
+- Behoben: Im eigenen Ordner mit bloßem Namen aufgerufen, fand `template-sync.sh` die
+  `plugin.json` daneben nicht; `base-from-history` nannte im Klonhinweis dann nur einen
+  Platzhalter. Die neue Hilfe `kit_plugin_json` dient jetzt beiden Befehlen; Fall in
+  `tests/template-sync/sync.sh`.
+- Die gleiche Startzeit fiel erst im vollen Testlauf auf (der Fall „a third start gets
+  -3“ scheiterte nur unter Last); jetzt prüft ein fester Fall sie.
+- Unabhängiges Review: drei Befunde, alle am Code bestätigt und behoben — die zweite
+  Pfadprüfung von `log-end` hatte keinen Test (neuer Fall mit einem Pfad durch einen
+  Ordner `log-a`; ohne die Prüfung schrieb `log-end` eine Datei außerhalb um,
+  gegengeprobt); die Bedeutung von `run` und `count` mit `--proposals` war
+  widersprüchlich (R4 angepasst, oben); ein Satz im Kopfkommentar war mehrdeutig und zu
+  lang (neu formuliert und umbrochen).

@@ -417,6 +417,39 @@
 #       ignore the path (no work tree, or no rule for private/ in .gitignore) — then
 #       nothing is written. The text goes to a file next to its place first and is then
 #       moved there, so an interrupted write leaves no half file.
+#   log-start PROJECT KIND
+#       Opens the protocol of an update-conventions run:
+#       PROJECT/private/template-migration/log-<date>-<from>-to-<to>.md, <from> the stamp
+#       (.claude/template-version, none without one), <to> the version in the
+#       plugin.json next to this script; when the name is taken, -2, -3 … follows — a
+#       protocol is never overwritten. KIND names the run, comma-separated: sync,
+#       migration, features, host, revise. The new file holds only its header block, the
+#       skill appends the entries. Between two --- lines: started (date and time),
+#       stamp-before, kit-version, kind, commit-before (short hash, none without a
+#       commit), previous-log, state running; then stamp-after, check, module,
+#       fragments, host and visibility as - until log-end sets them. previous-log is the
+#       protocol of the folder with the latest started (in the same second X-2 after X);
+#       a file without a header block does not count as a protocol. Lines: log <path
+#       below PROJECT>, previous <name|-> <state|->; or not-ignored when git does not
+#       ignore the path (no work tree, or no rule for private/ in .gitignore) — then
+#       nothing is written. Written as blocklist writes. Refused: an unknown kind, a
+#       stamp that is no version.
+#   log-end [--answers FILE] [--proposals] PROJECT LOG STATE CHECK
+#       Closes the protocol LOG (the path log-start printed) of a running run: state
+#       STATE (complete, aborted), check CHECK (green, red, not-run — the result of
+#       just check), stamp-after the stamp now, and module, fragments, host and
+#       visibility from MODULE, FRAGMENTS, HOST and VISIBILITY of the answers (- where
+#       a value is missing). Only lines of the header block change; the rest of the
+#       file stays byte for byte. --proposals is for a run that checked the proposals —
+#       update-conventions checks them in every run: the header block of
+#       private/template-migration/proposals.md gets updated (today), run
+#       (<stamp-before>-to-<kit-version> of LOG, the run that checked the file last)
+#       and count, the number of proposals — its level-2 headings outside fenced code
+#       blocks; a file without a header block gets one in front. Lines: ended <LOG>
+#       <STATE>; with --proposals then proposals <count|missing> (missing: no
+#       proposals.md, nothing written). Refused before anything is written: a LOG that
+#       is no log-*.md right in private/template-migration/, is missing, has no header
+#       block or is no longer running; an unknown STATE or CHECK.
 #
 # Options name a stand-in for a file of PROJECT, so a skill can go on with files it
 # prepared in a temp folder while a write below .claude/ waits for approval:
@@ -463,6 +496,9 @@ RENAME_LEGACY=0
 CONFIG_OPT=
 CHANGED=0
 SEEDS=0
+PROPOSALS=0
+# Where update-conventions keeps its protocols and the kit proposals (log-start, log-end).
+LOG_DIR=private/template-migration
 # Set by git_state (merge; status with --base).
 GIT_STATE=none
 
@@ -502,6 +538,8 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh set-mise-path
        sh template-sync.sh tool-check TOOL...
        sh template-sync.sh blocklist PROJECT
+       sh template-sync.sh log-start PROJECT KIND
+       sh template-sync.sh log-end [--answers FILE] [--proposals] PROJECT LOG STATE CHECK
 EOF
   exit 2
 }
@@ -1238,13 +1276,14 @@ parse_opts() {  # COMMAND ARGS…
       --seeds) po_for='render snapshot' po_n=1 ;;
       --changed) po_for=detect po_n=1 ;;
       --base) po_for='status merge zones defer' po_n=2 ;;
-      --answers) po_for='detect host commit-email' po_n=2 ;;
+      --answers) po_for='detect host commit-email log-end' po_n=2 ;;
       --registry) po_for='status changed merge zones detect' po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
       --deferred) po_for=snapshot po_n=2 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
       --rename-legacy) po_for=set-global po_n=1 ;;
       --config) po_for=synced-folder po_n=2 ;;
+      --proposals) po_for=log-end po_n=1 ;;
       --*)
         printf 'template-sync: unknown option %s\n' "$1" >&2
         usage
@@ -1286,6 +1325,7 @@ parse_opts() {  # COMMAND ARGS…
       --sections) SECTIONS_OPT=$2 ;;
       --rename-legacy) RENAME_LEGACY=1 ;;
       --config) CONFIG_OPT=$2 ;;
+      --proposals) PROPOSALS=1 ;;
     esac
     shift "$po_n"
     OPTS_SHIFT=$((OPTS_SHIFT + po_n))
@@ -2045,10 +2085,19 @@ version_at() {  # KIT COMMIT
   printf '%s\n' "$va_v"
 }
 
+# The plugin.json next to this script — also when it was called by its bare name in its
+# own folder, where $0 has no directory part.
+kit_plugin_json() {
+  case $0 in
+    */*) printf '%s/../.claude-plugin/plugin.json\n' "${0%/*}" ;;
+    *) printf '../.claude-plugin/plugin.json\n' ;;
+  esac
+}
+
 # The command that clones the kit repository, with the homepage of the plugin.json next
 # to this script; a placeholder when there is none.
 clone_hint() {
-  ch_json=${0%/*}/../.claude-plugin/plugin.json
+  ch_json=$(kit_plugin_json)
   ch_url=
   if [ -f "$ch_json" ]; then
     ch_url=$(sed -n 's/.*"homepage"[ ]*:[ ]*"\([^"]*\)".*/\1/p' "$ch_json" | sed -n 1p)
@@ -5821,6 +5870,263 @@ blocklist() {
   printf 'created\n'
 }
 
+# --- log-start, log-end: the protocol of an update-conventions run -----------------
+
+# Whether VALUE can be a version in a file name: a digit first, then only letters,
+# digits, dots, plus and minus signs — never a slash.
+is_version() {  # VALUE
+  case $1 in
+    '' | [!0-9]* | *[!0-9A-Za-z.+-]*) return 1 ;;
+  esac
+}
+
+# The version in the plugin.json next to this script.
+kit_version() {
+  kv_json=$(kit_plugin_json)
+  [ -f "$kv_json" ] || die "no plugin.json next to the script: $kv_json"
+  kv_v=$(sed -n 's/.*"version"[ ]*:[ ]*"\([^"]*\)".*/\1/p' "$kv_json" | sed -n 1p)
+  is_version "$kv_v" || die "the plugin.json next to the script names no version: $kv_json"
+  printf '%s\n' "$kv_v"
+}
+
+# The stamp of PROJECT — the first line of .claude/template-version without blanks at
+# either end —, none when there is no stamp.
+read_stamp() {  # PROJECT
+  rs_file=$1/.claude/template-version
+  rs_v=
+  if [ -f "$rs_file" ]; then
+    rs_v=$(sed -n 1p "$rs_file" | tr -d '\r' | sed "s/^[ $TAB]*//; s/[ $TAB]*\$//")
+  fi
+  [ -n "$rs_v" ] || rs_v=none
+  [ "$rs_v" = none ] || is_version "$rs_v" || die "the stamp in $rs_file is no version: $rs_v"
+  printf '%s\n' "$rs_v"
+}
+
+# The kinds of run log-start takes, comma-separated; refuses an unknown or empty one.
+check_kinds() {  # LIST
+  [ -n "$1" ] || die "log-start: no kind given (sync, migration, features, host, revise)"
+  ck_rest=$1,
+  while [ -n "$ck_rest" ]; do
+    ck_one=${ck_rest%%,*}
+    ck_rest=${ck_rest#*,}
+    case $ck_one in
+      sync | migration | features | host | revise) ;;
+      *) die "log-start: unknown kind \"$ck_one\" (sync, migration, features, host, revise)" ;;
+    esac
+  done
+}
+
+# The line number of the closing --- when FILE starts with a header block: a line ---,
+# then only "key: value" lines, then ---. Status 1 without one.
+header_end() {  # FILE
+  awk '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") exit 1; next }
+    $0 == "---" { print NR; found = 1; exit }
+    !/^[a-z][a-z-]*: / { exit 1 }
+    END { if (!found) exit 1 }' "$1"
+}
+
+# The value of KEY in the header block of FILE (checked by header_end); status 1 when
+# the block has no such line.
+header_value() {  # FILE KEY
+  awk -v k="$2: " '
+    { sub(/\r$/, "") }
+    NR == 1 { next }
+    $0 == "---" { exit }
+    index($0, k) == 1 { v = substr($0, length(k) + 1); found = 1 }
+    END { if (!found) exit 1; print v }' "$1"
+}
+
+# Writes FILE to OUT with the values of $WORK/header.tsv (key<TAB>value) in its header
+# block, which ends on line END: a line of a key there gets the new value, a key the
+# block lacks is added before the closing ---. Every line after END stays byte for byte.
+set_header() {  # FILE END OUT
+  {
+    awk -F "$TAB" -v end="$2" '
+      NR == FNR { val[$1] = substr($0, length($1) + 2); keys[++n] = $1; next }
+      { sub(/\r$/, "") }
+      FNR == end {
+        for (i = 1; i <= n; i++) if (!(keys[i] in seen)) print keys[i] ": " val[keys[i]]
+        print
+        exit
+      }
+      FNR > 1 {
+        key = substr($0, 1, index($0, ": ") - 1)
+        if (key in val) { print key ": " val[key]; seen[key] = 1; next }
+      }
+      { print }' "$WORK/header.tsv" "$1" &&
+      tail -n "+$(($2 + 1))" "$1"
+  } > "$3"
+}
+
+# The number of proposals in FILE: its level-2 headings outside fenced code blocks. A
+# fence opens with three or more backticks or tildes and closes with at least as many of
+# the same character on a line of their own, so a fence of the other kind inside it —
+# a code block in the body of an issue — neither closes it nor counts.
+count_proposals() {  # FILE
+  awk '
+    function run(s, ch,   n) { n = 0; while (substr(s, n + 1, 1) == ch) n++; return n }
+    {
+      sub(/\r$/, "")
+      c = substr($0, 1, 1)
+      n = (c == "`" || c == "~") ? run($0, c) : 0
+      if (open != "") {
+        if (c == open && n >= len && substr($0, n + 1) ~ /^[ \t]*$/) open = ""
+        next
+      }
+      if (n >= 3) { open = c; len = n; next }
+      if (/^## /) count++
+    }
+    END { print count + 0 }' "$1"
+}
+
+# Writes the header block of a new protocol into a temp file next to its place, then
+# moves it there — an interrupted write leaves no half file.
+log_start() {
+  [ $# -eq 2 ] || usage
+  ls_p=$1
+  ls_kind=$2
+  [ -d "$ls_p" ] || die "project not found: $ls_p"
+  check_kinds "$ls_kind"
+  ls_stamp=$(read_stamp "$ls_p")
+  ls_kit=$(kit_version)
+  # One clock reading for the name and the header, so both name the same day.
+  ls_now=$(date '+%Y-%m-%d %H:%M:%S')
+  ls_base=log-${ls_now%% *}-$ls_stamp-to-$ls_kit
+  ls_name=$ls_base.md
+  ls_n=1
+  while [ -e "$ls_p/$LOG_DIR/$ls_name" ] || [ -L "$ls_p/$LOG_DIR/$ls_name" ]; do
+    ls_n=$((ls_n + 1))
+    ls_name=$ls_base-$ls_n.md
+  done
+  # Only where git keeps the protocol out of the repository (see blocklist).
+  if ! git -C "$ls_p" check-ignore -q "$LOG_DIR/$ls_name" 2> /dev/null; then
+    printf 'not-ignored\n'
+    return 0
+  fi
+  setup_work
+  # The previous protocol: the one with the latest start. Runs that started in the same
+  # second go by name without .md, so that X-2 comes after X (with .md, - sorts before .).
+  for ls_f in "$ls_p/$LOG_DIR"/log-*.md; do
+    [ -f "$ls_f" ] || continue
+    header_end "$ls_f" > /dev/null || continue
+    ls_started=$(header_value "$ls_f" started) || continue
+    ls_state=$(header_value "$ls_f" state) || ls_state=-
+    ls_key=${ls_f##*/}
+    printf '%s\t%s\t%s\n' "$ls_started" "${ls_key%.md}" "$ls_state"
+  done > "$WORK/logs.tsv"
+  ls_prev=$(LC_ALL=C sort "$WORK/logs.tsv" | tail -n 1)
+  if [ -n "$ls_prev" ]; then
+    ls_prev_state=${ls_prev##*"$TAB"}
+    ls_prev=${ls_prev#*"$TAB"}
+    ls_prev=${ls_prev%"$TAB"*}.md
+  else
+    ls_prev=- ls_prev_state=-
+  fi
+  ls_commit=$(git -C "$ls_p" rev-parse --verify -q --short HEAD 2> /dev/null) || ls_commit=none
+  mkdir -p "$ls_p/$LOG_DIR" || die "cannot create $ls_p/$LOG_DIR"
+  ls_tmp=$(mktemp "$ls_p/$LOG_DIR/.log.XXXXXX") || die "cannot write in $ls_p/$LOG_DIR"
+  if ! printf '%s\n' --- "started: $ls_now" "stamp-before: $ls_stamp" \
+    "kit-version: $ls_kit" "kind: $ls_kind" "commit-before: $ls_commit" \
+    "previous-log: $ls_prev" 'state: running' 'stamp-after: -' 'check: -' 'module: -' \
+    'fragments: -' 'host: -' 'visibility: -' --- > "$ls_tmp" ||
+    ! mv "$ls_tmp" "$ls_p/$LOG_DIR/$ls_name"; then
+    rm -f "$ls_tmp"
+    die "could not write $ls_p/$LOG_DIR/$ls_name"
+  fi
+  printf 'log\t%s/%s\n' "$LOG_DIR" "$ls_name"
+  printf 'previous\t%s\t%s\n' "$ls_prev" "$ls_prev_state"
+}
+
+# Sets the header lines of a running protocol (and with --proposals those of
+# proposals.md) in temp files next to them; only when both are ready, they replace the
+# files.
+log_end() {
+  [ $# -eq 4 ] || usage
+  le_p=$1
+  le_log=$2
+  le_state=$3
+  le_check=$4
+  [ -d "$le_p" ] || die "project not found: $le_p"
+  # Right in the protocol folder: a path with another slash could leave it.
+  case $le_log in
+    "$LOG_DIR"/log-*.md) ;;
+    *) die "log-end: no protocol in $LOG_DIR: $le_log" ;;
+  esac
+  case ${le_log#"$LOG_DIR"/} in
+    */*) die "log-end: no protocol in $LOG_DIR: $le_log" ;;
+  esac
+  case $le_state in
+    complete | aborted) ;;
+    *) die "log-end: unknown state \"$le_state\" (complete, aborted)" ;;
+  esac
+  case $le_check in
+    green | red | not-run) ;;
+    *) die "log-end: unknown check \"$le_check\" (green, red, not-run)" ;;
+  esac
+  le_file=$le_p/$le_log
+  [ -f "$le_file" ] || die "log-end: protocol not found: $le_file"
+  le_end=$(header_end "$le_file") || die "log-end: $le_log has no header block"
+  le_was=$(header_value "$le_file" state) || le_was=-
+  [ "$le_was" = running ] || die "log-end: $le_log is not running (state: $le_was)"
+  set_paths "$le_p"
+  setup_work
+  : > "$WORK/values.tsv"
+  if [ -f "$ANS_PATH" ]; then
+    load_answers "$ANS_PATH" > "$WORK/values.tsv" || die "answers are invalid: $ANS_PATH"
+  fi
+  le_stamp=$(read_stamp "$le_p")
+  {
+    printf '%s\t%s\n' state "$le_state" stamp-after "$le_stamp" check "$le_check"
+    for le_key in MODULE FRAGMENTS HOST VISIBILITY; do
+      le_v=$(value_of "$le_key") || le_v=
+      [ -n "$le_v" ] || le_v=-
+      printf '%s\t%s\n' "$(printf '%s' "$le_key" | tr 'A-Z' 'a-z')" "$le_v"
+    done
+  } > "$WORK/header.tsv"
+  le_tmp=$(mktemp "$le_p/$LOG_DIR/.log.XXXXXX") || die "cannot write in $le_p/$LOG_DIR"
+  set_header "$le_file" "$le_end" "$le_tmp" || {
+    rm -f "$le_tmp"
+    die "could not write $le_file"
+  }
+  le_prop=$le_p/$LOG_DIR/proposals.md
+  le_ptmp=
+  le_count=missing
+  if [ "$PROPOSALS" = 1 ] && [ -f "$le_prop" ]; then
+    le_count=$(count_proposals "$le_prop")
+    le_from=$(header_value "$le_file" stamp-before) || le_from=-
+    le_to=$(header_value "$le_file" kit-version) || le_to=-
+    printf '%s\t%s\n' updated "$(date +%Y-%m-%d)" run "$le_from-to-$le_to" \
+      count "$le_count" > "$WORK/header.tsv"
+    le_ptmp=$(mktemp "$le_p/$LOG_DIR/.proposals.XXXXXX") || {
+      rm -f "$le_tmp"
+      die "cannot write in $le_p/$LOG_DIR"
+    }
+    if le_pend=$(header_end "$le_prop"); then
+      set_header "$le_prop" "$le_pend" "$le_ptmp"
+    else
+      { awk -F "$TAB" 'BEGIN { print "---" } { print $1 ": " $2 } END { print "---"; print "" }' \
+        "$WORK/header.tsv" && cat "$le_prop"; } > "$le_ptmp"
+    fi || {
+      rm -f "$le_tmp" "$le_ptmp"
+      die "could not write $le_prop"
+    }
+  fi
+  mv "$le_tmp" "$le_file" || {
+    rm -f "$le_tmp" "$le_ptmp"
+    die "could not write $le_file"
+  }
+  if [ -n "$le_ptmp" ]; then
+    mv "$le_ptmp" "$le_prop" || {
+      rm -f "$le_ptmp"
+      die "could not write $le_prop"
+    }
+  fi
+  printf 'ended\t%s\t%s\n' "$le_log" "$le_state"
+  [ "$PROPOSALS" = 0 ] || printf 'proposals\t%s\n' "$le_count"
+}
+
 cmd=${1:-}
 [ $# -eq 0 ] || shift
 parse_opts "$cmd" "$@"
@@ -5855,5 +6161,7 @@ case $cmd in
   set-mise) set_mise "$@" ;;
   tool-check) tool_check "$@" ;;
   blocklist) blocklist "$@" ;;
+  log-start) log_start "$@" ;;
+  log-end) log_end "$@" ;;
   *) usage ;;
 esac

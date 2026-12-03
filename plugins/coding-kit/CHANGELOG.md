@@ -15,6 +15,30 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.13.0 — unveröffentlicht
+
+Jeder Abgleich bekommt ein Protokoll (F-091). Das Skript legt es an und schließt es ab.
+
+- **`template-sync.sh log-start PROJECT KIND` (neu):** legt das Protokoll eines Laufs von
+  `update-conventions` an —
+  `private/template-migration/log-<Datum>-<Stempel>-to-<Kit-Version>.md`, ohne Stempel
+  mit `none`, bei vergebenem Namen mit `-2`, `-3` …; ein Protokoll wird nie
+  überschrieben. Geschrieben wird nur, wenn Git die Datei ignoriert, sonst meldet der
+  Befehl `not-ignored`. Die neue Datei hat nur ihren Kopfblock: Startzeit, Stempel,
+  Kit-Version, Art des Laufs, Commit davor, das vorige Protokoll (das mit der spätesten
+  Startzeit) und `state: running`. Ausgabe: Pfad und voriges Protokoll mit seinem
+  Zustand.
+- **`template-sync.sh log-end [--answers FILE] [--proposals] PROJECT LOG STATE CHECK`
+  (neu):** schließt ein laufendes Protokoll — Zustand (`complete`, `aborted`), Ergebnis
+  von `just check`, Stempel danach sowie Modul, Fragmente, Host und Sichtbarkeit aus den
+  Antworten. Nur der Kopfblock ändert sich, der Text darunter bleibt Byte für Byte. Mit
+  `--proposals` setzt es auch den Kopfblock der `proposals.md` daneben — Datum und Lauf,
+  der die Vorschläge zuletzt geprüft hat, und ihre Zahl — und stellt ihn voran, wo er
+  fehlt.
+- **`template-sync.sh base-from-history`:** Im eigenen Ordner mit bloßem Namen aufgerufen
+  (`sh template-sync.sh …`), fand das Skript die `plugin.json` daneben nicht, und der
+  Hinweis auf den Klonbefehl nannte statt der Adresse nur einen Platzhalter.
+
 ## 3.12.0 — 2026-12-03
 
 Die Migration des alten Dokumentmodells wird nachweisbar (F-068): Ein neuer Befehl prüft

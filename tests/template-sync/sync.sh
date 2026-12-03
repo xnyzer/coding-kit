@@ -684,6 +684,8 @@ run_sync_cases() {
   refute "base-from-history: not a git checkout refused" ts base-from-history "$TMP/nosnap" 1.0.0 "$TMP/h-z"
   check "base-from-history: no git checkout — the message names the clone command" \
     eval '! ts base-from-history "$TMP/nosnap" 1.0.0 "$TMP/h-z" 2> "$TMP/h-z.err" && grep -q "git clone https://" "$TMP/h-z.err"'
+  check "base-from-history: called by its bare name, the message still names the clone command" \
+    eval '! (cd "${SCRIPT%/*}" && $SH template-sync.sh base-from-history "$TMP/nosnap" 1.0.0 "$TMP/h-z") 2> "$TMP/h-z.err" && grep -q "git clone https://" "$TMP/h-z.err"'
 
   # A small kit history: 9.1.0 changes core/a.txt twice; 9.2.0 bumps and changes the
   # template in one commit; 9.3.0 is bumped first and changes the template later; 9.4.0
