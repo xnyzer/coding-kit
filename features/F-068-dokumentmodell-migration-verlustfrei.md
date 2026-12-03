@@ -298,9 +298,9 @@ darunter — die Zeile selbst steht im Zitatblock.
 - [x] AC-2 — Gegeben eine Fixture mit Vorspann, wenn `migrate` läuft, dann meldet es ihn
   als `unassigned … (preamble)`, jede andere fehlende Zeile als `lost`, und jede
   `unassigned`-Zeile nennt `follows`. Negativ: Zeilen eines `unassigned`-Blocks erscheinen
-  nicht zusätzlich als `lost`. — belegt: Fälle zu Vorspann, `follows`, ausgelassener
-  Status-Zeile und „lines of unassigned blocks are not lost twice“ in
-  `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
+  nicht zusätzlich als `lost`. — belegt: Fälle zu Vorspann, `follows`, einer Zeile, die
+  `migrate` nicht schreibt (freier Text im Index-Block), und „lines of unassigned blocks
+  are not lost twice“ in `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
 - [x] AC-3 — Gegeben Überschriften wie die Beispiele in R4, wenn `migrate` läuft, dann
   ordnet es sie wie dort zu und meldet `assigned` und `nested`. Negativ: die
   Gegenbeispiele aus R4 (Nummer am Anfang mit Verweis; zwei Grundnummern). — belegt:
@@ -312,12 +312,15 @@ darunter — die Zeile selbst steht im Zitatblock.
   ausdrücklichem DROPPED und Verlauf bleibt DROPPED. — belegt: Fälle zu Status-Wörtern
   in `run_heading_status_cases` in `tests/template-sync/migrate.sh`, Gruppe `migrate`
   grün.
-- [ ] AC-5 — Gegeben eine Nummer mit Index-Zeilen ihrer Teilschritte, Done-Zeilen,
+- [x] AC-5 — Gegeben eine Nummer mit Index-Zeilen ihrer Teilschritte, Done-Zeilen,
   einem Status-Absatz über zwei Zeilen und einer abweichenden Überschrift, wenn
   `migrate` läuft, dann stehen alle im Zitatblock wie in R7; Titel und Dateiname folgen
   R8, Daten R9 (auch aus `**Abgeschlossen:**` und der Done-Zeile einer archivierten
   Nummer), der Verlauf R10. Negativ: Ohne passenden Kandidaten meldet es `title`; eine
   Nummer ohne Index-Zeile, Done-Zeile und offenen Eintrag hat keinen Zitatblock.
+  — belegt: Fälle in `run_lossless_cases` (Zitatblock, Titel, Daten, Verlauf,
+  Negativfälle) und die angepassten Fälle zu Done-Zeilen in
+  `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
 - [x] AC-6 — Gegeben eine Done-Tabelle unter „## Erledigt“ mit einer Zeile ohne Nummer
   und eine Tabelle mit F-Nummern ohne Datum in einem anderen Abschnitt, wenn `migrate`
   läuft, dann meldet es die Zeile als `unassigned … (done row)` und lässt die andere
@@ -603,3 +606,42 @@ Altdateien.
     unbekannte Klammer vor der Nummer im Titel.
   - Bis F-068c meldet der Nachweis Status-Zeilen, Index-Zeilen und abweichende
     Überschriften (etwa nach `assigned` oder mit Status-Klammer) als `lost`.
+
+### F-068c — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - R7: Zitatblock unter der H1 (`quote` in `write_feature`) mit den Index-Zeilen samt
+    Teilschritten, den Done-Zeilen, der Überschrift eines offenen Eintrags, die von der
+    H1 abweicht oder deren Titel gemeldet wird, und den Status-Absätzen bis zur nächsten
+    Leerzeile, Überschrift oder Code-Block (`take_paragraph`); sie verlassen die
+    Erfassung.
+  - R8: `pick_title` mit der Titelregel aus `features-index.sh` (`title_faults`,
+    `chars`); Meldung `title <F-NNN> <Gründe|none>`; der Dateiname folgt dem Titel.
+  - R9: geschriebene Daten aus Verlauf, Done-Zeilen auch archivierter Nummern und Zeilen
+    `**<Wort für erledigt>:** <Datum>` (`done_line_date`); Git nur ergänzend.
+  - R10: Sortierung nach Datum, am selben Tag Teilschritte nach Suffix und die Nummer
+    selbst zuletzt (`rank`, `later`); eine Done-Zeile ohne Archiv-Abschnitt wird
+    `### <Nummer> — <Beschreibung> (<Datum>)`.
+  - Tests: `run_lossless_cases`; der unabhängige Wortvergleich zählt Index-Zeilen,
+    Done-Zeilen und Status-Zeilen mit; alle Fixtures enden ohne `lost` außer den
+    `unassigned`-Blöcken. Kopf des Skripts, CHANGELOG 3.12.0.
+- **Entscheidungen:**
+  - Die Beschreibung einer Done-Zeile der Nummer selbst ist Titel-Kandidat nur als
+    Rückfall, wenn es keinen anderen gibt (Entscheidung des Nutzers); ohne jeden
+    Kandidaten meldet `migrate` `title … none`.
+  - Ebenso sind die Überschriften von Teilschritten — offener Eintrag oder ältester
+    Archiv-Abschnitt — nur Rückfall: Im Wettbewerb um den kürzesten Titel benannten sie
+    sonst ein Feature nach einem seiner Teilschritte. R8 nannte den ältesten
+    Archiv-Abschnitt als regulären Kandidaten.
+  - Ist der Titel gemeldet, wird auch eine Überschrift zitiert, die der H1 gleicht: Nach
+    dem Umformulieren in A4 stünde sie sonst nirgends mehr.
+  - Eine Datumszeile zählt nur als `**<Wort>:** <Datum>` mit genau einem Wort für
+    erledigt — „**Fertig bis:**“ ist eine Frist, kein Abschlussdatum.
+- **Abweichung vom Plan:** keine.
+- **Funde:**
+  - Behoben im eigenen Review: Ein Code-Block direkt nach einer Status-Zeile wanderte
+    mit in den Zitatblock.
+  - Behoben nach dem unabhängigen Review: zu weite Datumszeilen; Zitat der Überschrift
+    bei gemeldetem Titel; das Datum einer Done-Zeile ohne schließendes `|` ging
+    verloren (vorhandener Fehler); Beleg für AC-2 nach dem Wegfall des alten Falls;
+    Lesbarkeit der Absatz-Regel, Kopf des Skripts, unbenutzte Variablen.

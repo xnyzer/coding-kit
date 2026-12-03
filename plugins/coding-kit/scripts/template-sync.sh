@@ -142,12 +142,20 @@
 #       the FEATURE-INDEX (a "(→ aufgegangen in F-…)" suffix: SUPERSEDED with
 #       superseded-by; a substep line only names its number); an open entry gives its text
 #       to the intake section, its substeps to the plan; the archive sections of a number
-#       become history entries, oldest first, and a Done row without an archive section
-#       becomes one itself. A Done table is a table of PROGRESS.md outside the
-#       F-entries under a heading with a word done, or one that starts with erledigt,
-#       abgeschlossen or fertig (any case), or whose first row with an F-number ends in a
-#       date; its rows with an F-number are Done rows, any other table stays content.
-#       Headings inside a moved block keep their distance to it.
+#       become history entries and a Done row without an archive section the history
+#       heading <F-number> — <description> (<date>). The history is sorted by date —
+#       an undated entry takes the date before it —, on the same date substeps by their
+#       suffix (numbers in it as numbers) and the entry of the number itself last. A quote
+#       block (> lines) right below the H1 holds, word for word, what the old files said
+#       about the number as a whole: its index lines with those of its substeps, its Done
+#       rows, the heading of an open entry that differs from the H1 or whose title is
+#       listed (it may still change), and each status paragraph (from the **Status:**
+#       line to the next blank line, heading or code fence), which leaves the intake; a
+#       line > parts the groups. A Done table is a table of
+#       PROGRESS.md outside the F-entries under a heading with a word done, or one that
+#       starts with erledigt, abgeschlossen or fertig (any case), or whose first row with
+#       an F-number ends in a date; its rows with an F-number are Done rows, any other
+#       table stays content. Headings inside a moved block keep their distance to it.
 #       Status words, in any case and with a punctuation mark after them: in-progress, in
 #       progress, in arbeit (IN-PROGRESS); done, erledigt, abgeschlossen, fertig (DONE);
 #       dropped, gestrichen, verworfen, abgelehnt, won't-fix, wontfix (DROPPED);
@@ -163,14 +171,21 @@
 #       line, else heading bracket), else of the index — a closing one (DONE, DROPPED,
 #       SUPERSEDED) stays, BACKLOG or PLANNED become IN-PROGRESS once there is history;
 #       else IN-PROGRESS with history and an open entry, DONE with history alone, PLANNED
-#       with substeps, BACKLOG. The title comes from the index line, else from the
-#       heading of the open entry or the archive section of the number (else its oldest
-#       section), without recognized status brackets. created and done are the earliest
-#       and latest date of the history; the git history of the two files fills in the day
-#       a number first appeared (also when earlier) and the day its index line got (DONE).
-#       type is always feature. --sections names the three section headings (default
-#       Intake,Plan,History) in the language of the living docs; --index copies a rendered
-#       features/INDEX.md to OUT with next-feature set.
+#       with substeps, BACKLOG. The title is the shortest candidate that keeps the title
+#       rule of features-index.sh, else the shortest one (listed as title): the index
+#       line, the heading of an open entry and of an archive section of the number itself
+#       — without number, recognized status brackets and a date at the end; without any,
+#       the heading of its first open entry, of its oldest archive section, the
+#       description of a Done row of the number itself, else the number (listed as title
+#       … none). The file name comes from the title. created and done are the earliest
+#       and latest written date — the history, the Done rows also of a number with an
+#       archive section, lines **<word for done>:** <date> such as **Abgeschlossen:**
+#       2026-03-04 in the entries of the number; the git history of the two files fills
+#       in the day a number first appeared (also when earlier) and, without a written
+#       one, the day its index line got (DONE). type is always feature. --sections names
+#       the three section headings (default Intake,Plan,History) in the language of the
+#       living docs; --index copies a rendered features/INDEX.md to OUT with next-feature
+#       set.
 #       Lines: unassigned <file> <from-to> <heading|(preamble)|(done row)> follows
 #       <F-entry before it in the file|-> [candidates <F-NNN,…>] (a block with content
 #       outside every F-entry, e.g. an old "Schritt 1.2"; the text before the first heading
@@ -178,7 +193,8 @@
 #       counts it; a heading that names several numbers), assigned <file> <line> <F-number>
 #       <heading>, nested <file> <line> <F-number> <heading>, conflict <F-NNN> <index
 #       status> <entry status>, status <F-NNN> unknown <word>, empty <F-NNN> (only index
-#       lines), date <F-NNN> <created|done> git, missing <F-NNN>
+#       lines), title <F-NNN> <none|faults: long,colon,hash,start,status>, date <F-NNN>
+#       <created|done> git, missing <F-NNN>
 #       <created|done|superseded-by>, feature <F-NNN> <status> <path> <sources: index,
 #       index-substeps:<n>, open, archive:<n>, done-row:<n>> <origin of the status:
 #       entry:<word>|index:<word>|history|substeps|default>, type feature
@@ -3441,16 +3457,23 @@ migrate() {  # PROJECT OUT
       n_line[nn] = kind "\t" (doc == "p" ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md") "\t" FNR "\t" id "\t" text
     }
 
-    # A row of the old Done table: | F-NNNx | description | date |
-    function done_row(line,    n, c, i, id, desc, d) {
-      n = split(line, c, "|")
+    # A row of the old Done table: | F-NNNx | description | date | — the closing bar
+    # may be missing; a last cell that is no date belongs to the description.
+    function done_row(line,    l, n, c, i, last, id, desc, d) {
+      l = trim(line)
+      sub(/[|][ \t]*$/, "", l)
+      n = split(l, c, "|")
       id = trim(c[2])
-      desc = trim(c[3])
-      for (i = 4; i < n - 1; i++) desc = desc " | " trim(c[i])
-      d = trim(c[n - 1])
-      if (!mg_is_date(d)) d = ""
+      d = trim(c[n])
+      last = n - 1
+      if (!mg_is_date(d)) {
+        d = ""
+        last = n
+      }
+      desc = ""
+      for (i = 3; i <= last; i++) desc = desc (desc == "" ? "" : " | ") trim(c[i])
       nd++
-      d_id[nd] = id; d_desc[nd] = desc; d_date[nd] = d
+      d_id[nd] = id; d_desc[nd] = desc; d_date[nd] = d; d_raw[nd] = trim(line)
       known[mg_id_base(id)] = 1
     }
 
@@ -3487,16 +3510,20 @@ migrate() {  # PROJECT OUT
     # known. The index status comes from a status bracket at the end of the line, else a
     # "(→ aufgegangen in F-…)" bracket there, else a status bracket at its start; the
     # bracket leaves the title, an unknown word in capitals is kept for the listing.
-    function index_line(line,    id, rest, st, w, t, at) {
+    function index_line(line,    raw, id, rest, st, w, t, at) {
       line = trim(line)
       if (line ~ /^next-feature:/) {
         if (match(line, /F-[0-9][0-9][0-9][0-9]*/)) ix_next = substr(line, RSTART, RLENGTH)
         return
       }
+      raw = line
       sub(/^-[ \t]*/, "", line)
       if (!match(line, "^" mg_idre ":?[ \t]+")) return
       id = substr(line, 1, RLENGTH)
       sub(/:?[ \t]+$/, "", id)
+      # The line as written, for the quote block of its number.
+      ix_raw_n[mg_id_base(id)]++
+      ix_raw[mg_id_base(id), ix_raw_n[mg_id_base(id)]] = raw
       if (id != mg_id_base(id)) {
         known[mg_id_base(id)] = 1
         ix_subn[mg_id_base(id)]++
@@ -3675,12 +3702,15 @@ migrate() {  # PROJECT OUT
       printf "next-feature\tF-%03d\n", next_num
     }
 
-    function write_feature(id,    k, b, i, e, t, st, src, e_st, e_w, nh, h, sources, title, created, done, f, plan_from, d, prev, x, y) {
+    function write_feature(id,    k, b, i, j, e, t, st, src, e_st, e_w, nh, sources, title, created, done, f, plan_from, d, prev, x, y) {
       # The explicit status of the entries: the status line of an open entry of the number
-      # itself (before its first substep; the line leaves the intake), else a status
-      # bracket in the heading of such an entry or of an archive section of the number.
+      # itself (before its first substep), else a status bracket in the heading of such an
+      # entry or of an archive section of the number. The paragraph of a status line —
+      # up to the next blank line, heading or code fence — leaves the intake for the quote
+      # block.
       e_st = ""
       e_w = ""
+      sq_n = 0
       for (k = 1; k <= pe_n[id]; k++) {
         b = pe_b[id, k]
         if (b_id[b] != id) continue
@@ -3689,9 +3719,9 @@ migrate() {  # PROJECT OUT
           if (b_infence[b, i] || !match(b_line[b, i], /^\*\*Status:?\*\*:?[ \t]*/)) continue
           t = mg_status_lead(substr(b_line[b, i], RLENGTH + 1))
           if (t == "") continue
-          b_skip[b, i] = 1
           if (t == "?") unknown_status(id, mg_sw)
           else if (e_st == "") { e_st = t; e_w = mg_sw }
+          i = take_paragraph(b, i, e)
         }
       }
       for (k = 1; k <= pe_n[id] + ae_n[id] && e_st == ""; k++) {
@@ -3707,19 +3737,32 @@ migrate() {  # PROJECT OUT
       nh = 0
       for (k = ae_n[id]; k >= 1; k--) {
         b = ae_b[id, k]; nh++
-        h_kind[nh] = "a"; h_ref[nh] = b; h_date[nh] = last_date(b_head[b])
+        h_kind[nh] = "a"; h_ref[nh] = b; h_date[nh] = last_date(b_head[b]); h_rank[nh] = rank(b_id[b], id)
       }
       for (k = 1; k <= nd; k++) {
         if (mg_id_base(d_id[k]) != id || archived(d_id[k])) continue
-        nh++; h_kind[nh] = "d"; h_ref[nh] = k; h_date[nh] = d_date[k]
+        nh++; h_kind[nh] = "d"; h_ref[nh] = k; h_date[nh] = d_date[k]; h_rank[nh] = rank(d_id[k], id)
       }
-      # Undated items take the date before them, then a stable sort by date.
+      # Undated items take the date before them, then a stable sort by date and, on the
+      # same date, by rank.
       prev = ""
       for (i = 1; i <= nh; i++) { h_key[i] = (h_date[i] != "" ? h_date[i] : prev); prev = h_key[i]; h_pos[i] = i }
       for (i = 2; i <= nh; i++) {
         x = h_pos[i]
-        for (j = i - 1; j >= 1 && h_key[h_pos[j]] > h_key[x]; j--) h_pos[j + 1] = h_pos[j]
+        for (j = i - 1; j >= 1 && later(h_pos[j], x); j--) h_pos[j + 1] = h_pos[j]
         h_pos[j + 1] = x
+      }
+
+      # The written dates of the number: its history items, its Done rows also with an
+      # archive section, and lines like **Abgeschlossen:** <date> in its entries.
+      wd_n = 0
+      for (i = 1; i <= nh; i++) if (h_date[i] != "") wd[++wd_n] = h_date[i]
+      for (k = 1; k <= nd; k++)
+        if (mg_id_base(d_id[k]) == id && archived(d_id[k]) && d_date[k] != "") wd[++wd_n] = d_date[k]
+      for (k = 1; k <= pe_n[id] + ae_n[id]; k++) {
+        b = (k <= pe_n[id]) ? pe_b[id, k] : ae_b[id, k - pe_n[id]]
+        for (i = 1; i <= b_n[b]; i++)
+          if (!b_infence[b, i] && (d = done_line_date(b_line[b, i])) != "") wd[++wd_n] = d
       }
 
       # Status, and where it comes from: SUPERSEDED from the index; else the explicit
@@ -3749,29 +3792,18 @@ migrate() {  # PROJECT OUT
       # Only index lines: there is no text to move.
       if (sources ~ /^(index|index-substeps:[0-9]+|index,index-substeps:[0-9]+)$/) printf "empty\t%s\n", id
 
-      # Title: the index line, else the first heading that names the number
-      title = ix_title[id]
-      if (title == "" && pe_n[id]) title = title_of(b_head[pe_b[id, 1]])
-      if (title == "" && ae_n[id]) {
-        # the section of the number itself, else the oldest one
-        b = ae_b[id, ae_n[id]]
-        for (k = 1; k <= ae_n[id]; k++) if (b_id[ae_b[id, k]] == id) { b = ae_b[id, k]; break }
-        title = title_of(b_head[b])
-        sub(/[ \t]*\([^()]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][^()]*\)$/, "", title)
-        sub(/[ \t]*(—|–|-)[ \t]*(DONE[ \t]*)?[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/, "", title)
-      }
-      if (title == "") title = id
+      title = pick_title(id)
 
-      # Dates
+      # Dates: the written ones, then the git history of the old files.
       created = ""
-      for (i = 1; i <= nh; i++) if (h_date[i] != "" && (created == "" || h_date[i] < created)) created = h_date[i]
+      for (i = 1; i <= wd_n; i++) if (created == "" || wd[i] < created) created = wd[i]
       if (git_first[id] != "" && (created == "" || git_first[id] < created)) {
         created = git_first[id]; printf "date\t%s\tcreated\tgit\n", id
       }
       if (created == "") printf "missing\t%s\tcreated\n", id
       done = ""
       if (st == "DONE" || st == "DROPPED" || st == "SUPERSEDED") {
-        for (i = 1; i <= nh; i++) if (h_date[i] > done) done = h_date[i]
+        for (i = 1; i <= wd_n; i++) if (wd[i] > done) done = wd[i]
         if (done == "" && st == "DONE" && git_done[id] != "") { done = git_done[id]; printf "date\t%s\tdone\tgit\n", id }
         if (done == "" && st == "DONE") printf "missing\t%s\tdone\n", id
       }
@@ -3794,6 +3826,27 @@ migrate() {  # PROJECT OUT
       emit("---")
       emit("")
       emit("# " id " — " title)
+
+      # The quote block: what the old files said about the number as a whole, word for
+      # word — its index lines, its Done rows, the heading of an open entry that differs
+      # from the H1 or whose title is listed, the status paragraphs; a line > between the
+      # groups.
+      q_n = 0
+      q_group = ""
+      for (k = 1; k <= ix_raw_n[id]; k++) quote("index", ix_raw[id, k])
+      for (k = 1; k <= nd; k++) if (mg_id_base(d_id[k]) == id) quote("done", d_raw[k])
+      for (k = 1; k <= pe_n[id]; k++) {
+        b = pe_b[id, k]
+        # A listed title is still to be reworded: its heading must survive the new H1.
+        if (b_id[b] == id && (trim(b_head[b]) != id " — " title || title_faults(title) != ""))
+          quote("head", b_head[b])
+      }
+      for (k = 1; k <= sq_n; k++)
+        for (i = 1; i <= sq_len[k]; i++) quote("status" k, sq_line[k, i])
+      if (q_n) {
+        emit("")
+        for (k = 1; k <= q_n; k++) emit(q_line[k])
+      }
 
       # Intake: the open entries up to their first substep
       plan_n = 0
@@ -3846,10 +3899,9 @@ migrate() {  # PROJECT OUT
             span_skip(b, 1, b_n[b])
             if (sp_first) { emit(""); for (i = sp_first; i <= sp_last; i++) emit(shifted(b, i, 3 - b_level[b])) }
           } else {
+            # The row itself stands in the quote block.
             y = h_ref[x]
-            emit("### " d_id[y] (d_date[y] != "" ? " (" d_date[y] ")" : ""))
-            emit("")
-            emit(d_desc[y])
+            emit("### " d_id[y] (d_desc[y] != "" ? " — " d_desc[y] : "") (d_date[y] != "" ? " (" d_date[y] ")" : ""))
           }
         }
       }
@@ -3891,6 +3943,133 @@ migrate() {  # PROJECT OUT
         if (s != "" && s != id && mg_id_base(s) == id) return i
       }
       return b_n[b] + 1
+    }
+
+    # Whether line J of block B ends a status paragraph that started before it: a blank
+    # line, a heading or a code fence.
+    function ends_paragraph(b, j) {
+      return trim(b_line[b, j]) == "" || b_hl[b, j] || b_k[b, j] == "fence"
+    }
+
+    # Moves the status paragraph that starts at line FROM of block B — before line TO —
+    # from the intake into a new group of the quote block; returns its last line.
+    function take_paragraph(b, from, to,    j) {
+      sq_n++
+      sq_len[sq_n] = 0
+      for (j = from; j < to && (j == from || !ends_paragraph(b, j)); j++) {
+        b_skip[b, j] = 1
+        sq_line[sq_n, ++sq_len[sq_n]] = b_line[b, j]
+      }
+      return j - 1
+    }
+
+    # Adds line L of group G to the quote block of the feature being written; a line >
+    # parts it from the group before.
+    function quote(g, l) {
+      if (q_n && g != q_group) q_line[++q_n] = ">"
+      sub(/[ \t]+$/, "", l)
+      q_line[++q_n] = (l == "" ? ">" : "> " l)
+      q_group = g
+    }
+
+    # The order of a history item with F-number HID among the items of number ID with the
+    # same date: substeps by their suffix, numbers in it compared as numbers, the entry
+    # of the number itself last.
+    function rank(hid, id,    s, r) {
+      if (hid == id) return "~"
+      s = substr(hid, length(mg_id_base(hid)) + 1)
+      r = ""
+      while (match(s, /[0-9]+/)) {
+        r = r substr(s, 1, RSTART - 1) sprintf("%06d", substr(s, RSTART, RLENGTH) + 0)
+        s = substr(s, RSTART + RLENGTH)
+      }
+      return r s
+    }
+
+    # Whether history item A comes after item B: a later date, or the same date and a
+    # higher rank.
+    function later(a, b) {
+      return h_key[a] > h_key[b] || (h_key[a] == h_key[b] && h_rank[a] > h_rank[b])
+    }
+
+    # The date of a line **<word for done>:** <date>, such as **Abgeschlossen:**
+    # 2026-03-04 — the bold label is a word for done alone, the date comes right after
+    # it —, else "". A label like **Fertig bis:** gives none.
+    function done_line_date(l,    w, rest) {
+      if (!match(l, /^\*\*[^*]+\*\*/)) return ""
+      w = substr(l, 3, RLENGTH - 4)
+      rest = substr(l, RLENGTH + 1)
+      sub(/:$/, "", w)
+      if (mg_status_lead(w) != "DONE" || mg_sw != w) return ""
+      sub(/^:?[ \t]*/, "", rest)
+      return (match(rest, /^[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]/) ? substr(rest, 1, RLENGTH) : "")
+    }
+
+    # The number of characters of S, counted as features-index.sh counts them.
+    function chars(s) {
+      gsub(/[\200-\277]/, "", s)
+      return length(s)
+    }
+
+    # Why title T breaks the title rule of features-index.sh — long (over 70 characters),
+    # colon, hash, start (a YAML indicator first), status (a status token as the last
+    # word) —, comma-separated; "" when it keeps the rule.
+    function title_faults(t,    r, last) {
+      r = ""
+      if (chars(t) > 70) r = r ",long"
+      if (index(t, ":")) r = r ",colon"
+      if (index(t, "#")) r = r ",hash"
+      if (t ~ /^[][?,{}&*!|>%@`-]/) r = r ",start"
+      last = t
+      sub(/.*[ \t]/, "", last)
+      sub(/^[[(]+/, "", last)
+      sub(/[])]+$/, "", last)
+      if (last ~ /^(BACKLOG|PLANNED|IN-PROGRESS|DONE|DROPPED|SUPERSEDED)$/) r = r ",status"
+      return substr(r, 2)
+    }
+
+    # The title text of entry block B: its heading without number, status brackets and a
+    # date at the end.
+    function block_title(b,    t) {
+      t = title_of(b_head[b])
+      sub(/[ \t]*\([^()]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][^()]*\)$/, "", t)
+      sub(/[ \t]*(—|–|-)[ \t]*(DONE[ \t]*)?[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/, "", t)
+      return t
+    }
+
+    # The title of number ID: the shortest candidate that keeps the title rule, else the
+    # shortest one, listed as title <F-NNN> <faults>. Candidates: the index line, the
+    # heading of an open entry and of an archive section of the number itself. Without
+    # any, the first of: the heading of its first open entry, of its oldest archive
+    # section (both of a substep then), the description of a Done row of the number
+    # itself; without these the number, listed as title <F-NNN> none.
+    function pick_title(id,    c, n, k, t, best) {
+      n = 0
+      if (ix_title[id] != "") c[++n] = ix_title[id]
+      for (k = 1; k <= pe_n[id]; k++)
+        if (b_id[pe_b[id, k]] == id) {
+          if ((t = block_title(pe_b[id, k])) != "") c[++n] = t
+          break
+        }
+      for (k = 1; k <= ae_n[id]; k++)
+        if (b_id[ae_b[id, k]] == id) {
+          if ((t = block_title(ae_b[id, k])) != "") c[++n] = t
+          break
+        }
+      if (!n && pe_n[id] && (t = block_title(pe_b[id, 1])) != "") c[++n] = t
+      if (!n && ae_n[id] && (t = block_title(ae_b[id, ae_n[id]])) != "") c[++n] = t
+      for (k = 1; k <= nd && !n; k++) if (d_id[k] == id && d_desc[k] != "") c[++n] = d_desc[k]
+      if (!n) {
+        printf "title\t%s\tnone\n", id
+        return id
+      }
+      best = ""
+      for (k = 1; k <= n; k++)
+        if (title_faults(c[k]) == "" && (best == "" || chars(c[k]) < chars(best))) best = c[k]
+      if (best != "") return best
+      for (k = 1; k <= n; k++) if (best == "" || chars(c[k]) < chars(best)) best = c[k]
+      printf "title\t%s\t%s\n", id, title_faults(best)
+      return best
     }
   ' "$mg_p/PROGRESS.md" "$mg_archive" > "$WORK/listing"
   cat "$WORK/listing"

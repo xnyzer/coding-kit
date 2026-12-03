@@ -49,6 +49,17 @@ danach.
   ausdrücklicher Status geht dem abgeleiteten vor, ein abschließender bleibt auch mit
   Verlauf, und die Zeile `feature` nennt in einer neuen Spalte, woher der Status kommt;
   fehlt bei SUPERSEDED das Ziel, meldet es `missing … superseded-by`.
+- **`template-sync.sh migrate`, verlustfrei:** Ein Zitatblock unter der Überschrift
+  jeder Feature-Datei hält wörtlich, was die Altdateien über die Nummer sagten: ihre
+  Index-Zeilen samt Teilschritten, ihre Done-Zeilen, eine abweichende Überschrift des
+  offenen Eintrags und den ganzen Status-Absatz. Der Titel ist der kürzeste Kandidat,
+  der die Titelregel erfüllt (Index-Zeile, Überschriften der Nummer selbst); passt
+  keiner, meldet `title` den Grund, ohne jeden Kandidaten `title … none`. Datumsquellen
+  sind auch Zeilen wie `**Abgeschlossen:** <Datum>` und Done-Zeilen einer Nummer mit
+  Archiv-Abschnitt. Der Verlauf ist nach Datum sortiert, am selben Tag Teilschritte nach
+  Buchstabe und die Nummer selbst zuletzt; eine Done-Zeile ohne Archiv-Abschnitt wird
+  eine Überschrift `<Nummer> — <Beschreibung> (<Datum>)`. Bei Altdateien ohne Sonderfälle
+  meldet der Nachweis danach keine verlorene Zeile mehr.
 - **`/coding-kit:update-conventions`:** A4 Schritt 3 erklärt die neuen Zeilen; Schritt 6
   löscht die Altdateien erst, wenn `migrate-check` keinen Verlust mehr meldet oder der
   Nutzer jeden gemeldeten Bereich freigegeben hat; Schritt 7 sucht Verweise auf die
