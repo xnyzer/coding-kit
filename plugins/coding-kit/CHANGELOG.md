@@ -40,10 +40,13 @@ danach.
   HTML-Kommentare zählen als Inhalt; bisher übersprang `migrate` sie still. Am Ende hängt
   es den Nachweis über sein Ergebnis an.
 - **`template-sync.sh migrate`, Nummern und Status:** erkennt Teilschritt-Nummern mit
-  Ziffer oder kombiniert (`F-012b1`, `F-012b/c`). Eine Überschrift, die nur eine Nummer
-  nennt, gehört dieser Nummer (`assigned`); nennt sie mehrere, bleibt sie `unassigned`
-  mit den Kandidaten. Tiefere Überschriften bleiben in ihrem Eintrag, eine fremde Nummer
-  dort meldet `nested`. Status-Wörter auf Deutsch und Englisch, in jeder Schreibung und
+  Ziffer, kombiniert oder mit Bindestrich (`F-012b1`, `F-012b/c`, `F-012c-1`) und in
+  Done-Tabellen auch fett gesetzte Nummern. Eine Überschrift, die nur eine Nummer nennt,
+  gehört dieser Nummer (`assigned`); nennt sie mehrere, bleibt sie `unassigned` mit den
+  Kandidaten. Tiefere Überschriften bleiben in ihrem Eintrag, eine fremde Nummer dort
+  meldet `nested` — im Archiv, dessen Abschnitte die Ebene wechseln können, wird eine
+  tiefere Überschrift in Eintragsform (`F-057 — …`) mit fremder Nummer ein eigener
+  Eintrag. Status-Wörter auf Deutsch und Englisch, in jeder Schreibung und
   auch als Klammer vor dem Titel, setzen den Status (ERLEDIGT → DONE, VERWORFEN →
   DROPPED …); mehrdeutige wie GESCHLOSSEN und unbekannte meldet `status … unknown`. Ein
   ausdrücklicher Status geht dem abgeleiteten vor, ein abschließender bleibt auch mit
@@ -60,10 +63,39 @@ danach.
   Buchstabe und die Nummer selbst zuletzt; eine Done-Zeile ohne Archiv-Abschnitt wird
   eine Überschrift `<Nummer> — <Beschreibung> (<Datum>)`. Bei Altdateien ohne Sonderfälle
   meldet der Nachweis danach keine verlorene Zeile mehr.
-- **`/coding-kit:update-conventions`:** A4 Schritt 3 erklärt die neuen Zeilen; Schritt 6
-  löscht die Altdateien erst, wenn `migrate-check` keinen Verlust mehr meldet oder der
-  Nutzer jeden gemeldeten Bereich freigegeben hat; Schritt 7 sucht Verweise auf die
-  Altdateien mit einem Muster, das das Status-Token `IN-PROGRESS` nicht trifft.
+- **`/coding-kit:update-conventions`:** A4 Schritt 3 erklärt die neuen Zeilen —
+  `assigned`, `nested`, Kandidaten, `status … unknown`, `title` mit Umbenennen der
+  Datei, `missing … superseded-by`, die Herkunft des Status — und sagt, was mit dem
+  Vorspann (als Stand-Absatz unter „Status & where to start“) und einem Ideenblock ohne
+  Nummern geschieht (je Idee eine BACKLOG-Datei, eine Freigabe für alle); viele gleiche
+  Git-Daten deuten auf einen Squash, dann fragt der Skill nach den Daten. Schritt 6
+  prüft die neuen Dateien vor dem Kopieren mit dem Privacy-Lint des Templates (aus dem
+  Projektordner, mit dessen Block- und Allowlist) und löscht die Altdateien
+  erst, wenn `migrate-check` keinen Verlust mehr meldet oder der Nutzer jeden gemeldeten
+  Bereich freigegeben hat; Schritt 7 sucht Verweise mit einem Muster, das das
+  Status-Token `IN-PROGRESS` nicht trifft, und meldet Fundstellen in zurückgestellten
+  Zonen, statt sie umzustellen.
+
+### Template
+
+- **`MANIFEST.md` § Features:** Der Absatz zur Migration beschreibt den Zitatblock, die
+  erkannten Nummern- und Status-Formen, die Datumsquellen und den Nachweis per
+  `migrate-check`. Im Projekt ändert sich dadurch keine Datei.
+- **Nach dem Abgleich:**
+  - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
+    jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem
+    Nachweis.
+  - Schon migrierte Projekte lassen sich nachträglich prüfen. Den Commit, der die
+    Altdateien gelöscht hat, nennt `git log --diff-filter=D -1 --format=%h --
+    PROGRESS.md`; aus dem Commit davor `PROGRESS.md` und `PROGRESS-ARCHIVE.md` in einen
+    Wegwerf-Ordner holen (`git show <commit>^:PROGRESS.md > <ordner>/PROGRESS.md`) und
+    `template-sync.sh migrate-check <ordner> <projekt>` aus dem Plugin aufrufen. Gemeldet
+    werden auch Zeilen, die das alte `migrate` bewusst wegließ (Index-Zeilen,
+    Done-Tabellen, Status-Zeilen), und solche, die seitdem in den Feature-Dateien
+    geändert wurden. Was wirklich fehlt — Vorspann, Text hinter einem Status-Wort, falsch
+    zugeordnete Abschnitte —, von Hand nachtragen. Ein neuer Lauf von `migrate` über die
+    Altdateien zeigt, wohin eine Zeile gehört; seine Dateien ersetzen die seitdem
+    weitergeführten Feature-Dateien nicht.
 
 ## 3.11.0 — 2026-12-03
 

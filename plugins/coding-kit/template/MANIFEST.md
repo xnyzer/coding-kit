@@ -498,14 +498,24 @@ staged and never writes.
 through `/update-conventions`. The mechanical part is `scripts/template-sync.sh migrate`
 in the plugin: every F-number becomes a feature file, word for word — the open entry
 under intake (its open substeps under plan), the archive sections and Done rows of the
-number as history, oldest first; number, title and status from the `FEATURE-INDEX`
-(`→ aufgegangen in …` becomes `SUPERSEDED`), dates from the history and, where none is
-written, from git; `type` is always `feature`. Whatever stands outside an F-entry (an old
-"Schritt 1.2", the recommended order) is listed, never guessed. The skill does what
-needs judgment: it places the order text in the index, shortens titles over 70
-characters, distributes `REQUIREMENTS.md` (goals, non-goals and constraints into the
-overview of `CLAUDE.md`, decisions into an ADR or a feature file, core features without a
-number into new files), and deletes the old files only after the new ones are confirmed.
+number as history, sorted by date; a quote block below the H1 keeps what the old files
+said about the number as a whole (its index lines, Done rows, status paragraph, a
+heading that differs from the title). F-numbers count with any substep suffix
+(`F-012b1`, `F-012c-1`); status words in German and English (`ERLEDIGT`, `VERWORFEN` …)
+set the status, ambiguous ones are listed; the title is the shortest candidate that
+keeps the title rule. Dates come from what is written — the history, Done rows, lines
+like `**Abgeschlossen:** <date>` — and from git: `created` is the earliest of both, `done`
+takes the git day only when nothing is written; `type` is always `feature`.
+Whatever stands outside an F-entry (an old "Schritt 1.2", the recommended order, the
+text before the first heading) is listed, never guessed. `template-sync.sh
+migrate-check` proves the result: every content line of the old files must stand in a
+feature file or a file it moved to. The skill does what needs judgment: it places the
+order text in the index, rewords the titles `migrate` lists, asks about ambiguous status
+words and unassigned blocks, turns a list of ideas without numbers into backlog files,
+distributes `REQUIREMENTS.md` (goals, non-goals and constraints into the overview of
+`CLAUDE.md`, decisions into an ADR or a feature file, core features without a number
+into new files), and deletes the old files only when the proof finds nothing lost — or
+the user released each range it lists — and the new files are confirmed.
 
 ## Seed sections
 

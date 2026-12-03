@@ -569,6 +569,27 @@ EOF
   check "migrate: and the number itself last" mg_before mgq F-040 '### F-040b — Teil b (2026-04-02)' '### F-040 — Zwischenstand (2026-04-02)'
   check "migrate: a done row without a closing bar keeps its date" mg_has mgq F-044 '### F-044 — Neue Liste (2026-04-07)'
 
+  # Forms found in real old files: numbers in bold and with hyphen suffixes, and archive
+  # sections that change their level.
+  rm -rf "${TMP:?}/mgv.p"
+  mkdir -p "$TMP/mgv.p"
+  printf '%s\n' '# demo' '' '## Erledigt' '' '| Schritt | Beschreibung | Datum |' '|---|---|---|' \
+    '| **F-060** | **Fett gesetzt** | 2026-05-01 |' '| F-061c-1 | Teil c1 | 2026-05-02 |' '' \
+    '<!-- FEATURE-INDEX' 'next-feature: F-070' 'F-061 Liste' '-->' > "$TMP/mgv.p/PROGRESS.md"
+  printf '%s\n' '# demo — Progress Archive' '' '## F-061 — Liste (2026-05-03)' '' 'Text zu F-061.' '' \
+    '### F-062 — Neu auf Ebene drei (2026-05-04)' '' 'Text zu F-062.' '' '#### Folge für F-063' '' \
+    'Notiz.' '' '## F-061b-2 — Teil b2 (2026-05-02)' '' 'Text b2.' > "$TMP/mgv.p/PROGRESS-ARCHIVE.md"
+  check "migrate with real-world forms runs" mg_run mgv
+  check "migrate: a number in bold is a done row" mg_line mgv "$(printf 'feature\tF-060\tDONE\tfeatures/F-060-fett-gesetzt.md\tdone-row:1\thistory')"
+  check "migrate: a hyphen suffix is a substep" mg_line mgv "$(printf 'feature\tF-061\tDONE\tfeatures/F-061-liste.md\tindex,archive:2,done-row:1\thistory')"
+  check "migrate: substeps with hyphen suffixes in order" \
+    eval 'mg_before mgv F-061 "### F-061b-2 — Teil b2 (2026-05-02)" "### F-061c-1 — Teil c1 (2026-05-02)" &&
+      mg_before mgv F-061 "### F-061c-1 — Teil c1 (2026-05-02)" "### F-061 — Liste (2026-05-03)"'
+  check "migrate: a deeper archive section of another number is its own entry" mg_line mgv "$(printf 'feature\tF-062\tDONE\tfeatures/F-062-neu-auf-ebene-drei.md\tarchive:1\thistory')"
+  check "migrate: a mention below it stays nested" mg_line mgv "$(printf 'nested\tPROGRESS-ARCHIVE.md\t11\tF-063\tFolge für F-063')"
+  refute "migrate: and makes no file" grep -q '^feature	F-063' "$TMP/mgv.tsv"
+  check "migrate: nothing of the real-world forms lost" mg_line mgv "$(printf 'lost-lines\t0')"
+
   # A line migrate does not write — free text in the index block — is lost in its listing.
   rm -rf "${TMP:?}/mgl.p"
   mkdir -p "$TMP/mgl.p"

@@ -2,10 +2,10 @@
 id: F-068
 title: Dokumentmodell-Migration verlustfrei und nachweisbar machen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-03
 depends-on:
 superseded-by:
 ---
@@ -327,15 +327,19 @@ darunter — die Zeile selbst steht im Zitatblock.
   Tabelle als Inhalt stehen. Negativ: Keine Zeile der anderen Tabelle wird Done-Zeile.
   — belegt: Fälle zu Done-Tabellen (`run_done_table_cases`) in
   `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
-- [ ] AC-7 — Gegeben die Texte von A4, wenn ein Lauf migriert, dann folgt er R3 und R12;
+- [x] AC-7 — Gegeben die Texte von A4, wenn ein Lauf migriert, dann folgt er R3 und R12;
   Kopf des Skripts, MANIFEST § Features und CHANGELOG beschreiben `migrate-check` und
   das neue Verhalten. Negativ: Kein Weg in A4 löscht die Altdateien, solange `lost`
-  ohne Freigabe offen ist.
-- [ ] AC-8 — Gegeben die Altdateien eines echten Downstream-Projekts aus seiner
+  ohne Freigabe offen ist. — belegt: Texte in A4 Schritt 3, 5, 6 und 7 der
+  update-conventions, Kopf von `template-sync.sh`, MANIFEST § Features und CHANGELOG
+  3.12.0 mit `### Template`; nur A4 Schritt 6 löscht die Altdateien; `just check-all`
+  und `just version-rule` grün.
+- [x] AC-8 — Gegeben die Altdateien eines echten Downstream-Projekts aus seiner
   Git-Historie, in einer Wegwerf-Kopie außerhalb des Kit-Repos, wenn `migrate` und
   `migrate-check` laufen, dann ist jede Meldung beabsichtigt (Vorspann, alte Formate,
   mehrdeutige Wörter) und kein `lost` stammt aus einem Fehler des Skripts. Im Verlauf
-  stehen nur Zahlen, keine Namen.
+  stehen nur Zahlen, keine Namen. — belegt: Probe von Hand an sechs
+  Downstream-Projekten (Verlauf F-068d), 0 verlorene Zeilen, jede Meldung beabsichtigt.
 
 ### Randfälle
 
@@ -645,3 +649,56 @@ Altdateien.
     bei gemeldetem Titel; das Datum einer Done-Zeile ohne schließendes `|` ging
     verloren (vorhandener Fehler); Beleg für AC-2 nach dem Wegfall des alten Falls;
     Lesbarkeit der Absatz-Regel, Kopf des Skripts, unbenutzte Variablen.
+
+### F-068d — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - A4 in update-conventions (R12): Schritt 3 erklärt `assigned`, `nested`, Kandidaten,
+    `status … unknown`, `title` mit Umbenennen der Datei, `missing … superseded-by`, die
+    Herkunft des Status und `index-substeps`, dazu den Vorspann als Stand-Absatz unter
+    „Status & where to start“, den Ideenblock als BACKLOG-Dateien mit einer Freigabe und
+    den Hinweis auf einen Squash; Schritt 5 mit der Ideen-Gruppe; Schritt 6 mit dem
+    Privacy-Lint des Templates aus dem Projektordner vor dem Kopieren; Schritt 7 nennt
+    Links und meldet Fundstellen in zurückgestellten Zonen.
+  - Kopf des Skripts, MANIFEST § Features (Absatz zur Migration), CHANGELOG 3.12.0 mit
+    `### Template` und dem Weg zur nachträglichen Prüfung schon migrierter Projekte
+    (EC-11).
+  - Aus der Probe: Suffixe mit Bindestrich (`F-012c-1`, `F-008-2e`) in `mg_idre`;
+    `mg_id_base` ohne `match`; fett, kursiv oder als Code gesetzte Nummern in
+    Done-Tabellen (`mg_row_id`); im Archiv beginnt eine tiefere Überschrift in
+    Eintragsform mit fremder Nummer ihren eigenen Eintrag (`mg_heading`, `mg_hform`);
+    Fälle in `tests/template-sync/migrate.sh` (Formen aus echten Altdateien), vorher
+    rot.
+  - AC-8 von Hand: die Altdateien von sechs Downstream-Projekten aus ihrer
+    Git-Historie, in Wegwerf-Kopien außerhalb des Kit-Repos — 465 Nummern, 0 verlorene
+    Zeilen; gemeldet 139 `unassigned` (davon 67 Done-Zeilen in alten Formaten oder mit
+    Bereichsangaben, sonst Vorspann, Reihenfolge, Prosa und Abschnitte ohne F-Nummer),
+    9 `nested` (Erwähnungen im Text), 2 `assigned`, 1 mehrdeutiges Status-Wort, 127
+    Titel nach der Titelregel. Nachträgliche Prüfung (EC-11) gegen die heutigen
+    Feature-Dateien: 45 bis 591 Zeilen je Projekt.
+- **Entscheidungen:**
+  - Im Archiv wird eine tiefere Überschrift in Eintragsform (Nummer, dann Gedankenstrich
+    oder Doppelpunkt) mit fremder Nummer ein eigener Eintrag; in PROGRESS.md gilt R4
+    unverändert. Entscheidung des Nutzers nach der Probe: In zwei Projekten wechselten
+    die Archiv-Abschnitte die Ebene, 93 Verläufe wären sonst beim Eintrag davor
+    gelandet.
+  - Teilschritt-Suffixe mit Bindestrich und fett gesetzte Nummern in Done-Tabellen
+    zählen als F-Nummern — Formen aus echten Altdateien, im Sinn von R4 und R6.
+  - R2 Nr. 6, Klarstellung: Der FEATURE-INDEX-Block gehört zu keinem Abschnitt, wie bei
+    `migrate`; eine Überschrift, unter der bis zu ihm nur Struktur und Done-Zeilen
+    stehen, ist eine Sammel-Überschrift.
+  - A4 nimmt immer den Privacy-Lint des Templates: Die Fassung eines Altprojekts kann
+    Pfade unter `/private/` noch überspringen.
+  - Ein neuer Lauf über schon migrierte Projekte ersetzt deren Feature-Dateien nicht;
+    die Nachprüfung zeigt, was fehlt, nachgetragen wird gezielt (Hinweis im CHANGELOG,
+    Nicht-Ziel).
+- **Abweichung vom Plan:** Die Probe an echten Daten deckte drei Lücken in R4 und R6 und
+  einen Fehler in `migrate-check` auf; behoben in diesem Schritt, weil AC-8 sonst
+  verfehlt worden wäre.
+- **Funde:**
+  - Behoben: Ein FEATURE-INDEX-Block direkt unter einer Sammel-Überschrift machte diese
+    für `migrate-check` zu verlorenem Inhalt (seit F-068a).
+  - Behoben nach dem unabhängigen Review: Privacy-Lint aus dem Template, Datumsquellen
+    im MANIFEST, Hinweis zur alten Überschrift bei Titeln aus dem Archiv.
+  - Möglicher Folgebedarf: eine geführte Nachprüfung schon migrierter Projekte im Skill
+    — nur auf Wunsch eine neue F-Nummer.

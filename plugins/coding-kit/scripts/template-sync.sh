@@ -131,31 +131,35 @@
 #       FEATURE-INDEX block and PROGRESS-ARCHIVE.md of PROJECT — into one feature file per
 #       F-number, OUT/features/F-NNN-<short name>.md (OUT missing or empty; MANIFEST
 #       § Features), word for word. An F-number is F-NNN with an optional substep suffix of
-#       lower-case letters and digits, also combined (F-012b, F-012b1, F-012b/c); its
-#       number is F-NNN. A heading starting with an F-number (after a status bracket in
-#       front of it) is an entry of that number, a substep with a suffix; without one, a
-#       heading that names a single number anywhere is its entry too (listed as
-#       assigned), one that names several stays outside every entry (its candidates
-#       listed). A heading deeper than its entry stays in it, whatever number it names; one
-#       that would be an entry of another number at the level of the entries (by its
-#       start or its only number) is listed as nested. Number, title and status come from
-#       the FEATURE-INDEX (a "(→ aufgegangen in F-…)" suffix: SUPERSEDED with
-#       superseded-by; a substep line only names its number); an open entry gives its text
-#       to the intake section, its substeps to the plan; the archive sections of a number
-#       become history entries and a Done row without an archive section the history
-#       heading <F-number> — <description> (<date>). The history is sorted by date —
-#       an undated entry takes the date before it —, on the same date substeps by their
-#       suffix (numbers in it as numbers) and the entry of the number itself last. A quote
-#       block (> lines) right below the H1 holds, word for word, what the old files said
-#       about the number as a whole: its index lines with those of its substeps, its Done
-#       rows, the heading of an open entry that differs from the H1 or whose title is
-#       listed (it may still change), and each status paragraph (from the **Status:**
-#       line to the next blank line, heading or code fence), which leaves the intake; a
-#       line > parts the groups. A Done table is a table of
-#       PROGRESS.md outside the F-entries under a heading with a word done, or one that
-#       starts with erledigt, abgeschlossen or fertig (any case), or whose first row with
-#       an F-number ends in a date; its rows with an F-number are Done rows, any other
-#       table stays content. Headings inside a moved block keep their distance to it.
+#       lower-case letters and digits, also combined and in parts after a hyphen (F-012b,
+#       F-012b1, F-012b/c, F-012c-1, F-008-2e), in a table cell also in bold, italics or as
+#       code; its number is F-NNN. A heading starting with an F-number (after a status
+#       bracket in front of it) is an entry of that number, a substep with a suffix;
+#       without one, a heading that names a single number anywhere is its entry too
+#       (listed as assigned), one that names several stays outside every entry (its
+#       candidates listed). A heading deeper than its entry stays in it, whatever number
+#       it names — in the archive, whose sections may change their level, except one in
+#       the form of an entry (a dash or colon after the number) of another number, which
+#       starts that entry; a heading that stays and would be an entry of another number at
+#       the level of the entries (by its start or its only number) is listed as nested.
+#       Number, title and status come from the FEATURE-INDEX (a "(→ aufgegangen in F-…)"
+#       suffix: SUPERSEDED with superseded-by; a substep line only names its number); an
+#       open entry gives its text to the intake section, its substeps to the plan; the
+#       archive sections of a number become history entries and a Done row without an
+#       archive section the history heading <F-number> — <description> (<date>). The
+#       history is sorted by date — an undated entry takes the date before it —, on the
+#       same date substeps by their suffix (numbers in it as numbers) and the entry of the
+#       number itself last. A quote block (> lines) right below the H1 holds, word for
+#       word, what the old files said about the number as a whole: its index lines with
+#       those of its substeps, its Done rows, the heading of an open entry that differs
+#       from the H1 or whose title is listed (it may still change), and each status
+#       paragraph (from the **Status:** line to the next blank line, heading or code
+#       fence), which leaves the intake; a line > parts the groups. A Done table is a
+#       table of PROGRESS.md outside the F-entries under a heading with a word done, or
+#       one that starts with erledigt, abgeschlossen or fertig (any case), or whose first
+#       row with an F-number ends in a date; its rows with an F-number are Done rows, any
+#       other table stays content. Headings inside a moved block keep their distance to
+#       it.
 #       Status words, in any case and with a punctuation mark after them: in-progress, in
 #       progress, in arbeit (IN-PROGRESS); done, erledigt, abgeschlossen, fertig (DONE);
 #       dropped, gestrichen, verworfen, abgelehnt, won't-fix, wontfix (DROPPED);
@@ -212,12 +216,13 @@
 #       next-feature: and features: lines of the FEATURE-INDEX block, section zones with
 #       their text (a zone without its closing marker is no zone), the header row (without
 #       an F-number) and separator of a table, and collection headings — headings without
-#       an F-number under which only structure and rows of a Done table (see migrate)
-#       stand. Every other line is content, in a code block too. Lines: zone <file> <name>
-#       <from-to> per zone left out; lost <file> <from-to> <first line> per run of lost
-#       lines — structure between them does not end a run, tabs become blanks, a line kept
-#       fewer times than written is lost from its later occurrences on; lost-lines
-#       <count>. Exit status 1 when a line is lost. Nothing is written.
+#       an F-number under which only structure, rows of a Done table (see migrate) and
+#       the FEATURE-INDEX block stand. Every other line is content, in a code block too.
+#       Lines: zone <file> <name> <from-to> per zone left out; lost <file> <from-to>
+#       <first line> per run of lost lines — structure between them does not end a run,
+#       tabs become blanks, a line kept fewer times than written is lost from its later
+#       occurrences on; lost-lines <count>. Exit status 1 when a line is lost. Nothing is
+#       written.
 #   settings CONFIG
 #       Reads CONFIG/settings.json, the user settings of Claude Code (CONFIG is the
 #       config folder, ~/.claude or $CLAUDE_CONFIG_DIR). Lines: file
@@ -2982,8 +2987,8 @@ function mg_kind(l, doc,    t) {
 
 BEGIN {
   # An F-number: F-NNN, then a substep suffix of lower-case letters and digits, also
-  # combined (F-012b, F-012b1, F-012b/c).
-  mg_idre = "F-[0-9][0-9][0-9][0-9]*([a-z][a-z0-9]*(/[a-z][a-z0-9]*)*)?"
+  # combined and in parts after a hyphen (F-012b, F-012b1, F-012b/c, F-012c-1, F-008-2e).
+  mg_idre = "F-[0-9][0-9][0-9][0-9]*([a-z][a-z0-9]*|-[a-z0-9][a-z0-9]*)*(/[a-z][a-z0-9]*)*"
   # The status words of the old files and the token each names; a status line is read
   # against them in this order.
   mg_sn = split("in progress=IN-PROGRESS|in-progress=IN-PROGRESS|in arbeit=IN-PROGRESS|" \
@@ -3062,16 +3067,20 @@ function mg_head_id(t,    id, rest) {
   id = substr(t, 1, RLENGTH)
   rest = substr(t, RLENGTH + 1)
   if (rest != "" && rest !~ /^([ :.,-]|—|–)/) return ""
+  # The form of an entry heading: a dash or a colon follows the number.
+  mg_hform = (rest ~ /^[ \t]*(—|–|-|:)/)
   sub(/^[ \t]+/, "", rest)
   sub(/^(—|–|-|:)[ \t]*/, "", rest)
   mg_hrest = rest
   return id
 }
 
-# The number an F-number belongs to: F-012b1 → F-012.
-function mg_id_base(id) {
-  sub(/[a-z].*$/, "", id)
-  return id
+# The number an F-number belongs to: F-012b1 → F-012, F-008-2e → F-008.
+function mg_id_base(id,    s) {
+  # sub, not match: a caller may still need RSTART and RLENGTH of its own match.
+  s = id
+  sub(/^F-[0-9]+/, "", s)
+  return substr(id, 1, length(id) - length(s))
 }
 
 # The F-numbers anywhere in T: returns how many numbers they belong to; mg_bl lists
@@ -3094,21 +3103,28 @@ function mg_ids(t,    id, b, seen) {
   return mg_nb
 }
 
-# What a heading at level LVL with text T does, inside an F-entry at level ELEV of number
-# EBASE (ELEV 0 outside every entry), INHEAD 1 while only the file title stood before it:
-# stay — it stays in its entry, whatever number it names, or a level-1 heading in the
-# head; entry — it starts the entry of mg_hid, the F-number at its start (mg_how start)
-# or the only number it names (mg_how one); other — a block outside every entry. mg_hnest
-# is the number of another entry that a heading which stays would start outside an
-# entry (by its start or its only number); mg_hcand lists the numbers of a heading that
-# names several.
-function mg_heading(lvl, t, elev, ebase, inhead,    id) {
+# What a heading at level LVL with text T in the old file DOC (p, a) does, inside an
+# F-entry at level ELEV of number EBASE (ELEV 0 outside every entry), INHEAD 1 while only
+# the file title stood before it: stay — it stays in its entry, whatever number it names,
+# or a level-1 heading in the head; entry — it starts the entry of mg_hid, the F-number at
+# its start (mg_how start) or the only number it names (mg_how one); other — a block
+# outside every entry. In the archive, whose sections may change their level, a deeper
+# heading in the form of an entry (F-057 — …) of another number starts its entry too.
+# mg_hnest is the number of another entry that a heading which stays would start outside
+# an entry (by its start or its only number); mg_hcand lists the numbers of a heading
+# that names several.
+function mg_heading(lvl, t, elev, ebase, inhead, doc,    id) {
   mg_hid = ""
   mg_how = ""
   mg_hnest = ""
   mg_hcand = ""
   id = mg_head_id(t)
   if (elev && lvl > elev) {
+    if (doc == "a" && id != "" && mg_hform && mg_id_base(id) != ebase) {
+      mg_hid = id
+      mg_how = "start"
+      return "entry"
+    }
     if (id == "" && mg_ids(t) == 1) id = mg_id1
     if (id != "" && mg_id_base(id) != ebase) mg_hnest = id
     return "stay"
@@ -3128,11 +3144,12 @@ function mg_heading(lvl, t, elev, ebase, inhead,    id) {
   return "other"
 }
 
-# The F-number in the first cell of table row L, or "".
+# The F-number in the first cell of table row L, also set in bold, italics or as code
+# (| **F-012** |), or "".
 function mg_row_id(l,    c) {
-  if (!match(l, "^[ \t]*[|][ \t]*" mg_idre "[ \t]*[|]")) return ""
+  if (!match(l, "^[ \t]*[|][ \t]*[*_`]*" mg_idre "[*_`]*[ \t]*[|]")) return ""
   c = substr(l, RSTART, RLENGTH)
-  gsub(/[| \t]/, "", c)
+  gsub(/[|*_` \t]/, "", c)
   return c
 }
 
@@ -3254,7 +3271,7 @@ check_lines() {  # PROJECT TARGETS SKIP
         match($0, /^#+ /)
         lvl = RLENGTH - 1
         head = substr($0, RLENGTH + 1)
-        if (mg_heading(lvl, head, elev, ebase, inhead) != "stay") {
+        if (mg_heading(lvl, head, elev, ebase, inhead, doc) != "stay") {
           inhead = 0
           elev = (mg_hid != "") ? lvl : 0
           ebase = mg_id_base(mg_hid)
@@ -3277,11 +3294,13 @@ check_lines() {  # PROJECT TARGETS SKIP
     END {
       for (i = 1; i <= n; i++)
         if (K[i] == "row" && t_out[T[i]] && (mg_done_head(t_head[T[i]]) || t_date[T[i]])) K[i] = "drow"
+      # A collection heading: no F-number, below it only structure, Done rows and the
+      # lines of the FEATURE-INDEX block, which migrate never counts to a section.
       for (i = 1; i <= n; i++) {
         if (K[i] != "head" || L[i] ~ /F-[0-9][0-9][0-9]/) continue
         coll = 1
         for (j = i + 1; j <= n && F[j] == F[i] && K[j] != "head" && K[j] != "h1"; j++)
-          if (content(K[j]) && K[j] != "drow") {
+          if (content(K[j]) && K[j] != "drow" && K[j] != "iline") {
             coll = 0
             break
           }
@@ -3435,7 +3454,7 @@ migrate() {  # PROJECT OUT
     # of a heading that names several are kept for the listing.
     function heading(level, text,    act) {
       act = mg_heading(level, text, (b_kind[cur] == "entry" ? b_level[cur] : 0), b_base[cur],
-        b_kind[cur] == "head")
+        b_kind[cur] == "head", doc)
       if (mg_hnest != "") note("nested", mg_hnest, text)
       if (act == "stay") {
         add_line(level)
@@ -3463,7 +3482,7 @@ migrate() {  # PROJECT OUT
       l = trim(line)
       sub(/[|][ \t]*$/, "", l)
       n = split(l, c, "|")
-      id = trim(c[2])
+      id = mg_row_id(line)
       d = trim(c[n])
       last = n - 1
       if (!mg_is_date(d)) {

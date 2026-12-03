@@ -504,16 +504,45 @@ werden nach dem Übernehmen gelöscht.
 3. **Skript:** `sh <skript> migrate --index <tmp>/seeds/features/INDEX.md --sections
    <drei Namen, kommagetrennt> <projekt> <tmp>/migrate` — es liest nur, schreibt nach
    `<tmp>/migrate/features/` und listet (Kopf des Skripts):
-   - `feature` — je Nummer Status, Datei und Quellen; daraus die Gesamtliste.
+   - `feature` — je Nummer Status, Datei, Quellen (`index`, `index-substeps:<n>`,
+     `open`, `archive:<n>`, `done-row:<n>`) und woher der Status kommt (`entry:<Wort>`,
+     `index:<Wort>`, `history`, `substeps`, `default`); daraus die Gesamtliste.
    - `unassigned` — Blöcke außerhalb jedes F-Eintrags, mit Zeilenbereich und dem
-     F-Eintrag davor (`follows`): `(preamble)` ist der Text vor der ersten Überschrift
-     unter dem Titel, `(done row)` eine Zeile einer Done-Tabelle ohne F-Nummer. Die
-     **empfohlene Reihenfolge** kommt in den gleichnamigen Abschnitt von
-     `<tmp>/migrate/features/INDEX.md`: nur offene Features, je Nummer ein Halbsatz
-     Begründung, Stand-Datum heute (Inhalt übernehmen, nicht neu erfinden). Für alles
-     andere (Alt-Formate wie „Schritt 1.2", Erläuterungen, fremde Reihen) mit dem Nutzer
-     klären: in eine Feature-Datei (wortgetreu, z. B. unter Verlauf), als ADR, nach
-     `docs/` — oder weglassen, weil Git es behält. Nie raten, welcher Nummer etwas gehört.
+     F-Eintrag davor (`follows`); `candidates` nennt die Nummern einer Überschrift, die
+     mehrere nennt — fragen, welcher der Block gehört. Die **empfohlene Reihenfolge**
+     kommt in den gleichnamigen Abschnitt von `<tmp>/migrate/features/INDEX.md`: nur
+     offene Features, je Nummer ein Halbsatz Begründung, Stand-Datum heute (Inhalt
+     übernehmen, nicht neu erfinden). Für alles andere (Alt-Formate wie „Schritt 1.2",
+     Erläuterungen, fremde Reihen) mit dem Nutzer klären: in eine Feature-Datei
+     (wortgetreu, z. B. unter Verlauf), als ADR, nach `docs/` — oder weglassen, weil Git
+     es behält. Nie raten, welcher Nummer etwas gehört.
+     - `(preamble)` — der Text vor der ersten Überschrift unter dem Titel: Beschreibt er
+       den aktuellen Stand (etwa einen Release-Stand), als Absatz unter „Status & where
+       to start“ der CLAUDE.md vorschlagen; sonst wie oben.
+     - `(done row)` — eine Zeile einer Done-Tabelle ohne erkennbare F-Nummer (alte
+       Formate wie „1.2“, Bereiche wie „F-016a–e“): wortgetreu in den Verlauf der
+       passenden Nummer oder weglassen — fragen, nie raten.
+     - **Ideenblock** — ein Block ohne Nummern, der Ideen sammelt (etwa „Feature
+       ideas“): je Idee eine Datei mit Status `BACKLOG` in `<tmp>/migrate/features`
+       (Format wie `/coding-kit:add-feature` § 4, der Text der Idee wörtlich in der
+       Erfassung, Titel nach der Titelregel, Nummern ab `next-feature`, das im Index
+       mitzählt); in Schritt 5 eine eigene Gruppe mit einer Freigabe.
+   - `assigned` — eine Überschrift ohne Nummer am Anfang, die nur eine Nummer nennt
+     (etwa „Umbau F-013 Login“), ist deren Eintrag: zeigen; ordnet der Nutzer sie anders
+     zu, den Block von Hand umhängen — die Prüfung in Schritt 6 sieht, dass nichts fehlt.
+   - `nested` — eine tiefere Überschrift, die auf Eintragsebene zu einer anderen Nummer
+     gehörte, blieb in ihrem Eintrag (im Archiv wird eine in Eintragsform, etwa
+     „F-057 — …“, ein eigener Eintrag): zeigen; gehört sie zur anderen Nummer, von Hand
+     umhängen.
+   - `status … unknown` — ein Status-Wort, das das Skript nicht zuordnet (mehrdeutig wie
+     GESCHLOSSEN oder unbekannt): einmal je Wort fragen, welcher Status gemeint ist, und
+     die Kopfblöcke der betroffenen Nummern setzen.
+   - `title` — der Titel verletzt die Titelregel (`long`, `colon`, `hash`, `start`,
+     `status`) oder es gab keinen Kandidaten (`none`): nach der Titelregel umformulieren
+     bzw. aus dem Inhalt finden und als Vorschlag zeigen; nach Freigabe den Kopfblock
+     ändern und die Datei auf den neuen Kurznamen umbenennen (`F-NNN-<kurzname>.md`). Die
+     H1 zieht Schritt 4 nach; die alte Überschrift bleibt erhalten — die eines offenen
+     Eintrags im Zitatblock, die eines Archiv-Abschnitts im Verlauf.
    - `requirements` — `REQUIREMENTS.md` verteilen: Ziele, Nicht-Ziele und
      Rahmenbedingungen in die drei Ziel-Abschnitte im Überblick der CLAUDE.md (Sprache
      der CLAUDE.md-Prosa); Decision-Log-Einträge als ADR, wenn sie das Projekt prägen,
@@ -522,10 +551,13 @@ werden nach dem Übernehmen gelöscht.
      hoch); offene Fragen als `- [ ] [CLARIFY] …` in die betroffene Datei.
    - `conflict` — Index und offener Eintrag nennen verschiedene Status: zeigen, der
      Nutzer entscheidet.
-   - `empty` — eine Nummer nur mit Index-Zeile: so lassen (die Datei trägt einen
+   - `empty` — eine Nummer nur mit Index-Zeilen: so lassen (die Datei trägt einen
      Vermerk), Inhalt ergänzen oder `DROPPED` mit Grund.
-   - `date … git` — das Datum stammt aus der Git-Historie; nur erwähnen. `missing` —
-     kein Datum zu finden: fragen.
+   - `date … git` — das Datum stammt aus der Git-Historie; nur erwähnen. Tragen viele
+     Nummern dasselbe Git-Datum, war das vermutlich ein zusammengefasster Commit
+     (Squash): das sagen und nach den Daten fragen. `missing` — kein Datum zu finden:
+     fragen; `missing … superseded-by` — `SUPERSEDED` ohne Ziel: nach der Nummer fragen,
+     in der das Feature aufging.
    - `type feature <Anzahl>` — alle Dateien tragen `type: feature`; erwähnen, Änderungen
      nur auf Wunsch.
    - `lost` — der Nachweis (`migrate-check`, Kopf des Skripts) über das Ergebnis: Zeilen
@@ -536,24 +568,29 @@ werden nach dem Übernehmen gelöscht.
      Prüfung als Datei) oder weglassen — nie still übergehen.
    - `zone` — Zonen des alten Templates in den Altdateien; ihr Text stammt nicht vom
      Projekt und zählt nicht. Nur erwähnen.
-   Titel, die Schritt 4 meldet (über 70 Zeichen, Doppelpunkt, `#` oder Sonderzeichen am
-   Anfang — aus Überschriften wie „F-012 — Bereich: Thema" entstehen solche oft), nach der
-   Titelregel umformulieren und als Vorschlag zeigen. Geändert werden in `<tmp>/migrate`
-   nur Kopfblöcke, die Reihenfolge und vom Nutzer bestätigte Zuordnungen — der
-   übernommene Text bleibt wortgetreu.
+   Geändert werden in `<tmp>/migrate` nur Kopfblöcke, Dateinamen, die Reihenfolge und
+   vom Nutzer bestätigte Zuordnungen — der übernommene Text bleibt wortgetreu, der
+   Zitatblock unter der Überschrift (was die Altdateien über die Nummer sagten) bleibt,
+   wie er ist.
 4. **Tabelle und Prüfung:** `sh <projekt>/scripts/features-index.sh write
    <tmp>/migrate/features` (ohne das Skript im Projekt: das aus dem Template,
    `${CLAUDE_PLUGIN_ROOT}/template/core/scripts/features-index.sh`); was es meldet,
    beheben, bis es grün ist.
 5. **Vorschau, gruppenweise:** die vollständige Liste (Nummer, Titel, Status, Quellen),
    dazu je Gruppe — offen (`BACKLOG`, `PLANNED`, `IN-PROGRESS`), erledigt (`DONE`),
-   aufgegangen oder verworfen (`SUPERSEDED`, `DROPPED`) — zwei, drei Dateien ganz, den
-   Index und die Ziel-Abschnitte der CLAUDE.md. Je Gruppe bestätigen lassen; jede
-   einzelne Datei zeigt der Skill auf Wunsch.
-6. **Übernehmen:** `<tmp>/migrate/features/` ins Projekt kopieren und die
-   Ziel-Abschnitte in die CLAUDE.md schreiben. **Vor dem Löschen prüfen:** `sh <skript>
-   migrate-check <projekt> <projekt> <projekt>/CLAUDE.md [<datei>…]` — als `<datei>`
-   jede weitere Datei, in die Inhalt der Altdateien umgezogen ist (z. B. unter
+   aufgegangen oder verworfen (`SUPERSEDED`, `DROPPED`), die Ideen aus einem Ideenblock
+   — zwei, drei Dateien ganz, den Index und die Ziel-Abschnitte der CLAUDE.md. Je Gruppe
+   bestätigen lassen; jede einzelne Datei zeigt der Skill auf Wunsch.
+6. **Übernehmen:** Vor dem Kopieren Privacy-Lint über die neuen Dateien — immer das
+   Skript aus dem Template, `${CLAUDE_PLUGIN_ROOT}/template/core/scripts/privacy-lint.sh`
+   (`<lint>`, in Shell-Befehlen der aufgelöste Pfad; die Fassung im Projekt kann noch
+   Pfade unter `/private/` überspringen, wo `<tmp>` liegen kann), gestartet aus dem
+   Projektordner, damit Blocklist und Allowlist des Projekts gelten: `(cd <projekt> &&
+   sh <lint> <tmp>/migrate/features/*.md)`. Funde vor dem Kopieren klären. Dann
+   `<tmp>/migrate/features/` ins Projekt kopieren und die Ziel-Abschnitte in die
+   CLAUDE.md schreiben. **Vor dem Löschen prüfen:**
+   `sh <skript> migrate-check <projekt> <projekt> <projekt>/CLAUDE.md [<datei>…]` — als
+   `<datei>` jede weitere Datei, in die Inhalt der Altdateien umgezogen ist (z. B. unter
    `docs/`). Meldet es `lost`, die Bereiche zeigen: nachtragen und erneut prüfen, oder
    der Nutzer gibt jeden Bereich ausdrücklich zum Weglassen frei („Git behält ihn“).
    Erst wenn `lost-lines 0` dasteht oder jeder gemeldete Bereich so freigegeben ist —
@@ -564,10 +601,12 @@ werden nach dem Übernehmen gelöscht.
 7. **Verweise nachziehen:** Projektdateien, die die Altdateien nennen, suchen — z. B.
    `git grep -n -e 'PROGRESS\.md' -e 'PROGRESS-ARCHIVE' -e 'REQUIREMENTS\.md' --
    ':!features/' ':!.claude/template-base/'`; das Muster trifft das Status-Token
-   `IN-PROGRESS` nicht (Template-Dateien zeigen nach dem Abgleich schon auf
-   `features/`). Je Fundstelle die neue Stelle vorschlagen — die Feature-Datei der genannten Nummer, `features/INDEX.md`
-   oder die Ziel-Abschnitte der CLAUDE.md — und mit Vorschau und Bestätigung umstellen;
-   sonst nichts an diesen Dateien ändern.
+   `IN-PROGRESS` nicht und findet auch Links auf die gelöschten Dateien (Template-Dateien
+   zeigen nach dem Abgleich schon auf `features/`). Je Fundstelle die neue Stelle
+   vorschlagen — die Feature-Datei der genannten Nummer, `features/INDEX.md` oder die
+   Ziel-Abschnitte der CLAUDE.md — und mit Vorschau und Bestätigung umstellen; sonst
+   nichts an diesen Dateien ändern. Eine Fundstelle in einer Zone, die dieser Lauf
+   zurückgestellt hat (A2), nur melden — sie ändert ein späterer Abgleich.
 8. **Weiter:** im Abgleich mit A2 Schritt 6 (die Zone `index-head` ist dann `identical`,
    die Zonen der CLAUDE.md zeigen auf `features/`); Schritt 9 setzt die Seed-Basis von
    `features/INDEX.md`. Mit dem Argument `features` endet der Lauf hier: `just check`
