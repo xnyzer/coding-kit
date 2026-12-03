@@ -76,8 +76,8 @@ danach.
   Status-Token `IN-PROGRESS` nicht trifft, und meldet Fundstellen in zurückgestellten
   Zonen, statt sie umzustellen.
 
-Der Abgleich übernimmt nichts mehr ungesehen, und reine Ergänzungen sind als solche
-erkennbar (F-070, erster Teil):
+Der Abgleich übernimmt nichts mehr ungesehen, reine Ergänzungen sind als solche
+erkennbar, und einzelne Hunks einer Template-Änderung lassen sich zurückstellen (F-070):
 
 - **`template-sync.sh merge`:** `caught-up` heißt nur noch, dass Projekt und Template
   gleich sind. Hatte das Projekt erst einen Teil einer Template-Änderung, meldete `merge`
@@ -86,6 +86,22 @@ erkennbar (F-070, erster Teil):
 - **`template-sync.sh status` und `changed`:** Der neue Zustand `extends` steht für eine
   Datei, die gegenüber der Basis nur Zeilen ergänzt; `deviates` heißt jetzt, dass das
   Projekt Zeilen geändert oder gelöscht hat.
+- **`template-sync.sh hunks PROJECT OUT TARGET` und `defer … TARGET REASON N…` (neu):**
+  `hunks` nummeriert die Hunks des Diffs Projekt → Merge-Ergebnis, so geschnitten wie
+  `git diff -U0` und unabhängig von der Git-Konfiguration. `defer` stellt einzelne davon
+  mit Grund zurück: Das Ergebnis verliert sie, und die vorbereitete Basis ist der Render
+  ohne sie — so bietet der nächste Merge sie von selbst wieder an, und `status` zählt sie
+  nie als Abweichung. Daneben entsteht je Hunk ein Eintrag mit Datum und Grund; ein
+  Hunk, der schon einmal zurückgestellt war, behält sein erstes Datum. `defer` schreibt
+  nur in das Merge-Verzeichnis und verweigert, ohne etwas zu schreiben, wenn ein Hunk an
+  eine eigene Änderung des Projekts grenzt oder der nächste Merge das Ergebnis nicht
+  wieder herstellen würde.
+- **`template-sync.sh snapshot --deferred OUT` (neu):** setzt für vorbereitete Ziele die
+  Basis ohne die zurückgestellten Hunks und legt deren Einträge als `<ziel>.deferred`
+  neben die Basis. Jedes andere Ziel bekommt wie bisher den Render und verliert alte
+  Einträge, ein entferntes Ziel beides.
+- **`template-sync.sh merge`, `status` und `changed`:** Jede Zeile hat ein fünftes Feld
+  mit der Zahl der zurückgestellten Hunks des Ziels (`-` ohne).
 - **`/coding-kit:update-conventions`:** Neuer Grundsatz — ein Ergebnis, das vom Projekt
   abweicht, wird nie ohne Diff übernommen. Auch `kept` und `conflict` nach der Auflösung
   zeigen jetzt den Diff Projekt → Ergebnis, `new`, `missing` und ein neues Fragment ihren

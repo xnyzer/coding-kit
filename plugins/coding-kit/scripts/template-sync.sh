@@ -42,18 +42,22 @@
 #       block in KIT.
 #   status [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT
 #       Compares every target of the base snapshot (.claude/template-base/<target>.base)
-#       with the project. Line: <target> <state> <registry> <+a -d>, states: unchanged,
-#       extends (the project only added lines), deviates (it changed or deleted lines),
-#       missing.
+#       with the project. Line: <target> <state> <registry> <+a -d> <deferred>, states:
+#       unchanged, extends (the project only added lines), deviates (it changed or
+#       deleted lines), missing; <deferred> is the number of hunks deferred for the
+#       target (entries of <target>.deferred in the snapshot, see defer), "-" without.
+#       Deferred hunks are not in the base, so they never count as a deviation.
 #       --base takes the bases from a rendered DIR instead (no suffix) — for a project
 #       that has no snapshot yet; merge accepts it the same way.
 #   changed [--registry FILE] [--snapshot DIR] PROJECT
 #       Like status, for the targets the working tree touches (against HEAD, plus
 #       untracked files) — the backstop of /step-done. Edits below the snapshot itself
-#       come out as <path> snapshot-edited.
+#       come out as <path> snapshot-edited - - -.
 #   merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
 #       Three-way merge per target: base snapshot, project, rendered SOLL. Results go to
-#       OUT (missing or empty). Line: <target> <class> <conflicts> <registry>, classes:
+#       OUT (missing or empty). Line: <target> <class> <conflicts> <registry> <deferred>
+#       (<deferred> as in status: the hunks a deferral took out of the base come back as
+#       template changes), classes:
 #       identical, template-only, project-only, merged (a clean merge, also when its
 #       result equals the template), caught-up (project and template are equal, the
 #       base differs — the template has caught up), conflict, kept (keep row: conflicts
@@ -61,15 +65,37 @@
 #       removed (no longer rendered), skipped, ignored (git ignores the project's copy
 #       and it differs from SOLL — likely private content; no result). In a git work
 #       tree, a merged .gitignore that differs from the project's adds one line per file
-#       git ignores today and the result would not: <path> unignored 0 <registry> (an
+#       git ignores today and the result would not: <path> unignored 0 <registry> - (an
 #       unresolved conflict counts with the template side winning, a deleted .gitignore
 #       with the template's version). A project below the top level of its work tree
 #       gets a warning instead of these lines.
-#   snapshot [--seeds] [--snapshot DIR] PROJECT SOLL TARGET…
-#       Sets the base of each TARGET to its rendered version; a TARGET that SOLL no
-#       longer has loses its base. Line: <target> <set|removed>. A TARGET that is neither
-#       rendered nor has a base is refused before anything is written. With --seeds the
-#       TARGETs are seed files (SOLL a render with --seeds): their base is
+#   hunks PROJECT OUT TARGET
+#       Numbers the hunks of the diff from the project's copy of TARGET to its merge
+#       result OUT/TARGET — both normalized as merge does, without the standards slot —
+#       cut as git diff -U0 cuts them, whatever the git configuration. Per hunk a line
+#       hunk <n> <+a -d>, then its lines in unified form with up to two lines of the
+#       project around them.
+#   defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON N…
+#       Defers the hunks N… of TARGET (numbered as hunks numbers them) with REASON, a
+#       line of text. Writes only into OUT: OUT/TARGET becomes the result without those
+#       hunks, OUT/.deferred/TARGET.base the rendered SOLL/TARGET without them — the base
+#       snapshot --deferred sets, so the next merge offers them again — and
+#       OUT/.deferred/TARGET.deferred one entry per hunk: a line "## <date> — <reason>",
+#       then the hunk. A hunk with the same lines as an entry of the snapshot's
+#       <target>.deferred keeps that entry's date. Line per hunk: <target> deferred <n>
+#       <date>. Refused before anything is written: a TARGET without a base (two-way),
+#       without a copy in the project (new) or without a result in OUT; an empty REASON
+#       or one with a tab or line break; an unknown hunk number; a second defer of
+#       TARGET into OUT; a hunk that cannot be taken out of the rendered version because
+#       it borders a change of the project; a deferral after which the next merge would
+#       not give back the result.
+#   snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET…
+#       Sets the base of each TARGET to its rendered version and drops the target's
+#       deferred hunks (<target>.deferred); a TARGET that SOLL no longer has loses both.
+#       With --deferred, a TARGET that defer prepared in OUT gets that base and its
+#       <target>.deferred instead. Line: <target> <set|deferred|removed>. A TARGET that
+#       is neither rendered nor has a base is refused before anything is written. With
+#       --seeds the TARGETs are seed files (SOLL a render with --seeds): their base is
 #       <target>.seed, which only zones reads; a TARGET with a managed base is refused.
 #   base-from-history KIT VERSION OUT
 #       Exports the template of VERSION from the git history of a coding-kit checkout
@@ -400,6 +426,7 @@ BASE_DIR=
 ANSWERS_OPT=
 REGISTRY_OPT=
 SNAPSHOT_OPT=
+DEFERRED_OPT=
 INDEX_OPT=
 SECTIONS_OPT=Intake,Plan,History
 RENAME_LEGACY=0
@@ -420,7 +447,9 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh status [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT
        sh template-sync.sh changed [--registry FILE] [--snapshot DIR] PROJECT
        sh template-sync.sh merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
-       sh template-sync.sh snapshot [--seeds] [--snapshot DIR] PROJECT SOLL TARGET...
+       sh template-sync.sh hunks PROJECT OUT TARGET
+       sh template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON N...
+       sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
        sh template-sync.sh lock-check PROJECT
@@ -1151,7 +1180,7 @@ base_targets() {
 }
 
 # Leading options of COMMAND (see the header) → BASE_DIR, ANSWERS_OPT, REGISTRY_OPT,
-# SNAPSHOT_OPT, CHANGED, SEEDS; OPTS_SHIFT counts the arguments they took.
+# SNAPSHOT_OPT, DEFERRED_OPT, CHANGED, SEEDS; OPTS_SHIFT counts the arguments they took.
 parse_opts() {  # COMMAND ARGS…
   po_cmd=$1
   shift
@@ -1160,10 +1189,11 @@ parse_opts() {  # COMMAND ARGS…
     case $1 in
       --seeds) po_for='render snapshot' po_n=1 ;;
       --changed) po_for=detect po_n=1 ;;
-      --base) po_for='status merge zones' po_n=2 ;;
+      --base) po_for='status merge zones defer' po_n=2 ;;
       --answers) po_for='detect host commit-email' po_n=2 ;;
       --registry) po_for='status changed merge zones detect' po_n=2 ;;
-      --snapshot) po_for='status changed merge snapshot zones' po_n=2 ;;
+      --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
+      --deferred) po_for=snapshot po_n=2 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
       --rename-legacy) po_for=set-global po_n=1 ;;
       --config) po_for=synced-folder po_n=2 ;;
@@ -1197,6 +1227,10 @@ parse_opts() {  # COMMAND ARGS…
         REGISTRY_OPT=$2
         ;;
       --snapshot) SNAPSHOT_OPT=$2 ;;
+      --deferred)
+        [ -d "$2" ] || die "merge directory not found: $2"
+        DEFERRED_OPT=$2
+        ;;
       --index)
         [ -f "$2" ] || die "index file not found: $2"
         INDEX_OPT=$2
@@ -1231,18 +1265,31 @@ diffstat() {  # A B
   git diff --no-index --numstat -- "$1" "$2" | awk '{ a += $1; d += $2 } END { printf "+%d -%d\n", a, d }'
 }
 
+# Number of hunks deferred for TARGET — the entries of <target>.deferred in the
+# snapshot — or "-" when none are.
+deferred_count() {  # TARGET
+  if [ -f "$SNAP_PATH/$1.deferred" ]; then
+    # grep -c prints 0 and fails when nothing matches.
+    grep -c '^## ' "$SNAP_PATH/$1.deferred" || :
+  else
+    printf '%s\n' -
+  fi
+}
+
 # State of TARGET in $P against its base: unchanged, extends (lines only added),
-# deviates or missing, plus the diffstat ("-" when there is nothing to count).
+# deviates or missing, plus the diffstat ("-" when there is nothing to count) and the
+# number of deferred hunks.
 compare_line() {  # TARGET
   cl_kind=$(kind_of "$1")
+  cl_deferred=$(deferred_count "$1")
   if [ ! -e "$P/$1" ]; then
-    printf '%s\tmissing\t%s\t-\n' "$1" "$cl_kind"
+    printf '%s\tmissing\t%s\t-\t%s\n' "$1" "$cl_kind" "$cl_deferred"
     return 0
   fi
   normalize "$(base_of "$1")" "$WORK/cl.base" mask
   normalize "$P/$1" "$WORK/cl.project" mask
   if cmp -s "$WORK/cl.base" "$WORK/cl.project"; then
-    printf '%s\tunchanged\t%s\t-\n' "$1" "$cl_kind"
+    printf '%s\tunchanged\t%s\t-\t%s\n' "$1" "$cl_kind" "$cl_deferred"
     return 0
   fi
   cl_count=$(diffstat "$WORK/cl.base" "$WORK/cl.project")
@@ -1253,7 +1300,7 @@ compare_line() {  # TARGET
   cl_deleted=${cl_count##*-}
   cl_state=deviates
   if [ "$cl_deleted" -eq 0 ] && [ "$cl_added" -gt 0 ]; then cl_state=extends; fi
-  printf '%s\t%s\t%s\t%s\n' "$1" "$cl_state" "$cl_kind" "$cl_count"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$cl_state" "$cl_kind" "$cl_count" "$cl_deferred"
 }
 
 check_target() {  # TARGET — relative, inside the project
@@ -1296,7 +1343,7 @@ changed() {
   while IFS= read -r ch_p; do
     case $ch_p in
       "$SNAP_DIR"/*)
-        printf '%s\tsnapshot-edited\t-\t-\n' "$ch_p"
+        printf '%s\tsnapshot-edited\t-\t-\t-\n' "$ch_p"
         continue
         ;;
     esac
@@ -1445,7 +1492,7 @@ report_unignored() {
   LC_ALL=C sort -u "$WORK/ru.still" > "$WORK/ru.still.sorted"
   LC_ALL=C comm -23 "$WORK/ru.now.sorted" "$WORK/ru.still.sorted" > "$WORK/ru.exposed"
   while IFS= read -r ru_p; do
-    printf '%s\tunignored\t0\t%s\n' "$ru_p" "$(kind_of "$ru_p")"
+    printf '%s\tunignored\t0\t%s\t-\n' "$ru_p" "$(kind_of "$ru_p")"
   done < "$WORK/ru.exposed"
 }
 
@@ -1517,7 +1564,7 @@ merge_one() {  # TARGET
       finish "$WORK/mg.result" "$mg_t"
     fi
   fi
-  printf '%s\t%s\t%s\t%s\n' "$mg_t" "$mg_class" "$mg_n" "$mg_kind"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$mg_t" "$mg_class" "$mg_n" "$mg_kind" "$(deferred_count "$mg_t")"
 }
 
 merge() {
@@ -1545,6 +1592,245 @@ merge() {
   report_unignored
 }
 
+# --- hunks, defer ---------------------------------------------------------------
+
+# Reads a diff of git diff -U0 (the file argument) into its hunks: A the first line
+# in the old file, B the number of old lines (0: the hunk inserts after line A), MI and
+# PL the old and new lines, HD the hunk header. Then, by mode:
+#   list    — per hunk "hunk<TAB>n<TAB>+a -d", then its lines with up to two lines of
+#             the old file (old) around them;
+#   apply   — the old file with the hunks in keep (" 1 3 ") applied, the others left;
+#   entries — the entries of the hunks in defer for <target>.deferred into out, an
+#             earlier date (oldf) kept for a hunk with the same lines, today otherwise,
+#             the reason from ENVIRON; a line "<target><TAB>deferred<TAB>n<TAB>date"
+#             per entry to stdout.
+AWK_HUNKS='
+  /^@@ / {
+    h++
+    HD[h] = $0
+    split($2, r, ",")
+    A[h] = substr(r[1], 2) + 0
+    B[h] = (2 in r) ? r[2] + 0 : 1
+    next
+  }
+  h && /^-/ { MI[h, ++NM[h]] = substr($0, 2); next }
+  h && /^\+/ { PL[h, ++NP[h]] = substr($0, 2); next }
+  function load_old(   l) {
+    while ((getline l < old) > 0) O[++n] = l
+    close(old)
+  }
+  # The lines of hunk i as the diff writes them, old ones first.
+  function body(i,   k, s) {
+    s = ""
+    for (k = 1; k <= NM[i]; k++) s = s "-" MI[i, k] "\n"
+    for (k = 1; k <= NP[i]; k++) s = s "+" PL[i, k] "\n"
+    return s
+  }
+  # Dates of the entries in oldf, by the lines of their hunk.
+  function load_dates(   l, f, date, key, open) {
+    while ((getline l < oldf) > 0) {
+      if (l ~ /^## /) {
+        if (open) D[key] = date
+        split(l, f, " "); date = f[2]; key = ""; open = 1
+      } else if (open && l ~ /^[-+]/) key = key l "\n"
+    }
+    if (open) D[key] = date
+    close(oldf)
+  }
+  function list(   i, x, first, after) {
+    load_old()
+    for (i = 1; i <= h; i++) {
+      printf "hunk\t%d\t+%d -%d\n", i, NP[i], NM[i]
+      first = (B[i] == 0) ? A[i] + 1 : A[i]
+      after = (B[i] == 0) ? A[i] + 1 : A[i] + B[i]
+      for (x = first - 2; x < first; x++) if (x >= 1) print " " O[x]
+      printf "%s", body(i)
+      for (x = after; x < after + 2 && x <= n; x++) print " " O[x]
+    }
+  }
+  function apply(   i, cur, last, k) {
+    load_old()
+    cur = 1
+    for (i = 1; i <= h; i++) {
+      last = (B[i] == 0) ? A[i] : A[i] - 1
+      for (; cur <= last; cur++) print O[cur]
+      if (index(keep, " " i " ")) for (k = 1; k <= NP[i]; k++) print PL[i, k]
+      else for (k = 1; k <= NM[i]; k++) print MI[i, k]
+      cur = (B[i] == 0) ? A[i] + 1 : A[i] + B[i]
+    }
+    for (; cur <= n; cur++) print O[cur]
+  }
+  function entries(   i, key, date) {
+    load_dates()
+    printf "" > out
+    for (i = 1; i <= h; i++) {
+      if (!index(defer, " " i " ")) continue
+      key = body(i)
+      date = (key in D) ? D[key] : today
+      print "## " date " \342\200\224 " ENVIRON["DF_REASON"] > out
+      print HD[i] > out
+      printf "%s", key > out
+      printf "%s\tdeferred\t%d\t%s\n", target, i, date
+    }
+    close(out)
+  }
+  END {
+    if (mode == "list") list()
+    else if (mode == "apply") apply()
+    else entries()
+  }'
+
+# The diff OLD → NEW into OUT, cut into hunks without context as git diff -U0 cuts
+# them. The options are fixed so that the user's git setup cannot change the hunks:
+# colors, an external diff tool, a textconv driver from the attributes, the algorithm,
+# merging close hunks — and GIT_DIFF_OPTS, which would win over -U0 with context lines.
+hunk_diff() {  # OLD NEW OUT
+  set +e
+  GIT_DIFF_OPTS='' git diff --no-index --no-color --no-ext-diff --no-textconv -U0 \
+    --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic -- "$1" "$2" > "$3"
+  hd_rc=$?
+  set -e
+  # git diff --no-index: 0 no difference, 1 differences, anything else an error.
+  [ "$hd_rc" -le 1 ] || die "git diff failed"
+  # A context line would be lost when the hunks are applied — refuse instead.
+  if grep -q '^ ' "$3"; then
+    die "git diff wrote context lines — the hunks cannot be numbered"
+  fi
+}
+
+# The hunks from the project's copy of TARGET to its merge result: $WORK/h.ours and
+# $WORK/h.result (normalized, without the slot content), $WORK/h.diff; HK_COUNT is
+# their number.
+hunk_files() {  # TARGET
+  normalize "$P/$1" "$WORK/h.ours" mask
+  normalize "$OUT/$1" "$WORK/h.result" mask
+  hunk_diff "$WORK/h.ours" "$WORK/h.result" "$WORK/h.diff"
+  # grep -c prints 0 and fails when nothing matches.
+  HK_COUNT=$(grep -c '^@@ ' "$WORK/h.diff" || :)
+}
+
+# The project's copy with the hunks in KEEP (" 1 3 ") applied → OUT.
+apply_hunks() {  # KEEP OUT
+  awk -v mode=apply -v keep="$1" -v old="$WORK/h.ours" "$AWK_HUNKS" "$WORK/h.diff" > "$2"
+}
+
+# The hunk numbers 1…HK_COUNT that are not in SET (" 2 "), as " 1 3 ".
+hunks_except() {  # SET
+  he_list=' '
+  he_i=1
+  while [ "$he_i" -le "$HK_COUNT" ]; do
+    case $1 in
+      *" $he_i "*) ;;
+      *) he_list="$he_list$he_i " ;;
+    esac
+    he_i=$((he_i + 1))
+  done
+  printf '%s\n' "$he_list"
+}
+
+# The rendered version ($WORK/df.theirs) without what NEW lacks of the merge result →
+# OUT. Fails when that touches a change of the project: git merge-file then conflicts.
+take_out() {  # NEW OUT
+  set +e
+  # $ALGORITHM is empty or one word, so it stays unquoted.
+  git merge-file -p $ALGORITHM "$WORK/df.theirs" "$WORK/h.result" "$1" > "$2"
+  to_rc=$?
+  set -e
+  [ "$to_rc" -lt 128 ] || die "git merge-file failed for $df_t"
+  [ "$to_rc" -eq 0 ]
+}
+
+hunks() {
+  [ $# -eq 3 ] || usage
+  P=$1 OUT=$2 hk_t=$3
+  check_target "$hk_t"
+  [ -f "$P/$hk_t" ] || die "$hk_t: the project has no copy — there are no hunks to number"
+  [ -f "$OUT/$hk_t" ] || die "$hk_t: no merge result in $OUT"
+  setup_work
+  hunk_files "$hk_t"
+  awk -v mode=list -v old="$WORK/h.ours" "$AWK_HUNKS" "$WORK/h.diff"
+}
+
+defer() {
+  [ $# -ge 6 ] || usage
+  P=$1 SOLL=$2 OUT=$3 df_t=$4 df_reason=$5
+  shift 5
+  set_paths "$P"
+  check_target "$df_t"
+  [ -d "$P" ] || die "project not found: $P"
+  [ -f "$SOLL/$df_t" ] || die "$df_t: not rendered in $SOLL"
+  [ -f "$OUT/$df_t" ] || die "$df_t: no merge result in $OUT"
+  [ -f "$P/$df_t" ] || die "$df_t: the project has no copy — there is nothing to defer"
+  [ -f "$(base_of "$df_t")" ] \
+    || die "$df_t: no base — hunks are deferred against a base, not in a two-way merge"
+  [ ! -e "$OUT/.deferred/$df_t.base" ] \
+    || die "$df_t: already deferred in $OUT — merge into a fresh directory to choose again"
+  case $df_reason in
+    *[[:cntrl:]]*) die "the reason must be one line of text, without tabs" ;;
+    *[![:space:]]*) ;;
+    *) die "a reason is required" ;;
+  esac
+  setup_work
+  ALGORITHM=$(merge_algorithm)
+  hunk_files "$df_t"
+  df_defer=' '
+  for df_n in "$@"; do
+    case $df_n in
+      '' | *[!0-9]* | 0*) die "invalid hunk number '$df_n'" ;;
+    esac
+    [ "$df_n" -le "$HK_COUNT" ] || die "$df_t has no hunk $df_n (it has $HK_COUNT)"
+    case $df_defer in
+      *" $df_n "*) ;;
+      *) df_defer="$df_defer$df_n " ;;
+    esac
+  done
+
+  # The new result is the project's copy with every other hunk applied; the new base
+  # is the rendered version without the deferred hunks.
+  apply_hunks "$(hunks_except "$df_defer")" "$WORK/df.new"
+  normalize "$SOLL/$df_t" "$WORK/df.theirs" mask
+  if ! take_out "$WORK/df.new" "$WORK/df.base"; then
+    for df_n in $df_defer; do
+      apply_hunks "$(hunks_except " $df_n ")" "$WORK/df.one"
+      take_out "$WORK/df.one" "$WORK/df.tmp" \
+        || die "$df_t: hunk $df_n borders a change of the project — defer the whole file instead"
+    done
+    die "$df_t: the hunks$df_defer cannot be deferred together — defer the whole file instead"
+  fi
+  # The promise of the deferral: merging the new result against the new base gives the
+  # result back, so the next merge offers exactly the deferred hunks again.
+  set +e
+  git merge-file -p $ALGORITHM "$WORK/df.new" "$WORK/df.base" "$WORK/df.theirs" > "$WORK/df.check"
+  df_rc=$?
+  set -e
+  [ "$df_rc" -lt 128 ] || die "git merge-file failed for $df_t"
+  if [ "$df_rc" -ne 0 ] || ! cmp -s "$WORK/df.check" "$WORK/h.result"; then
+    die "$df_t: the next merge would not give the result back — defer the whole file instead"
+  fi
+
+  # The project's slot goes back into the result, the rendered slot into the base.
+  cp "$WORK/df.new" "$WORK/df.result"
+  if slot_of "$P/$df_t" "$WORK/df.pslot"; then
+    unmask "$WORK/df.new" "$WORK/df.pslot" "$WORK/df.result" \
+      || die "$df_t: the result has no module:coding-standards slot"
+  fi
+  cp "$WORK/df.base" "$WORK/df.basefull"
+  if slot_of "$SOLL/$df_t" "$WORK/df.tslot"; then
+    unmask "$WORK/df.base" "$WORK/df.tslot" "$WORK/df.basefull" \
+      || die "$df_t: the base has no module:coding-standards slot"
+  fi
+  DF_REASON=$df_reason awk -v mode=entries -v defer="$df_defer" -v target="$df_t" \
+    -v today="$(date +%Y-%m-%d)" -v oldf="$SNAP_PATH/$df_t.deferred" \
+    -v out="$WORK/df.entries" "$AWK_HUNKS" "$WORK/h.diff" > "$WORK/df.lines"
+
+  df_dest=$OUT/.deferred/$df_t
+  mkdir -p "${df_dest%/*}"
+  cp "$WORK/df.basefull" "$df_dest.base"
+  cp "$WORK/df.entries" "$df_dest.deferred"
+  cp "$WORK/df.result" "$OUT/$df_t"
+  cat "$WORK/df.lines"
+}
+
 # --- snapshot, base-from-history ------------------------------------------------
 
 snapshot() {
@@ -1557,6 +1843,9 @@ snapshot() {
   # A seed file's base keeps its own suffix, so status, merge and changed never read it.
   sn_suffix=.base
   if [ "$SEEDS" = 1 ]; then sn_suffix=.seed; fi
+  if [ "$SEEDS" = 1 ] && [ -n "$DEFERRED_OPT" ]; then
+    die "--deferred takes managed targets, not --seeds"
+  fi
   # All targets are checked before anything is written.
   for sn_t in "$@"; do
     check_target "$sn_t"
@@ -1566,15 +1855,31 @@ snapshot() {
     if [ "$SEEDS" = 1 ] && [ -f "$SNAP_PATH/$sn_t.base" ]; then
       die "'$sn_t' has a managed base — --seeds takes seed files only"
     fi
+    if [ -n "$DEFERRED_OPT" ] && [ -f "$DEFERRED_OPT/.deferred/$sn_t.base" ]; then
+      [ -f "$SOLL/$sn_t" ] \
+        || die "'$sn_t' has a prepared base in $DEFERRED_OPT but is not rendered in $SOLL"
+      [ -f "$DEFERRED_OPT/.deferred/$sn_t.deferred" ] \
+        || die "'$sn_t' has a prepared base in $DEFERRED_OPT without its entries"
+    fi
   done
   for sn_t in "$@"; do
     sn_base=$SNAP_PATH/$sn_t$sn_suffix
-    if [ -f "$SOLL/$sn_t" ]; then
+    # Deferred hunks belong to a managed base; seed bases have none.
+    sn_entries=$SNAP_PATH/$sn_t.deferred
+    sn_prepared=${DEFERRED_OPT:+$DEFERRED_OPT/.deferred/$sn_t}
+    if [ -n "$sn_prepared" ] && [ -f "$sn_prepared.base" ]; then
+      mkdir -p "${sn_base%/*}"
+      cp "$sn_prepared.base" "$sn_base"
+      cp "$sn_prepared.deferred" "$sn_entries"
+      printf '%s\tdeferred\n' "$sn_t"
+    elif [ -f "$SOLL/$sn_t" ]; then
       mkdir -p "${sn_base%/*}"
       cp "$SOLL/$sn_t" "$sn_base"
+      if [ "$SEEDS" = 0 ]; then rm -f "$sn_entries"; fi
       printf '%s\tset\n' "$sn_t"
     else
       rm -f "$sn_base"
+      if [ "$SEEDS" = 0 ]; then rm -f "$sn_entries"; fi
       printf '%s\tremoved\n' "$sn_t"
     fi
   done
@@ -5336,6 +5641,8 @@ case $cmd in
   status) status "$@" ;;
   changed) changed "$@" ;;
   merge) merge "$@" ;;
+  hunks) hunks "$@" ;;
+  defer) defer "$@" ;;
   snapshot) snapshot "$@" ;;
   base-from-history) base_from_history "$@" ;;
   zones) zones "$@" ;;

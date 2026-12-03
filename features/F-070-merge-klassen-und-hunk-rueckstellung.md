@@ -165,18 +165,33 @@ Abgleich.
   Übernehmen, auch für `kept`; `caught-up` hat nichts mehr zu übernehmen; jedes Angebot
   einer Registry-Zeile sagt, was sie bewirkt (R9). Negativ: Keine Stelle in
   update-conventions oder choose-stack übernimmt ein abweichendes Ergebnis ohne Diff.
-- [ ] AC-3 — Gegeben das Beispiel aus R4, wenn `hunks` und danach `defer` für Hunk 1
+- [x] AC-3 — Gegeben das Beispiel aus R4, wenn `hunks` und danach `defer` für Hunk 1
   laufen, dann listet `hunks` zwei Hunks, und `defer` schreibt Ergebnis, vorbereitete
   Basis und Eintrag wie dort. Negativ: Jeder Verweigerungsfall aus R4 endet mit Fehler
-  und lässt das Merge-Verzeichnis unverändert.
-- [ ] AC-4 — Gegeben ein vorbereitetes `defer`, wenn `snapshot --deferred` läuft, dann
+  und lässt das Merge-Verzeichnis unverändert. — belegt: Fälle „hunks: numbered, with
+  lines of the project around them“, „hunks: two changed neighbouring lines are one
+  hunk“, „defer: a line per hunk“, „defer: the result without the hunk“, „defer: the
+  prepared base is the render without the hunk“ und „defer: an entry with date, reason
+  and hunk“; die Verweigerungen von „defer: an unknown hunk number“ bis „defer: a hunk
+  next to a change of the project“ und „defer: refusals leave the merge directory as it
+  was“ in `tests/template-sync/sync.sh`, Gruppe `sync` grün; die Meldung jeder
+  Verweigerung unter dash und bash nachgesehen.
+- [x] AC-4 — Gegeben ein vorbereitetes `defer`, wenn `snapshot --deferred` läuft, dann
   liegen Basis und `<ziel>.deferred` wie in R5 und R7 im Snapshot; ein erneutes
   Zurückstellen desselben Hunks behält das erste Datum. Negativ: Ein Ziel ohne
-  Rückstellung verliert ein altes `<ziel>.deferred`, ein `removed`-Ziel beides.
-- [ ] AC-5 — Gegeben ein Projekt nach AC-4 und unverändertes Template, wenn `merge` und
+  Rückstellung verliert ein altes `<ziel>.deferred`, ein `removed`-Ziel beides. —
+  belegt: Fälle „snapshot --deferred: listing“, „… the prepared base“, „… the entries“,
+  „defer again: the first date stays“, „snapshot --deferred: a target without deferral
+  gets the render“ samt „… and loses its old entries“ und „snapshot: a target no longer
+  rendered“ samt Basis und Einträgen in `tests/template-sync/sync.sh`.
+- [x] AC-5 — Gegeben ein Projekt nach AC-4 und unverändertes Template, wenn `merge` und
   `status` laufen, dann bietet der Merge genau den zurückgestellten Hunk wieder an und
   meldet die Zahl im fünften Feld, und `status` meldet nur die eigene Änderung des
   Projekts. Negativ: Nimmt das Template die Änderung zurück, bietet der Merge nichts an.
+  — belegt: Fälle „merge: the deferred hunk comes back, counted“, „merge: the result has
+  the deferred hunk again“, „status: only the project's own line counts“ und „merge:
+  nothing offered when the template takes the change back“ in
+  `tests/template-sync/sync.sh`.
 - [x] AC-6 — Gegeben die Beispiele aus R8, dann melden `status` und `changed` `extends`
   bzw. `deviates` wie dort; update-conventions Schritt 10 und step-done 1b bieten für
   `extends` die Zeile nur freiwillig an. Negativ: Die Gegenbeispiele bleiben `deviates`
@@ -424,3 +439,48 @@ waren mehrere Fragen offen.
   - Behoben, vorhandener Fehler: Der Backstop von step-done überging eine gelöschte
     managed Datei (`missing`); belegt mit dem Fall „changed: deleted managed file:
     missing“.
+
+### F-070b — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - `template-sync.sh hunks PROJECT OUT TARGET` (R3): nummeriert die Hunks des Diffs
+    Projekt → Merge-Ergebnis, beide wie beim Merge normalisiert und ohne Slot-Inhalt,
+    und zeigt je Hunk zwei Zeilen des Projekts davor und danach. Den Diff schreibt
+    `hunk_diff` mit festen Optionen; das awk-Programm `AWK_HUNKS` liest ihn und
+    nummeriert, wendet gewählte Hunks an oder schreibt die Einträge.
+  - `template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON
+    N…` (R4, R7): Das neue Ergebnis ist das Projekt mit allen anderen Hunks, die
+    vorbereitete Basis entsteht per `git merge-file` aus Render, Ergebnis und neuem
+    Ergebnis, danach kommt der Slot des Renders hinein. Je Hunk ein Eintrag
+    `## <Datum> — <Grund>` mit dem Hunk; ein früherer Eintrag mit gleichen Zeilen gibt
+    sein Datum weiter. `defer` prüft alles, bevor es nach `OUT/` und `OUT/.deferred/`
+    schreibt.
+  - `snapshot --deferred OUT` (R5); beim Setzen des Renders und beim Entfernen eines
+    Ziels räumt `snapshot` ein altes `<ziel>.deferred` mit weg.
+  - Fünftes Feld in `merge`, `status` und `changed` (R6) über `deferred_count`.
+  - Tests in `tests/template-sync/sync.sh` für R3 bis R7, jeden Verweigerungsfall aus
+    R4, EC-1, EC-2, EC-5 bis EC-9 und die Git-Einstellungen des Nutzers; gegen den Stand
+    vor dem Schritt 171 Fehlschläge (57 je Kombination aus Shell und awk). Die 17
+    exakten Zeilenvergleiche der Merge-Tests haben das fünfte Feld bekommen.
+- **Entscheidungen:**
+  - `defer` prüft zusätzlich, dass der nächste Merge mit der neuen Basis das Ergebnis
+    genau wiederherstellt, und verweigert sonst. So hält die Zusage aus R6 in jedem
+    Fall.
+  - Für ein vorbereitetes Ziel meldet `snapshot` die Zeile `deferred`. Auch
+    `snapshot-edited` und `unignored` haben ein fünftes Feld (`-`), damit jede Zeile
+    gleich viele Felder hat.
+  - Der Grund darf kein Steuerzeichen enthalten, nicht nur keinen Tab und Zeilenumbruch,
+    und geht über `ENVIRON` an awk, damit awk keine Escape-Folgen auswertet. Eine doppelt
+    genannte Hunk-Nummer zählt einmal; `--deferred` mit `--seeds` wird abgelehnt.
+  - Der Diff für die Hunks hat feste Optionen: myers, Einrückungs-Heuristik, keine
+    Farbe, kein externes Diff-Programm, kein textconv, kein Zusammenlegen naher Hunks;
+    `GIT_DIFF_OPTS` wird für den Aufruf geleert. Liefert `git diff` trotzdem
+    Kontextzeilen, verweigert das Skript.
+- **Abweichung vom Plan:** keine.
+- **Funde:**
+  - Behoben nach dem unabhängigen Review: `GIT_DIFF_OPTS=--unified=N` hat Vorrang vor
+    `-U0` und ließ `defer` Zeilen aus dem Ergebnis verlieren, ohne dass die Prüfung
+    anschlug; ein textconv-Treiber aus den Git-Attributen hätte umgewandelten Text ins
+    Ergebnis geschrieben. Belegt mit den Fällen „git setup: …“, vor der Korrektur 12
+    Fehlschläge. `diffstat` ist nicht betroffen: `--numstat` zählt auch mit einem
+    textconv-Treiber gleich, und Kontextzeilen zählt es nicht.
