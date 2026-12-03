@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.12.0 — unveröffentlicht
+## 3.12.0 — 2026-12-03
 
 Die Migration des alten Dokumentmodells wird nachweisbar (F-068): Ein neuer Befehl prüft
 Zeile für Zeile, ob alles aus `PROGRESS.md` und `PROGRESS-ARCHIVE.md` in den
