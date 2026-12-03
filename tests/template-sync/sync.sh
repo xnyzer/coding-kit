@@ -1,4 +1,4 @@
-# Sync cases (status, changed, merge, snapshot, base-from-history) for
+# Sync cases (status, changed, merge, result-check, snapshot, base-from-history) for
 # tests/template-sync/run.sh — sourced, uses its helpers. Fixtures are small synthetic
 # files: base = .claude/template-base/<target>.base, ours = the project, theirs = SOLL.
 
@@ -46,6 +46,13 @@ line_in() {  # NAME FIELD…
   shift 2
   for li_f in "$@"; do li_line=$li_line$(printf '\t')$li_f; done
   grep -qxF -- "$li_line" "$li_file"
+}
+
+# The project, template and result version of rc/NAME.txt for result-check.
+rc_case() {  # NAME PROJECT TEMPLATE RESULT
+  put "rc/$1.txt" "$2"
+  put "rc.soll/$1.txt" "$3"
+  put "rco/$1.txt" "$4"
 }
 
 # $TMP/PATH holds exactly what printf FORMAT produces.
@@ -252,6 +259,115 @@ run_sync_cases() {
     grep -qx 'allow 192.0.2.99 documented example host' "$TMP/pal-o/privacy-allowlist.txt"
   check "privacy-allowlist.txt: the new head arrives" \
     grep -qx '# A changed first line of the head.' "$TMP/pal-o/privacy-allowlist.txt"
+
+  # --- merge: lists (template:union) -----------------------------------------------
+  U='# template:union'
+  # Without a base the project's own lines follow the template as a block.
+  fixture un .gitignore - '.DS_Store\ndist/\n.env\n' "$U\n.DS_Store\n.env*\n*.pem\n"
+  fixture un sorted.txt - 'b\na\n' "$U\na\nb\n"
+  fixture un twice.txt - 'x\nx\n' "$U\nx\n"
+  fixture un crlf.txt - 'a\r\nP\r\n' "$U\na\n"
+  fixture un blank.txt - 'a\n\n  \nP\n' "$U\na\n"
+  fixture un endblank.txt - 'P\n' "$U\na\n\n"
+  fixture un spaced.txt - 'P\n' '  #   template:union  \na\n'
+  fixture un inline.txt - 'P\n' '# see template:union\na\n'
+  fixture un plain.txt - 'a\nP\n' 'a\n'
+  # With a base a conflict keeps both sides, the project's lines first.
+  fixture un ends.txt "$U\na\n" "$U\na\nout/\n" "$U\na\n.turbo/\n"
+  fixture un kept.txt "$U\na\n" "$U\na\nP\n" "$U\na\nT\n"
+  fixture un nomark.txt "$U\na\n" 'a\nP\n' "$U\na\nT\n"
+  fixture un skip.txt - 'P\n' "$U\na\n"
+  registry un '| `kept.txt` | keep | project wins | 2026-12-03 |' \
+    '| `skip.txt` | skip | not here | 2026-12-03 |'
+  check "merge of lists runs" eval 'ts merge "$TMP/un" "$TMP/un.soll" "$TMP/uno" > "$TMP/un.tsv"'
+  check "list without a base: two-way" line_in un .gitignore two-way 0 none -
+  check "list without a base: the project's own lines follow as a block" \
+    file_is uno/.gitignore "$U\n.DS_Store\n.env*\n*.pem\n\ndist/\n.env\n"
+  check "list: only template lines in another order give the template" \
+    file_is uno/sorted.txt "$U\na\nb\n"
+  check "list: a line the project has twice and the template once comes once" \
+    file_is uno/twice.txt "$U\nx\n\nx\n"
+  check "list: CRLF lines of the project join with LF ends" file_is uno/crlf.txt "$U\na\n\nP\n"
+  check "list: blank lines of the project do not count" file_is uno/blank.txt "$U\na\n\nP\n"
+  check "list: no second blank line after a template that ends with one" \
+    file_is uno/endblank.txt "$U\na\n\nP\n"
+  check "list: the marker with blanks around it counts" \
+    file_is uno/spaced.txt '  #   template:union  \na\n\nP\n'
+  check "list: the marker inside a line does not count" \
+    file_is uno/inline.txt '# see template:union\na\n'
+  check "no marker: the two-way result is the template" file_is uno/plain.txt 'a\n'
+  check "list with a base: a conflict keeps both sides" line_in un ends.txt merged 1 none -
+  check "list with a base: the project's lines first" file_is uno/ends.txt "$U\na\nout/\n.turbo/\n"
+  check "list with a keep row: kept" line_in un kept.txt kept 1 keep -
+  check "list with a keep row: the project wins" file_is uno/kept.txt "$U\na\nP\n"
+  check "project removed the marker: the render's marker decides" \
+    line_in un nomark.txt merged 1 none -
+  check "project removed the marker: both sides kept" file_is uno/nomark.txt 'a\nP\nT\n'
+  check "list with a skip row: skipped" line_in un skip.txt skipped 0 skip -
+
+  # A list git ignores stays ignored; a .gitignore without a base keeps the project's
+  # lines, so the files only they ignore stay ignored.
+  put un-g/.gitignore '*.pem\nprivate/\n'
+  put un-g.soll/.gitignore "$U\nbuild/\n"
+  fixture un-g private/list.txt - 'mine\n' "$U\ntheirs\n"
+  put un-g/k.pem 'k\n'
+  tgit "$TMP/un-g" init -q
+  tgit "$TMP/un-g" add -A
+  tgit "$TMP/un-g" commit -q -m base
+  check "merge of lists in a git project runs" \
+    eval 'ts merge "$TMP/un-g" "$TMP/un-g.soll" "$TMP/un-go" > "$TMP/un-g.tsv"'
+  check "a list git ignores: ignored" line_in un-g private/list.txt ignored 0 none -
+  check "a .gitignore without a base keeps the project's lines" \
+    file_is un-go/.gitignore "$U\nbuild/\n\n*.pem\nprivate/\n"
+  refute "files only the project's lines ignore: not unignored" grep -q unignored "$TMP/un-g.tsv"
+
+  # --- result-check --------------------------------------------------------------------
+  rc_case lost 'a\ndist/\n' 'a\n' 'a\n'
+  rc_case union '.DS_Store\ndist/\n' "$U\n.DS_Store\n*.pem\n" "$U\n.DS_Store\n*.pem\n\ndist/\n"
+  rc_case same 'a\n' 'a\n' 'a\n'
+  rc_case declined 'a\n' 'a\nb\n' 'a\n'
+  rc_case foreign 'a\n' 'a\n' 'a\nz\n'
+  rc_case indent '  a\n' 'x\n' 'a\nx\n'
+  rc_case twice 'x\nx\n' 'x\n' 'x\n'
+  rc_case slot "h\n$S\nFRAG\n$E\n\n" "h\n$S\nNEW\n$E\n" "h\n$S\nOTHER\n$E\n\n\n"
+  rc_case crlf 'a\r\nb\r\n' 'a\nb\n' 'a\nb'
+  rc_case order 'c\nb\na\n' 'b\ny\n' 'y\n'
+  put rc.soll/no-project.txt 'a\n'
+  put rco/no-project.txt 'a\n'
+  put rc/no-render.txt 'a\n'
+  put rco/no-render.txt 'a\n'
+  put rc/no-result.txt 'a\n'
+  put rc.soll/no-result.txt 'a\n'
+  rc_before=$(tree_sum rc; tree_sum rc.soll; tree_sum rco)
+  for rc_n in lost union same declined foreign indent twice slot crlf order; do
+    check "result-check runs: $rc_n" \
+      eval 'ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" "$rc_n.txt" > "$TMP/rc-$rc_n.out"'
+  done
+  check "result-check: a project line the result lacks is lost" \
+    file_is rc-lost.out 'lost\tdist/\ntotal\t1\t0\t0\n'
+  check "result-check: the union of a list loses nothing" file_is rc-union.out 'total\t0\t0\t0\n'
+  check "result-check: a line in all three once gives no line" file_is rc-same.out 'total\t0\t0\t0\n'
+  check "result-check: a template line the result lacks is declined" \
+    file_is rc-declined.out 'declined\tb\ntotal\t0\t1\t0\n'
+  check "result-check: a line in neither side is foreign" \
+    file_is rc-foreign.out 'foreign\tz\ntotal\t0\t0\t1\n'
+  check "result-check: indentation counts" file_is rc-indent.out 'lost\t  a\nforeign\ta\ntotal\t1\t0\t1\n'
+  check "result-check: each occurrence counts" file_is rc-twice.out 'lost\tx\ntotal\t1\t0\t0\n'
+  check "result-check: slot content and blank lines do not count" file_is rc-slot.out 'total\t0\t0\t0\n'
+  check "result-check: line ends and the final newline do not count" \
+    file_is rc-crlf.out 'total\t0\t0\t0\n'
+  check "result-check: lines in the order of their file" \
+    file_is rc-order.out 'lost\tc\nlost\tb\nlost\ta\ndeclined\tb\ntotal\t3\t1\t0\n'
+  refute "result-check: no project copy refused" \
+    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-project.txt
+  refute "result-check: not rendered refused" \
+    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-render.txt
+  refute "result-check: no result refused" \
+    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-result.txt
+  refute "result-check: a target outside the project refused" \
+    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" ../lost.txt
+  check "result-check writes nothing" \
+    eval '[ "$(tree_sum rc; tree_sum rc.soll; tree_sum rco)" = "$rc_before" ]'
 
   # A .git that git cannot read stops the merge instead of skipping the checks.
   put ig-b/.git 'gitdir: nowhere\n'

@@ -63,12 +63,28 @@
 #       base differs — the template has caught up), conflict, kept (keep row: conflicts
 #       resolved to the project), two-way (no base), new, missing (project deleted it),
 #       removed (no longer rendered), skipped, ignored (git ignores the project's copy
-#       and it differs from SOLL — likely private content; no result). In a git work
-#       tree, a merged .gitignore that differs from the project's adds one line per file
-#       git ignores today and the result would not: <path> unignored 0 <registry> - (an
-#       unresolved conflict counts with the template side winning, a deleted .gitignore
-#       with the template's version). A project below the top level of its work tree
-#       gets a warning instead of these lines.
+#       and it differs from SOLL — likely private content; no result). A list — a
+#       target whose SOLL carries the line "# template:union" (MANIFEST § Policies) —
+#       keeps both sides: as two-way its result is SOLL, then — after a blank line,
+#       unless SOLL ends with one — every line the project has more often than SOLL, in
+#       the project's order (blank lines do not count); a conflict without a keep row
+#       is resolved with both sides, the project's lines first, and is merged with the
+#       number of conflicts in the third field. In a git work tree, a merged .gitignore
+#       that differs from the project's adds one line per file git ignores today and the
+#       result would not: <path> unignored 0 <registry> - (an unresolved conflict counts
+#       with the template side winning, a deleted .gitignore with the template's
+#       version). A project below the top level of its work tree gets a warning instead
+#       of these lines.
+#   result-check PROJECT SOLL OUT TARGET
+#       Checks a result OUT/TARGET — of merge, or one the skill wrote — against the
+#       project's copy and the rendered SOLL/TARGET, all normalized as merge does
+#       (without the standards slot). Blank lines do not count; every other line counts
+#       exactly, indentation included, and as often as it stands. Per occurrence a line
+#       lost <line> (the project has it more often than the result: project content
+#       would be gone), declined <line> (the template has it more often: the project
+#       declines it) or foreign <line> (the result has it more often than project and
+#       template), each in the order of its file; then total <lost> <declined>
+#       <foreign>. Writes nothing.
 #   hunks PROJECT OUT TARGET
 #       Numbers the hunks of the diff from the project's copy of TARGET to its merge
 #       result OUT/TARGET — both normalized as merge does, without the standards slot —
@@ -447,6 +463,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh status [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT
        sh template-sync.sh changed [--registry FILE] [--snapshot DIR] PROJECT
        sh template-sync.sh merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
+       sh template-sync.sh result-check PROJECT SOLL OUT TARGET
        sh template-sync.sh hunks PROJECT OUT TARGET
        sh template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON N...
        sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET...
@@ -1496,6 +1513,34 @@ report_unignored() {
   done < "$WORK/ru.exposed"
 }
 
+# Succeeds when FILE carries the union marker on a line of its own (MANIFEST § Markers):
+# the target is a list whose every line is a rule of its own, merged as a union.
+is_union() {  # FILE
+  grep -Eq '^[[:space:]]*#[[:space:]]*template:union[[:space:]]*$' "$1"
+}
+
+# The union of a list without a base → OUT: TEMPLATE, then — after a blank line, unless
+# TEMPLATE ends with one — every line PROJECT has more often than TEMPLATE, in PROJECT's
+# order. Blank lines do not count.
+union_two_way() {  # PROJECT TEMPLATE OUT
+  awk '
+    FILENAME == ARGV[1] {
+      print
+      last_blank = ($0 ~ /^[ \t]*$/)
+      if (!last_blank) in_template[$0]++
+      template_lines++
+      next
+    }
+    /^[ \t]*$/ { next }
+    in_template[$0] > 0 { in_template[$0]--; next }
+    { own[++n] = $0 }
+    END {
+      if (n == 0) exit
+      if (template_lines > 0 && !last_blank) print ""
+      for (i = 1; i <= n; i++) print own[i]
+    }' "$2" "$1" > "$3"
+}
+
 merge_one() {  # TARGET
   mg_t=$1
   mg_kind=$(kind_of "$mg_t")
@@ -1534,7 +1579,12 @@ merge_one() {  # TARGET
       normalize "$mg_ours" "$MG_RES"
     elif [ ! -f "$mg_base" ]; then
       mg_class=two-way
-      finish "$WORK/mg.theirs" "$mg_t"
+      if is_union "$mg_theirs"; then
+        union_two_way "$WORK/mg.ours" "$WORK/mg.theirs" "$WORK/mg.union"
+        finish "$WORK/mg.union" "$mg_t"
+      else
+        finish "$WORK/mg.theirs" "$mg_t"
+      fi
     elif cmp -s "$WORK/mg.ours" "$WORK/mg.base"; then
       mg_class=template-only
       finish "$WORK/mg.theirs" "$mg_t"
@@ -1558,6 +1608,12 @@ merge_one() {  # TARGET
         mg_class=kept
         git merge-file -p --ours $ALGORITHM "$WORK/mg.ours" "$WORK/mg.base" "$WORK/mg.theirs" \
           > "$WORK/mg.result" || die "git merge-file --ours failed for $mg_t"
+      elif is_union "$mg_theirs"; then
+        # A list keeps both sides of a conflict, the project's lines first; the third
+        # field still counts the conflicts.
+        mg_class=merged
+        git merge-file -p --union $ALGORITHM "$WORK/mg.ours" "$WORK/mg.base" "$WORK/mg.theirs" \
+          > "$WORK/mg.result" || die "git merge-file --union failed for $mg_t"
       else
         mg_class=conflict
       fi
@@ -1590,6 +1646,47 @@ merge() {
     if [ "$mg_target" = .gitignore ]; then GI_CLASS=$mg_class; fi
   done < "$WORK/targets.lst"
   report_unignored
+}
+
+# --- result-check -----------------------------------------------------------------
+
+# A result OUT/TARGET against the project's copy and the rendered SOLL/TARGET, all three
+# normalized as merge does: per occurrence the result lacks or has too many, a line
+# lost (the project has it more often), declined (the template has it more often) or
+# foreign (more often than in both), each in the order of its file; then the totals.
+# Blank lines do not count; every other line counts exactly, indentation included.
+result_check() {
+  [ $# -eq 4 ] || usage
+  P=$1 SOLL=$2 OUT=$3 rc_t=$4
+  check_target "$rc_t"
+  [ -f "$P/$rc_t" ] || die "$rc_t: the project has no copy — there is nothing to check against"
+  [ -f "$SOLL/$rc_t" ] || die "$rc_t: not rendered in $SOLL"
+  [ -f "$OUT/$rc_t" ] || die "$rc_t: no result in $OUT"
+  setup_work
+  normalize "$P/$rc_t" "$WORK/rc.project" mask
+  normalize "$SOLL/$rc_t" "$WORK/rc.template" mask
+  normalize "$OUT/$rc_t" "$WORK/rc.result" mask
+  awk '
+    /^[ \t]*$/ { next }
+    FILENAME == ARGV[1] { proj[$0]++; proj_line[++np] = $0; next }
+    FILENAME == ARGV[2] { tmpl[$0]++; tmpl_line[++nt] = $0; next }
+    { res[$0]++; res_line[++nr] = $0 }
+    END {
+      for (i = 1; i <= np; i++) {
+        x = proj_line[i]
+        if (++seen_p[x] > res[x]) { print "lost\t" x; lost++ }
+      }
+      for (i = 1; i <= nt; i++) {
+        x = tmpl_line[i]
+        if (++seen_t[x] > res[x]) { print "declined\t" x; declined++ }
+      }
+      for (i = 1; i <= nr; i++) {
+        x = res_line[i]
+        most = (proj[x] > tmpl[x]) ? proj[x] : tmpl[x]
+        if (++seen_r[x] > most) { print "foreign\t" x; foreign++ }
+      }
+      printf "total\t%d\t%d\t%d\n", lost, declined, foreign
+    }' "$WORK/rc.project" "$WORK/rc.template" "$WORK/rc.result"
 }
 
 # --- hunks, defer ---------------------------------------------------------------
@@ -5641,6 +5738,7 @@ case $cmd in
   status) status "$@" ;;
   changed) changed "$@" ;;
   merge) merge "$@" ;;
+  result-check) result_check "$@" ;;
   hunks) hunks "$@" ;;
   defer) defer "$@" ;;
   snapshot) snapshot "$@" ;;

@@ -116,6 +116,7 @@ pipeline) the skill's report names as the user's step, with its clicks.
 | `<!-- section:NAME -->` … `<!-- /section:NAME -->` | Marks a template-owned zone inside a **seed** file that `/update-conventions` may diff and offer individually — never the whole file. Names are lowercase-kebab, unique across the template. See § Seed sections. |
 | `<!-- features-index -->` … `<!-- /features-index -->` | The generated tables of all features in `features/INDEX.md`, open and closed; only `scripts/features-index.sh write` writes between them (§ Features). |
 | `# module:gitignore` / `# module:ci-jobs` | Append points for module parts in non-HTML files. |
+| `# template:union` | Marks a list target (§ Policies `union`): `/update-conventions` merges it as a union. Stands in the template file of every target with that policy, and only there. |
 | `<!-- override: reason -->` | Project-local deviation inside a seed zone or a standards fragment: `/update-conventions` leaves that zone or fragment alone. Whole files are registered in § Deviation registry instead. |
 
 A marker counts only on a line of its own (surrounding whitespace allowed). The same text
@@ -146,6 +147,12 @@ issue there) — never as an automatic write from a project.
   (§ Answers): `LICENSE` for one license, `LICENSE-MIT` and `LICENSE-APACHE` for the dual
   license; while the license is `TBD`, neither.
 - **module** — provided/replaced by the stack module; synced like managed.
+- **union** — a managed list whose every line is a rule of its own (`.gitignore`,
+  `.gitattributes`, `privacy-allowlist.txt`, `license-policy.txt`); its template file
+  carries the marker `# template:union` (§ Markers), which `/update-conventions` reads
+  from the render. The merge keeps both sides: without a base the result is the template
+  followed by the project's own lines as a block; with a base a conflict keeps both, the
+  project's lines first — a `keep` row still lets the project win.
 
 ## Base snapshot
 
@@ -166,7 +173,9 @@ folder, git applies nested `.gitignore` and `.gitattributes` files.
 - **Merge:** `/update-conventions` merges each target three-way (`git merge-file`: base,
   project, current template): project additions stay, template changes arrive, only
   overlapping changes conflict. Line ends, a missing final newline and the content of the
-  standards slot do not count as differences — fragments are synced one by one.
+  standards slot do not count as differences — fragments are synced one by one. A list
+  (§ Policies `union`) keeps both sides: without a base the project's own lines follow
+  the template as a block, and a conflict keeps both, the project's lines first.
 - **Deferred hunks:** `/update-conventions` can hold back single hunks of a template
   change (`template-sync.sh hunks`, `defer`, then `snapshot --deferred`). The base is then
   the render without them, so the next merge offers them again and they never count as
@@ -246,15 +255,15 @@ for removal.
 | `core/lefthook.yml` | `lefthook.yml` | managed |
 | `core/renovate.json` | `renovate.json` | managed, host:github/azure |
 | `core/.editorconfig` | `.editorconfig` | managed |
-| `core/.gitattributes` | `.gitattributes` | managed |
-| `core/.gitignore` | `.gitignore` | managed (module appends below marker) |
+| `core/.gitattributes` | `.gitattributes` | managed, union |
+| `core/.gitignore` | `.gitignore` | managed, union (module appends below marker) |
 | `core/private/README.md` | `private/README.md` | managed |
 | `core/scripts/privacy-lint.sh` | `scripts/privacy-lint.sh` | managed |
-| `core/privacy-allowlist.txt` | `privacy-allowlist.txt` | managed (project lines `allow` survive the three-way merge) |
+| `core/privacy-allowlist.txt` | `privacy-allowlist.txt` | managed, union (project lines `allow` survive the merge) |
 | `core/scripts/features-index.sh` | same path | managed |
 | `core/scripts/license-check.sh` | same path | managed |
 | `core/scripts/workflow-lint.sh` | same path | managed |
-| `core/license-policy.txt` | `license-policy.txt` | managed (project lines `allow`/`except` survive the three-way merge) |
+| `core/license-policy.txt` | `license-policy.txt` | managed, union (project lines `allow`/`except` survive the merge) |
 | `core/docs/adr/README.md` | same path | managed |
 | `core/docs/adr/0000-template.md` | same path | managed |
 | `core/docs/notes.md` | same path | seed |

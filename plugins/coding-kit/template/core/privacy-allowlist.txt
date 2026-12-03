@@ -23,3 +23,6 @@
 # the lint reports an SSH alias as git@<host>-<name>, and a line for git@<host> does not
 # free it. A user with a password in front of the @ (<user>:<password>@<host>) is never
 # allowed — credentials do not belong in the repository.
+#
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union

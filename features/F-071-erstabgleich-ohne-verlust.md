@@ -2,7 +2,7 @@
 id: F-071
 title: Erstabgleich von Bestandsprojekten ohne Verlust führen
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -203,15 +203,23 @@ braucht es. `base-from-history`:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben das Beispiel aus R2, wenn `merge` läuft, dann meldet es `two-way`
+- [x] AC-1 — Gegeben das Beispiel aus R2, wenn `merge` läuft, dann meldet es `two-way`
   mit dem Ergebnis von dort. Negativ: `ci.yml` ohne Marker → Ergebnis = Template; ein
-  Projekt mit nur umsortierten Template-Zeilen → Ergebnis = Template.
-- [ ] AC-2 — Gegeben das Beispiel aus R3, wenn `merge` läuft, dann meldet es `merged` mit
+  Projekt mit nur umsortierten Template-Zeilen → Ergebnis = Template. — belegt: Fälle
+  „list without a base: two-way“, „list without a base: the project's own lines follow
+  as a block“, „list: only template lines in another order give the template“ und „no
+  marker: the two-way result is the template“ in `tests/template-sync/sync.sh`, Gruppe
+  `sync` grün.
+- [x] AC-2 — Gegeben das Beispiel aus R3, wenn `merge` läuft, dann meldet es `merged` mit
   1 im dritten Feld, und das Ergebnis hat beide Zeilen. Negativ: ohne Marker `conflict`,
-  mit `keep`-Zeile `kept`.
-- [ ] AC-3 — Gegeben die Beispiele aus R4, wenn `result-check` läuft, dann meldet es die
+  mit `keep`-Zeile `kept`. — belegt: Fälle „list with a base: a conflict keeps both
+  sides“, „list with a base: the project's lines first“, „list with a keep row: kept“
+  und „both append at the end: conflict“ (ohne Marker) in `tests/template-sync/sync.sh`.
+- [x] AC-3 — Gegeben die Beispiele aus R4, wenn `result-check` läuft, dann meldet es die
   Zeilen wie dort. Negativ: Das Gegenbeispiel ergibt keine Zeile; Leerzeilen und
-  Slot-Inhalt zählen nie; der Befehl schreibt nichts.
+  Slot-Inhalt zählen nie; der Befehl schreibt nichts. — belegt: die zehn Fälle
+  „result-check: …“, „result-check writes nothing“ und die vier Verweigerungen in
+  `tests/template-sync/sync.sh`; die Meldungen unter dash und bash nachgesehen.
 - [ ] AC-4 — Gegeben update-conventions Schritt 5, dann bietet der Text bei `two-way`
   ohne Vereinigung den Umzug nach R5 an und vor jedem Übernehmen eines
   `two-way`-Ergebnisses die `lost`-Zeilen (R6); der Grundsatz nennt die Ausnahme für den
@@ -433,3 +441,43 @@ Umzugs war bis zur Spezifikation offen.
 - Probe AC-9: die Befehlsfolge des Skills an einem Testprojekt im Scratchpad, A3 (b) und
   A3 (a), dazu ein zweiter Lauf mit Template-Ergänzung an der `.gitignore`.
 - Erfüllt AC-5, AC-6, AC-7 und AC-9.
+
+## Verlauf
+
+### F-071a — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - `template-sync.sh merge` erkennt eine Liste an der Markerzeile `# template:union` im
+    Render (`is_union`). Ohne Basis hängt `union_two_way` an die Template-Fassung die
+    Zeilen, die das Projekt öfter hat, als Block nach einer Leerzeile (R2). Mit Basis
+    löst `git merge-file --union` einen Konflikt ohne `keep`-Zeile: Klasse `merged`, das
+    dritte Feld zählt die Konflikte (R3).
+  - `template-sync.sh result-check PROJECT SOLL OUT TARGET` (R4) zählt die nicht leeren
+    Zeilen der drei normalisierten Fassungen in einem awk-Lauf und meldet `lost`,
+    `declined` und `foreign` in der Reihenfolge ihrer Datei, dann `total`.
+  - Template: Markerzeile mit Erklärzeile in `core/.gitignore` und `core/.gitattributes`
+    (oben) sowie in `core/privacy-allowlist.txt` und `core/license-policy.txt` (am Ende
+    des Kopfkommentars); MANIFEST § Policies (`union`), § Markers, Core-managed files und
+    § Base snapshot, Punkt Merge. Render, Privacy-Lint und Lizenz-Check übergehen die
+    Zeile als Kommentar (Probe mit dem Modul ts-node; Gruppen privacy und license grün).
+  - Kit-Validator `check_union_markers`: Policy `union` ⇔ Markerzeile; eine Moduldatei
+    mit Marker ist ein Fund. Gegenprobe an einer Kopie mit allen drei Fehlern.
+  - Tests in `tests/template-sync/sync.sh`, Abschnitte „merge: lists“ und
+    „result-check“; gegen den Stand vor dem Schritt 32 Fehlschläge je Kombination aus
+    Shell und awk, danach `just check-all` grün.
+- **Entscheidungen:**
+  - Der Marker steht in `.gitignore` und `.gitattributes` oben, in den beiden
+    Textdateien am Ende des Kopfkommentars, damit deren Erklärtext vorne bleibt.
+  - Ein vereinigter Konflikt behält seine Zahl im dritten Feld, obwohl die Klasse
+    `merged` ist: So sieht der Skill, dass beide Seiten zusammengelegt wurden.
+  - AC-8 bleibt bis F-071b offen: Skript- und Vertragsteil sind belegt (MANIFEST, die
+    vier Template-Dateien, Kopf und `usage`, Validator, `just check-all` und
+    `just version-rule` grün); die Zeile in `HOW-TO-CODE-WITH-CLAUDE.md` kommt mit
+    F-071b.
+- **Abweichung vom Plan:** Der Validator prüft zusätzlich, dass keine Moduldatei den
+  Marker trägt; das MANIFEST sagt dazu „and only there“.
+- **Funde:**
+  - `defer` probt den nächsten Merge ohne Vereinigung. Bei einer Liste kann es deshalb
+    ein Zurückstellen verweigern, das der echte Merge schaffen würde — vorsichtig und
+    ohne Verlust, die Meldung nennt den Ausweg „ganze Datei“. Nicht geändert.
+  - Unabhängiges Review: keine Befunde.

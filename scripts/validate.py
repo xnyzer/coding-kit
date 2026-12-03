@@ -107,6 +107,10 @@ CATALOG_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|", re.MULTILINE)
 MANIFEST_FORMAT_RE = re.compile(r"^`manifest-format: (\d+)`", re.MULTILINE)
 SKILL_FORMAT_CLAIM_RE = re.compile(r"kann\s+Format\s+`(\d+)`")
 CORE_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|\s*(`[^`]+`|same path)\s*\|", re.MULTILINE)
+CORE_POLICY_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|[^|]*\|([^|]*)\|", re.MULTILINE)
+# The marker of a list target (MANIFEST § Markers), on a line of its own as template-sync.sh
+# reads it.
+UNION_MARKER_RE = re.compile(r"^[ \t]*#[ \t]*template:union[ \t]*$", re.MULTILINE)
 SEED_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|(.*)\|[ \t]*$", re.MULTILINE)
 SECTION_NAME_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
 OPTIONAL_USED_RE = re.compile(r"template:optional:NAME[^\n]*?\(used:([^)]*)\)")
@@ -611,6 +615,33 @@ def check_core_table(rows: list[tuple[str, str]], findings: list[str]) -> None:
             findings.append(f"{display_path(path)}: not in the MANIFEST core-managed table")
 
 
+def check_union_markers(text: str, findings: list[str]) -> None:
+    """A template file carries the union marker exactly when its core row names the policy
+    union; module files never carry it (MANIFEST § Policies, § Markers)."""
+    section = manifest_section(text, "Core-managed files") or ""
+    for source, policy in CORE_POLICY_ROW_RE.findall(section):
+        path = TEMPLATE_ROOT / source
+        if not path.is_file():
+            continue  # reported by check_core_table
+        listed = re.search(r"\bunion\b", policy) is not None
+        marked = UNION_MARKER_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+        if listed and not marked:
+            findings.append(
+                f"{display_path(path)}: policy union in MANIFEST, but no '# template:union' line"
+            )
+        if marked and not listed:
+            findings.append(
+                f"{display_path(path)}: '# template:union' line, but its MANIFEST row "
+                "has no policy union"
+            )
+    for path in template_files("modules"):
+        if UNION_MARKER_RE.search(path.read_text(encoding="utf-8", errors="replace")):
+            findings.append(
+                f"{display_path(path)}: '# template:union' belongs only in core files "
+                "with the policy union"
+            )
+
+
 def check_seed_inventory(text: str, sources: set[str], findings: list[str]) -> None:
     """MANIFEST § Seed sections lists exactly the section markers in each core file."""
     inventory = {
@@ -1082,6 +1113,7 @@ def check_template_contract(findings: list[str]) -> None:
     rows = CORE_ROW_RE.findall(manifest_section(text, "Core-managed files") or "")
     check_manifest_format(text, skills, findings)
     check_core_table(rows, findings)
+    check_union_markers(text, findings)
     check_seed_inventory(text, {source for source, _ in rows}, findings)
     check_removed_table(text, {core_target(s, t) for s, t in rows}, findings)
     check_optional_blocks(text, skills, findings)

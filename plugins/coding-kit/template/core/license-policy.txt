@@ -24,6 +24,9 @@
 #
 # Copyleft: GPL, AGPL and LGPL are not allowed (CODING-STANDARDS.md § 8), MPL is. Add a
 # license or an exception below as a conscious, documented decision.
+#
+# /update-conventions merges this file as a list: lines you add here are kept.
+# template:union
 
 # Permissive licenses, SPDX ids
 allow 0BSD

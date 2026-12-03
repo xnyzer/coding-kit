@@ -122,6 +122,22 @@ erkennbar, und einzelne Hunks einer Template-Änderung lassen sich zurückstelle
 - **`/coding-kit:choose-stack`:** setzt den Snapshot mit `--deferred`, sodass Hunks, die
   beim Modulwechsel zurückgestellt wurden, im nächsten Abgleich wiederkommen.
 
+Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-071):
+
+- **`template-sync.sh merge`, Listen:** `.gitignore`, `.gitattributes`,
+  `privacy-allowlist.txt` und `license-policy.txt` werden vereinigt — erkennbar an der
+  Zeile `# template:union` im Render. Ohne Basis ist das Ergebnis das Template und
+  dahinter als Block jede Zeile, die das Projekt öfter hat als das Template. Bisher war es
+  das Template allein, und eigene Zeilen des Projekts wie `*.pem` in der `.gitignore`
+  gingen beim Übernehmen verloren. Mit Basis löst `merge` einen Konflikt mit beiden
+  Seiten, die Zeilen des Projekts zuerst, und meldet `merged` mit der Zahl der Konflikte;
+  eine `keep`-Zeile geht weiter vor.
+- **`template-sync.sh result-check PROJECT SOLL OUT TARGET` (neu):** prüft ein Ergebnis
+  Zeile für Zeile gegen Projekt und Template und meldet, was verloren ginge (`lost`), was
+  vom Template fehlt (`declined`) und was in keiner der beiden Fassungen steht
+  (`foreign`), dazu die Summen. Leerzeilen und der Inhalt des Standards-Slots zählen
+  nicht, Einrückung zählt.
+
 ### Template
 
 - **`MANIFEST.md` § Features:** Der Absatz zur Migration beschreibt den Zitatblock, die
@@ -139,6 +155,13 @@ erkennbar, und einzelne Hunks einer Template-Änderung lassen sich zurückstelle
 - **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt den Diff vor
   jeder Übernahme, das Zurückstellen einzelner Hunks mit Grund und dass reine
   Ergänzungen keine Registry-Zeile brauchen.
+- **`.gitignore`, `.gitattributes`, `privacy-allowlist.txt`, `license-policy.txt`:** je
+  eine Kommentarzeile und die Markerzeile `# template:union`; der nächste Abgleich bringt
+  sie als Template-Änderung. Danach behält jeder Abgleich die eigenen Zeilen des
+  Projekts in diesen Dateien, auch bei einem Konflikt.
+- **`MANIFEST.md` § Policies, § Markers, Core-managed files und § Base snapshot:** die
+  Policy `union` für die vier Listen und ihr Marker. Im Projekt ändert sich dadurch keine
+  Datei.
 - **Nach dem Abgleich:**
   - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
     jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem
