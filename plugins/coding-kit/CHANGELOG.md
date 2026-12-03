@@ -137,6 +137,16 @@ Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-
   vom Template fehlt (`declined`) und was in keiner der beiden Fassungen steht
   (`foreign`), dazu die Summen. Leerzeilen und der Inhalt des Standards-Slots zählen
   nicht, Einrückung zählt.
+- **`/coding-kit:update-conventions`:** Eine Datei ohne Basis (`two-way`) bekommt in
+  Schritt 5 einen eigenen Punkt; vor jeder Wahl laufen `result-check` und der Diff. Eine
+  Liste behält ihre Projektzeilen von selbst. Für jede andere Datei gibt es die Wahl
+  **auf das Template umziehen**: Claude schreibt einen Vorschlag — das Template, dazu die
+  eigenen Blöcke des Projekts wörtlich an passender Stelle —, `result-check` prüft ihn,
+  und jede verlorene oder fremde Zeile wird einzeln bestätigt. Wer das Template allein
+  übernimmt, sieht vorher, welche Zeilen nur das Projekt hat. Der Grundsatz nennt die
+  beiden Fälle, in denen Claude selbst eine Fassung schreibt (Konfliktauflösung,
+  Umzug); Schritte 9 und 10 sagen, dass eine umgezogene Datei danach als Ergänzung
+  (`extends`) zählt. A3 Variante (b) beschreibt den Erstabgleich entsprechend.
 
 ### Template
 
@@ -162,6 +172,8 @@ Der erste Abgleich einer Datei ohne Basis verliert keine Projektinhalte mehr (F-
 - **`MANIFEST.md` § Policies, § Markers, Core-managed files und § Base snapshot:** die
   Policy `union` für die vier Listen und ihr Marker. Im Projekt ändert sich dadurch keine
   Datei.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): Listen behalten beide
+  Seiten, und eine Datei ohne Basis wird ohne Verlust auf das Template umgezogen.
 - **Nach dem Abgleich:**
   - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
     jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem

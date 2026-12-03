@@ -220,11 +220,15 @@ braucht es. `base-from-history`:
   Slot-Inhalt zählen nie; der Befehl schreibt nichts. — belegt: die zehn Fälle
   „result-check: …“, „result-check writes nothing“ und die vier Verweigerungen in
   `tests/template-sync/sync.sh`; die Meldungen unter dash und bash nachgesehen.
-- [ ] AC-4 — Gegeben update-conventions Schritt 5, dann bietet der Text bei `two-way`
+- [x] AC-4 — Gegeben update-conventions Schritt 5, dann bietet der Text bei `two-way`
   ohne Vereinigung den Umzug nach R5 an und vor jedem Übernehmen eines
   `two-way`-Ergebnisses die `lost`-Zeilen (R6); der Grundsatz nennt die Ausnahme für den
   Vorschlag. Negativ: Keine Stelle in update-conventions oder choose-stack übernimmt ein
-  `two-way`-Ergebnis ohne Diff und Check.
+  `two-way`-Ergebnis ohne Diff und Check. — belegt: update-conventions Schritt 5 (Punkt
+  `two-way` mit `result-check` und Diff vor jeder Wahl, Umzug, `lost`-Zeilen vor
+  „übernehmen“) und Grundsatz mit den zwei Ausnahmen; jede Stelle mit `two-way` in den
+  Skills per Suche geprüft, choose-stack trifft die Entscheidungen aus Schritt 5; Probe
+  an einer `ci.yml` im Scratchpad; unabhängiges Review von F-071b.
 - [ ] AC-5 — Gegeben ein Projekt mit Alt-Tabelle und einer `keep`-Zeile für die justfile,
   wenn A3 läuft, dann überführt Schritt 2 die Registry vor dem Merge, und der erste
   Merge meldet `kept`; `status`, `changed`, `merge` und `zones` warnen bei Zeilen
@@ -481,3 +485,39 @@ Umzugs war bis zur Spezifikation offen.
     ein Zurückstellen verweigern, das der echte Merge schaffen würde — vorsichtig und
     ohne Verlust, die Meldung nennt den Ausweg „ganze Datei“. Nicht geändert.
   - Unabhängiges Review: keine Befunde.
+
+### F-071b — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - update-conventions Schritt 5: eigener Punkt für `two-way`, vor jeder Wahl
+    `result-check` und der Diff. Eine Liste behält ihre Projektzeilen (übernehmen,
+    diesmal nicht, dauerhaft ablehnen). Sonst gibt es **auf das Template umziehen** (R5):
+    Claude schreibt den Vorschlag, `result-check` prüft ihn, jede `lost`- und
+    `foreign`-Zeile wird mit Grund bestätigt, `declined`-Zeilen werden genannt. Wer das
+    Template allein übernimmt, sieht vorher die `lost`-Zeilen (R6). Der Punkt `merged`
+    nennt die vereinigten Konflikte einer Liste.
+  - Grundsatz: Claude schreibt in zwei Fällen selbst eine Fassung nach `<tmp>` — die
+    Auflösung eines Konflikts und den Umzug-Vorschlag, den `result-check` prüft.
+    Schritte 9 und 10: Eine umgezogene Datei bekommt den Render als Basis und zählt
+    danach als `extends`.
+  - Zeile `/update-conventions` in `HOW-TO-CODE-WITH-CLAUDE.md` des Templates, die
+    Beschreibung des Skills, die README-Zeile des Kits und CHANGELOG 3.12.0.
+  - Probe im Scratchpad an einer `ci.yml` mit eigenem Job `deploy`: „übernehmen“ meldet
+    fünf `lost`-Zeilen; der Umzug-Vorschlag behält den Job und meldet nur noch die
+    `on:`-Zeile, die das Template anders setzt.
+- **Entscheidungen:**
+  - Der Vorschlag beginnt bei der Datei aus `<tmp>/out/<Ziel>`, die schon den
+    Slot-Inhalt des Projekts trägt (EC-4).
+  - AC-8 bleibt bis F-071c offen: Die Doku zu `never-had` kommt dort mit dem Skript-Teil.
+- **Abweichung vom Plan:**
+  - Der Vorschlag entsteht in `<tmp>/umzug/<Ziel>` und kommt erst nach der Annahme nach
+    `<tmp>/out/<Ziel>`; R5 nennt `<tmp>/out`. So bleibt das Template-Ergebnis für
+    „übernehmen“ stehen, wenn der Nutzer den Vorschlag verwirft.
+  - A3 Variante (b) schon hier statt in F-071c korrigiert: Der Satz, die
+    Template-`.gitignore` ersetze die des Projekts ganz, stimmt seit F-071a nicht mehr.
+  - Dazu die Beschreibung des Skills und die README-Zeile (Checkliste von add-skill).
+    choose-stack bleibt unverändert: Es trifft die Entscheidungen aus Schritt 5 und
+    kopiert aus `<tmp>/out`, wohin der angenommene Vorschlag kommt.
+- **Funde:**
+  - Unabhängiges Review: ein Befund — der Ort des Vorschlags weicht vom Wortlaut von R5
+    ab; am Text bestätigt und als Abweichung vom Plan festgehalten.

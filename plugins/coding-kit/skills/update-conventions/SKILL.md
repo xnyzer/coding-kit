@@ -1,6 +1,6 @@
 ---
 name: update-conventions
-description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an (Auto-Memory aus, Transkripte 365 Tage) und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage, sonst Frage nach Umzug); `host` wechselt den Host eines Projekts. Nichts wird ungefragt überschrieben.
+description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an (Auto-Memory aus, Transkripte 365 Tage) und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage, sonst Frage nach Umzug); `host` wechselt den Host eines Projekts. Nichts wird ungefragt überschrieben.
 argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
 disable-model-invocation: true
 user-invocable: true
@@ -18,7 +18,10 @@ ersetzt — nur markierte `section:NAME`-Zonen (A2 Schritt 7). **Rendern, Mergen
 Vergleichen — auch von Zonen, Fragmenten und Lock-Datei — und den Snapshot setzt das
 Skript** deterministisch; du zeigst die Ergebnisse, berätst bei Konflikten und führst den
 Dialog — managed Dateien, Zonen und Fragmente nie selbst zusammenführen, einsetzen oder
-aus dem Template abschreiben.
+aus dem Template abschreiben. Zwei Ausnahmen schreibst du selbst, nach `<tmp>`: die
+Auflösung eines Konflikts und den Vorschlag beim Umzug einer Datei ohne Basis auf das
+Template (A2 Schritt 5); den Vorschlag prüft das Skript Zeile für Zeile
+(`result-check`).
 
 **Argumente** (optional, kombinierbar):
 
@@ -254,11 +257,44 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
      weiter ignorierten Ort (etwa nach `private/`; nach OK mit `mv`), **bewusst sichtbar
      machen** (sie gehört ins Repo) oder die `.gitignore` **diesmal nicht** übernehmen.
      Die `.gitignore` erst übernehmen, wenn jede dieser Dateien entschieden ist.
-   - `template-only`, `merged`, `two-way` (keine Basis): Diff Projekt → Ergebnis zeigen;
-     **übernehmen** / **Hunks zurückstellen** (nicht bei `two-way`) / **diesmal nicht**
-     (beim nächsten Lauf wieder angeboten) / **dauerhaft ablehnen** (Registry-Zeile mit
-     Grund). `merged` heißt auch ein Ergebnis, das dem Template gleicht, wenn das
-     Projekt einen Teil der Template-Änderung schon hatte — der Diff zeigt dann den Rest.
+   - `template-only`, `merged`: Diff Projekt → Ergebnis zeigen; **übernehmen** / **Hunks
+     zurückstellen** / **diesmal nicht** (beim nächsten Lauf wieder angeboten) /
+     **dauerhaft ablehnen** (Registry-Zeile mit Grund). `merged` heißt auch ein Ergebnis,
+     das dem Template gleicht, wenn das Projekt einen Teil der Template-Änderung schon
+     hatte — der Diff zeigt dann den Rest. Bei einer **Liste** (die Template-Fassung trägt
+     die Zeile `# template:union`, MANIFEST § Policies) steht im dritten Feld die Zahl der
+     Konflikte, die das Skript mit beiden Seiten gelöst hat — das Projekt zuerst; den
+     Diff dann daraufhin zeigen, ob eine überholte Projektzeile neben ihrem Ersatz steht.
+   - `two-way` (keine Basis: Migration A3 (b), oder das Template bringt eine Datei neu,
+     die das Projekt schon hat): Vor jeder Wahl `sh <skript> result-check <projekt>
+     <tmp>/soll <tmp>/out <Ziel>` laufen lassen und mit dem Diff Projekt → Ergebnis
+     zeigen. Der Check zählt, was das Ergebnis gegenüber Projekt und Template ändert:
+     `lost` (nur im Projekt, ginge verloren), `declined` (vom Template, fehlt im
+     Ergebnis), `foreign` (in keiner der beiden Fassungen), zum Schluss `total`. Hunks
+     zurückstellen gibt es hier nicht (ohne Basis verweigert `defer`).
+     - **Liste:** Das Ergebnis ist das Template und dahinter als Block die eigenen
+       Zeilen des Projekts; der Check meldet `lost` 0. **übernehmen** / **diesmal nicht**
+       / **dauerhaft ablehnen**.
+     - **Sonst** ist das Ergebnis das Template allein, und die `lost`-Zeilen sind
+       genau das, was nur das Projekt hat. Wahl:
+       - **auf das Template umziehen** — empfohlen, sobald `lost` nicht 0 ist. Einen
+         Vorschlag nach `<tmp>/umzug/<Ziel>` schreiben (das Ergebnis in `<tmp>/out` bleibt
+         für „übernehmen“ stehen): die Datei aus `<tmp>/out/<Ziel>` — sie trägt schon
+         den Slot-Inhalt des Projekts — mit ihren Zeilen unverändert und in ihrer
+         Reihenfolge, dazu jeden eigenen Block des Projekts wörtlich an einer Stelle, an
+         der die Datei gültig bleibt — ein Job unter `jobs:`, ein Abschnitt in Markdown,
+         ein Schlüssel in seiner Tabelle. Setzen beide Seiten dieselbe Sache verschieden
+         (eine Version, eine Option), nimmt der Vorschlag eine Seite und sagt, warum.
+         Dann `result-check <projekt> <tmp>/soll <tmp>/umzug <Ziel>` und den Diff
+         Projekt → Vorschlag zeigen: Jede `lost`- und `foreign`-Zeile mit Grund nennen
+         und ausdrücklich bestätigen lassen, sonst den Vorschlag anpassen und erneut
+         prüfen; `declined`-Zeilen nennen — sie werden zur Abweichung (Schritt 10).
+         Angenommen → nach `<tmp>/out/<Ziel>` kopieren und von dort übernehmen.
+       - **übernehmen** (das Template allein): vorher die `lost`-Zeilen ausdrücklich
+         nennen — „nur im Projekt, nach dem Übernehmen weg“ — und bestätigen lassen.
+       - **diesmal nicht** (keine Basis, der nächste Lauf fragt wieder) / **dauerhaft
+         ablehnen** (Registry-Zeile mit Grund; Schritt 9 setzt den Render als Basis, die
+         Template-Zeilen, die das Projekt nicht hat, gelten danach als Abweichung).
    - `conflict`: die Konfliktblöcke zeigen (diff3: Projekt, Basis, Template), eine
      Auflösung vorschlagen und begründen; Wahl: **Vorschlag** / **Projekt** /
      **Template** / **als `keep` registrieren** (Projekt gewinnt, auch künftig) /
@@ -387,9 +423,12 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
    <Ziele…>` für jedes Ziel dieses Laufs **außer** „diesmal nicht", `skipped`, `ignored`,
    nicht angelegten `new`- und nicht wiederhergestellten `missing`-Zielen. Damit ist die
    neue Template-Fassung die Basis; „dauerhaft abgelehnt" zählt ab jetzt als
-   Projektabweichung. Ein Ziel mit zurückgestellten Hunks (Zeile `deferred`) bekommt die
-   Basis ohne sie und ihre Einträge als `<Ziel>.deferred`; jedes andere verliert einen
-   alten Eintrag. `removed`-Ziele verlieren Basis und Einträge über denselben Aufruf.
+   Projektabweichung. Ein umgezogenes `two-way`-Ziel bekommt den Render wie ein
+   übernommenes: Die Blöcke des Projekts zählen danach als Ergänzung (`extends`),
+   abgelehnte Template-Zeilen als Abweichung. Ein Ziel mit zurückgestellten Hunks
+   (Zeile `deferred`) bekommt die Basis ohne sie und ihre Einträge als `<Ziel>.deferred`;
+   jedes andere verliert einen alten Eintrag. `removed`-Ziele verlieren Basis und
+   Einträge über denselben Aufruf.
    Ein „diesmal nicht"-Ziel behält beides, wie es ist.
    **Seed-Basen:** `sh <skript> snapshot
    --seeds <projekt> <tmp>/seeds <Ziele…>` für jede seed-Datei mit `section`-Zeilen aus
@@ -405,8 +444,9 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
     - `deviates` ohne Zeile (das Projekt hat Zeilen geändert oder gelöscht) → Zeile mit
       Grund anbieten (Art leer, `keep` oder `adapt`) und sagen, was sie bewirkt
       (Schritt 5);
-    - `extends` ohne Zeile (das Projekt hat nur Zeilen ergänzt) → mit Zählung nennen und
-      eine Zeile nur als freiwillig anbieten; nicht als unregistrierte Abweichung führen;
+    - `extends` ohne Zeile (das Projekt hat nur Zeilen ergänzt, etwa nach einem Umzug
+      in Schritt 5) → mit Zählung nennen und eine Zeile nur als freiwillig anbieten;
+      nicht als unregistrierte Abweichung führen;
     - `skip`-Zeilen und die Rules-Tabelle nur auflisten („noch gültig?"); eine Ablehnung
       `module:NAME`, `fragment:NAME` oder `tool:NAME`, für die die Erkennung (Schritt 2)
       keine Zeile mehr meldet — das Projekt hat die Signale nicht mehr, oder das Template
@@ -481,9 +521,9 @@ dann A2 ab Schritt 3.
      --stat` auf `git log -1 -- .claude/template-version`), die Fassung der
      Stempel-Version nehmen, für alle übrigen die ältere.
    - **(b) Zweiwegig:** ohne Historie (oder ohne Stempel) — der erste Merge vergleicht
-     Projekt und Soll direkt (`two-way`). Die Template-`.gitignore` ersetzt dabei die des
-     Projekts ganz: Dateien, die nur Projektzeilen ignorierten, meldet `merge` als
-     `unignored` (A2 Schritt 5).
+     Projekt und Soll direkt (`two-way`): Listen wie die `.gitignore` behalten die
+     eigenen Zeilen des Projekts, jede andere abweichende Datei entscheidet A2 Schritt 5
+     (Umzug auf das Template, übernehmen, diesmal nicht oder dauerhaft ablehnen).
 
    Danach A2 Schritte 3–5, bei (a) mit `merge --base <tmp>/base` und, wo Hunks
    zurückgestellt werden, `defer --base <tmp>/base`; bei (b) gibt es kein Zurückstellen
