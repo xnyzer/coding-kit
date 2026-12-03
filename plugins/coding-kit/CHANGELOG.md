@@ -15,6 +15,35 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.12.0 — unveröffentlicht
+
+Die Migration des alten Dokumentmodells wird nachweisbar (F-068): Ein neuer Befehl prüft
+Zeile für Zeile, ob alles aus `PROGRESS.md` und `PROGRESS-ARCHIVE.md` in den
+Feature-Dateien angekommen ist, und `update-conventions` löscht die Altdateien erst
+danach.
+
+- **`template-sync.sh migrate-check PROJECT OUT [FILE…]` (neu):** Jede Inhaltszeile der
+  Altdateien muss in `OUT/features/F-*.md` oder einer genannten Datei (etwa der
+  `CLAUDE.md`, in die Inhalt umgezogen ist) so oft stehen wie in den Altdateien —
+  verglichen ohne Leerraum an den Enden, Zitat-Zeichen und Überschriften-Zeichen, egal in
+  welcher Datei. Struktur zählt nicht: Leerzeilen und Trennlinien, der Titel jeder Datei,
+  das Gerüst des FEATURE-INDEX-Blocks, Zonen des alten Templates, Tabellenköpfe und
+  Sammel-Überschriften ohne eigenen Text. Ausgabe `lost` je Lauf fehlender Zeilen mit
+  Bereich und erster Zeile, `zone` je ausgelassener Zone, `lost-lines` mit der Zahl;
+  Exit 1, wenn etwas fehlt.
+- **`template-sync.sh migrate`:** meldet den Text vor der ersten Überschrift als
+  `unassigned … (preamble)`, und jede `unassigned`-Zeile nennt den F-Eintrag davor
+  (`follows`). Eine Done-Tabelle ist nur noch eine Tabelle unter einer Überschrift wie
+  „Done“ oder „Erledigt“ oder mit einem Datum in der letzten Spalte: Zeilen ohne F-Nummer
+  darin werden als `(done row)` gemeldet statt still verworfen, andere Tabellen mit
+  F-Nummern bleiben Inhalt und erzeugen keine Feature-Datei mehr. Kursive Zeilen und
+  HTML-Kommentare zählen als Inhalt; bisher übersprang `migrate` sie still. Am Ende hängt
+  es den Nachweis über sein Ergebnis an.
+- **`/coding-kit:update-conventions`:** A4 Schritt 3 erklärt die neuen Zeilen; Schritt 6
+  löscht die Altdateien erst, wenn `migrate-check` keinen Verlust mehr meldet oder der
+  Nutzer jeden gemeldeten Bereich freigegeben hat; Schritt 7 sucht Verweise auf die
+  Altdateien mit einem Muster, das das Status-Token `IN-PROGRESS` nicht trifft.
+
 ## 3.11.0 — 2026-12-03
 
 Git-Adressen werden streng geprüft (F-093): Privacy-Lint und Validator erlauben die

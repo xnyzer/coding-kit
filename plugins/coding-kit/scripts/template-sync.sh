@@ -134,24 +134,47 @@
 #       (a "(→ aufgegangen in F-…)" suffix: SUPERSEDED with superseded-by); an open entry
 #       (### F-NNN) gives its text to the intake section, its substeps (F-NNNa …) to the
 #       plan; the archive sections of a number become history entries, oldest first, and
-#       a Done-table row without an archive section becomes one itself. Headings inside a
-#       moved block keep their distance to it. Status: SUPERSEDED from the index; with an
-#       open entry its **Status:** line (else PLANNED with substeps, BACKLOG without),
-#       IN-PROGRESS once history exists; without one DONE when there is history, else the
-#       index status, else BACKLOG. The title comes from the index line, else from the
-#       heading of the open entry or the archive section of the number (else its oldest
-#       section). created and done are the earliest and latest date of
-#       the history; the git history of the two files fills in the day a number first
-#       appeared (also when earlier) and the day its index line got (DONE). type is
-#       always feature. --sections names the three section headings (default
-#       Intake,Plan,History) in the language of the living docs; --index copies a
-#       rendered features/INDEX.md to OUT with next-feature set. Lines:
-#       unassigned <file> <from-to> <heading> (a block with content outside every
-#       F-entry, e.g. an old "Schritt 1.2"), feature <F-NNN> <status> <path> <sources>,
-#       empty <F-NNN> (only an index line), conflict <F-NNN> <index status> <entry
-#       status>, date <F-NNN> <created|done> git, missing <F-NNN> <created|done>,
-#       type feature <count>, next-feature <F-NNN>, requirements REQUIREMENTS.md (left
-#       to the skill), index features/INDEX.md. Nothing is written into PROJECT.
+#       a Done row without an archive section becomes one itself. A Done table is a table
+#       of PROGRESS.md outside the F-entries under a heading with a word done, or one that
+#       starts with erledigt, abgeschlossen or fertig (any case), or whose first row with
+#       an F-number ends in a date; its rows with an F-number are Done rows, any other
+#       table stays content. Headings inside a moved block keep their distance to it.
+#       Status: SUPERSEDED from the index; with an open entry its **Status:** line (else
+#       PLANNED with substeps, BACKLOG without), IN-PROGRESS once history exists; without
+#       one DONE when there is history, else the index status, else BACKLOG. The title
+#       comes from the index line, else from the heading of the open entry or the archive
+#       section of the number (else its oldest section). created and done are the
+#       earliest and latest date of the history; the git history of the two files fills
+#       in the day a number first appeared (also when earlier) and the day its index line
+#       got (DONE). type is always feature. --sections names the three section headings
+#       (default Intake,Plan,History) in the language of the living docs; --index copies
+#       a rendered features/INDEX.md to OUT with next-feature set. Lines:
+#       unassigned <file> <from-to> <heading|(preamble)|(done row)> follows <F-entry
+#       before it in the file|-> (a block with content outside every F-entry, e.g. an old
+#       "Schritt 1.2"; the text before the first heading below the title; a Done-table row
+#       without an F-number — content as migrate-check counts it), feature <F-NNN>
+#       <status> <path> <sources>, empty <F-NNN> (only an index line), conflict <F-NNN>
+#       <index status> <entry status>, date <F-NNN> <created|done> git, missing <F-NNN>
+#       <created|done>, type feature <count>, next-feature <F-NNN>; then the lines of
+#       migrate-check over the result, without the ranges listed as unassigned (zone,
+#       lost, lost-lines); requirements REQUIREMENTS.md (left to the skill), index
+#       features/INDEX.md. Nothing is written into PROJECT.
+#   migrate-check PROJECT OUT [FILE…]
+#       The proof that a migration kept every line: each content line of PROJECT's
+#       PROGRESS.md and PROGRESS-ARCHIVE.md must stand in OUT/features/F-*.md or a FILE
+#       (a file other content moved to, e.g. the CLAUDE.md) as often as in the old files —
+#       in any of those files, compared without CR, blanks at either end, one leading
+#       quote marker (>) and the marker of a heading (#…). Structure is left out: blank
+#       lines and rules, the first level-1 heading of each file, the marker,
+#       next-feature: and features: lines of the FEATURE-INDEX block, section zones with
+#       their text (a zone without its closing marker is no zone), the header row (without
+#       an F-number) and separator of a table, and collection headings — headings without
+#       an F-number under which only structure and rows of a Done table (see migrate)
+#       stand. Every other line is content, in a code block too. Lines: zone <file> <name>
+#       <from-to> per zone left out; lost <file> <from-to> <first line> per run of lost
+#       lines — structure between them does not end a run, tabs become blanks, a line kept
+#       fewer times than written is lost from its later occurrences on; lost-lines
+#       <count>. Exit status 1 when a line is lost. Nothing is written.
 #   settings CONFIG
 #       Reads CONFIG/settings.json, the user settings of Claude Code (CONFIG is the
 #       config folder, ~/.claude or $CLAUDE_CONFIG_DIR). Lines: file
@@ -353,6 +376,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh lock-check PROJECT
        sh template-sync.sh detect [--changed] [--answers FILE] [--registry FILE] TEMPLATE PROJECT [SIGNAL...]
        sh template-sync.sh migrate [--index FILE] [--sections INTAKE,PLAN,HISTORY] PROJECT OUT
+       sh template-sync.sh migrate-check PROJECT OUT [FILE...]
        sh template-sync.sh settings CONFIG
        sh template-sync.sh set-settings CONFIG OUT NAME=value...
        sh template-sync.sh memory-dir CONFIG PROJECT
@@ -2846,6 +2870,276 @@ detect() {
 
 # --- migrate: the document model before 2.0.0 → feature files ----------------------
 
+# awk functions migrate and migrate-check share, so both read the old files alike. The
+# caller runs awk with LC_ALL=C, calls mg_reset at the start of each old file and
+# mg_kind for each of its lines in file order.
+AWK_MIGRATE='
+# The text a line is compared by: without CR, blanks at either end, one leading quote
+# marker and the marker of a heading — a moved line may stand quoted or at another level.
+function mg_norm(l) {
+  sub(/\r$/, "", l)
+  gsub(/^[ \t]+|[ \t]+$/, "", l)
+  if (sub(/^>/, "", l)) sub(/^[ \t]+/, "", l)
+  if (match(l, /^#+[ \t]+/)) l = substr(l, RLENGTH + 1)
+  return l
+}
+
+function mg_reset() { mg_fence = 0; mg_index = 0; mg_h1 = 0 }
+
+# The kind of line L (CR removed) of an old file; DOC is p for PROGRESS.md, a for
+# PROGRESS-ARCHIVE.md. Structure: blank (also a rule), h1 (the first level-1 heading of
+# the file), imark (a marker line of the FEATURE-INDEX block), imeta (its next-feature:
+# and features: lines), sep (a table separator). Content: iline (an entry of the index),
+# fence (a code fence line), head (a heading), row (a table row), text. zopen and zclose
+# are the markers of a section zone, its name in mg_zname: whether the zone closes, and
+# so becomes structure, the caller decides. mg_idx is 1 for every line of the index
+# block. Inside a code fence every line but an empty one is text.
+function mg_kind(l, doc,    t) {
+  t = l
+  gsub(/^[ \t]+|[ \t]+$/, "", t)
+  mg_idx = 0
+  if (mg_index) {
+    mg_idx = 1
+    if (index(t, "-->")) {
+      mg_index = 0
+      return (t == "-->" ? "imark" : "iline")
+    }
+    if (t == "") return "blank"
+    if (t ~ /^(next-feature|features):/) return "imeta"
+    return "iline"
+  }
+  if (!mg_fence && doc == "p" && t ~ /^<!--[ \t]*FEATURE-INDEX/) {
+    mg_idx = 1
+    mg_index = !index(t, "-->")
+    return "imark"
+  }
+  if (t ~ /^(```|~~~)/) {
+    mg_fence = !mg_fence
+    return "fence"
+  }
+  if (t == "") return "blank"
+  if (mg_fence) return "text"
+  if (t ~ /^(---|\*\*\*|___)$/) return "blank"
+  if (t ~ /^<!--[ \t]*\/?section:[a-z0-9][a-z0-9-]*[ \t]*-->$/) {
+    mg_zname = t
+    sub(/^<!--[ \t]*\/?section:/, "", mg_zname)
+    sub(/[ \t]*-->$/, "", mg_zname)
+    return (t ~ /^<!--[ \t]*\// ? "zclose" : "zopen")
+  }
+  if (l ~ /^#+ /) {
+    if (l ~ /^# / && !mg_h1) {
+      mg_h1 = 1
+      return "h1"
+    }
+    return "head"
+  }
+  if (t ~ /^\|/) return (t ~ /^\|[-: |]+\|$/ ? "sep" : "row")
+  return "text"
+}
+
+# The F-number a heading text starts with (F-NNN or F-NNNa), or "".
+function mg_head_id(t,    id, rest) {
+  if (!match(t, /^F-[0-9][0-9][0-9][0-9]*[a-z]?/)) return ""
+  id = substr(t, 1, RLENGTH)
+  rest = substr(t, RLENGTH + 1)
+  if (rest == "" || rest ~ /^([ :.,-]|—|–)/) return id
+  return ""
+}
+
+# The number an F-number belongs to: F-NNNa → F-NNN.
+function mg_id_base(id) {
+  sub(/[a-z]$/, "", id)
+  return id
+}
+
+# The F-number in the first cell of table row L, or "".
+function mg_row_id(l,    c) {
+  if (!match(l, /^[ \t]*\|[ \t]*F-[0-9][0-9][0-9][0-9]*[a-z]?[ \t]*\|/)) return ""
+  c = substr(l, RSTART, RLENGTH)
+  gsub(/[| \t]/, "", c)
+  return c
+}
+
+# The last cell of table row L, trimmed.
+function mg_last_cell(l,    n, c) {
+  sub(/[ \t]+$/, "", l)
+  sub(/\|$/, "", l)
+  n = split(l, c, "|")
+  gsub(/^[ \t]+|[ \t]+$/, "", c[n])
+  return c[n]
+}
+
+function mg_is_date(s) { return s ~ /^[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]$/ }
+
+# Whether heading text T names finished work: a word done, or one that starts with
+# erledigt, abgeschlossen or fertig, in any case. A table of PROGRESS.md outside the
+# F-entries is a Done table when it stands under such a heading or its first row with an
+# F-number ends in a date.
+function mg_done_head(t,    w, n, i) {
+  n = split(tolower(t), w, /[^a-z]+/)
+  for (i = 1; i <= n; i++)
+    if (w[i] == "done" || w[i] ~ /^(erledigt|abgeschlossen|fertig)/) return 1
+  return 0
+}
+'
+
+# The proof behind migrate-check: every content line of PROJECT's PROGRESS.md and
+# PROGRESS-ARCHIVE.md must stand in the files TARGETS lists (one path per line) as often
+# as there, compared by mg_norm. Left out: structure (mg_kind), the header row of a table,
+# closed zones, collection headings — headings without an F-number under which only
+# structure and Done-table rows stand — and the ranges SKIP lists (lines
+# <file><TAB><from><TAB><to>; an empty SKIP names no file). Lines: zone <file> <name>
+# <from>-<to>, lost <file> <from>-<to> <first line> per run of lost lines, lost-lines
+# <count>. Exit status 1 when a line is lost.
+check_lines() {  # PROJECT TARGETS SKIP
+  cl_arch=/dev/null
+  [ -f "$1/PROGRESS-ARCHIVE.md" ] && cl_arch=$1/PROGRESS-ARCHIVE.md
+  LC_ALL=C awk -v tlist="$2" -v skipf="$3" -v progf="$1/PROGRESS.md" "$AWK_MIGRATE"'
+    function content(k) { return k ~ /^(iline|fence|head|row|drow|text)$/ }
+
+    # A line for the listing: tabs become blanks, so the columns stay apart.
+    function flat(s) {
+      gsub(/\t/, " ", s)
+      gsub(/^ +| +$/, "", s)
+      return s
+    }
+
+    function skipped(i,    k) {
+      for (k = 1; k <= ns; k++)
+        if (s_f[k] == F[i] && N[i] >= s_a[k] && N[i] <= s_b[k]) return 1
+      return 0
+    }
+
+    # Ends the run of lost lines, if one is open.
+    function report() {
+      if (!r_first) return
+      printf "lost\t%s\t%d-%d\t%s\n", F[r_first], N[r_first], r_to, flat(L[r_first])
+      r_first = 0
+    }
+
+    BEGIN {
+      while ((getline f < tlist) > 0) {
+        ln = 0; fm = 0
+        while ((getline l < f) > 0) {
+          # The header block of a feature file is written by migrate, never moved text.
+          if (++ln == 1 && l ~ /^---\r?$/) {
+            fm = 1
+            continue
+          }
+          if (fm) {
+            if (l ~ /^---\r?$/) fm = 0
+            continue
+          }
+          l = mg_norm(l)
+          if (l != "") have[l]++
+        }
+        close(f)
+      }
+      close(tlist)
+      if (skipf != "") {
+        while ((getline l < skipf) > 0) {
+          split(l, s, "\t")
+          ns++
+          s_f[ns] = s[1]; s_a[ns] = s[2] + 0; s_b[ns] = s[3] + 0
+        }
+        close(skipf)
+      }
+    }
+
+    FNR == 1 {
+      file = (FILENAME == progf) ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md"
+      doc = (file == "PROGRESS.md") ? "p" : "a"
+      mg_reset()
+      zs = 0; elev = 0; head = ""
+    }
+
+    {
+      sub(/\r$/, "")
+      n++
+      L[n] = $0; F[n] = file; N[n] = FNR
+      k = mg_kind($0, doc)
+      if (k == "zopen") {
+        zs = n; zname = mg_zname; k = "text"
+      } else if (k == "zclose") {
+        k = "text"
+        if (zs && mg_zname == zname) {
+          for (i = zs; i < n; i++) K[i] = "zone"
+          k = "zone"
+          nz++
+          z_f[nz] = file; z_n[nz] = zname; z_a[nz] = N[zs]; z_b[nz] = FNR
+          zs = 0
+        }
+      }
+      # A header row has no F-number; one that has stays content.
+      if (k == "sep" && n > 1 && F[n - 1] == file && K[n - 1] == "row" && mg_row_id(L[n - 1]) == "")
+        K[n - 1] = "thead"
+      # The F-entries, as heading() in migrate finds them: a heading that stands deeper
+      # than the entry stays in it, without an F-number or with one of the same number;
+      # any other heading with an F-number starts an entry, one without ends it.
+      if (k == "head" || k == "h1") {
+        match($0, /^#+ /)
+        lvl = RLENGTH - 1
+        head = substr($0, RLENGTH + 1)
+        id = mg_head_id(head)
+        if (!(elev && lvl > elev && (id == "" || mg_id_base(id) == ebase))) {
+          elev = (id != "") ? lvl : 0
+          ebase = mg_id_base(id)
+        }
+      }
+      if (k == "row" || k == "sep") {
+        if (!(n > 1 && F[n - 1] == file && K[n - 1] ~ /^(row|thead|sep)$/)) {
+          nt++
+          t_head[nt] = head; t_out[nt] = (doc == "p" && !elev); t_seen[nt] = 0; t_date[nt] = 0
+        }
+        T[n] = nt
+        if (k == "row" && !t_seen[nt] && mg_row_id($0) != "") {
+          t_seen[nt] = 1
+          t_date[nt] = mg_is_date(mg_last_cell($0))
+        }
+      }
+      K[n] = k
+    }
+
+    END {
+      for (i = 1; i <= n; i++)
+        if (K[i] == "row" && t_out[T[i]] && (mg_done_head(t_head[T[i]]) || t_date[T[i]])) K[i] = "drow"
+      for (i = 1; i <= n; i++) {
+        if (K[i] != "head" || L[i] ~ /F-[0-9][0-9][0-9]/) continue
+        coll = 1
+        for (j = i + 1; j <= n && F[j] == F[i] && K[j] != "head" && K[j] != "h1"; j++)
+          if (content(K[j]) && K[j] != "drow") {
+            coll = 0
+            break
+          }
+        if (coll) K[i] = "chead"
+      }
+      for (z = 1; z <= nz; z++) printf "zone\t%s\t%s\t%d-%d\n", z_f[z], z_n[z], z_a[z], z_b[z]
+      lost = 0
+      for (i = 1; i <= n; i++) {
+        if (r_first && F[i] != F[r_first]) report()
+        if (!content(K[i])) continue
+        l = mg_norm(L[i])
+        if (l == "") continue
+        if (skipped(i)) {
+          report()
+          continue
+        }
+        if (have[l] > 0) {
+          have[l]--
+          report()
+          continue
+        }
+        lost++
+        if (!r_first) r_first = i
+        r_to = N[i]
+      }
+      report()
+      printf "lost-lines\t%d\n", lost
+      exit (lost > 0)
+    }
+  ' "$1/PROGRESS.md" "$cl_arch"
+}
+
 # Dates from the git history of PROJECT's PROGRESS.md and PROGRESS-ARCHIVE.md: per
 # number the day of the first commit that added a line naming it ("first"), and the day
 # the FEATURE-INDEX line got its (DONE) ("done"). Lines: <first|done> <F-NNN> <date>.
@@ -2885,11 +3179,9 @@ migrate() {  # PROJECT OUT
   [ -f "$mg_p/PROGRESS-ARCHIVE.md" ] && mg_archive=$mg_p/PROGRESS-ARCHIVE.md
   mkdir -p "$mg_out/features"
   LC_ALL=C awk -v out="$mg_out/features" -v sections="$SECTIONS_OPT" \
-    -v gitf="$WORK/gitdates" -v progf="$mg_p/PROGRESS.md" -v archf="$mg_archive" '
+    -v gitf="$WORK/gitdates" -v progf="$mg_p/PROGRESS.md" -v archf="$mg_archive" "$AWK_MIGRATE"'
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-    function base_of(id) { sub(/[a-z]$/, "", id); return id }
-    function num(id) { return substr(base_of(id), 3) + 0 }
-    function is_date(s) { return s ~ /^[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]$/ }
+    function num(id) { return substr(mg_id_base(id), 3) + 0 }
 
     # The last YYYY-MM-DD in S, or "".
     function last_date(s,    d) {
@@ -2899,15 +3191,6 @@ migrate() {  # PROJECT OUT
         s = substr(s, RSTART + RLENGTH)
       }
       return d
-    }
-
-    # The F-number a heading text starts with (F-NNN or F-NNNa), or "".
-    function f_id(t,    id, rest) {
-      if (!match(t, /^F-[0-9][0-9][0-9][0-9]*[a-z]?/)) return ""
-      id = substr(t, 1, RLENGTH)
-      rest = substr(t, RLENGTH + 1)
-      if (rest == "" || rest ~ /^([ :.,-]|—|–)/) return id
-      return ""
     }
 
     # The text of a heading after its F-number and separator.
@@ -2920,7 +3203,7 @@ migrate() {  # PROJECT OUT
     function new_block(kind, level, id, text) {
       nb++
       b_doc[nb] = doc; b_kind[nb] = kind; b_level[nb] = level
-      b_id[nb] = id; b_base[nb] = (id == "" ? "" : base_of(id)); b_head[nb] = text
+      b_id[nb] = id; b_base[nb] = (id == "" ? "" : mg_id_base(id)); b_head[nb] = text
       b_from[nb] = FNR; b_to[nb] = FNR; b_n[nb] = 0
       cur = nb
       if (kind == "entry") {
@@ -2930,16 +3213,24 @@ migrate() {  # PROJECT OUT
       }
     }
 
+    # Adds the current line to the current block: its heading level HL (0 for none), its
+    # kind (lk, from mg_kind) and its line number. A header row becomes structure when its
+    # separator follows; a line inside an open zone is remembered for its closing marker.
     function add_line(hl) {
+      if (lk == "sep" && b_n[cur] && b_k[cur, b_n[cur]] == "row" && mg_row_id(b_line[cur, b_n[cur]]) == "")
+        b_k[cur, b_n[cur]] = "thead"
       b_n[cur]++
       b_line[cur, b_n[cur]] = $0
       b_hl[cur, b_n[cur]] = hl
+      b_k[cur, b_n[cur]] = lk
+      b_ln[cur, b_n[cur]] = FNR
       b_to[cur] = FNR
+      if (zs) { zl_n++; zl_b[zl_n] = cur; zl_i[zl_n] = b_n[cur] }
     }
 
     function heading(level, text,    id) {
-      id = f_id(text)
-      if (b_kind[cur] == "entry" && level > b_level[cur] && (id == "" || base_of(id) == b_base[cur])) {
+      id = mg_head_id(text)
+      if (b_kind[cur] == "entry" && level > b_level[cur] && (id == "" || mg_id_base(id) == b_base[cur])) {
         add_line(level); return
       }
       if (id != "") { new_block("entry", level, id, text); return }
@@ -2954,12 +3245,39 @@ migrate() {  # PROJECT OUT
       desc = trim(c[3])
       for (i = 4; i < n - 1; i++) desc = desc " | " trim(c[i])
       d = trim(c[n - 1])
-      if (!is_date(d)) d = ""
+      if (!mg_is_date(d)) d = ""
       nd++
       d_id[nd] = id; d_desc[nd] = desc; d_date[nd] = d
-      done_ids[id] = 1
-      known[base_of(id)] = 1
-      b_has_done[cur] = 1
+      known[mg_id_base(id)] = 1
+    }
+
+    # The Done tables (mg_done_head) of PROGRESS.md, in file order. Their rows leave the
+    # block: a row with an F-number becomes a Done row of that number, one without is
+    # marked for the listing (b_nodone).
+    function done_tables(    b, i, e, j) {
+      for (b = 1; b <= nb; b++) {
+        if (b_doc[b] != "p" || b_kind[b] == "entry") continue
+        for (i = 1; i <= b_n[b]; i = e + 1) {
+          e = i
+          if (b_k[b, i] !~ /^(row|thead|sep)$/) continue
+          while (e < b_n[b] && b_k[b, e + 1] ~ /^(row|thead|sep)$/) e++
+          if (!mg_done_head(b_head[b]) && !first_row_dated(b, i, e)) continue
+          for (j = i; j <= e; j++) {
+            if (b_k[b, j] != "row") continue
+            b_k[b, j] = "drow"
+            if (mg_row_id(b_line[b, j]) != "") done_row(b_line[b, j])
+            else b_nodone[b, j] = 1
+          }
+        }
+      }
+    }
+
+    # Whether the first row with an F-number between lines FROM and TO of block B ends in
+    # a date.
+    function first_row_dated(b, from, to,    j) {
+      for (j = from; j <= to; j++)
+        if (b_k[b, j] == "row" && mg_row_id(b_line[b, j]) != "") return mg_is_date(mg_last_cell(b_line[b, j]))
+      return 0
     }
 
     # A line of the FEATURE-INDEX block.
@@ -3008,16 +3326,12 @@ migrate() {  # PROJECT OUT
       return r
     }
 
-    # Lines of an "other" block that carry content (not structure).
-    function significant(b,    i, l, s) {
-      s = 0
-      for (i = 1; i <= b_n[b]; i++) {
-        l = trim(b_line[b, i])
-        if (l == "" || l ~ /^(---|\*\*\*)$/ || l ~ /^_.*_$/ || l ~ /^<!--.*-->$/) continue
-        if (l ~ /^\|/ && (b_has_done[b] || l ~ /^\|[-: |]+\|$/ || l ~ /^\|[ \t]*(—|–|-)?[ \t]*\|/)) continue
-        s++
-      }
-      return s
+    # Whether block B has a line of content — what migrate-check would miss. Structure
+    # (mg_kind), header rows, closed zones and Done-table rows do not count.
+    function significant(b,    i) {
+      for (i = 1; i <= b_n[b]; i++)
+        if (b_k[b, i] ~ /^(fence|head|row|text)$/ && mg_norm(b_line[b, i]) != "") return 1
+      return 0
     }
 
     # Line I of block B, a heading moved by SHIFT levels (kept between 3 and 6).
@@ -3062,34 +3376,60 @@ migrate() {  # PROJECT OUT
 
     FNR == 1 {
       doc = (FILENAME == progf) ? "p" : "a"
-      in_fence = 0; in_index = 0
+      mg_reset()
+      zs = 0
       new_block("head", 1, "", "")
     }
 
     {
       sub(/\r$/, "")
-      if (doc == "p" && !in_fence && !in_index && $0 ~ /^[ \t]*<!--[ \t]*FEATURE-INDEX/) {
-        in_index = ($0 !~ /-->/)
+      lk = mg_kind($0, doc)
+      if (mg_idx) {
+        # The closing line of the block carries no entry it could read.
+        if (lk != "imark" && !index($0, "-->")) index_line($0)
         next
       }
-      if (in_index) {
-        if ($0 ~ /-->/) { in_index = 0; next }
-        index_line($0)
+      # A zone becomes structure only once its closing marker follows.
+      if (lk == "zopen") {
+        lk = "text"; zs = 1; zname = mg_zname; zl_n = 0
+      } else if (lk == "zclose") {
+        lk = "text"
+        if (zs && mg_zname == zname) {
+          lk = "zone"
+          add_line(0)
+          zs = 0
+          for (k = 1; k <= zl_n; k++) b_k[zl_b[k], zl_i[k]] = "zone"
+          next
+        }
+      }
+      if (lk == "head" || lk == "h1") {
+        match($0, /^#+ /)
+        heading(RLENGTH - 1, substr($0, RLENGTH + 1))
         next
       }
-      if ($0 ~ /^[ \t]*(```|~~~)/) { in_fence = !in_fence; add_line(0); next }
-      if (!in_fence && match($0, /^#+ /)) { heading(RLENGTH - 1, substr($0, RLENGTH + 1)); next }
-      if (!in_fence && doc == "p" && b_kind[cur] != "entry" &&
-          $0 ~ /^\|[ \t]*F-[0-9][0-9][0-9][0-9]*[a-z]?[ \t]*\|/) done_row($0)
       add_line(0)
     }
 
     END {
-      # What could not be assigned: other blocks with content.
-      for (b = 1; b <= nb; b++)
-        if (b_kind[b] == "other" && significant(b))
-          printf "unassigned\t%s\t%d-%d\t%s\n", (b_doc[b] == "p" ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md"),
-            b_from[b], b_to[b], b_head[b]
+      done_tables()
+
+      # What could not be assigned, each with the F-entry before it in its file: blocks
+      # with content outside every F-entry (the text before the first heading below the
+      # title as the preamble) and Done-table rows without an F-number.
+      for (b = 1; b <= nb; b++) {
+        if (b == 1 || b_doc[b] != b_doc[b - 1]) last = "-"
+        if (b_kind[b] == "entry") {
+          last = b_id[b]
+          continue
+        }
+        file = (b_doc[b] == "p" ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md")
+        if (significant(b))
+          printf "unassigned\t%s\t%d-%d\t%s\tfollows %s\n", file, b_from[b], b_to[b],
+            (b_kind[b] == "head" ? "(preamble)" : b_head[b]), last
+        for (i = 1; i <= b_n[b]; i++)
+          if (b_nodone[b, i])
+            printf "unassigned\t%s\t%d-%d\t(done row)\tfollows %s\n", file, b_ln[b, i], b_ln[b, i], last
+      }
 
       # The numbers, ascending.
       n = 0
@@ -3134,7 +3474,7 @@ migrate() {  # PROJECT OUT
         h_kind[nh] = "a"; h_ref[nh] = b; h_date[nh] = last_date(b_head[b])
       }
       for (k = 1; k <= nd; k++) {
-        if (base_of(d_id[k]) != id || archived(d_id[k])) continue
+        if (mg_id_base(d_id[k]) != id || archived(d_id[k])) continue
         nh++; h_kind[nh] = "d"; h_ref[nh] = k; h_date[nh] = d_date[k]
       }
       # Undated items take the date before them, then a stable sort by date.
@@ -3220,7 +3560,7 @@ migrate() {  # PROJECT OUT
         if (b_id[b] != id) { plan_b[++plan_n] = b; plan_at[plan_n] = 0; continue }
         plan_from = b_n[b] + 1
         for (i = 1; i <= b_n[b]; i++) {
-          sub_id = (b_hl[b, i] ? f_id(substr(b_line[b, i], b_hl[b, i] + 2)) : "")
+          sub_id = (b_hl[b, i] ? mg_head_id(substr(b_line[b, i], b_hl[b, i] + 2)) : "")
           if (sub_id != "" && sub_id != id) { plan_from = i; break }
         }
         span_skip(b, 1, plan_from - 1)
@@ -3290,7 +3630,7 @@ migrate() {  # PROJECT OUT
     }
 
     function archived(id,    k) {
-      for (k = 1; k <= ae_n[base_of(id)]; k++) if (b_id[ae_b[base_of(id), k]] == id) return 1
+      for (k = 1; k <= ae_n[mg_id_base(id)]; k++) if (b_id[ae_b[mg_id_base(id), k]] == id) return 1
       return 0
     }
 
@@ -3300,7 +3640,7 @@ migrate() {  # PROJECT OUT
         if (b_id[b] != id) return 1
         for (i = 1; i <= b_n[b]; i++) {
           if (!b_hl[b, i]) continue
-          s = f_id(substr(b_line[b, i], b_hl[b, i] + 2))
+          s = mg_head_id(substr(b_line[b, i], b_hl[b, i] + 2))
           if (s != "" && s != id) return 1
         }
       }
@@ -3308,6 +3648,14 @@ migrate() {  # PROJECT OUT
     }
   ' "$mg_p/PROGRESS.md" "$mg_archive" > "$WORK/listing"
   cat "$WORK/listing"
+  # The proof of migrate-check over what was written; the unassigned lines above
+  # already name their ranges.
+  awk -F "$TAB" -v OFS="$TAB" '$1 == "unassigned" { split($3, r, "-"); print $2, r[1], r[2] }' \
+    "$WORK/listing" > "$WORK/skip"
+  for mg_f in "$mg_out"/features/F-*.md; do
+    if [ -f "$mg_f" ]; then printf '%s\n' "$mg_f"; fi
+  done > "$WORK/targets"
+  check_lines "$mg_p" "$WORK/targets" "$WORK/skip" || [ $? -eq 1 ] || die "the check of the result failed"
   [ -f "$mg_p/REQUIREMENTS.md" ] && printf 'requirements\tREQUIREMENTS.md\n'
   if [ -n "$INDEX_OPT" ]; then
     mg_next=$(awk -F "$TAB" '$1 == "next-feature" { print $2 }' "$WORK/listing")
@@ -3316,6 +3664,27 @@ migrate() {  # PROJECT OUT
     printf 'index\tfeatures/INDEX.md\n'
   fi
   return 0
+}
+
+# --- migrate-check: the proof that a migration kept every line -------------------------
+
+migrate_check() {  # PROJECT OUT [FILE…]
+  [ $# -ge 2 ] || usage
+  mc_p=$1 mc_out=$2
+  shift 2
+  [ -f "$mc_p/PROGRESS.md" ] || die "no PROGRESS.md in $mc_p"
+  [ -d "$mc_out/features" ] || die "no features folder in $mc_out"
+  for mc_f in "$@"; do
+    [ -f "$mc_f" ] || die "file not found: $mc_f"
+  done
+  setup_work
+  for mc_f in "$mc_out"/features/F-*.md "$@"; do
+    if [ -f "$mc_f" ]; then printf '%s\n' "$mc_f"; fi
+  done > "$WORK/targets"
+  mc_rc=0
+  check_lines "$mc_p" "$WORK/targets" "" || mc_rc=$?
+  [ "$mc_rc" -le 1 ] || die "the check failed"
+  exit "$mc_rc"
 }
 
 # --- Claude Code settings and the auto memory folder ------------------------------------
@@ -4516,6 +4885,7 @@ case $cmd in
   lock-check) lock_check "$@" ;;
   detect) detect "$@" ;;
   migrate) migrate "$@" ;;
+  migrate-check) migrate_check "$@" ;;
   settings) settings "$@" ;;
   set-settings) set_settings "$@" ;;
   memory-dir) memory_dir "$@" ;;

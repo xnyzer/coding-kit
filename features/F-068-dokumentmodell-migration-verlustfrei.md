@@ -2,7 +2,7 @@
 id: F-068
 title: Dokumentmodell-Migration verlustfrei und nachweisbar machen
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -286,16 +286,21 @@ darunter — die Zeile selbst steht im Zitatblock.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben das Ergebnis von `migrate` für eine Fixture, wenn eine Inhaltszeile
+- [x] AC-1 — Gegeben das Ergebnis von `migrate` für eine Fixture, wenn eine Inhaltszeile
   von Hand aus einer Feature-Datei entfernt wird, dann meldet `migrate-check` sie als
   `lost` mit Datei, Bereich und Text und endet mit 1; nennt man eine DATEI, die die
   Zeile enthält, entfällt der Fund. Negativ: Das unveränderte Ergebnis meldet kein
   `lost` (Exit 0); Strukturzeilen (R2) und eine Verschiebung zwischen Feature-Dateien
-  meldet es nie; eine Zone erscheint als `zone`.
-- [ ] AC-2 — Gegeben eine Fixture mit Vorspann, wenn `migrate` läuft, dann meldet es ihn
+  meldet es nie; eine Zone erscheint als `zone`. — belegt: Fälle „migrate-check …“ in
+  `tests/template-sync/migrate.sh` (am Ergebnis von `migrate` und an einer von Hand
+  gebauten Migration mit Zone, Code-Block, doppelter Zeile, Tabulator, Verschiebung,
+  Zieldatei, Kopfblock und Abbrüchen), Gruppe `migrate` grün.
+- [x] AC-2 — Gegeben eine Fixture mit Vorspann, wenn `migrate` läuft, dann meldet es ihn
   als `unassigned … (preamble)`, jede andere fehlende Zeile als `lost`, und jede
   `unassigned`-Zeile nennt `follows`. Negativ: Zeilen eines `unassigned`-Blocks erscheinen
-  nicht zusätzlich als `lost`.
+  nicht zusätzlich als `lost`. — belegt: Fälle zu Vorspann, `follows`, ausgelassener
+  Status-Zeile und „lines of unassigned blocks are not lost twice“ in
+  `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
 - [ ] AC-3 — Gegeben Überschriften wie die Beispiele in R4, wenn `migrate` läuft, dann
   ordnet es sie wie dort zu und meldet `assigned` und `nested`. Negativ: die
   Gegenbeispiele aus R4 (Nummer am Anfang mit Verweis; zwei Grundnummern).
@@ -309,10 +314,12 @@ darunter — die Zeile selbst steht im Zitatblock.
   R8, Daten R9 (auch aus `**Abgeschlossen:**` und der Done-Zeile einer archivierten
   Nummer), der Verlauf R10. Negativ: Ohne passenden Kandidaten meldet es `title`; eine
   Nummer ohne Index-Zeile, Done-Zeile und offenen Eintrag hat keinen Zitatblock.
-- [ ] AC-6 — Gegeben eine Done-Tabelle unter „## Erledigt“ mit einer Zeile ohne Nummer
+- [x] AC-6 — Gegeben eine Done-Tabelle unter „## Erledigt“ mit einer Zeile ohne Nummer
   und eine Tabelle mit F-Nummern ohne Datum in einem anderen Abschnitt, wenn `migrate`
   läuft, dann meldet es die Zeile als `unassigned … (done row)` und lässt die andere
   Tabelle als Inhalt stehen. Negativ: Keine Zeile der anderen Tabelle wird Done-Zeile.
+  — belegt: Fälle zu Done-Tabellen (`run_done_table_cases`) in
+  `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
 - [ ] AC-7 — Gegeben die Texte von A4, wenn ein Lauf migriert, dann folgt er R3 und R12;
   Kopf des Skripts, MANIFEST § Features und CHANGELOG beschreiben `migrate-check` und
   das neue Verhalten. Negativ: Kein Weg in A4 löscht die Altdateien, solange `lost`
@@ -497,3 +504,51 @@ Altdateien.
 - AC-8 von Hand: die Altdateien eines Downstream-Projekts aus seiner Git-Historie in
   einer Wegwerf-Kopie außerhalb des Kit-Repos; im Verlauf nur Zahlen.
 - Erfüllt AC-7 und AC-8.
+
+## Verlauf
+
+### F-068a — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - `template-sync.sh migrate-check PROJEKT OUT [DATEI…]` (R1, R2): zählt jede
+    normalisierte Zeile der Feature-Dateien in `OUT/features` und der genannten Dateien
+    — ohne den Kopfblock einer Feature-Datei —, ordnet jede Zeile der Altdateien Struktur
+    oder Inhalt zu und meldet fehlende Inhaltszeilen als Läufe (`lost`), ausgelassene
+    Zonen (`zone`) und ihre Zahl (`lost-lines`); Exit 1 bei Verlust.
+  - Die Regeln, die `migrate` und `migrate-check` teilen, stehen als awk-Funktionen in
+    `AWK_MIGRATE`: Normalisierung, Art einer Zeile, F-Nummer einer Überschrift und ihre
+    Grundnummer, F-Nummer einer Tabellenzeile, Done-Tabelle. Die F-Einträge erkennt
+    `migrate-check` wie `heading()` in `migrate`.
+  - `migrate`: Vorspann als `unassigned … (preamble)`, `follows` je `unassigned`-Zeile
+    (R11), Done-Tabellen nach R6 mit `unassigned … (done row)`, Inhalt eines Blocks nach
+    R2; danach die Prüfung über das Ergebnis ohne die `unassigned`-Bereiche.
+  - A4 in update-conventions: Schritt 3 erklärt `lost`, `zone`, Vorspann, Done-Zeilen
+    und `follows`; Schritt 6 löscht erst nach `migrate-check` ohne Verlust oder mit
+    Freigabe je Bereich (R3); Schritt 7 sucht ohne Treffer auf `IN-PROGRESS`.
+  - 42 neue Fälle in `tests/template-sync/migrate.sh`, die Positivfälle gegen den Stand
+    vor dem Schritt rot. Version 3.12.0 mit CHANGELOG-Eintrag, eine Zeile in der README.
+- **Entscheidungen:**
+  - A4 prüft nach dem Kopieren gegen das Projekt selbst, nicht gegen `<tmp>/migrate`: So
+    gilt der Stand direkt vor dem Löschen (Ziel von R3).
+  - Erledigt-Wörter in Überschriften zählen auch gebeugt („Erledigte Schritte“):
+    Wortanfang erledigt, abgeschlossen oder fertig, done als ganzes Wort.
+  - Struktur nur, wo sie sicher ist: Eine Tabellen-Kopfzeile mit F-Nummer bleibt Inhalt,
+    eine Zone ohne schließenden Marker ist keine Zone, und der Kopfblock einer
+    Feature-Datei zählt nicht als Fundort.
+  - Die Grundnummer (`mg_id_base`) steht an einer Stelle, damit F-068b sie für Suffixe
+    mit Ziffern nur dort erweitert.
+- **Abweichung vom Plan:** keine.
+- **Funde:**
+  - Behoben: `migrate` übersprang kursive Zeilen, einzeilige HTML-Kommentare und
+    Tabellenzeilen mit leerer oder Strich-Spalte als „ohne Inhalt“; nach R2 sind sie
+    Inhalt, die Platzhalter des alten Templates werden jetzt gemeldet.
+  - Behoben: Jede Tabelle mit F-Nummern außerhalb der Einträge galt als Done-Tabelle und
+    erzeugte Feature-Dateien.
+  - Behoben nach dem unabhängigen Review: `migrate-check` erkannte F-Einträge anders als
+    `migrate` (tiefere Überschrift mit fremder Nummer) und meldete danach eine
+    Sammel-Überschrift als `lost`; die tote Variable `done_ids` ist entfernt; AC-1 ist am
+    Ergebnis von `migrate` belegt, AC-2 an einer ausgelassenen Status-Zeile.
+  - Bis F-068c meldet der Nachweis bei jeder Migration Index-Zeilen, Status-Zeilen und
+    Done-Zeilen als `lost`: `migrate` schreibt sie erst dann wörtlich.
+  - Für F-068c: Eine Nummer, die nur aus einer Done-Zeile stammt, bekommt die Nummer als
+    Titel (etwa „F-020“) — die Done-Zeile ist nach R8 kein Titel-Kandidat.

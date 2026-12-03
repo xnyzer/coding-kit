@@ -117,6 +117,12 @@ mg_has() {  # NAME ID TEXT — the feature file contains the line TEXT
   mh_f=$(mg_file "$1" "$2") && [ -n "$mh_f" ] && grep -qxF -- "$3" "$mh_f"
 }
 
+lost_within() {  # NAME FILE FROM TO — a lost line of the listing overlaps these lines
+  awk -F '\t' -v f="$2" -v a="$3" -v b="$4" '
+    $1 == "lost" && $2 == f { split($3, r, "-"); if (r[1] + 0 <= b + 0 && r[2] + 0 >= a + 0) x = 1 }
+    END { exit !x }' "$TMP/$1.tsv"
+}
+
 mg_before() {  # NAME ID FIRST SECOND — both lines in the file, FIRST above SECOND
   mb_f=$(mg_file "$1" "$2") && [ -n "$mb_f" ] || return 1
   awk -v a="$3" -v b="$4" '$0 == a && !x { x = NR } $0 == b && !y { y = NR } END { exit !(x && y && x < y) }' "$mb_f"
@@ -192,7 +198,14 @@ run_migrate_cases() {
   check "migrate: aufgegangen in is SUPERSEDED" mg_line mg "$(printf 'feature\tF-004\tSUPERSEDED\tfeatures/F-004-merged-idea.md\tindex')"
   check "migrate: number without content is listed" mg_line mg "$(printf 'empty\tF-005')"
   check "migrate: archive-only number is DONE" mg_line mg "$(printf 'feature\tF-007\tDONE\tfeatures/F-007-first-step-of-an-old-feature.md\tarchive:2')"
-  check "migrate: old format is listed, not guessed" mg_line mg "$(printf 'unassigned\tPROGRESS.md\t46-51\tSchritt 1.2 — old format entry')"
+  check "migrate: old format is listed, not guessed" mg_line mg "$(printf 'unassigned\tPROGRESS.md\t46-51\tSchritt 1.2 — old format entry\tfollows F-003')"
+  check "migrate: text before the first heading is the preamble" mg_line mg "$(printf 'unassigned\tPROGRESS-ARCHIVE.md\t1-6\t(preamble)\tfollows -')"
+  check "migrate: a closed zone is left out of the check" mg_line mg "$(printf 'zone\tPROGRESS.md\tprogress-head\t3-5')"
+  check "migrate: the check counts what is lost" grep -q '^lost-lines	' "$TMP/mg.tsv"
+  # migrate does not write the status line of an open entry yet; the check names it.
+  check "migrate: a line it does not write is lost" mg_line mg "$(printf 'lost\tPROGRESS.md\t22-22\t**Status:** PLANNED')"
+  refute "migrate: lines of unassigned blocks are not lost twice" \
+    eval 'lost_within mg PROGRESS.md 46 51 || lost_within mg PROGRESS-ARCHIVE.md 1 6'
   check "migrate: next-feature above the highest number" mg_line mg "$(printf 'next-feature\tF-008')"
   check "migrate: dates unknown without git are listed" mg_line mg "$(printf 'missing\tF-003\tcreated')"
   check "migrate: type defaulted for every file" mg_line mg "$(printf 'type\tfeature\t6')"
@@ -251,4 +264,177 @@ run_migrate_cases() {
   mg_fixture "$TMP/mgx.p"
   refute "migrate refuses a non-empty OUT" eval '$SH "$SCRIPT" migrate "$TMP/mgx.p" "$TMP/mgx.out" > /dev/null 2>&1'
   refute "migrate refuses a project without PROGRESS.md" eval '$SH "$SCRIPT" migrate "$TMP/mgg-seeds" "$TMP/mgx2.out" > /dev/null 2>&1'
+
+  run_done_table_cases
+  run_migrate_check_cases
+}
+
+# Done tables: only a table under a heading that names finished work, or whose first row
+# with an F-number ends in a date; a row without an F-number is listed, never dropped.
+run_done_table_cases() {
+  rm -rf "${TMP:?}/mgd.p"
+  mkdir -p "$TMP/mgd.p"
+  cat > "$TMP/mgd.p/PROGRESS.md" << 'EOF'
+# demo — Progress
+
+## Erledigte Schritte
+
+| Schritt | Beschreibung | Datum |
+|---|---|---|
+| F-001 | Grundlage | 2026-01-10 |
+| Hotfix | Ohne Nummer | 2026-01-12 |
+
+## Abhängigkeiten
+
+| Nummer | Grund |
+|---|---|
+| F-013 | blockiert durch F-012 |
+
+## Historie
+
+| F-020 | Alter Schritt | 2026-02-02 |
+
+<!-- FEATURE-INDEX
+next-feature: F-021
+F-001 Grundlage (DONE)
+-->
+EOF
+  check "migrate with done tables runs" mg_run mgd
+  check "migrate: a done row without a number is listed" mg_line mgd "$(printf 'unassigned\tPROGRESS.md\t8-8\t(done row)\tfollows -')"
+  check "migrate: a done row under a heading with a done word" mg_line mgd "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-grundlage.md\tindex,done-row:1')"
+  check "migrate: a table ending in a date is a done table" mg_line mgd "$(printf 'feature\tF-020\tDONE\tfeatures/F-020-f-020.md\tdone-row:1')"
+  check "migrate: another table with F-numbers stays content" mg_line mgd "$(printf 'unassigned\tPROGRESS.md\t10-15\tAbhängigkeiten\tfollows -')"
+  refute "migrate: another table makes no feature" grep -q 'F-013' "$TMP/mgd.tsv"
+
+  # A deeper heading of another number starts an entry of its own; a heading at its level
+  # ends it. The check follows migrate there: the done table below is no lost content.
+  rm -rf "${TMP:?}/mge.p"
+  mkdir -p "$TMP/mge.p"
+  printf '%s\n' '# demo' '' '## Offen' '' '### F-012 — Export' '' 'Text.' '' '#### F-020 — Fremd' '' \
+    'Mehr.' '' '#### Erledigt' '' '| F-021 | Teil | 2026-03-01 |' > "$TMP/mge.p/PROGRESS.md"
+  check "migrate with a deeper entry of another number runs" mg_run mge
+  check "migrate: the done table after it is one" mg_line mge "$(printf 'feature\tF-021\tDONE\tfeatures/F-021-f-021.md\tdone-row:1')"
+  refute "migrate: its heading is not lost" lost_within mge PROGRESS.md 13 13
+}
+
+# mc_fixture DIR — an old project in DIR/p and a complete migration of it in DIR/out, by
+# hand, so the check is tested on its own: every content line stands in a feature file,
+# moved, quoted or at another level.
+mc_fixture() {
+  rm -rf "${1:?}"
+  mkdir -p "$1/p" "$1/out/features"
+  {
+    printf '%s\n' '# demo — Progress' '' '<!-- section:progress-head -->' \
+      'Template text of the zone.' '<!-- /section:progress-head -->' '' '---' '' \
+      '## Erledigt' '' '| Schritt | Beschreibung | Datum |' '|---|---|---|' \
+      '| F-001 | Grundlage gelegt | 2026-01-10 |' '' '## Offen' '' '### F-002 — Export' ''
+    printf 'Erste Zeile.\r\n'
+    printf '%s\n' 'Siehe oben.' ''
+    printf 'Zweite\tZeile.\n'
+    printf '%s\n' 'Siehe oben.' '' '```sh' '# kein Titel' '---' '```' '' '## Notizen' '' 'Ein Satz.' \
+      '' '<!-- FEATURE-INDEX' 'next-feature: F-003' 'F-001 Grundlage (DONE)' 'F-002 Export' '-->'
+  } > "$1/p/PROGRESS.md"
+  printf '%s\n' '# demo — Progress Archive' '' '## F-002a — Teil a (2026-02-01)' '' \
+    'Text zu Teil a.' > "$1/p/PROGRESS-ARCHIVE.md"
+  printf '%s\n' '---' 'id: F-001' '---' '' '# F-001 — Grundlage' '' '> F-001 Grundlage (DONE)' \
+    '> | F-001 | Grundlage gelegt | 2026-01-10 |' '' '### Notizen' '' 'Ein Satz.' \
+    > "$1/out/features/F-001-grundlage.md"
+  {
+    printf '%s\n' '---' 'id: F-002' '---' '' '# F-002 — Export' '' '> F-002 Export' '' \
+      '## Erfassung' '' 'Erste Zeile.' 'Siehe oben.' ''
+    printf 'Zweite\tZeile.\n'
+    printf '%s\n' 'Siehe oben.' '' '```sh' '# kein Titel' '---' '```' '' '## Verlauf' '' \
+      '### F-002a — Teil a (2026-02-01)' '' 'Text zu Teil a.'
+  } > "$1/out/features/F-002-export.md"
+}
+
+mc_run() {  # NAME [FILE…] — migrate-check $TMP/NAME/p against $TMP/NAME/out, listing in NAME.tsv
+  mc_name=$1
+  shift
+  $SH "$SCRIPT" migrate-check "$TMP/$mc_name/p" "$TMP/$mc_name/out" "$@" > "$TMP/$mc_name.tsv" 2> "$TMP/$mc_name.err"
+}
+
+mc_drop() {  # NAME ID LINE [N] — removes the Nth line LINE (default the first) from the feature file of ID
+  md_f=$(ls "$TMP/$1/out/features/$2"-*.md) || return 1
+  awk -v l="$3" -v n="${4:-1}" '$0 == l && ++x == n { next } { print }' "$md_f" > "$md_f.new" &&
+    mv "$md_f.new" "$md_f"
+}
+
+run_migrate_check_cases() {
+  # The result of migrate itself, for an old project it moves without a loss.
+  rm -rf "${TMP:?}/mcg"
+  mkdir -p "$TMP/mcg/p"
+  printf '%s\n' '# demo — Progress' '' '## Offen' '' '### F-001 — Export' '' 'Erste Zeile.' '' \
+    '#### Notizen' '' 'Eine Notiz.' > "$TMP/mcg/p/PROGRESS.md"
+  printf '%s\n' '# demo — Progress Archive' '' '## F-001a — Teil a (2026-02-01)' '' \
+    'Text zu Teil a.' > "$TMP/mcg/p/PROGRESS-ARCHIVE.md"
+  $SH "$SCRIPT" migrate "$TMP/mcg/p" "$TMP/mcg/out" > "$TMP/mcg-migrate.tsv" 2>&1
+  check "migrate-check: the result of migrate passes" mc_run mcg
+  check "migrate-check: nothing of it lost" mg_line mcg "$(printf 'lost-lines\t0')"
+  mc_drop mcg F-001 'Eine Notiz.'
+  refute "migrate-check: a line removed from it fails" mc_run mcg
+  check "migrate-check: and is named" mg_line mcg "$(printf 'lost\tPROGRESS.md\t11-11\tEine Notiz.')"
+
+  mc_fixture "$TMP/mc"
+  check "migrate-check: a complete migration passes" mc_run mc
+  check "migrate-check: nothing lost" mg_line mc "$(printf 'lost-lines\t0')"
+  check "migrate-check: the closed zone is named" mg_line mc "$(printf 'zone\tPROGRESS.md\tprogress-head\t3-5')"
+  check "migrate-check: structure, CR line ends and collection headings are not lost" \
+    eval '! grep -q "^lost	" "$TMP/mc.tsv"'
+
+  mc_fixture "$TMP/mcl"
+  mc_drop mcl F-002 'Erste Zeile.'
+  refute "migrate-check: a lost line fails" mc_run mcl
+  check "migrate-check: the lost line is named" mg_line mcl "$(printf 'lost\tPROGRESS.md\t19-19\tErste Zeile.')"
+  check "migrate-check: and counted" mg_line mcl "$(printf 'lost-lines\t1')"
+  printf '%s\n' 'Erste Zeile.' > "$TMP/mcl/moved.md"
+  check "migrate-check: a named file holds the line" mc_run mcl "$TMP/mcl/moved.md"
+
+  mc_fixture "$TMP/mcm"
+  mc_drop mcm F-002 'Erste Zeile.'
+  printf '%s\n' 'Erste Zeile.' >> "$TMP/mcm/out/features/F-001-grundlage.md"
+  check "migrate-check: a line in another feature file is not lost" mc_run mcm
+
+  mc_fixture "$TMP/mcd"
+  mc_drop mcd F-002 'Siehe oben.'
+  mc_drop mcd F-002 '```sh'
+  refute "migrate-check: a line written twice and kept once fails" mc_run mcd
+  check "migrate-check: the later copy is lost, structure does not end the run" \
+    mg_line mcd "$(printf 'lost\tPROGRESS.md\t23-25\tSiehe oben.')"
+
+  mc_fixture "$TMP/mct"
+  mc_drop mct F-002 "$(printf 'Zweite\tZeile.')"
+  mc_drop mct F-002 '# kein Titel'
+  mc_drop mct F-001 '### Notizen'
+  refute "migrate-check: lost lines fail" mc_run mct
+  check "migrate-check: a tab in a lost line becomes a blank" mg_line mct "$(printf 'lost\tPROGRESS.md\t22-22\tZweite Zeile.')"
+  check "migrate-check: a line in a code block is content" mg_line mct "$(printf 'lost\tPROGRESS.md\t26-26\t# kein Titel')"
+  check "migrate-check: a heading with text below it is content" mg_line mct "$(printf 'lost\tPROGRESS.md\t30-30\t## Notizen')"
+
+  # The header block of a feature file holds no moved text: a rule in a code block that
+  # went missing is not found there.
+  mc_fixture "$TMP/mcr"
+  mc_drop mcr F-002 '---' 3
+  refute "migrate-check: a lost rule in a code block fails" mc_run mcr
+  check "migrate-check: the header block does not hold it" mg_line mcr "$(printf 'lost\tPROGRESS.md\t27-27\t---')"
+
+  mc_fixture "$TMP/mcn"
+  rm "$TMP/mcn/p/PROGRESS-ARCHIVE.md"
+  check "migrate-check without archive passes" mc_run mcn
+
+  # A zone without its closing marker is no zone: its lines are content.
+  rm -rf "${TMP:?}/mcz"
+  mkdir -p "$TMP/mcz/p" "$TMP/mcz/out/features"
+  printf '%s\n' '<!-- section:x -->' 'Text.' > "$TMP/mcz/p/PROGRESS.md"
+  refute "migrate-check: an open zone is checked" mc_run mcz
+  check "migrate-check: its lines are lost" mg_line mcz "$(printf 'lost\tPROGRESS.md\t1-2\t<!-- section:x -->')"
+
+  # Refusals: nothing to check, no listing.
+  refute "migrate-check refuses a project without PROGRESS.md" mc_run mcz-none
+  rm -rf "${TMP:?}/mcf"
+  mkdir -p "$TMP/mcf/p" "$TMP/mcf/out"
+  : > "$TMP/mcf/p/PROGRESS.md"
+  refute "migrate-check refuses an OUT without features" mc_run mcf
+  refute "migrate-check refuses a missing FILE" mc_run mc "$TMP/mc/none.md"
+  check "migrate-check: a refusal prints no listing" eval '[ ! -s "$TMP/mc.tsv" ]'
 }

@@ -505,7 +505,9 @@ werden nach dem Übernehmen gelöscht.
    <drei Namen, kommagetrennt> <projekt> <tmp>/migrate` — es liest nur, schreibt nach
    `<tmp>/migrate/features/` und listet (Kopf des Skripts):
    - `feature` — je Nummer Status, Datei und Quellen; daraus die Gesamtliste.
-   - `unassigned` — Blöcke außerhalb jedes F-Eintrags, mit Zeilenbereich. Die
+   - `unassigned` — Blöcke außerhalb jedes F-Eintrags, mit Zeilenbereich und dem
+     F-Eintrag davor (`follows`): `(preamble)` ist der Text vor der ersten Überschrift
+     unter dem Titel, `(done row)` eine Zeile einer Done-Tabelle ohne F-Nummer. Die
      **empfohlene Reihenfolge** kommt in den gleichnamigen Abschnitt von
      `<tmp>/migrate/features/INDEX.md`: nur offene Features, je Nummer ein Halbsatz
      Begründung, Stand-Datum heute (Inhalt übernehmen, nicht neu erfinden). Für alles
@@ -526,10 +528,19 @@ werden nach dem Übernehmen gelöscht.
      kein Datum zu finden: fragen.
    - `type feature <Anzahl>` — alle Dateien tragen `type: feature`; erwähnen, Änderungen
      nur auf Wunsch.
+   - `lost` — der Nachweis (`migrate-check`, Kopf des Skripts) über das Ergebnis: Zeilen
+     der Altdateien, die in keiner Feature-Datei wieder auftauchen, je Lauf mit Bereich
+     und erster Zeile; `lost-lines` zählt sie. Die Bereiche aus `unassigned` fehlen hier,
+     sie stehen schon oben. Jeden Bereich zeigen und klären wie `unassigned`: wortgetreu
+     in die Feature-Datei der Nummer, an einen anderen Ort (Schritt 6 nennt ihn der
+     Prüfung als Datei) oder weglassen — nie still übergehen.
+   - `zone` — Zonen des alten Templates in den Altdateien; ihr Text stammt nicht vom
+     Projekt und zählt nicht. Nur erwähnen.
    Titel, die Schritt 4 meldet (über 70 Zeichen, Doppelpunkt, `#` oder Sonderzeichen am
    Anfang — aus Überschriften wie „F-012 — Bereich: Thema" entstehen solche oft), nach der
-   Titelregel umformulieren und als Vorschlag zeigen. Geändert werden in `<tmp>/migrate` nur Kopfblöcke, die Reihenfolge und vom
-   Nutzer bestätigte Zuordnungen — der übernommene Text bleibt wortgetreu.
+   Titelregel umformulieren und als Vorschlag zeigen. Geändert werden in `<tmp>/migrate`
+   nur Kopfblöcke, die Reihenfolge und vom Nutzer bestätigte Zuordnungen — der
+   übernommene Text bleibt wortgetreu.
 4. **Tabelle und Prüfung:** `sh <projekt>/scripts/features-index.sh write
    <tmp>/migrate/features` (ohne das Skript im Projekt: das aus dem Template,
    `${CLAUDE_PLUGIN_ROOT}/template/core/scripts/features-index.sh`); was es meldet,
@@ -539,15 +550,22 @@ werden nach dem Übernehmen gelöscht.
    aufgegangen oder verworfen (`SUPERSEDED`, `DROPPED`) — zwei, drei Dateien ganz, den
    Index und die Ziel-Abschnitte der CLAUDE.md. Je Gruppe bestätigen lassen; jede
    einzelne Datei zeigt der Skill auf Wunsch.
-6. **Übernehmen:** `<tmp>/migrate/features/` ins Projekt kopieren, die Ziel-Abschnitte in
-   die CLAUDE.md schreiben, dann — eigene Bestätigung — `PROGRESS.md`,
-   `PROGRESS-ARCHIVE.md` und `REQUIREMENTS.md` löschen (Git behält sie). Registry-Zeilen,
-   die diese Dateien nennen, zum Austragen vormerken (A2 Schritt 10). Danach `sh
+6. **Übernehmen:** `<tmp>/migrate/features/` ins Projekt kopieren und die
+   Ziel-Abschnitte in die CLAUDE.md schreiben. **Vor dem Löschen prüfen:** `sh <skript>
+   migrate-check <projekt> <projekt> <projekt>/CLAUDE.md [<datei>…]` — als `<datei>`
+   jede weitere Datei, in die Inhalt der Altdateien umgezogen ist (z. B. unter
+   `docs/`). Meldet es `lost`, die Bereiche zeigen: nachtragen und erneut prüfen, oder
+   der Nutzer gibt jeden Bereich ausdrücklich zum Weglassen frei („Git behält ihn“).
+   Erst wenn `lost-lines 0` dasteht oder jeder gemeldete Bereich so freigegeben ist —
+   eigene Bestätigung — `PROGRESS.md`, `PROGRESS-ARCHIVE.md` und `REQUIREMENTS.md`
+   löschen (Git behält sie); sonst bleiben sie stehen. Registry-Zeilen, die diese Dateien
+   nennen, zum Austragen vormerken (A2 Schritt 10). Danach `sh
    <projekt>/scripts/features-index.sh check` — muss grün sein.
 7. **Verweise nachziehen:** Projektdateien, die die Altdateien nennen, suchen — z. B.
-   `git grep -n -e PROGRESS -e REQUIREMENTS -- ':!features/' ':!.claude/template-base/'`
-   (Template-Dateien zeigen nach dem Abgleich schon auf `features/`). Je Fundstelle die
-   neue Stelle vorschlagen — die Feature-Datei der genannten Nummer, `features/INDEX.md`
+   `git grep -n -e 'PROGRESS\.md' -e 'PROGRESS-ARCHIVE' -e 'REQUIREMENTS\.md' --
+   ':!features/' ':!.claude/template-base/'`; das Muster trifft das Status-Token
+   `IN-PROGRESS` nicht (Template-Dateien zeigen nach dem Abgleich schon auf
+   `features/`). Je Fundstelle die neue Stelle vorschlagen — die Feature-Datei der genannten Nummer, `features/INDEX.md`
    oder die Ziel-Abschnitte der CLAUDE.md — und mit Vorschau und Bestätigung umstellen;
    sonst nichts an diesen Dateien ändern.
 8. **Weiter:** im Abgleich mit A2 Schritt 6 (die Zone `index-head` ist dann `identical`,
