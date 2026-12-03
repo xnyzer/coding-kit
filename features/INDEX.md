@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-03.
 
-1. **[F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) → [F-071](F-071-erstabgleich-ohne-verlust.md)** — der Merge übernimmt ungesehen, der Erstabgleich verliert Projektinhalte; beide schützen laufende Migrationen.
+1. **[F-071](F-071-erstabgleich-ohne-verlust.md)** — der Erstabgleich verliert Projektinhalte; schützt laufende Migrationen und baut auf `extends` aus [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) auf.
 2. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange Migrationen laufen, und ist die Grundlage für den Angleich.
 3. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 4. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
@@ -77,7 +77,6 @@ Stand 2026-12-03.
 | [F-053](F-053-gitlab-als-git-host.md) | GitLab als Git-Host | BACKLOG |  |
 | [F-054](F-054-forgejo-als-git-host.md) | Forgejo als Git-Host | BACKLOG |  |
 | [F-063](F-063-projekt-als-fork-eines-github-repos.md) | Neues Projekt als Fork eines GitHub-Repos anlegen | BACKLOG |  |
-| [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | IN-PROGRESS |  |
 | [F-071](F-071-erstabgleich-ohne-verlust.md) | Erstabgleich von Bestandsprojekten ohne Verlust führen | BACKLOG |  |
 | [F-072](F-072-workspaces-erkennen-lizenz-gate.md) | Workspaces erkennen und das Lizenz-Gate dort absichern | BACKLOG |  |
 | [F-073](F-073-vertrags-pruefung-im-abgleich.md) | Abgleich prüft Toolchain, Pflicht-Rezepte und Standards-Slot | BACKLOG |  |
@@ -103,6 +102,7 @@ Stand 2026-12-03.
 | ID | Title | Status | Done |
 |----|-------|--------|------|
 | [F-068](F-068-dokumentmodell-migration-verlustfrei.md) | Dokumentmodell-Migration verlustfrei und nachweisbar machen | DONE | 2026-12-03 |
+| [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | DONE | 2026-12-03 |
 | [F-078](F-078-template-defaults-korrigieren.md) | Template-Defaults korrigieren, actionlint und CI-Jobs aus Fragmenten | DONE | 2026-12-03 |
 | [F-103](F-103-hook-test-unter-dash-lauffaehig.md) | Hook-Test unter dash lauffähig machen | DONE | 2026-12-03 |
 | [F-080](F-080-stop-hook-und-reine-erfassungen.md) | Stop-Hook nach Art der Änderung und eigene Doku-Commits der Skills | DONE | 2026-12-02 |

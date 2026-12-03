@@ -2,10 +2,10 @@
 id: F-070
 title: Merge-Klassen korrigieren und einzelne Hunks zurückstellen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-03
 depends-on:
 superseded-by:
 ---
@@ -160,11 +160,15 @@ Abgleich.
   „part of the change: result brings the rest“, Gegenbeispiele „same change on both
   sides: caught-up“ und „no base, equal: identical“ in `tests/template-sync/sync.sh`,
   Gruppe `sync` grün; die Nachstellung vom 2026-12-03 meldet jetzt `merged`.
-- [ ] AC-2 — Gegeben update-conventions Schritt 5, dann verlangt der Text für jede
+- [x] AC-2 — Gegeben update-conventions Schritt 5, dann verlangt der Text für jede
   Klasse, deren Ergebnis vom Projekt abweicht, den Diff Projekt → Ergebnis vor dem
   Übernehmen, auch für `kept`; `caught-up` hat nichts mehr zu übernehmen; jedes Angebot
   einer Registry-Zeile sagt, was sie bewirkt (R9). Negativ: Keine Stelle in
-  update-conventions oder choose-stack übernimmt ein abweichendes Ergebnis ohne Diff.
+  update-conventions oder choose-stack übernimmt ein abweichendes Ergebnis ohne Diff. —
+  belegt: Text von update-conventions (Grundsatz „Nie ohne Diff“, Schritt 5 mit Diff bzw.
+  Inhalt bei jeder Klasse, auch nach dem Zurückstellen, Absatz zu Registry-Zeilen, Schritt
+  10); jede Übernahmestelle per Suche geprüft; choose-stack trifft die Entscheidungen aus
+  Schritt 5; unabhängige Reviews von F-070a und F-070c.
 - [x] AC-3 — Gegeben das Beispiel aus R4, wenn `hunks` und danach `defer` für Hunk 1
   laufen, dann listet `hunks` zwei Hunks, und `defer` schreibt Ergebnis, vorbereitete
   Basis und Eintrag wie dort. Negativ: Jeder Verweigerungsfall aus R4 endet mit Fehler
@@ -199,15 +203,25 @@ Abgleich.
   added: extends, with diffstat“, „status: a changed line: deviates“, „status: a deleted
   line: deviates“ und „changed: touched managed file, lines only added: extends“ in
   `tests/template-sync/sync.sh`; Texte in update-conventions Schritt 10 und step-done 1b.
-- [ ] AC-7 — Gegeben der Vertrag, dann beschreiben MANIFEST (§ Base snapshot,
+- [x] AC-7 — Gegeben der Vertrag, dann beschreiben MANIFEST (§ Base snapshot,
   § Deviation registry), der Kopf des Skripts, `.claude/README.md` und
   `HOW-TO-CODE-WITH-CLAUDE.md` des Templates das neue `caught-up`, `extends`, das
   Zurückstellen und `<ziel>.deferred`, und choose-stack setzt den Snapshot mit
-  `--deferred`. `just check-all` und `just version-rule` sind grün.
-- [ ] AC-8 — Gegeben ein Testprojekt im Scratchpad mit Basis, eigener Ergänzung und einer
+  `--deferred`. `just check-all` und `just version-rule` sind grün. — belegt: MANIFEST
+  § Base snapshot (Basis ohne zurückgestellte Hunks, `<target>.deferred`, `extends`) und
+  § Deviation registry (`extends`, R9); Kopf von `template-sync.sh` (`caught-up`,
+  `extends`, `hunks`, `defer`, `snapshot --deferred`); `.claude/README.md` und
+  `HOW-TO-CODE-WITH-CLAUDE.md` des Templates; choose-stack Schritt 4; `just check-all`
+  Exit 0 und `just version-rule --since origin/main` grün.
+- [x] AC-8 — Gegeben ein Testprojekt im Scratchpad mit Basis, eigener Ergänzung und einer
   Template-Änderung aus zwei Hunks, wenn die Befehlsfolge aus update-conventions läuft
   und ein Hunk zurückgestellt wird, dann kommt im zweiten Lauf genau dieser Hunk mit
-  Datum und Grund wieder, und `status` meldet die Ergänzung als `extends`.
+  Datum und Grund wieder, und `status` meldet die Ergänzung als `extends`. — belegt: Probe
+  vom 2026-12-03 an einer `.gitignore` (eigene Zeile `coverage/`, Template-Änderung aus
+  einer Kopfzeile und `.env.*`): Lauf 1 stellt die Kopfzeile zurück, `status` meldet
+  `extends +1 -0` mit einem zurückgestellten Hunk; Lauf 2 bietet genau die Kopfzeile mit
+  Datum und Grund wieder an; nach dem Übernehmen setzt `snapshot` den Render, und der
+  Eintrag ist weg.
 
 ### Randfälle
 
@@ -484,3 +498,38 @@ waren mehrere Fragen offen.
     Ergebnis geschrieben. Belegt mit den Fällen „git setup: …“, vor der Korrektur 12
     Fehlschläge. `diffstat` ist nicht betroffen: `--numstat` zählt auch mit einem
     textconv-Treiber gleich, und Kontextzeilen zählt es nicht.
+
+### F-070c — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - update-conventions: Schritt 4 zeigt die Einträge zurückgestellter Hunks, auch als
+    Hinweis, wenn das Template die Stelle erneut geändert hat. Schritt 5 bietet „Hunks
+    zurückstellen“ bei `template-only`, `merged`, `kept` und `conflict` nach der
+    Auflösung an (`hunks`, `defer`, Diff vor dem Übernehmen, Verweigerung erklärt).
+    Schritt 9 setzt den Snapshot mit `--deferred`. Dazu Modus `status`, A3 Schritt 2
+    (`defer --base`, kein Zurückstellen bei `two-way`) und die Kontext-Recovery.
+  - step-done 1b: zeigt die Einträge neben der Abweichung; ein von Hand übernommener
+    zurückgestellter Hunk bekommt keine Registry-Zeile (EC-4).
+  - choose-stack Schritt 4: `snapshot --deferred <tmp>/out`.
+  - Template: MANIFEST § Base snapshot (Basis ohne zurückgestellte Hunks,
+    `<target>.deferred`), `.claude/README.md` (Abschnitt `template-base/`) und die Zeile
+    `/update-conventions` in `HOW-TO-CODE-WITH-CLAUDE.md`. CHANGELOG 3.12.0 und die
+    README-Zeile des Kits.
+  - Probe AC-8 mit zwei Läufen im Scratchpad (siehe Abnahmekriterium).
+- **Entscheidungen:**
+  - Der Grund steht im Befehl in einfachen Anführungszeichen; ein Apostroph darin wird
+    `'\''`.
+  - Anders wählen heißt neu mergen. Im neuen Verzeichnis werden die Rückstellungen aller
+    Ziele dieses Laufs neu getroffen, weil Schritt 9 die vorbereiteten Basen nur aus
+    einem Verzeichnis nimmt.
+- **Abweichung vom Plan:** Die README-Zeile des Kits zu update-conventions ist
+  dazugekommen (Checkliste von add-skill). Die HOW-TO-Zeile nennt zusätzlich den Diff vor
+  jeder Übernahme und dass reine Ergänzungen keine Registry-Zeile brauchen.
+- **Funde:**
+  - Behoben nach dem unabhängigen Review: „Anders wählen“ sagte nichts über die
+    Rückstellungen der anderen Ziele; Schritt 4 ließ den Fall aus EC-3 weg; step-done
+    zeigte die Einträge nicht (EC-4); der CHANGELOG schrieb der HOW-TO-Zeile die Dateien
+    `<file>.deferred` zu; die Klammer „Teil G: ab G1“ in der Kontext-Recovery stand an
+    der falschen Stelle.
+  - Behoben, vorhandener Fehler: „übernehmen heißt dorthin kopieren“ in Schritt 5 nannte
+    die falsche Richtung; jetzt „von dort ins Projekt“. choose-stack war schon richtig.

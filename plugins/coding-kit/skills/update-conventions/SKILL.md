@@ -74,8 +74,9 @@ aus dem Template abschreiben.
 ## Kontext-Recovery
 
 Bei Wiederaufnahme: bereits behandelte Projekte und Dateien aus dem Verlauf übernehmen,
-`git status` im Projekt prüfen; ist `<tmp>` weg, ab Schritt 3 neu rendern und mergen —
-das Ergebnis ist dasselbe (Teil G: ab G1). Beim nächsten offenen Punkt weitermachen.
+`git status` im Projekt prüfen; ist `<tmp>` weg, ab Schritt 3 neu rendern und mergen
+(Teil G: ab G1) — das Ergebnis ist dasselbe; zurückgestellte Hunks (A2 Schritt 5) dann
+neu wählen. Beim nächsten offenen Punkt weitermachen.
 
 ---
 
@@ -207,21 +208,44 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
 4. **Mergen:** `sh <skript> merge <projekt> <tmp>/soll <tmp>/out` — die Tabelle zeigen
    (nur Zeilen, die nicht `identical` sind, dazu deren Anzahl), eine Warnung des Skripts
    mit ihr (etwa: Projekt unterhalb der Wurzel seines Repos, dann fehlen die
-   `unignored`-Zeilen aus Schritt 5). **Zuerst `ignored`:** Git ignoriert die
-   Projektfassung, und sie weicht vom Template ab — sie enthält vermutlich private
-   Inhalte (etwa Notizen in `private/README.md`). Nie übernehmen oder überschreiben, vor
-   Schritt 5 je Datei klären: **umbenennen** auf einen Namen, den die `.gitignore` weiter
-   ignoriert (etwa `private/notes.md`; nach OK mit `mv`), dann diesen Schritt mit einem
-   frischen `<tmp>/out` wiederholen — **oder** als `skip` vormerken (Schritt 10), wenn
-   das Projekt die Datei bewusst ignoriert und das Template sie nicht anlegen soll.
-5. **Je Datei entscheiden.** Das Ergebnis liegt in `<tmp>/out/<Ziel>`; übernehmen heißt
-   dorthin kopieren. Hält der Nutzer die Projektfassung für besser als das Template:
-   `propose-to-template` mit dem Fund starten (managed Datei, Ziel, Diff).
+   `unignored`-Zeilen aus Schritt 5). Das fünfte Feld zählt die Hunks, die ein früherer
+   Lauf zurückgestellt hat: Der Merge bietet sie wieder an, und Schritt 5 zeigt dazu ihre
+   Einträge aus `.claude/template-base/<Ziel>.deferred` (je Hunk Datum, Grund und Hunk).
+   Bietet er einen davon nicht mehr an, hat das Template die Änderung zurückgenommen oder
+   das Projekt sie übernommen; Schritt 9 räumt den Eintrag dann weg. Hat das Template die
+   Stelle erneut geändert, bietet der Merge die neue Fassung an — den alten Eintrag dazu
+   als Hinweis zeigen. **Zuerst `ignored`:** Git ignoriert die Projektfassung, und sie
+   weicht vom Template ab — sie enthält vermutlich private Inhalte (etwa Notizen in
+   `private/README.md`). Nie übernehmen oder überschreiben, vor Schritt 5 je Datei klären:
+   **umbenennen** auf einen Namen, den die `.gitignore` weiter ignoriert (etwa
+   `private/notes.md`; nach OK mit `mv`), dann diesen Schritt mit einem frischen
+   `<tmp>/out` wiederholen — **oder** als `skip` vormerken (Schritt 10), wenn das Projekt
+   die Datei bewusst ignoriert und das Template sie nicht anlegen soll.
+5. **Je Datei entscheiden.** Das Ergebnis liegt in `<tmp>/out/<Ziel>`; übernehmen heißt,
+   es von dort ins Projekt zu kopieren. Hält der Nutzer die Projektfassung für besser als
+   das Template: `propose-to-template` mit dem Fund starten (managed Datei, Ziel, Diff).
    **Registry-Zeilen:** Wo dieser Skill eine Zeile anbietet (hier und in Schritt 10), sagt
    er dazu, was sie bewirkt: Eine Zeile mit leerer Art oder `adapt` ändert keine Datei und
    nicht den Merge, sie dokumentiert nur den Grund; `keep` lässt das Projekt bei
    Konflikten gewinnen, `skip` nimmt die Datei aus dem Abgleich. Dauerhaft abgelehnt wird
    eine Template-Änderung durch den Snapshot (Schritt 9), nicht durch die Zeile.
+   **Hunks zurückstellen** — wenn der Nutzer einen Teil einer Template-Änderung jetzt
+   will und einen Teil noch nicht; bei `template-only`, `merged`, `kept` und `conflict`
+   nach der Auflösung, nicht bei `two-way` (ohne Basis verweigert `defer`).
+   `sh <skript> hunks <projekt> <tmp>/out <Ziel>` zeigt die Hunks des Diffs Projekt →
+   Ergebnis nummeriert. Der Nutzer nennt die Nummern, die warten sollen, und einen Grund
+   in einer Zeile; dann `sh <skript> defer <projekt> <tmp>/soll <tmp>/out <Ziel>
+   '<Grund>' <Nummern…>` (in der Migration mit
+   `--base <tmp>/base`, Stellvertreter wie § 0; ein Apostroph im Grund wird `'\''`). Es
+   schreibt das Ergebnis ohne diese Hunks nach `<tmp>/out/<Ziel>` und bereitet die Basis
+   vor, die Schritt 9 setzt — danach den Diff Projekt → neues Ergebnis zeigen und
+   übernehmen. Zurückgestellt ist nicht abgelehnt: Der nächste Lauf bietet die Hunks mit
+   Datum und Grund wieder an; eine Registry-Zeile braucht es dafür nicht. Verweigert
+   `defer` (ein Hunk grenzt an eine eigene Änderung des Projekts, oder der nächste Merge
+   brächte das Ergebnis nicht zurück), die Meldung zeigen und übernehmen oder die ganze
+   Datei **diesmal nicht** anbieten. Anders wählen: Schritt 4 in ein frisches `<tmp>/out`
+   wiederholen und dort auch die Rückstellungen der anderen Ziele dieses Laufs neu
+   treffen — Schritt 9 nimmt die vorbereiteten Basen nur aus diesem einen Verzeichnis.
    - `unignored` (keine Datei des Templates): Git ignoriert die Datei heute, mit dem
      Ergebnis der `.gitignore` nicht mehr — `git add -A` nähme sie mit. Die Liste zeigen,
      **bevor** die `.gitignore` angeboten wird; bei einem `conflict` der `.gitignore` gilt
@@ -231,19 +255,20 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
      machen** (sie gehört ins Repo) oder die `.gitignore` **diesmal nicht** übernehmen.
      Die `.gitignore` erst übernehmen, wenn jede dieser Dateien entschieden ist.
    - `template-only`, `merged`, `two-way` (keine Basis): Diff Projekt → Ergebnis zeigen;
-     **übernehmen** / **diesmal nicht** (beim nächsten Lauf wieder angeboten) /
-     **dauerhaft ablehnen** (Registry-Zeile mit Grund). `merged` heißt auch ein
-     Ergebnis, das dem Template gleicht, wenn das Projekt einen Teil der
-     Template-Änderung schon hatte — der Diff zeigt dann den Rest.
+     **übernehmen** / **Hunks zurückstellen** (nicht bei `two-way`) / **diesmal nicht**
+     (beim nächsten Lauf wieder angeboten) / **dauerhaft ablehnen** (Registry-Zeile mit
+     Grund). `merged` heißt auch ein Ergebnis, das dem Template gleicht, wenn das
+     Projekt einen Teil der Template-Änderung schon hatte — der Diff zeigt dann den Rest.
    - `conflict`: die Konfliktblöcke zeigen (diff3: Projekt, Basis, Template), eine
      Auflösung vorschlagen und begründen; Wahl: **Vorschlag** / **Projekt** /
      **Template** / **als `keep` registrieren** (Projekt gewinnt, auch künftig) /
      **diesmal nicht**. Die gewählte Fassung nach `<tmp>/out/<Ziel>` schreiben —
      Konfliktmarker gelangen nie ins Projekt — und vor dem Übernehmen den Diff Projekt →
-     Ergebnis zeigen: Die Template-Änderungen außerhalb der Konflikte kommen mit.
+     Ergebnis zeigen: Die Template-Änderungen außerhalb der Konflikte kommen mit;
+     **übernehmen** / **Hunks zurückstellen**.
    - `kept`: Diff Projekt → Ergebnis zeigen — die Template-Änderungen außerhalb der
      Konflikte kommen mit — und dazu, wo das Projekt gewonnen hat (`keep`-Zeile);
-     **übernehmen** / **diesmal nicht**.
+     **übernehmen** / **Hunks zurückstellen** / **diesmal nicht**.
    - `caught-up`: Projekt und Template sind gleich, nur die Basis ist älter — nichts zu
      übernehmen; eine vorhandene Registry-Zeile zum Austragen vormerken (Schritt 10).
    - `project-only`: nichts zu übernehmen; ohne Registry-Zeile entscheidet Schritt 10,
@@ -358,11 +383,14 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
    **seed-Dateien** nie löschen oder verschieben — nur melden; Ausnahme sind
    `PROGRESS.md`, `PROGRESS-ARCHIVE.md` und `REQUIREMENTS.md`, die A4 nach der Migration
    löscht. Die Klasse `removed` aus Schritt 4 meint dasselbe aus Sicht des Snapshots.
-9. **Snapshot setzen:** `sh <skript> snapshot <projekt> <tmp>/soll <Ziele…>` für jedes
-   Ziel dieses Laufs **außer** „diesmal nicht", `skipped`, `ignored`, nicht angelegten
-   `new`- und nicht wiederhergestellten `missing`-Zielen. Damit ist die neue
-   Template-Fassung die Basis; „dauerhaft abgelehnt" zählt ab jetzt als
-   Projektabweichung. `removed`-Ziele verlieren ihre Basis über denselben Aufruf.
+9. **Snapshot setzen:** `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/soll
+   <Ziele…>` für jedes Ziel dieses Laufs **außer** „diesmal nicht", `skipped`, `ignored`,
+   nicht angelegten `new`- und nicht wiederhergestellten `missing`-Zielen. Damit ist die
+   neue Template-Fassung die Basis; „dauerhaft abgelehnt" zählt ab jetzt als
+   Projektabweichung. Ein Ziel mit zurückgestellten Hunks (Zeile `deferred`) bekommt die
+   Basis ohne sie und ihre Einträge als `<Ziel>.deferred`; jedes andere verliert einen
+   alten Eintrag. `removed`-Ziele verlieren Basis und Einträge über denselben Aufruf.
+   Ein „diesmal nicht"-Ziel behält beides, wie es ist.
    **Seed-Basen:** `sh <skript> snapshot
    --seeds <projekt> <tmp>/seeds <Ziele…>` für jede seed-Datei mit `section`-Zeilen aus
    Schritt 7 außer `no-file`, nicht angelegten `new-file`-Dateien (mit Basis hielte der
@@ -407,16 +435,16 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
 
 **Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 2) und
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
-<tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`); die
-Erkennung aus Schritt 2 als Bericht (fehlende Module und Fragmente,
-Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones` (Schritt 6, nichts kopieren)
-und `lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11, nichts
-anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner und
-Zahl der Auto-Memory-Einträge, als Hinweis. Ohne
-`.claude/template-answers` prüft das Skript keine Module — das im Bericht sagen.
-Antworten für die Vorschau nur in `<tmp>` anlegen. Nichts im Projekt schreiben. Hat das
-Projekt das alte Dokumentmodell, das sagen und die Ausgabe von `migrate` (A4 Schritt 3)
-zusammengefasst zeigen.
+<tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`), und
+je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
+`.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
+(fehlende Module und Fragmente, Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones`
+(Schritt 6, nichts kopieren) und `lock-check` (Schritt 11), ob `private/blocklist.txt`
+fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner
+und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das
+Skript keine Module — das im Bericht sagen. Antworten für die Vorschau nur in `<tmp>`
+anlegen. Nichts im Projekt schreiben. Hat das Projekt das alte Dokumentmodell, das sagen
+und die Ausgabe von `migrate` (A4 Schritt 3) zusammengefasst zeigen.
 
 ### A3. Migration — Projekte ohne Snapshot oder Antworten
 
@@ -457,9 +485,11 @@ dann A2 ab Schritt 3.
      Projekts ganz: Dateien, die nur Projektzeilen ignorierten, meldet `merge` als
      `unignored` (A2 Schritt 5).
 
-   Danach A2 Schritte 3–5, bei (a) mit `merge --base <tmp>/base`. In Schritt 9 erhalten
-   „diesmal nicht"-Ziele bei (a) die gewählte Basis (`snapshot <projekt> <tmp>/base
-   <Ziele…>`), damit der nächste Lauf sie wieder anbietet; bei (b) bekommen sie keine.
+   Danach A2 Schritte 3–5, bei (a) mit `merge --base <tmp>/base` und, wo Hunks
+   zurückgestellt werden, `defer --base <tmp>/base`; bei (b) gibt es kein Zurückstellen
+   (`two-way`). In Schritt 9 erhalten „diesmal nicht"-Ziele bei (a) die gewählte Basis
+   (`snapshot <projekt> <tmp>/base <Ziele…>`), damit der nächste Lauf sie wieder anbietet;
+   bei (b) bekommen sie keine.
    Seed-Basen gibt es bei der Migration nicht (der Basis-Render enthält nur managed
    Ziele): Fehlende Zonen meldet `zones` als `unconfirmed` (A2 Schritt 7), die
    Seed-Basen setzt A2 Schritt 9 wie in jedem Lauf.

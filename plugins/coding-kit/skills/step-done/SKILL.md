@@ -188,6 +188,12 @@ und mit Grund festhalten, nicht erst beim nächsten Template-Update auffallen.
   anbieten: **(a)** eine Zeile mit Art `skip` und Grund — die Datei soll fehlen, der
   Abgleich legt sie dann nicht wieder an —, **(b)** die Löschung zurücknehmen
   (`git checkout -- <Datei>`).
+- Steht im fünften Feld eine Zahl, hat ein Abgleich dort Hunks des Templates
+  zurückgestellt: ihre Einträge aus `.claude/template-base/<Datei>.deferred` neben der
+  Abweichung zeigen. Entspricht die Abweichung einem davon — der Schritt hat die
+  zurückgestellte Änderung von Hand übernommen —, das sagen und dafür keine Zeile
+  anbieten: Der nächste Abgleich sieht auf beiden Seiten dieselbe Änderung und räumt den
+  Eintrag weg.
 - Wer eine Zeile anbietet, sagt dazu, was sie bewirkt: Eine Zeile mit leerer Art oder
   `adapt` ändert keine Datei und nicht den Merge, sie dokumentiert nur den Grund; `keep`
   lässt das Projekt bei Konflikten des nächsten Abgleichs gewinnen, `skip` nimmt die

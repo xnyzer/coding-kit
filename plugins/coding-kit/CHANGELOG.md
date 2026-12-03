@@ -108,11 +108,19 @@ erkennbar, und einzelne Hunks einer Template-Änderung lassen sich zurückstelle
   Inhalt; `caught-up` hat nichts mehr zu übernehmen. Wo der Skill eine Registry-Zeile
   anbietet, sagt er, was sie bewirkt: Eine Zeile ohne Art oder mit `adapt` dokumentiert
   nur. Für `extends` bietet die Registry-Revision eine Zeile nur freiwillig an, und der
-  Modus `status` führt Ergänzungen getrennt von Abweichungen.
+  Modus `status` führt Ergänzungen getrennt von Abweichungen. Bei `template-only`,
+  `merged`, `kept` und `conflict` nach der Auflösung kann der Nutzer einzelne Hunks mit
+  Grund zurückstellen (Schritt 5 über `hunks` und `defer`, Schritt 9 mit
+  `snapshot --deferred`); der nächste Lauf zeigt sie mit Datum und Grund wieder, und der
+  Modus `status` berichtet sie.
 - **`/coding-kit:step-done`:** Der Backstop nennt eine Datei mit `extends` ohne Zeile nur
   und bietet die Zeile freiwillig an; als unregistrierte Abweichung im Verlauf zählt nur
   noch `deviates`. Eine gelöschte managed Datei (`missing`) lief bisher still durch;
-  jetzt bietet er eine `skip`-Zeile oder das Zurücknehmen der Löschung an.
+  jetzt bietet er eine `skip`-Zeile oder das Zurücknehmen der Löschung an. Hat ein
+  Schritt einen zurückgestellten Hunk von Hand übernommen, bietet er dafür keine Zeile
+  an.
+- **`/coding-kit:choose-stack`:** setzt den Snapshot mit `--deferred`, sodass Hunks, die
+  beim Modulwechsel zurückgestellt wurden, im nächsten Abgleich wiederkommen.
 
 ### Template
 
@@ -122,7 +130,15 @@ erkennbar, und einzelne Hunks einer Template-Änderung lassen sich zurückstelle
 - **`MANIFEST.md` § Base snapshot und § Deviation registry:** `status` unterscheidet
   `extends` (nur ergänzte Zeilen) von `deviates`. Für eine reine Ergänzung ist eine
   Registry-Zeile freiwillig, und eine Zeile ohne Art oder mit `adapt` ändert keine Datei
-  und nicht den Merge. Im Projekt ändert sich dadurch keine Datei.
+  und nicht den Merge. § Base snapshot beschreibt außerdem zurückgestellte Hunks: Die
+  Basis ist der Render ohne sie, `<target>.deferred` hält je Hunk Datum, Grund und Hunk.
+  Im Projekt ändert sich dadurch keine Datei.
+- **`.claude/README.md`** (Abschnitt `template-base/`): Zurückgestellte Teile einer
+  Template-Änderung fehlen in der Basis und kommen im nächsten Update wieder;
+  `<file>.deferred` listet sie mit Datum und Grund.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt den Diff vor
+  jeder Übernahme, das Zurückstellen einzelner Hunks mit Grund und dass reine
+  Ergänzungen keine Registry-Zeile brauchen.
 - **Nach dem Abgleich:**
   - Projekte im alten Format (`PROGRESS.md` mit FEATURE-INDEX): Die Migration (A4) meldet
     jetzt jede Zeile, die nicht ankommt, und löscht die Altdateien erst nach dem

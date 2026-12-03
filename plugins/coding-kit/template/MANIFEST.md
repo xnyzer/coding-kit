@@ -150,10 +150,10 @@ issue there) — never as an automatic write from a project.
 ## Base snapshot
 
 `.claude/template-base/` holds, for every managed target a project has, the pure
-instantiation of the template at its last sync, as `<target>.base`. The suffix keeps
-tools from reading the copies: Biome rejects a second root `biome.json`, Renovate updates
-`mise.toml` and workflows in any folder, git applies nested `.gitignore` and
-`.gitattributes` files.
+instantiation of the template at its last sync — without the hunks the user deferred
+(below) —, as `<target>.base`. The suffix keeps tools from reading the copies: Biome
+rejects a second root `biome.json`, Renovate updates `mise.toml` and workflows in any
+folder, git applies nested `.gitignore` and `.gitattributes` files.
 
 - **Content:** what `scripts/template-sync.sh render` in the plugin writes for the
   project's answers (§ Answers) — managed core targets, module parts and managed
@@ -162,11 +162,17 @@ tools from reading the copies: Biome rejects a second root `biome.json`, Renovat
 - **Seed bases:** for seed files with zones, the seed render at the last sync as
   `<target>.seed` (`template-sync.sh snapshot --seeds`). Only the zone sync reads it — it
   tells a zone the template added since then from one the project opted out of;
-  `status`, `merge` and the `/step-done` backstop read `.base` files only.
+  `status`, `merge` and the `/step-done` backstop read `.base` and `.deferred` files only.
 - **Merge:** `/update-conventions` merges each target three-way (`git merge-file`: base,
   project, current template): project additions stay, template changes arrive, only
   overlapping changes conflict. Line ends, a missing final newline and the content of the
   standards slot do not count as differences — fragments are synced one by one.
+- **Deferred hunks:** `/update-conventions` can hold back single hunks of a template
+  change (`template-sync.sh hunks`, `defer`, then `snapshot --deferred`). The base is then
+  the render without them, so the next merge offers them again and they never count as
+  a deviation. `<target>.deferred` next to the base holds one entry per hunk — a line
+  `## <date> — <reason>`, then the hunk — for display; `merge`, `status` and `changed`
+  report their number. A snapshot that sets the full render drops the file.
 - **Deviation:** what a project changed is `diff(base, project)` — computed, never
   described. `template-sync.sh status` calls a file that only added lines `extends`, one
   that changed or deleted lines `deviates`. `/step-done` reports changed managed files

@@ -115,11 +115,13 @@ Kandidaten.
    § Begleithandlungen nachführen, in beide Richtungen: Was das neue Modul selbst
    deklariert, kommt heraus (z. B. sein Sprachfragment, das dort als Werkzeugsprache
    stand); ein stehen gebliebenes Katalog-Fragment, das nur das Alt-Modul deklarierte,
-   kommt hinein. Dann `sh <skript> snapshot <projekt> <tmp>/soll <Ziele>` für jedes
-   übernommene oder entfernte Ziel — sonst meldet der nächste Abgleich den Modulwechsel
-   als Abweichung. Lehnt die Rules-Tabelle der `.claude/convention-overrides.md` das neue
-   Modul ab (`module:NAME`, z. B. als Werkzeugsprache), die Zeile zum Austragen anbieten —
-   ebenso `keep`-Zeilen der handgebauten Toolchain, die das Modul jetzt liefert.
+   kommt hinein. Dann `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/soll
+   <Ziele>` für jedes übernommene oder entfernte Ziel — sonst meldet der nächste Abgleich
+   den Modulwechsel als Abweichung; Ziele mit zurückgestellten Hunks (Schritt 3,
+   `/update-conventions` A2 Schritt 5) bekommen dabei die vorbereitete Basis. Lehnt die
+   Rules-Tabelle der `.claude/convention-overrides.md` das neue Modul ab (`module:NAME`,
+   z. B. als Werkzeugsprache), die Zeile zum Austragen anbieten — ebenso `keep`-Zeilen
+   der handgebauten Toolchain, die das Modul jetzt liefert.
 5. **Verifikation:** `mise install && mise lock && just setup && just check` muss grün
    sein, danach die Prüfung aus § Lock-Datei erzeugen und prüfen — der Modulwechsel
    ändert die Tools, `mise lock` nimmt neue auf und entfernt gestrichene
