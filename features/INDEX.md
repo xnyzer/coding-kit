@@ -92,7 +92,7 @@ Stand 2026-12-03.
 | [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | BACKLOG |  |
 | [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
-| [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | BACKLOG |  |
+| [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | PLANNED |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
 
 ### Closed

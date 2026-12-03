@@ -2,8 +2,8 @@
 id: F-091
 title: Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-11-22
 done:
 depends-on:
@@ -32,8 +32,8 @@ kann.
   hat kein Projekt. Bei `alle` bekommt jedes Projekt seine Dateien.
 - Wo, im Ordner `private/template-migration/` mit festem Namensschema:
   - `log-JJJJ-MM-TT-<von>-to-<nach>.md` — ein Protokoll je Lauf, nie überschrieben.
-    `<von>` ist der Stempel vor dem Lauf (`none` ohne Stempel), `<nach>` die Version,
-    auf die der Lauf hebt. Ein zweiter Lauf mit gleichem Namen bekommt `-2`.
+    `<von>` ist der Stempel vor dem Lauf (`none` ohne Stempel), `<nach>` die
+    Kit-Version des Laufs. Ein zweiter Lauf mit gleichem Namen bekommt `-2`.
   - `proposals.md` — Kit-Vorschläge, fortgeführt.
   - Den Vergleich mit dem Template legt F-092 in denselben Ordner.
 - Vor dem Schreiben prüft `git check-ignore`, dass der Ordner ignoriert ist; sonst nicht
@@ -62,7 +62,8 @@ kann.
   Sprache des Kits. Ein Lauf fügt neue Vorschläge an und trägt keinen doppelt ein. Der
   Nutzer übergibt die Datei und entfernt danach die übergebenen Abschnitte. Einen
   Vorschlag, den das Template inzwischen selbst enthält, entfernt der Lauf und nennt ihn
-  im Protokoll.
+  im Protokoll. Eingetragen werden sie von propose-to-template im Dateimodus, mit der
+  neuen Art „Fehler im Kit“.
 - Sprache des Protokolls: die Antwortsprache des Nutzers.
 - Den vollständigen Vergleich mit dem Template und die Frage danach am Ende des Laufs
   bringt F-092.
@@ -77,5 +78,268 @@ kann.
 **Abhängigkeiten:** keine. Nimmt die Ergebnisse aus F-068 (Nachweis), F-070
 (zurückgestellte Hunks) und F-075 (Zonen) auf, sobald es sie gibt.
 
-**Noch zu analysieren:** `private/` ist nicht versioniert, die Dateien liegen also nur
-auf dem Rechner des Laufs. Ob das reicht.
+**Geklärt:** Die Ablage nur in `private/` reicht (Spezifikation, Entscheidungen).
+
+## Spezifikation
+
+Grundlage ist der Code-Stand vom 2026-12-03 (3.12.0):
+- update-conventions schreibt kein Protokoll. Was ein Lauf entschieden hat, steht nur im
+  Gespräch. Versioniert bleiben die Registry-Zeilen mit Grund, die Einträge
+  zurückgestellter Hunks (`.claude/template-base/<Ziel>.deferred`, Datum und Grund) und
+  der Commit.
+- Funde fürs Kit gibt propose-to-template nur als Text im Chat aus. update-conventions
+  startet ihn in A2 Schritt 2 (Tool ohne Vorlage), Schritt 5 (Projektfassung besser als
+  das Template), Schritt 6 (projektlokales Fragment) und in Teil G (globale Regeln).
+  propose-to-template kennt vier Arten — Tool, Fragment, managed Datei, globale Regel —,
+  Fehler im Kit selbst nicht.
+- Die `.gitignore` der Vorlage ignoriert `private/*` außer `private/README.md`.
+  `template-sync.sh blocklist` schreibt schon nach `private/` und prüft vorher mit
+  `git check-ignore`; ohne Arbeitsbaum oder Regel schreibt es nichts.
+- Je Projekt beginnt der schreibende Teil des Laufs mit der Sitzungsmarke (`mark-sync`,
+  vor dem ersten Schreiben) und endet nach der Commit-Frage oder beim Abbruch
+  (`clear-sync`).
+- `merge` meldet eine Datei als `unignored`, die Git heute ignoriert und mit dem Ergebnis
+  der `.gitignore` nicht mehr (A2 Schritt 5).
+
+### Regeln
+
+**R1 — Wann.** Jeder Lauf von update-conventions, der in ein Projekt schreibt, führt ein
+Protokoll: Abgleich (A2), Migration (A3), Dokumentmodell (A4, auch mit dem Argument
+`features`), Host-Wechsel (A6) und `revise`. Auch ein Lauf ohne Änderungen, und ein
+abgebrochener mit dem Stand bis dahin. Kein Protokoll: `status` (schreibt nichts) und
+`global` allein (kein Projekt). Bei `alle` bekommt jedes Projekt seine eigenen Dateien.
+
+**R2 — Datei und Kopfblock.** Das Protokoll heißt
+`private/template-migration/log-JJJJ-MM-TT-<von>-to-<nach>.md`: `<von>` ist der Stempel
+vor dem Lauf (`none` ohne Stempel), `<nach>` die Kit-Version des Laufs. Gibt es den Namen
+schon, kommt `-2`, `-3` … dazu; ein Protokoll wird nie überschrieben. Vor dem Anlegen
+prüft das Skript mit `git check-ignore`, dass Git die Datei ignoriert; sonst schreibt es
+nichts. Der Kopfblock besteht aus `feld: wert`-Zeilen in fester Reihenfolge, Feldnamen
+englisch:
+- beim Start: `started` (Datum und Uhrzeit), `stamp-before`, `kit-version`, `kind`
+  (`sync`, `migration`, `features`, `host`, `revise`, kommagetrennt), `commit-before`
+  (kurzer Hash, `none` ohne Commit), `previous-log` (Name des Protokolls mit der
+  spätesten Startzeit im Ordner, `-` ohne), `state: running`;
+- am Ende: `stamp-after`, `state` (`complete` oder `aborted`), `check` (`green`, `red`
+  oder `not-run`) und aus den Antworten, wie sie dann stehen, `module`, `fragments`,
+  `host`, `visibility` (`-`, wo ein Wert fehlt). Bis dahin stehen diese Felder mit `-`
+  da.
+
+**R3 — Inhalt des Protokolls.** In der Antwortsprache des Nutzers, chronologisch: je
+Schritt des Laufs ein Abschnitt, angehängt, sobald der Lauf ihn erreicht (etwa „A2.5
+Dateien“). Claude schreibt jede Entscheidung gleich nach ihr hinein, nicht gesammelt am
+Ende — so übersteht sie eine Verdichtung des Kontexts und einen Abbruch. Ein Eintrag
+nennt Ort (Ziel, Zone oder Fragment), Klasse bzw. Zustand, Aktion (übernommen, Projekt
+behalten, zusammengeführt, umgezogen, Hunks zurückgestellt, angelegt, entfernt, diesmal
+nicht, dauerhaft abgelehnt, übersprungen), wer entschieden hat (Nutzer, Default, Skript)
+und den Grund. Dazu kommen die Tabellen von `merge` und `zones` ohne die
+`identical`-Zeilen, wörtlich, die Warnungen und Verweigerungen der Skripte, die
+Ergebnisse der Prüfungen (`result-check`, `lock-check`, `just check`), abgebrochene
+Schritte und offene Fragen. Am Ende steht eine Übersicht aus den Einträgen:
+Konkretisierungen (`template:adapt`, Platzhalter, optionale Blöcke), neue, geänderte und
+ausgetragene Registry- und Override-Zeilen, „diesmal nicht“, offene Fragen und
+abgebrochene Schritte. Nur Protokoll: keine Empfehlungen, keine Diffs oder
+Dateiinhalte, keine Werte von Secrets — Pfade, Namen, Klassen, Zählungen und Gründe.
+
+**R4 — Kit-Vorschläge.** `private/template-migration/proposals.md` wird fortgeführt.
+propose-to-template bekommt die Art **Fehler im Kit** — eine Anweisung eines Skills, die
+nicht passte, oder ein Skript, das sich falsch verhielt — und einen **Dateimodus**: Nennt
+der Aufrufer die Datei, ist das Format Issue ohne Frage, und der Vorschlag kommt als
+Abschnitt in die Datei statt in den Chat. Ein Abschnitt hat den Issue-Titel als
+Überschrift, darunter die Zeilen `category`, `source` (Skill und Schritt bzw. Datei),
+`date` und `kit-version`, dann den Issue-Body in einem `~~~~`-Block, generalisiert wie
+heute. Vor dem Anhängen liest der Skill die Datei: Ein Fund, der schon dasteht (dieselbe
+Art, derselbe Gegenstand), kommt nicht noch einmal. Den Kopfblock — `updated`, `run`
+(`<von>-to-<nach>` des Laufs, der die Datei zuletzt geändert hat) und `count` (die Zahl
+der Abschnitte) — setzt das Skript am Ende des Laufs. Der Nutzer übergibt die Datei und
+löscht danach die übergebenen Abschnitte. Zu Beginn jedes Laufs prüft der Skill jeden
+Vorschlag gegen die CHANGELOG-Einträge über seiner `kit-version`: Enthält das Kit ihn
+inzwischen, entfernt er den Abschnitt und nennt ihn im Protokoll.
+
+**R5 — Kontext-Recovery.** Nach einer Verdichtung des Kontexts liest der Skill das
+offene Protokoll dieses Laufs (Pfad aus `log-start`) und übernimmt daraus, was schon
+entschieden ist; er macht beim ersten Punkt weiter, den es nicht nennt.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben ein Projekt, in dem Git `private/template-migration/` ignoriert,
+  wenn `log-start` läuft, dann legt es das Protokoll nach R2 mit dem Kopfblock des Starts
+  an und meldet Pfad und vorheriges Protokoll samt dessen `state`; ein zweiter Start mit
+  demselben Namen ergibt `-2`. Negativ: Ignoriert Git die Datei nicht oder ist das
+  Projekt kein Git-Arbeitsbaum → `not-ignored`, nichts geschrieben; Dateien im Ordner
+  ohne Kopfblock zählen nicht als vorige Protokolle.
+- [ ] AC-2 — Gegeben ein Protokoll mit `state: running`, wenn `log-end` mit Zustand und
+  Prüfergebnis läuft, dann setzt es die Felder des Endes nach R2 — die Antworten auch aus
+  `--answers` — und lässt alles unter dem Kopfblock Byte für Byte stehen. Mit
+  `--proposals` setzt es den Kopfblock der `proposals.md` nach R4 und stellt ihn voran,
+  wo er fehlt. Negativ: ein unbekannter Zustand oder Prüfwert, ein Protokoll außerhalb
+  von `private/template-migration/` oder ohne Kopfblock → verweigert, nichts geschrieben.
+- [ ] AC-3 — Gegeben ein Lauf nach R1, dann öffnet update-conventions das Protokoll vor
+  dem ersten Schreiben ins Projekt, schreibt nach R3 und schließt es nach der
+  Commit-Frage bzw. beim Abbruch (`aborted`) mit der Übersicht; nach einer Verdichtung
+  arbeitet es nach R5 weiter. Negativ: `status` und `global` allein legen keine Datei an;
+  bei `not-ignored` läuft der Lauf ohne Protokoll weiter und sagt das in einem Satz.
+- [ ] AC-4 — Gegeben ein Fund in update-conventions (Tool ohne Vorlage, projektlokales
+  Fragment, Projektfassung besser als das Template, Fehler im Kit), dann trägt
+  propose-to-template ihn im Dateimodus nach R4 in die `proposals.md` ein, und das
+  Protokoll nennt ihn. Negativ: Ein Fund, der schon dasteht, kommt nicht doppelt; ein
+  Vorschlag, den das Kit inzwischen enthält, wird entfernt und im Protokoll genannt; ohne
+  Dateimodus — aus step-done, prep-step, choose-stack, Teil G oder bei `not-ignored` —
+  bleibt die Ausgabe im Chat.
+- [ ] AC-5 — Gegeben ein Testprojekt im Scratchpad mit einer Template-Änderung und einem
+  Tool ohne Vorlage, wenn ein Abgleich nach dem Skill-Text läuft, dann gibt es ein
+  Protokoll mit vollständigem Kopfblock und allen Entscheidungen des Laufs und eine
+  `proposals.md` mit einem Abschnitt; `git status` im Projekt zeigt keine der beiden
+  Dateien.
+
+### Randfälle
+
+- EC-1 — Die Sitzung endet ohne `log-end` → das Protokoll bleibt `state: running`; der
+  nächste `log-start` nennt es als voriges mit diesem Zustand, und der Skill sagt, dass
+  der Lauf unterbrochen wurde. Die alte Datei bleibt unverändert.
+- EC-2 — Migration ohne Stempel und ohne Antworten → `stamp-before none`, Name
+  `…-none-to-<nach>.md`; die Antwortwerte setzt `log-end`, mit `--answers <tmp>/…`,
+  solange `.claude/` nicht freigegeben ist.
+- EC-3 — `alle` → je Projekt ein Protokoll und eine `proposals.md`; ein Fund, der in
+  mehreren Projekten auftritt, steht in der Datei jedes dieser Projekte.
+- EC-4 — Der Lauf übernimmt eine `.gitignore`, die `private/` nicht mehr ignoriert
+  (Abweichung des Projekts) → `merge` meldet Protokoll und `proposals.md` als
+  `unignored` wie jede andere Datei (A2 Schritt 5).
+- EC-5 — Eine `proposals.md` ohne Kopfblock, etwa von Hand angelegt → `log-end
+  --proposals` stellt ihn voran; ihr Inhalt bleibt, wie er ist.
+
+### Nicht-Ziele
+
+- Kein Protokoll in anderen Skills (choose-stack im Bestandsprojekt, new-project).
+  Vorschläge aus step-done, prep-step, choose-stack und Teil G bleiben im Chat — Teil G
+  gehört zu keinem Projekt.
+- Kein Vergleich mit dem Template und keine Frage danach → F-092; ebenso das Übernehmen
+  von Gründen aus früher von Hand angelegten Protokollen.
+- Kein Übergeben der Vorschläge (kein Issue, nichts wird gesendet) und keine
+  Kurzfassung im Commit.
+
+### Tests
+
+- AC-1, AC-2: Fälle in einer neuen Testdatei `tests/template-sync/log.sh` (Gruppe `log`),
+  unter dash und bash, mit System-awk und mawk; je Fall vor dem Bau rot, das Rot steht im
+  Verlauf.
+- AC-3, AC-4: Review der Skill-Texte über `/add-skill`; `just check-all` (Validator:
+  Pfade, Frontmatter, Länge der Beschreibung).
+- AC-5: manuell — die Befehlsfolge aus dem Skill-Text an einem Testprojekt im
+  Scratchpad; Ausgaben im Verlauf.
+
+### Einbettung
+
+- `template-sync.sh`: neue Befehle `log-start` und `log-end` (mit `--answers` und
+  `--proposals`); Kopf und `usage`.
+- update-conventions: neuer Abschnitt „Protokoll“ neben der Sitzungsmarke; A1 (Art des
+  Laufs je Projekt), Kontext-Recovery, Abschluss in A2 Schritt 11, A4 Schritt 8
+  (`features`), A6 Schritt 4 (Abbruch) und `revise` (endet nach Schritt 10); die Aufrufe
+  von propose-to-template in A2 Schritte 2, 5 und 6 im Dateimodus; die Beschreibung um
+  einen Halbsatz (Grenze 1536 Zeichen).
+- propose-to-template: Art „Fehler im Kit“, Dateimodus, Beschreibung.
+- go-public startet update-conventions mit einer Prämisse und bekommt das Protokoll
+  dadurch mit; sein Text ändert sich nicht.
+- Template: `core/private/README.md` nennt `template-migration/` → CHANGELOG mit
+  `### Template`; jedes Projekt bekommt den Absatz im nächsten Abgleich. MANIFEST
+  unverändert (kein neues Ziel).
+- Kit-README: die Zeilen zu update-conventions und propose-to-template.
+- F-092 liest die Protokolle und schreibt in die `proposals.md`; F-082 (Bedienung von
+  update-conventions) arbeitet am selben Skill, ohne Widerspruch.
+- Version 3.13.0, CHANGELOG-Abschnitt „— unveröffentlicht“.
+- Stützt das Ziel „Bestandsprojekte aktuell halten, ohne ihre eigenen Anpassungen zu
+  verlieren“. Die Vorschläge bleiben generalisiert, kein Widerspruch zum Nicht-Ziel
+  „keine Inhalte konkreter Projekte“. Kein ADR.
+
+### Offene Fragen
+
+- keine
+
+### Entscheidungen
+
+- 2026-12-03 — Größe M. Entscheidung des Nutzers nach Empfehlung.
+- 2026-12-03 — Name, Ignore-Prüfung und Kopfblock legt das Skript fest (`log-start`,
+  `log-end`), die Einträge schreibt Claude. Entscheidung des Nutzers nach Empfehlung.
+  Verworfen: alles im Skill-Text — Name, Kopfblock und Prüfung hingen an Claudes
+  Sorgfalt.
+- 2026-12-03 — Protokoll chronologisch je Schritt, mit Übersicht am Ende. Entscheidung
+  des Nutzers nach Empfehlung. Verworfen: nach Art gruppiert — das Einsortieren mitten in
+  der Datei ist fehleranfälliger als Anhängen.
+- 2026-12-03 — Vorschläge über propose-to-template mit der Art „Fehler im Kit“ und
+  Dateimodus. Entscheidung des Nutzers nach Empfehlung. Verworfen: update-conventions
+  schreibt selbst — zwei Formate und doppelte Regeln zum Entfernen privater Angaben.
+- 2026-12-03 — Ablage nur in `private/`. Entscheidung des Nutzers nach Empfehlung. Grund:
+  Was dauerhaft gilt, ist versioniert (Registry, zurückgestellte Hunks, Commit); den
+  Gesamtstand rechnet F-092 neu aus. Verworfen: eine Kurzfassung im Commit-Text.
+- 2026-12-03 — `<nach>` ist die Kit-Version des Laufs, weil `revise` und `features` den
+  Stempel nicht ändern. Das vorige Protokoll bestimmt die Startzeit im Kopfblock, weil
+  sich die Namen nicht sortieren lassen (3.9 nach 3.10, `-2`).
+- 2026-12-03 — Verworfen: das Protokoll erst am Ende aus dem Gespräch schreiben — eine
+  Verdichtung verliert Einzelheiten, ein Abbruch hinterließe nichts.
+
+## Plan
+
+**Größe:** M — etwa 8–10 Dateien (Skript mit Tests, update-conventions,
+propose-to-template, README der Vorlage, Kit-README, CHANGELOG); die offenen Punkte hat
+das Interview geklärt; Projektinhalte können nicht verloren gehen.
+
+**Ansatz:**
+- `log-start PROJECT KIND` prüft die Art, liest den Stempel
+  (`.claude/template-version`, sonst `none`) und die Kit-Version aus der `plugin.json`
+  neben dem Skript (wie der Klonhinweis von `base-from-history`), fragt `git
+  check-ignore` nach dem neuen Namen und schreibt die Datei über eine Temp-Datei im
+  selben Ordner (Vorbild `blocklist`). Das vorige Protokoll findet ein awk-Lauf über die
+  Kopfblöcke der `log-*.md` (spätestes `started`). Ausgabe: `log <pfad>`,
+  `previous <name|-> <state|->` oder `not-ignored`.
+- Der Kopfblock steht zwischen `---`-Zeilen wie bei den Feature-Dateien, damit
+  Markdown-Vorschauen ihn als Kopf zeigen.
+- `log-end` ersetzt nur die Zeilen des Kopfblocks und hängt den Rest der Datei
+  unverändert an (`tail`, Byte für Byte). Die Antworten liest es mit `load_answers`,
+  `--answers` wie bei `detect`. `--proposals` zählt die `## `-Überschriften der
+  `proposals.md` außerhalb von Codeblöcken und setzt deren Kopfblock auf dieselbe Weise.
+- Skill-Änderungen über `/add-skill`. In update-conventions steht der Ablauf an einer
+  Stelle, einem Abschnitt „Protokoll“ neben der Sitzungsmarke; die Schritte verweisen nur
+  dorthin.
+- propose-to-template bekommt den Dateimodus als eigenen Abschnitt; die Generalisierung
+  (Schritt 2) gilt unverändert, auch für die Art „Fehler im Kit“.
+- Tests in `tests/template-sync/log.sh`, neue Gruppe `log` in `ALL_GROUPS` von
+  `tests/template-sync/run.sh`; unter dash und bash, mit System-awk und mawk; je Fall vor
+  dem Bau rot, das Rot steht im Verlauf.
+- Version 3.13.0, CHANGELOG-Abschnitt „— unveröffentlicht“, der je Teilschritt wächst;
+  die Template-Änderung unter `### Template`.
+- Verworfen: die Anweisungen zum Protokoll in jeden Schritt von update-conventions
+  schreiben — der Skill hat schon über 1000 Zeilen, ein Abschnitt mit Verweisen bleibt
+  lesbar. Weitere verworfene Wege stehen in den Entscheidungen der Spezifikation.
+- Erkennung (Frameworks, Sprachen, Werkzeuge): nichts Neues. Neu sind die Befehle
+  `log-start` und `log-end`; keine Endpunkte, keine Config, keine Abhängigkeiten.
+
+### F-091a — Protokoll-Datei im Skript
+
+- `log-start` und `log-end` nach R2, dazu der Kopfblock der `proposals.md` nach R4;
+  `parse_opts` (`--answers`, `--proposals`), Kopf und `usage`.
+- Tests: AC-1, AC-2, EC-1, EC-2, EC-5 und die Verweigerungen; Gruppe `log`.
+- `plugin.json` 3.13.0, CHANGELOG.
+- Für sich lauffähig: Die Befehle gibt es, noch ruft sie kein Skill auf.
+- Erfüllt AC-1 und AC-2.
+
+### F-091b — Protokoll in update-conventions
+
+- update-conventions: Abschnitt „Protokoll“ nach R1, R3 und R5 — Öffnen mit der Art aus
+  A1, `not-ignored`, unterbrochenes voriges Protokoll (EC-1), Schließen nach A2 Schritt 11,
+  A4 Schritt 8, nach `revise` und beim Abbruch (auch A6 Schritt 4); Verweise in A1, in der
+  Kontext-Recovery und in den Schluss-Schritten; die Beschreibung.
+- Template: `core/private/README.md` mit einem Absatz zu `template-migration/`;
+  CHANGELOG mit `### Template`.
+- Kit-README: Zeile update-conventions.
+- Erfüllt AC-3.
+
+### F-091c — Kit-Vorschläge in die Datei, Probe
+
+- propose-to-template: Art „Fehler im Kit“, Dateimodus nach R4, Beschreibung.
+- update-conventions: A2 Schritte 2, 5 und 6 im Dateimodus, eigene Funde des Laufs als
+  „Fehler im Kit“, die Prüfung der vorhandenen Vorschläge zu Beginn, `log-end
+  --proposals` am Ende.
+- Kit-README: Zeile propose-to-template.
+- Probe AC-5 im Scratchpad: ein Abgleich eines Testprojekts nach dem Skill-Text, mit
+  einer Template-Änderung und einem Tool ohne Vorlage.
+- Erfüllt AC-4 und AC-5.
