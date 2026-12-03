@@ -301,13 +301,17 @@ darunter — die Zeile selbst steht im Zitatblock.
   nicht zusätzlich als `lost`. — belegt: Fälle zu Vorspann, `follows`, ausgelassener
   Status-Zeile und „lines of unassigned blocks are not lost twice“ in
   `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
-- [ ] AC-3 — Gegeben Überschriften wie die Beispiele in R4, wenn `migrate` läuft, dann
+- [x] AC-3 — Gegeben Überschriften wie die Beispiele in R4, wenn `migrate` läuft, dann
   ordnet es sie wie dort zu und meldet `assigned` und `nested`. Negativ: die
-  Gegenbeispiele aus R4 (Nummer am Anfang mit Verweis; zwei Grundnummern).
-- [ ] AC-4 — Gegeben Status-Wörter wie die Beispiele in R5, wenn `migrate` läuft, dann
+  Gegenbeispiele aus R4 (Nummer am Anfang mit Verweis; zwei Grundnummern). — belegt:
+  Fälle zu Nummern in Überschriften in `run_heading_status_cases` und zu tieferen
+  Überschriften (`mge`) in `tests/template-sync/migrate.sh`, Gruppe `migrate` grün.
+- [x] AC-4 — Gegeben Status-Wörter wie die Beispiele in R5, wenn `migrate` läuft, dann
   setzt es den Status wie dort, entfernt die Klammer aus dem Titel und nennt die Herkunft
   in der Zeile `feature`. Negativ: die Gegenbeispiele aus R5; eine Nummer mit
-  ausdrücklichem DROPPED und Verlauf bleibt DROPPED.
+  ausdrücklichem DROPPED und Verlauf bleibt DROPPED. — belegt: Fälle zu Status-Wörtern
+  in `run_heading_status_cases` in `tests/template-sync/migrate.sh`, Gruppe `migrate`
+  grün.
 - [ ] AC-5 — Gegeben eine Nummer mit Index-Zeilen ihrer Teilschritte, Done-Zeilen,
   einem Status-Absatz über zwei Zeilen und einer abweichenden Überschrift, wenn
   `migrate` läuft, dann stehen alle im Zitatblock wie in R7; Titel und Dateiname folgen
@@ -552,3 +556,50 @@ Altdateien.
     Done-Zeilen als `lost`: `migrate` schreibt sie erst dann wörtlich.
   - Für F-068c: Eine Nummer, die nur aus einer Done-Zeile stammt, bekommt die Nummer als
     Titel (etwa „F-020“) — die Done-Zeile ist nach R8 kein Titel-Kandidat.
+
+### F-068b — fertig 2026-12-03
+
+- **Umgesetzt:**
+  - R4 in `AWK_MIGRATE`: F-Nummern mit Suffix aus Buchstaben und Ziffern, auch kombiniert
+    (`mg_idre`, `mg_id_base`); `mg_ids` findet alle Nummern einer Überschrift;
+    `mg_heading` entscheidet je Überschrift — bleibt im Eintrag, beginnt einen Eintrag
+    (Nummer am Anfang oder die einzige genannte, `assigned`) oder einen Block außerhalb
+    (`candidates`) — und meldet `nested`. `migrate` und `migrate-check` nutzen dieselbe
+    Entscheidung.
+  - R5: Status-Wörter (`mg_status_lead`, `mg_bracket`, `mg_bracket_status`) in der
+    Status-Zeile, in Klammern am Anfang oder Ende einer Index-Zeile und in der Überschrift
+    eines Eintrags, auch vor der Nummer; Vorrang Status-Zeile vor Überschrift vor Index,
+    ein abschließender Status bleibt mit Verlauf; neue Spalte mit der Herkunft des
+    Status in der Zeile `feature`; `status … unknown` für mehrdeutige und unbekannte
+    Wörter.
+  - Index-Zeilen von Teilschritten machen ihre Nummer bekannt und stehen in `sources` als
+    `index-substeps:<n>`.
+  - Kopf des Skripts, CHANGELOG 3.12.0; Fälle in `tests/template-sync/migrate.sh`
+    (`run_heading_status_cases`, tiefere Überschriften, Status-Zeile im Code-Block), die
+    Positivfälle gegen den Stand vor dem Schritt rot.
+- **Entscheidungen:**
+  - `nested` meldet, was auf der Ebene der Einträge ein Eintrag einer anderen Nummer
+    wäre — die Nummer am Anfang oder die einzige genannte; nennt eine tiefere Überschrift
+    nur die eigene Nummer, bleibt sie still.
+  - Eine Status-Klammer in der Überschrift zählt nach der Status-Zeile und vor dem Index,
+    auch im Archiv-Abschnitt der Nummer selbst und in einer per `assigned` zugeordneten
+    Überschrift.
+  - Mehrdeutige Wörter werden auch in Klammern und in jeder Schreibung gemeldet; eine
+    Klammer mit unbekanntem Wort bleibt im Titel, auch vor der Nummer.
+  - Eine Status-Zeile zählt nur im eigenen Teil des Eintrags vor dem ersten Teilschritt
+    und nicht in einem Code-Block.
+  - Ergänzung zur Spezifikation: `missing … superseded-by`, wenn SUPERSEDED ohne Ziel
+    bleibt — `features-index.sh` lehnt den Kopfblock sonst ab.
+  - Nach R5 gilt ein ausdrücklicher Index-Status auch bei einem offenen Eintrag ohne
+    Status-Zeile; bisher gewann dort der abgeleitete Status, mit `conflict`.
+- **Abweichung vom Plan:** keine.
+- **Funde:**
+  - Behoben: Eine Status-Zeile in einem Teilschritt oder in einem Code-Block konnte den
+    Status des Features setzen und fiel aus dem Text.
+  - Behoben: Eine tiefere Überschrift mit fremder Nummer galt als Beginn des Plans.
+  - Behoben nach dem unabhängigen Review: Status-Klammer in `assigned`-Überschriften,
+    `nested` für die einzige Nummer einer tieferen Überschrift, mehrdeutige Wörter in
+    Klammern, Nummern nur mit Teilschritt-Zeilen im Index (`sources`, `empty`, Vermerk),
+    unbekannte Klammer vor der Nummer im Titel.
+  - Bis F-068c meldet der Nachweis Status-Zeilen, Index-Zeilen und abweichende
+    Überschriften (etwa nach `assigned` oder mit Status-Klammer) als `lost`.

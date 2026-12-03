@@ -130,35 +130,62 @@
 #       Moves the document model before coding-kit 2.0.0 — PROGRESS.md with its
 #       FEATURE-INDEX block and PROGRESS-ARCHIVE.md of PROJECT — into one feature file per
 #       F-number, OUT/features/F-NNN-<short name>.md (OUT missing or empty; MANIFEST
-#       § Features), word for word. Number, title and status come from the FEATURE-INDEX
-#       (a "(→ aufgegangen in F-…)" suffix: SUPERSEDED with superseded-by); an open entry
-#       (### F-NNN) gives its text to the intake section, its substeps (F-NNNa …) to the
-#       plan; the archive sections of a number become history entries, oldest first, and
-#       a Done row without an archive section becomes one itself. A Done table is a table
-#       of PROGRESS.md outside the F-entries under a heading with a word done, or one that
-#       starts with erledigt, abgeschlossen or fertig (any case), or whose first row with
-#       an F-number ends in a date; its rows with an F-number are Done rows, any other
-#       table stays content. Headings inside a moved block keep their distance to it.
-#       Status: SUPERSEDED from the index; with an open entry its **Status:** line (else
-#       PLANNED with substeps, BACKLOG without), IN-PROGRESS once history exists; without
-#       one DONE when there is history, else the index status, else BACKLOG. The title
-#       comes from the index line, else from the heading of the open entry or the archive
-#       section of the number (else its oldest section). created and done are the
-#       earliest and latest date of the history; the git history of the two files fills
-#       in the day a number first appeared (also when earlier) and the day its index line
-#       got (DONE). type is always feature. --sections names the three section headings
-#       (default Intake,Plan,History) in the language of the living docs; --index copies
-#       a rendered features/INDEX.md to OUT with next-feature set. Lines:
-#       unassigned <file> <from-to> <heading|(preamble)|(done row)> follows <F-entry
-#       before it in the file|-> (a block with content outside every F-entry, e.g. an old
-#       "Schritt 1.2"; the text before the first heading below the title; a Done-table row
-#       without an F-number — content as migrate-check counts it), feature <F-NNN>
-#       <status> <path> <sources>, empty <F-NNN> (only an index line), conflict <F-NNN>
-#       <index status> <entry status>, date <F-NNN> <created|done> git, missing <F-NNN>
-#       <created|done>, type feature <count>, next-feature <F-NNN>; then the lines of
-#       migrate-check over the result, without the ranges listed as unassigned (zone,
-#       lost, lost-lines); requirements REQUIREMENTS.md (left to the skill), index
-#       features/INDEX.md. Nothing is written into PROJECT.
+#       § Features), word for word. An F-number is F-NNN with an optional substep suffix of
+#       lower-case letters and digits, also combined (F-012b, F-012b1, F-012b/c); its
+#       number is F-NNN. A heading starting with an F-number (after a status bracket in
+#       front of it) is an entry of that number, a substep with a suffix; without one, a
+#       heading that names a single number anywhere is its entry too (listed as
+#       assigned), one that names several stays outside every entry (its candidates
+#       listed). A heading deeper than its entry stays in it, whatever number it names; one
+#       that would be an entry of another number at the level of the entries (by its
+#       start or its only number) is listed as nested. Number, title and status come from
+#       the FEATURE-INDEX (a "(→ aufgegangen in F-…)" suffix: SUPERSEDED with
+#       superseded-by; a substep line only names its number); an open entry gives its text
+#       to the intake section, its substeps to the plan; the archive sections of a number
+#       become history entries, oldest first, and a Done row without an archive section
+#       becomes one itself. A Done table is a table of PROGRESS.md outside the
+#       F-entries under a heading with a word done, or one that starts with erledigt,
+#       abgeschlossen or fertig (any case), or whose first row with an F-number ends in a
+#       date; its rows with an F-number are Done rows, any other table stays content.
+#       Headings inside a moved block keep their distance to it.
+#       Status words, in any case and with a punctuation mark after them: in-progress, in
+#       progress, in arbeit (IN-PROGRESS); done, erledigt, abgeschlossen, fertig (DONE);
+#       dropped, gestrichen, verworfen, abgelehnt, won't-fix, wontfix (DROPPED);
+#       superseded, aufgegangen, ersetzt, merged (SUPERSEDED); planned, geplant (PLANNED);
+#       backlog. They count at the start of the **Status:** line of an open entry (before
+#       its first substep; the line leaves the intake), in a bracket, round or square, at
+#       the start or end of an index line (it leaves the title) and in such a bracket in
+#       the heading of an entry of the number, in front of the number too (not inside a
+#       code fence). Any other first word of a status line, a bracket with an ambiguous
+#       word (geschlossen, closed, offen, open) in any case and a bracket with a single
+#       other word in capitals are listed as unknown, give no status and stay in the
+#       title. Status: SUPERSEDED from the index; else the status of the entries (status
+#       line, else heading bracket), else of the index — a closing one (DONE, DROPPED,
+#       SUPERSEDED) stays, BACKLOG or PLANNED become IN-PROGRESS once there is history;
+#       else IN-PROGRESS with history and an open entry, DONE with history alone, PLANNED
+#       with substeps, BACKLOG. The title comes from the index line, else from the
+#       heading of the open entry or the archive section of the number (else its oldest
+#       section), without recognized status brackets. created and done are the earliest
+#       and latest date of the history; the git history of the two files fills in the day
+#       a number first appeared (also when earlier) and the day its index line got (DONE).
+#       type is always feature. --sections names the three section headings (default
+#       Intake,Plan,History) in the language of the living docs; --index copies a rendered
+#       features/INDEX.md to OUT with next-feature set.
+#       Lines: unassigned <file> <from-to> <heading|(preamble)|(done row)> follows
+#       <F-entry before it in the file|-> [candidates <F-NNN,…>] (a block with content
+#       outside every F-entry, e.g. an old "Schritt 1.2"; the text before the first heading
+#       below the title; a Done-table row without an F-number — content as migrate-check
+#       counts it; a heading that names several numbers), assigned <file> <line> <F-number>
+#       <heading>, nested <file> <line> <F-number> <heading>, conflict <F-NNN> <index
+#       status> <entry status>, status <F-NNN> unknown <word>, empty <F-NNN> (only index
+#       lines), date <F-NNN> <created|done> git, missing <F-NNN>
+#       <created|done|superseded-by>, feature <F-NNN> <status> <path> <sources: index,
+#       index-substeps:<n>, open, archive:<n>, done-row:<n>> <origin of the status:
+#       entry:<word>|index:<word>|history|substeps|default>, type feature
+#       <count>, next-feature <F-NNN>; then the lines of migrate-check over the result,
+#       without the ranges listed as unassigned (zone, lost, lost-lines); requirements
+#       REQUIREMENTS.md (left to the skill), index features/INDEX.md. Nothing is written
+#       into PROJECT.
 #   migrate-check PROJECT OUT [FILE…]
 #       The proof that a migration kept every line: each content line of PROJECT's
 #       PROGRESS.md and PROGRESS-ARCHIVE.md must stand in OUT/features/F-*.md or a FILE
@@ -2937,24 +2964,157 @@ function mg_kind(l, doc,    t) {
   return "text"
 }
 
-# The F-number a heading text starts with (F-NNN or F-NNNa), or "".
-function mg_head_id(t,    id, rest) {
-  if (!match(t, /^F-[0-9][0-9][0-9][0-9]*[a-z]?/)) return ""
-  id = substr(t, 1, RLENGTH)
-  rest = substr(t, RLENGTH + 1)
-  if (rest == "" || rest ~ /^([ :.,-]|—|–)/) return id
-  return ""
+BEGIN {
+  # An F-number: F-NNN, then a substep suffix of lower-case letters and digits, also
+  # combined (F-012b, F-012b1, F-012b/c).
+  mg_idre = "F-[0-9][0-9][0-9][0-9]*([a-z][a-z0-9]*(/[a-z][a-z0-9]*)*)?"
+  # The status words of the old files and the token each names; a status line is read
+  # against them in this order.
+  mg_sn = split("in progress=IN-PROGRESS|in-progress=IN-PROGRESS|in arbeit=IN-PROGRESS|" \
+    "done=DONE|erledigt=DONE|abgeschlossen=DONE|fertig=DONE|" \
+    "dropped=DROPPED|gestrichen=DROPPED|verworfen=DROPPED|abgelehnt=DROPPED|" \
+    "won\047t-fix=DROPPED|won’t-fix=DROPPED|wontfix=DROPPED|" \
+    "superseded=SUPERSEDED|aufgegangen=SUPERSEDED|ersetzt=SUPERSEDED|merged=SUPERSEDED|" \
+    "planned=PLANNED|geplant=PLANNED|backlog=BACKLOG", mg_sp, "|")
+  for (mg_i = 1; mg_i <= mg_sn; mg_i++) {
+    split(mg_sp[mg_i], mg_pair, "=")
+    mg_sword[mg_i] = mg_pair[1]
+    mg_stok[mg_i] = mg_pair[2]
+  }
 }
 
-# The number an F-number belongs to: F-NNNa → F-NNN.
-function mg_id_base(id) {
-  sub(/[a-z]$/, "", id)
+# The status at the start of text S, in any case: the token of a status word there,
+# followed by the end, a blank or a punctuation mark — mg_sw is the word as written; "?"
+# for any other first word, which mg_sw then holds; "" for an empty S.
+function mg_status_lead(s,    l, i, n) {
+  mg_sw = ""
+  sub(/^[ \t]+/, "", s)
+  if (s == "") return ""
+  l = tolower(s)
+  for (i = 1; i <= mg_sn; i++) {
+    n = length(mg_sword[i])
+    if (substr(l, 1, n) == mg_sword[i] && substr(l, n + 1, 1) !~ /[a-z0-9]/) {
+      mg_sw = substr(s, 1, n)
+      return mg_stok[i]
+    }
+  }
+  mg_sw = s
+  sub(/[] \t.,;:!?)].*$/, "", mg_sw)
+  return (mg_sw == "" ? "" : "?")
+}
+
+# A bracket, round or square, at the start (AT lead) or the end (AT tail) of S: 1 with
+# the bracket as written in mg_braw, its content in mg_bin and S without it in mg_brest,
+# those two trimmed; 0 when there is none.
+function mg_bracket(s, at) {
+  if (at == "lead") {
+    if (!match(s, /^[[(][^][()]*[])]/)) return 0
+  } else if (!match(s, /[[(][^][()]*[])]$/)) return 0
+  mg_braw = substr(s, RSTART, RLENGTH)
+  mg_bin = substr(s, RSTART + 1, RLENGTH - 2)
+  mg_brest = substr(s, 1, RSTART - 1) substr(s, RSTART + RLENGTH)
+  gsub(/^[ \t]+|[ \t]+$/, "", mg_bin)
+  gsub(/^[ \t]+|[ \t]+$/, "", mg_brest)
+  return 1
+}
+
+# The status the content C of a bracket names: the token when C is a status word (a
+# full stop or an exclamation mark after it allowed); "?" when C is an ambiguous word
+# (geschlossen, closed, offen, open) in any case or a single other word in capitals;
+# else "". mg_sw holds the word.
+function mg_bracket_status(c,    t) {
+  t = mg_status_lead(c)
+  if (t != "" && t != "?" && substr(c, length(mg_sw) + 1) ~ /^[.!]?$/) return t
+  mg_sw = c
+  if (tolower(c) ~ /^(geschlossen|closed|offen|open)[.!]?$/) return "?"
+  return (c ~ /^[A-Z][-A-Z]*$/ ? "?" : "")
+}
+
+# The F-number a heading text T starts with, after a status bracket in front of it, or
+# "". mg_hlead holds the content of that bracket, mg_hpre the bracket as written, mg_hrest
+# the text after the number and its separator.
+function mg_head_id(t,    id, rest) {
+  mg_hlead = ""
+  mg_hpre = ""
+  mg_hrest = ""
+  if (mg_bracket(t, "lead") && mg_bracket_status(mg_bin) != "") {
+    mg_hlead = mg_bin
+    mg_hpre = mg_braw
+    t = mg_brest
+  }
+  if (!match(t, "^" mg_idre)) return ""
+  id = substr(t, 1, RLENGTH)
+  rest = substr(t, RLENGTH + 1)
+  if (rest != "" && rest !~ /^([ :.,-]|—|–)/) return ""
+  sub(/^[ \t]+/, "", rest)
+  sub(/^(—|–|-|:)[ \t]*/, "", rest)
+  mg_hrest = rest
   return id
+}
+
+# The number an F-number belongs to: F-012b1 → F-012.
+function mg_id_base(id) {
+  sub(/[a-z].*$/, "", id)
+  return id
+}
+
+# The F-numbers anywhere in T: returns how many numbers they belong to; mg_bl lists
+# those (F-013,F-020), mg_id1 is the first F-number as written.
+function mg_ids(t,    id, b, seen) {
+  mg_bl = ""
+  mg_id1 = ""
+  mg_nb = 0
+  while (match(t, mg_idre)) {
+    id = substr(t, RSTART, RLENGTH)
+    t = substr(t, RSTART + RLENGTH)
+    b = mg_id_base(id)
+    if (mg_id1 == "") mg_id1 = id
+    if (!(b in seen)) {
+      seen[b] = 1
+      mg_nb++
+      mg_bl = mg_bl (mg_bl == "" ? "" : ",") b
+    }
+  }
+  return mg_nb
+}
+
+# What a heading at level LVL with text T does, inside an F-entry at level ELEV of number
+# EBASE (ELEV 0 outside every entry), INHEAD 1 while only the file title stood before it:
+# stay — it stays in its entry, whatever number it names, or a level-1 heading in the
+# head; entry — it starts the entry of mg_hid, the F-number at its start (mg_how start)
+# or the only number it names (mg_how one); other — a block outside every entry. mg_hnest
+# is the number of another entry that a heading which stays would start outside an
+# entry (by its start or its only number); mg_hcand lists the numbers of a heading that
+# names several.
+function mg_heading(lvl, t, elev, ebase, inhead,    id) {
+  mg_hid = ""
+  mg_how = ""
+  mg_hnest = ""
+  mg_hcand = ""
+  id = mg_head_id(t)
+  if (elev && lvl > elev) {
+    if (id == "" && mg_ids(t) == 1) id = mg_id1
+    if (id != "" && mg_id_base(id) != ebase) mg_hnest = id
+    return "stay"
+  }
+  if (id != "") {
+    mg_hid = id
+    mg_how = "start"
+    return "entry"
+  }
+  if (inhead && lvl == 1) return "stay"
+  if (mg_ids(t) == 1) {
+    mg_hid = mg_id1
+    mg_how = "one"
+    return "entry"
+  }
+  if (mg_nb > 1) mg_hcand = mg_bl
+  return "other"
 }
 
 # The F-number in the first cell of table row L, or "".
 function mg_row_id(l,    c) {
-  if (!match(l, /^[ \t]*\|[ \t]*F-[0-9][0-9][0-9][0-9]*[a-z]?[ \t]*\|/)) return ""
+  if (!match(l, "^[ \t]*[|][ \t]*" mg_idre "[ \t]*[|]")) return ""
   c = substr(l, RSTART, RLENGTH)
   gsub(/[| \t]/, "", c)
   return c
@@ -3050,7 +3210,7 @@ check_lines() {  # PROJECT TARGETS SKIP
       file = (FILENAME == progf) ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md"
       doc = (file == "PROGRESS.md") ? "p" : "a"
       mg_reset()
-      zs = 0; elev = 0; head = ""
+      zs = 0; elev = 0; head = ""; inhead = 1
     }
 
     {
@@ -3073,17 +3233,15 @@ check_lines() {  # PROJECT TARGETS SKIP
       # A header row has no F-number; one that has stays content.
       if (k == "sep" && n > 1 && F[n - 1] == file && K[n - 1] == "row" && mg_row_id(L[n - 1]) == "")
         K[n - 1] = "thead"
-      # The F-entries, as heading() in migrate finds them: a heading that stands deeper
-      # than the entry stays in it, without an F-number or with one of the same number;
-      # any other heading with an F-number starts an entry, one without ends it.
+      # The F-entries, as migrate finds them (mg_heading).
       if (k == "head" || k == "h1") {
         match($0, /^#+ /)
         lvl = RLENGTH - 1
         head = substr($0, RLENGTH + 1)
-        id = mg_head_id(head)
-        if (!(elev && lvl > elev && (id == "" || mg_id_base(id) == ebase))) {
-          elev = (id != "") ? lvl : 0
-          ebase = mg_id_base(id)
+        if (mg_heading(lvl, head, elev, ebase, inhead) != "stay") {
+          inhead = 0
+          elev = (mg_hid != "") ? lvl : 0
+          ebase = mg_id_base(mg_hid)
         }
       }
       if (k == "row" || k == "sep") {
@@ -3193,11 +3351,37 @@ migrate() {  # PROJECT OUT
       return d
     }
 
-    # The text of a heading after its F-number and separator.
+    # The text of heading T without its F-number, separator and recognized status
+    # brackets; a bracket with an unknown word stays.
     function title_of(t) {
-      sub(/^F-[0-9][0-9][0-9][0-9]*[a-z]?[ \t]*/, "", t)
-      sub(/^(—|–|-|:)[ \t]*/, "", t)
-      return trim(t)
+      if (mg_head_id(t) != "") {
+        t = mg_hrest
+        if (mg_hlead != "" && mg_bracket_status(mg_hlead) == "?") t = mg_hpre " " t
+      }
+      t = trim(t)
+      if (mg_bracket(t, "tail") && mg_bracket_status(mg_bin) ~ /^[A-Z]/) t = mg_brest
+      if (mg_bracket(t, "lead") && mg_bracket_status(mg_bin) ~ /^[A-Z]/) t = mg_brest
+      return t
+    }
+
+    # The status a bracket in the heading of entry block B names — in front of its
+    # F-number, or at the start or the end of the rest of its text: the token, "?" for an
+    # unknown word, else "". mg_sw holds the word.
+    function head_status(b,    t, r) {
+      t = b_head[b]
+      if (mg_head_id(t) != "") {
+        if (mg_hlead != "") return mg_bracket_status(mg_hlead)
+        t = mg_hrest
+      }
+      if (mg_bracket(t, "lead") && (r = mg_bracket_status(mg_bin)) != "") return r
+      if (mg_bracket(t, "tail") && (r = mg_bracket_status(mg_bin)) != "") return r
+      return ""
+    }
+
+    # Remembers an unknown status word W of number ID for its feature line.
+    function unknown_status(id, w) {
+      unk_n[id]++
+      unk_w[id, unk_n[id]] = w
     }
 
     function new_block(kind, level, id, text) {
@@ -3214,8 +3398,9 @@ migrate() {  # PROJECT OUT
     }
 
     # Adds the current line to the current block: its heading level HL (0 for none), its
-    # kind (lk, from mg_kind) and its line number. A header row becomes structure when its
-    # separator follows; a line inside an open zone is remembered for its closing marker.
+    # kind (lk, from mg_kind), whether it stands inside a code fence, and its line number.
+    # A header row becomes structure when its separator follows; a line inside an open
+    # zone is remembered for its closing marker.
     function add_line(hl) {
       if (lk == "sep" && b_n[cur] && b_k[cur, b_n[cur]] == "row" && mg_row_id(b_line[cur, b_n[cur]]) == "")
         b_k[cur, b_n[cur]] = "thead"
@@ -3223,19 +3408,37 @@ migrate() {  # PROJECT OUT
       b_line[cur, b_n[cur]] = $0
       b_hl[cur, b_n[cur]] = hl
       b_k[cur, b_n[cur]] = lk
+      b_infence[cur, b_n[cur]] = (mg_fence && lk != "fence")
       b_ln[cur, b_n[cur]] = FNR
       b_to[cur] = FNR
       if (zs) { zl_n++; zl_b[zl_n] = cur; zl_i[zl_n] = b_n[cur] }
     }
 
-    function heading(level, text,    id) {
-      id = mg_head_id(text)
-      if (b_kind[cur] == "entry" && level > b_level[cur] && (id == "" || mg_id_base(id) == b_base[cur])) {
-        add_line(level); return
+    # A heading stays in the current block or starts an entry or another block
+    # (mg_heading). A number found inside it, a number of another entry and the numbers
+    # of a heading that names several are kept for the listing.
+    function heading(level, text,    act) {
+      act = mg_heading(level, text, (b_kind[cur] == "entry" ? b_level[cur] : 0), b_base[cur],
+        b_kind[cur] == "head")
+      if (mg_hnest != "") note("nested", mg_hnest, text)
+      if (act == "stay") {
+        add_line(level)
+        return
       }
-      if (id != "") { new_block("entry", level, id, text); return }
-      if (level == 1 && b_kind[cur] == "head") { add_line(level); return }
+      if (act == "entry") {
+        if (mg_how == "one") note("assigned", mg_hid, text)
+        new_block("entry", level, mg_hid, text)
+        return
+      }
       new_block("other", level, "", text)
+      b_cand[nb] = mg_hcand
+    }
+
+    # A line for the listing about the heading on the current line: KIND, file, line, ID
+    # and the heading TEXT.
+    function note(kind, id, text) {
+      nn++
+      n_line[nn] = kind "\t" (doc == "p" ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md") "\t" FNR "\t" id "\t" text
     }
 
     # A row of the old Done table: | F-NNNx | description | date |
@@ -3280,38 +3483,51 @@ migrate() {  # PROJECT OUT
       return 0
     }
 
-    # A line of the FEATURE-INDEX block.
-    function index_line(line,    id, rest, st, t, at) {
+    # A line of the FEATURE-INDEX block. A substep line (F-012a …) only makes its number
+    # known. The index status comes from a status bracket at the end of the line, else a
+    # "(→ aufgegangen in F-…)" bracket there, else a status bracket at its start; the
+    # bracket leaves the title, an unknown word in capitals is kept for the listing.
+    function index_line(line,    id, rest, st, w, t, at) {
       line = trim(line)
       if (line ~ /^next-feature:/) {
         if (match(line, /F-[0-9][0-9][0-9][0-9]*/)) ix_next = substr(line, RSTART, RLENGTH)
         return
       }
       sub(/^-[ \t]*/, "", line)
-      if (!match(line, /^F-[0-9][0-9][0-9][0-9]*:?[ \t]+/)) return
+      if (!match(line, "^" mg_idre ":?[ \t]+")) return
       id = substr(line, 1, RLENGTH)
       sub(/:?[ \t]+$/, "", id)
+      if (id != mg_id_base(id)) {
+        known[mg_id_base(id)] = 1
+        ix_subn[mg_id_base(id)]++
+        return
+      }
       rest = trim(substr(line, RLENGTH + 1))
       st = ""
-      if (match(rest, /[ \t]*\(([A-Z]+-)?[A-Z]+\)$/)) {
-        t = substr(rest, RSTART, RLENGTH)
-        gsub(/[ \t()]/, "", t)
-        if (t ~ /^(BACKLOG|PLANNED|IN-PROGRESS|DONE|DROPPED|SUPERSEDED)$/) {
-          st = t
-          rest = trim(substr(rest, 1, RSTART - 1))
-        }
+      w = ""
+      if (mg_bracket(rest, "tail")) {
+        t = mg_bracket_status(mg_bin)
+        if (t == "?") unknown_status(id, mg_sw)
+        else if (t != "") { st = t; w = mg_sw; rest = mg_brest }
       }
       if (st == "" && match(rest, /[ \t]*\([^()]*\)$/)) {
         t = substr(rest, RSTART, RLENGTH)
         at = RSTART
-        if ((t ~ /\([ \t]*→/ || t ~ /aufgegangen|merged|superseded|ersetzt/) && t ~ /F-[0-9][0-9][0-9]/) {
+        if ((t ~ /\([ \t]*→/ || tolower(t) ~ /aufgegangen|merged|superseded|ersetzt/) && t ~ /F-[0-9][0-9][0-9]/) {
           st = "SUPERSEDED"
+          w = match(tolower(t), /aufgegangen|merged|superseded|ersetzt/) ? substr(t, RSTART, RLENGTH) : "→"
           ix_sup[id] = ids_in(t)
           rest = trim(substr(rest, 1, at - 1))
         }
       }
+      if (st == "" && mg_bracket(rest, "lead")) {
+        t = mg_bracket_status(mg_bin)
+        if (t == "?") unknown_status(id, mg_sw)
+        else if (t != "") { st = t; w = mg_sw; rest = mg_brest }
+      }
       ix_title[id] = rest
       ix_status[id] = st
+      ix_word[id] = w
       known[id] = 1
     }
 
@@ -3327,8 +3543,10 @@ migrate() {  # PROJECT OUT
     }
 
     # Whether block B has a line of content — what migrate-check would miss. Structure
-    # (mg_kind), header rows, closed zones and Done-table rows do not count.
+    # (mg_kind), header rows, closed zones and Done-table rows do not count; a heading
+    # that names several F-numbers does.
     function significant(b,    i) {
+      if (b_cand[b] != "") return 1
       for (i = 1; i <= b_n[b]; i++)
         if (b_k[b, i] ~ /^(fence|head|row|text)$/ && mg_norm(b_line[b, i]) != "") return 1
       return 0
@@ -3415,7 +3633,8 @@ migrate() {  # PROJECT OUT
 
       # What could not be assigned, each with the F-entry before it in its file: blocks
       # with content outside every F-entry (the text before the first heading below the
-      # title as the preamble) and Done-table rows without an F-number.
+      # title as the preamble; a heading that names several numbers with them as
+      # candidates) and Done-table rows without an F-number.
       for (b = 1; b <= nb; b++) {
         if (b == 1 || b_doc[b] != b_doc[b - 1]) last = "-"
         if (b_kind[b] == "entry") {
@@ -3424,12 +3643,16 @@ migrate() {  # PROJECT OUT
         }
         file = (b_doc[b] == "p" ? "PROGRESS.md" : "PROGRESS-ARCHIVE.md")
         if (significant(b))
-          printf "unassigned\t%s\t%d-%d\t%s\tfollows %s\n", file, b_from[b], b_to[b],
-            (b_kind[b] == "head" ? "(preamble)" : b_head[b]), last
+          printf "unassigned\t%s\t%d-%d\t%s\tfollows %s%s\n", file, b_from[b], b_to[b],
+            (b_kind[b] == "head" ? "(preamble)" : b_head[b]), last,
+            (b_cand[b] != "" ? "\tcandidates " b_cand[b] : "")
         for (i = 1; i <= b_n[b]; i++)
           if (b_nodone[b, i])
             printf "unassigned\t%s\t%d-%d\t(done row)\tfollows %s\n", file, b_ln[b, i], b_ln[b, i], last
       }
+      # Headings assigned by the only number they name, and numbers of another entry in
+      # a heading that stayed in its entry.
+      for (i = 1; i <= nn; i++) print n_line[i]
 
       # The numbers, ascending.
       n = 0
@@ -3452,18 +3675,31 @@ migrate() {  # PROJECT OUT
       printf "next-feature\tF-%03d\n", next_num
     }
 
-    function write_feature(id,    k, b, i, st, entry_st, nh, h, sources, title, created, done, f, plan_from, sub_id, d, prev, x, y) {
-      # Status line and parts of the open entries
-      entry_st = ""
+    function write_feature(id,    k, b, i, e, t, st, src, e_st, e_w, nh, h, sources, title, created, done, f, plan_from, d, prev, x, y) {
+      # The explicit status of the entries: the status line of an open entry of the number
+      # itself (before its first substep; the line leaves the intake), else a status
+      # bracket in the heading of such an entry or of an archive section of the number.
+      e_st = ""
+      e_w = ""
       for (k = 1; k <= pe_n[id]; k++) {
         b = pe_b[id, k]
-        for (i = 1; i <= b_n[b]; i++)
-          if (match(b_line[b, i], /^\*\*Status:?\*\*:?[ \t]*[A-Z-]+/)) {
-            entry_st = b_line[b, i]
-            sub(/^\*\*Status:?\*\*:?[ \t]*/, "", entry_st)
-            sub(/[^A-Z-].*$/, "", entry_st)
-            b_skip[b, i] = 1
-          }
+        if (b_id[b] != id) continue
+        e = substep_at(b, id)
+        for (i = 1; i < e; i++) {
+          if (b_infence[b, i] || !match(b_line[b, i], /^\*\*Status:?\*\*:?[ \t]*/)) continue
+          t = mg_status_lead(substr(b_line[b, i], RLENGTH + 1))
+          if (t == "") continue
+          b_skip[b, i] = 1
+          if (t == "?") unknown_status(id, mg_sw)
+          else if (e_st == "") { e_st = t; e_w = mg_sw }
+        }
+      }
+      for (k = 1; k <= pe_n[id] + ae_n[id] && e_st == ""; k++) {
+        b = (k <= pe_n[id]) ? pe_b[id, k] : ae_b[id, k - pe_n[id]]
+        if (b_id[b] != id) continue
+        t = head_status(b)
+        if (t == "?") unknown_status(id, mg_sw)
+        else if (t != "") { e_st = t; e_w = mg_sw }
       }
 
       # History items: archive sections newest first in the file → oldest first here,
@@ -3486,25 +3722,32 @@ migrate() {  # PROJECT OUT
         h_pos[j + 1] = x
       }
 
-      # Status
-      if (ix_status[id] == "SUPERSEDED") st = "SUPERSEDED"
-      else if (pe_n[id] > 0) {
-        st = entry_st
-        if (st !~ /^(BACKLOG|PLANNED|IN-PROGRESS)$/) st = has_substeps(id) ? "PLANNED" : "BACKLOG"
-        if (nh > 0) st = "IN-PROGRESS"
-        if (ix_status[id] != "" && ix_status[id] != st && ix_status[id] != "PLANNED")
-          printf "conflict\t%s\tindex %s\tentry %s\n", id, ix_status[id], st
-      } else if (nh > 0) st = "DONE"
-      else if (ix_status[id] != "") st = ix_status[id]
-      else st = "BACKLOG"
+      # Status, and where it comes from: SUPERSEDED from the index; else the explicit
+      # status of the entries, else of the index — a closing one stays, an open one
+      # becomes IN-PROGRESS once there is history; else from the history, the substeps,
+      # or BACKLOG.
+      st = ""
+      if (ix_status[id] == "SUPERSEDED") { st = "SUPERSEDED"; src = "index:" ix_word[id] }
+      else if (e_st != "") { st = e_st; src = "entry:" e_w }
+      else if (ix_status[id] != "") { st = ix_status[id]; src = "index:" ix_word[id] }
+      if (st ~ /^(BACKLOG|PLANNED)$/ && nh > 0) { st = "IN-PROGRESS"; src = "history" }
+      if (st == "" && nh > 0) { st = (pe_n[id] ? "IN-PROGRESS" : "DONE"); src = "history" }
+      if (st == "" && has_substeps(id)) { st = "PLANNED"; src = "substeps" }
+      if (st == "") { st = "BACKLOG"; src = "default" }
+      if (pe_n[id] && ix_status[id] != "" && ix_status[id] != st && ix_status[id] != "PLANNED")
+        printf "conflict\t%s\tindex %s\tentry %s\n", id, ix_status[id], st
+      for (k = 1; k <= unk_n[id]; k++) printf "status\t%s\tunknown\t%s\n", id, unk_w[id, k]
+      if (st == "SUPERSEDED" && ix_sup[id] == "") printf "missing\t%s\tsuperseded-by\n", id
 
       sources = ""
       if (id in ix_title) sources = "index"
+      if (ix_subn[id]) sources = sources (sources == "" ? "" : ",") "index-substeps:" ix_subn[id]
       if (pe_n[id]) sources = sources (sources == "" ? "" : ",") "open"
       if (ae_n[id]) sources = sources (sources == "" ? "" : ",") "archive:" ae_n[id]
       for (k = 1; k <= nh; k++) if (h_kind[k] == "d") y++
       if (y) sources = sources (sources == "" ? "" : ",") "done-row:" y
-      if (sources == "index") printf "empty\t%s\n", id
+      # Only index lines: there is no text to move.
+      if (sources ~ /^(index|index-substeps:[0-9]+|index,index-substeps:[0-9]+)$/) printf "empty\t%s\n", id
 
       # Title: the index line, else the first heading that names the number
       title = ix_title[id]
@@ -3535,7 +3778,7 @@ migrate() {  # PROJECT OUT
 
       f = id "-" slug(title) ".md"
       path = out "/" f
-      printf "feature\t%s\t%s\tfeatures/%s\t%s\n", id, st, f, sources
+      printf "feature\t%s\t%s\tfeatures/%s\t%s\t%s\n", id, st, f, sources, src
       defaulted++
 
       emit("---")
@@ -3558,11 +3801,7 @@ migrate() {  # PROJECT OUT
       for (k = 1; k <= pe_n[id]; k++) {
         b = pe_b[id, k]
         if (b_id[b] != id) { plan_b[++plan_n] = b; plan_at[plan_n] = 0; continue }
-        plan_from = b_n[b] + 1
-        for (i = 1; i <= b_n[b]; i++) {
-          sub_id = (b_hl[b, i] ? mg_head_id(substr(b_line[b, i], b_hl[b, i] + 2)) : "")
-          if (sub_id != "" && sub_id != id) { plan_from = i; break }
-        }
+        plan_from = substep_at(b, id)
         span_skip(b, 1, plan_from - 1)
         if (sp_first) {
           if (!intake) { emit(""); emit("## " sec[1]); intake = 1 }
@@ -3573,7 +3812,7 @@ migrate() {  # PROJECT OUT
       }
       if (!intake && !pe_n[id] && !nh) {
         emit(""); emit("## " sec[1]); emit("")
-        emit("<!-- migrated: the old FEATURE-INDEX had only this line for the number -->")
+        emit("<!-- migrated: the old FEATURE-INDEX had only index lines for the number -->")
       }
 
       # Plan: the substeps still open
@@ -3634,17 +3873,24 @@ migrate() {  # PROJECT OUT
       return 0
     }
 
-    function has_substeps(id,    k, b, i, s) {
+    function has_substeps(id,    k, b) {
       for (k = 1; k <= pe_n[id]; k++) {
         b = pe_b[id, k]
-        if (b_id[b] != id) return 1
-        for (i = 1; i <= b_n[b]; i++) {
-          if (!b_hl[b, i]) continue
-          s = mg_head_id(substr(b_line[b, i], b_hl[b, i] + 2))
-          if (s != "" && s != id) return 1
-        }
+        if (b_id[b] != id || substep_at(b, id) <= b_n[b]) return 1
       }
       return 0
+    }
+
+    # The first line of block B that is the heading of a substep of ID (an F-number of
+    # ID with a suffix), else the line after its end. A heading of another number stays
+    # where it stands.
+    function substep_at(b, id,    i, s) {
+      for (i = 1; i <= b_n[b]; i++) {
+        if (!b_hl[b, i]) continue
+        s = mg_head_id(substr(b_line[b, i], b_hl[b, i] + 2))
+        if (s != "" && s != id && mg_id_base(s) == id) return i
+      }
+      return b_n[b] + 1
     }
   ' "$mg_p/PROGRESS.md" "$mg_archive" > "$WORK/listing"
   cat "$WORK/listing"

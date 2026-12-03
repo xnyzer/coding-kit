@@ -39,6 +39,16 @@ danach.
   F-Nummern bleiben Inhalt und erzeugen keine Feature-Datei mehr. Kursive Zeilen und
   HTML-Kommentare zählen als Inhalt; bisher übersprang `migrate` sie still. Am Ende hängt
   es den Nachweis über sein Ergebnis an.
+- **`template-sync.sh migrate`, Nummern und Status:** erkennt Teilschritt-Nummern mit
+  Ziffer oder kombiniert (`F-012b1`, `F-012b/c`). Eine Überschrift, die nur eine Nummer
+  nennt, gehört dieser Nummer (`assigned`); nennt sie mehrere, bleibt sie `unassigned`
+  mit den Kandidaten. Tiefere Überschriften bleiben in ihrem Eintrag, eine fremde Nummer
+  dort meldet `nested`. Status-Wörter auf Deutsch und Englisch, in jeder Schreibung und
+  auch als Klammer vor dem Titel, setzen den Status (ERLEDIGT → DONE, VERWORFEN →
+  DROPPED …); mehrdeutige wie GESCHLOSSEN und unbekannte meldet `status … unknown`. Ein
+  ausdrücklicher Status geht dem abgeleiteten vor, ein abschließender bleibt auch mit
+  Verlauf, und die Zeile `feature` nennt in einer neuen Spalte, woher der Status kommt;
+  fehlt bei SUPERSEDED das Ziel, meldet es `missing … superseded-by`.
 - **`/coding-kit:update-conventions`:** A4 Schritt 3 erklärt die neuen Zeilen; Schritt 6
   löscht die Altdateien erst, wenn `migrate-check` keinen Verlust mehr meldet oder der
   Nutzer jeden gemeldeten Bereich freigegeben hat; Schritt 7 sucht Verweise auf die

@@ -192,12 +192,12 @@ words_kept() {  # NAME
 run_migrate_cases() {
   mg_fixture "$TMP/mg.p"
   check "migrate runs" mg_run mg
-  check "migrate: open entry with history is IN-PROGRESS" mg_line mg "$(printf 'feature\tF-002\tIN-PROGRESS\tfeatures/F-002-planned-feature-with-substeps.md\tindex,open,archive:1')"
-  check "migrate: done row without archive section is DONE" mg_line mg "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-foundation.md\tindex,done-row:1')"
-  check "migrate: backlog entry without status line" mg_line mg "$(printf 'feature\tF-003\tBACKLOG\tfeatures/F-003-idea-in-the-backlog.md\tindex,open')"
-  check "migrate: aufgegangen in is SUPERSEDED" mg_line mg "$(printf 'feature\tF-004\tSUPERSEDED\tfeatures/F-004-merged-idea.md\tindex')"
+  check "migrate: open entry with history is IN-PROGRESS" mg_line mg "$(printf 'feature\tF-002\tIN-PROGRESS\tfeatures/F-002-planned-feature-with-substeps.md\tindex,open,archive:1\thistory')"
+  check "migrate: done row without archive section is DONE" mg_line mg "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-foundation.md\tindex,done-row:1\tindex:DONE')"
+  check "migrate: backlog entry without status line" mg_line mg "$(printf 'feature\tF-003\tBACKLOG\tfeatures/F-003-idea-in-the-backlog.md\tindex,open\tdefault')"
+  check "migrate: aufgegangen in is SUPERSEDED" mg_line mg "$(printf 'feature\tF-004\tSUPERSEDED\tfeatures/F-004-merged-idea.md\tindex\tindex:aufgegangen')"
   check "migrate: number without content is listed" mg_line mg "$(printf 'empty\tF-005')"
-  check "migrate: archive-only number is DONE" mg_line mg "$(printf 'feature\tF-007\tDONE\tfeatures/F-007-first-step-of-an-old-feature.md\tarchive:2')"
+  check "migrate: archive-only number is DONE" mg_line mg "$(printf 'feature\tF-007\tDONE\tfeatures/F-007-first-step-of-an-old-feature.md\tarchive:2\thistory')"
   check "migrate: old format is listed, not guessed" mg_line mg "$(printf 'unassigned\tPROGRESS.md\t46-51\tSchritt 1.2 — old format entry\tfollows F-003')"
   check "migrate: text before the first heading is the preamble" mg_line mg "$(printf 'unassigned\tPROGRESS-ARCHIVE.md\t1-6\t(preamble)\tfollows -')"
   check "migrate: a closed zone is left out of the check" mg_line mg "$(printf 'zone\tPROGRESS.md\tprogress-head\t3-5')"
@@ -222,14 +222,14 @@ run_migrate_cases() {
   check "migrate: created and done from the history" eval 'mg_has mg F-007 "created: 2026-01-05" && mg_has mg F-007 "done: 2026-01-06"'
   check "migrate: done row becomes a history entry" eval 'mg_has mg F-001 "### F-001 (2026-01-10)" && mg_has mg F-001 "Foundation laid without an archive entry"'
   check "migrate: done row with archive section is not doubled" eval '! grep -q "^### F-002a (" "$(mg_file mg F-002)"'
-  check "migrate: empty number gets a note" mg_has mg F-005 '<!-- migrated: the old FEATURE-INDEX had only this line for the number -->'
+  check "migrate: empty number gets a note" mg_has mg F-005 '<!-- migrated: the old FEATURE-INDEX had only index lines for the number -->'
   check "migrate: every word kept, nothing invented" words_kept mg
 
   # Without the archive the Done row of a substep is the history of its feature.
   mg_fixture "$TMP/mgn.p"
   rm "$TMP/mgn.p/PROGRESS-ARCHIVE.md"
   check "migrate without archive runs" mg_run mgn
-  check "migrate without archive: done row of a substep is history" mg_line mgn "$(printf 'feature\tF-002\tIN-PROGRESS\tfeatures/F-002-planned-feature-with-substeps.md\tindex,open,done-row:1')"
+  check "migrate without archive: done row of a substep is history" mg_line mgn "$(printf 'feature\tF-002\tIN-PROGRESS\tfeatures/F-002-planned-feature-with-substeps.md\tindex,open,done-row:1\thistory')"
   check "migrate without archive: done row in the history" mg_has mgn F-002 '### F-002a (2026-02-01)'
   refute "migrate without archive: no archive-only number" eval 'grep -q "F-007" "$TMP/mgn.tsv"'
   check "migrate without archive: every word kept" words_kept mgn
@@ -238,7 +238,7 @@ run_migrate_cases() {
   mg_fixture "$TMP/mgy.p" yaml
   printf '# Requirements\n' > "$TMP/mgy.p/REQUIREMENTS.md"
   check "migrate with list index and requirements runs" mg_run mgy --sections Erfassung,Plan,Verlauf
-  check "migrate: list index gives the same status" mg_line mgy "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-foundation.md\tindex,done-row:1')"
+  check "migrate: list index gives the same status" mg_line mgy "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-foundation.md\tindex,done-row:1\tindex:DONE')"
   check "migrate: REQUIREMENTS.md is left to the skill" mg_line mgy "$(printf 'requirements\tREQUIREMENTS.md')"
   check "migrate: section names as given" eval 'mg_has mgy F-002 "## Erfassung" && mg_has mgy F-002 "## Verlauf"'
 
@@ -266,6 +266,7 @@ run_migrate_cases() {
   refute "migrate refuses a project without PROGRESS.md" eval '$SH "$SCRIPT" migrate "$TMP/mgg-seeds" "$TMP/mgx2.out" > /dev/null 2>&1'
 
   run_done_table_cases
+  run_heading_status_cases
   run_migrate_check_cases
 }
 
@@ -301,20 +302,142 @@ F-001 Grundlage (DONE)
 EOF
   check "migrate with done tables runs" mg_run mgd
   check "migrate: a done row without a number is listed" mg_line mgd "$(printf 'unassigned\tPROGRESS.md\t8-8\t(done row)\tfollows -')"
-  check "migrate: a done row under a heading with a done word" mg_line mgd "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-grundlage.md\tindex,done-row:1')"
-  check "migrate: a table ending in a date is a done table" mg_line mgd "$(printf 'feature\tF-020\tDONE\tfeatures/F-020-f-020.md\tdone-row:1')"
+  check "migrate: a done row under a heading with a done word" mg_line mgd "$(printf 'feature\tF-001\tDONE\tfeatures/F-001-grundlage.md\tindex,done-row:1\tindex:DONE')"
+  check "migrate: a table ending in a date is a done table" mg_line mgd "$(printf 'feature\tF-020\tDONE\tfeatures/F-020-f-020.md\tdone-row:1\thistory')"
   check "migrate: another table with F-numbers stays content" mg_line mgd "$(printf 'unassigned\tPROGRESS.md\t10-15\tAbhängigkeiten\tfollows -')"
   refute "migrate: another table makes no feature" grep -q 'F-013' "$TMP/mgd.tsv"
 
-  # A deeper heading of another number starts an entry of its own; a heading at its level
-  # ends it. The check follows migrate there: the done table below is no lost content.
+  # A deeper heading stays in its entry, with another number too; so does a table below
+  # it, which is then no done table. The check follows migrate there: nothing is lost.
   rm -rf "${TMP:?}/mge.p"
   mkdir -p "$TMP/mge.p"
   printf '%s\n' '# demo' '' '## Offen' '' '### F-012 — Export' '' 'Text.' '' '#### F-020 — Fremd' '' \
-    'Mehr.' '' '#### Erledigt' '' '| F-021 | Teil | 2026-03-01 |' > "$TMP/mge.p/PROGRESS.md"
-  check "migrate with a deeper entry of another number runs" mg_run mge
-  check "migrate: the done table after it is one" mg_line mge "$(printf 'feature\tF-021\tDONE\tfeatures/F-021-f-021.md\tdone-row:1')"
-  refute "migrate: its heading is not lost" lost_within mge PROGRESS.md 13 13
+    'Mehr.' '' '#### Erledigt' '' '| F-021 | Teil | 2026-03-01 |' '' '#### Umbau F-024 Login' '' \
+    '#### Notizen zu F-012' > "$TMP/mge.p/PROGRESS.md"
+  check "migrate with a deeper heading of another number runs" mg_run mge
+  check "migrate: the number of another entry is listed as nested" mg_line mge "$(printf 'nested\tPROGRESS.md\t9\tF-020\tF-020 — Fremd')"
+  check "migrate: so is the only number inside a deeper heading" mg_line mge "$(printf 'nested\tPROGRESS.md\t17\tF-024\tUmbau F-024 Login')"
+  refute "migrate: a deeper heading naming its own number is not" grep -q 'Notizen zu F-012' "$TMP/mge.tsv"
+  refute "migrate: a table inside an entry is no done table" grep -q 'F-021' "$TMP/mge.tsv"
+  check "migrate: the table stays in the entry" mg_has mge F-012 '| F-021 | Teil | 2026-03-01 |'
+  check "migrate: and the check follows" mg_line mge "$(printf 'lost-lines\t0')"
+
+  # A status line in a code block of the intake is text, not the status.
+  rm -rf "${TMP:?}/mgf.p"
+  mkdir -p "$TMP/mgf.p"
+  printf '%s\n' '# demo' '' '## Offen' '' '### F-001 — Doku' '' 'Beispiel:' '' '```md' '**Status:** DONE' \
+    '```' > "$TMP/mgf.p/PROGRESS.md"
+  check "migrate with a status line in a code block runs" mg_run mgf
+  check "migrate: it sets no status" mg_line mgf "$(printf 'feature\tF-001\tBACKLOG\tfeatures/F-001-doku.md\topen\tdefault')"
+  check "migrate: and stays in the text" mg_has mgf F-001 '**Status:** DONE'
+}
+
+# Numbers in headings and status words: a fixture with every example of the rules.
+run_heading_status_cases() {
+  rm -rf "${TMP:?}/mgs.p"
+  mkdir -p "$TMP/mgs.p"
+  cat > "$TMP/mgs.p/PROGRESS.md" << 'EOF'
+# demo — Progress
+
+## Offen
+
+### F-012 — Export
+
+**Status:** IN-PROGRESS — wartet auf Freigabe
+
+Text zu F-012.
+
+#### F-012b1 — Teil b1
+
+Text b1.
+
+#### F-020 — Notiz
+
+Notiz zu F-020.
+
+### F-012c1 + F-012c2 — Teile c
+
+Text c.
+
+### Umbau F-013 Login
+
+Text zu F-013.
+
+### F-014 — Alte Idee (ersetzt durch F-020)
+
+**Status:** Verworfen.
+
+### Vergleich F-030 und F-031
+
+Text zum Vergleich.
+
+### F-017 — Export (v2)
+
+**Status:** GESCHLOSSEN
+
+### [ERLEDIGT] F-018 — Suche
+
+Text zu F-018.
+
+### Umbau F-022 Suche (ERLEDIGT)
+
+Text zu F-022.
+
+### [WIP] F-027 — Liste
+
+Text zu F-027.
+
+<!-- FEATURE-INDEX
+next-feature: F-040
+F-012 Export (IN-PROGRESS)
+F-012a Export Teil a (DONE)
+F-014 Alte Idee
+F-015 [ERLEDIGT] Export alt
+F-016 Suche (Gestrichen)
+F-017 Export (v2) (PLANNED)
+F-019 Aufräumen (WIP)
+F-021 Alter Weg (Aufgegangen)
+F-025 Export alt (Geschlossen)
+F-026a Teil a (DONE)
+-->
+EOF
+  printf '%s\n' '# demo — Progress Archive' '' '## F-016 — Suche (2026-01-05)' '' 'Suche fertig.' \
+    > "$TMP/mgs.p/PROGRESS-ARCHIVE.md"
+  check "migrate with numbers and status words runs" mg_run mgs
+
+  # Numbers in headings
+  check "migrate: substep suffixes with digits are substeps" mg_before mgs F-012 '## Plan' '### F-012b1 — Teil b1'
+  check "migrate: a heading of two substeps is a substep" mg_before mgs F-012 '## Plan' '### F-012c1 + F-012c2 — Teile c'
+  check "migrate: a deeper heading of another number stays" mg_has mgs F-012 '### F-020 — Notiz'
+  check "migrate: and is listed as nested" mg_line mgs "$(printf 'nested\tPROGRESS.md\t15\tF-020\tF-020 — Notiz')"
+  refute "migrate: a nested number gets no file" eval 'grep -q "^feature	F-020" "$TMP/mgs.tsv"'
+  check "migrate: the only number inside a heading assigns it" mg_line mgs "$(printf 'assigned\tPROGRESS.md\t23\tF-013\tUmbau F-013 Login')"
+  check "migrate: and makes the entry" grep -q '^feature	F-013	' "$TMP/mgs.tsv"
+  check "migrate: two numbers are candidates, not guessed" mg_line mgs "$(printf 'unassigned\tPROGRESS.md\t31-34\tVergleich F-030 und F-031\tfollows F-014\tcandidates F-030,F-031')"
+  refute "migrate: a number at the start wins over a mention" grep -q 'candidates.*F-020' "$TMP/mgs.tsv"
+  refute "migrate: the index line of a substep makes no file" eval 'grep -q "^feature	F-012a" "$TMP/mgs.tsv"'
+
+  # Status words
+  check "migrate: a status word in another language" mg_line mgs "$(printf 'feature\tF-014\tDROPPED\tfeatures/F-014-alte-idee.md\tindex,open\tentry:Verworfen')"
+  check "migrate: a status bracket in front of the index title" mg_line mgs "$(printf 'feature\tF-015\tDONE\tfeatures/F-015-export-alt.md\tindex\tindex:ERLEDIGT')"
+  check "migrate: a closing status stays with history" mg_line mgs "$(printf 'feature\tF-016\tDROPPED\tfeatures/F-016-suche.md\tindex,archive:1\tindex:Gestrichen')"
+  check "migrate: a status bracket in front of the number" mg_line mgs "$(printf 'feature\tF-018\tDONE\tfeatures/F-018-suche.md\topen\tentry:ERLEDIGT')"
+  check "migrate: the status line wins and matches the index" mg_line mgs "$(printf 'feature\tF-012\tIN-PROGRESS\tfeatures/F-012-export.md\tindex,index-substeps:1,open\tentry:IN-PROGRESS')"
+  check "migrate: a status bracket in an assigned heading" mg_line mgs "$(printf 'feature\tF-022\tDONE\tfeatures/F-022-umbau-f-022-suche.md\topen\tentry:ERLEDIGT')"
+  check "migrate: an unknown bracket in front of the number" mg_line mgs "$(printf 'status\tF-027\tunknown\tWIP')"
+  check "migrate: stays in the title" mg_has mgs F-027 'title: [WIP] Liste'
+  check "migrate: an ambiguous word in a bracket, in any case" mg_line mgs "$(printf 'status\tF-025\tunknown\tGeschlossen')"
+  check "migrate: only substep lines in the index" mg_line mgs "$(printf 'feature\tF-026\tBACKLOG\tfeatures/F-026-f-026.md\tindex-substeps:1\tdefault')"
+  check "migrate: are listed as empty" mg_line mgs "$(printf 'empty\tF-026')"
+  check "migrate: an ambiguous word is listed" mg_line mgs "$(printf 'status\tF-017\tunknown\tGESCHLOSSEN')"
+  check "migrate: the index status applies then" mg_line mgs "$(printf 'feature\tF-017\tPLANNED\tfeatures/F-017-export-v2.md\tindex,open\tindex:PLANNED')"
+  check "migrate: an unknown word in capitals is listed" mg_line mgs "$(printf 'status\tF-019\tunknown\tWIP')"
+  check "migrate: and the status is derived" mg_line mgs "$(printf 'feature\tF-019\tBACKLOG\tfeatures/F-019-aufraeumen-wip.md\tindex\tdefault')"
+  check "migrate: a bracket that is no status stays in the title" mg_has mgs F-017 'title: Export (v2)'
+  refute "migrate: and is not listed" grep -q 'unknown	v2' "$TMP/mgs.tsv"
+  refute "migrate: no conflict when line and index agree" grep -q '^conflict' "$TMP/mgs.tsv"
+  check "migrate: superseded without a target" mg_line mgs "$(printf 'feature\tF-021\tSUPERSEDED\tfeatures/F-021-alter-weg.md\tindex\tindex:Aufgegangen')"
+  check "migrate: lists the missing target" mg_line mgs "$(printf 'missing\tF-021\tsuperseded-by')"
 }
 
 # mc_fixture DIR — an old project in DIR/p and a complete migration of it in DIR/out, by
