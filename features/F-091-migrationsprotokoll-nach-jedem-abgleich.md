@@ -181,11 +181,14 @@ entschieden ist; er macht beim ersten Punkt weiter, den es nicht nennt.
   `--answers`, Text Byte für Byte, `--proposals` mit und ohne Kopfblock, alle
   Verweigerungen ohne Schreiben, auch ein Pfad durch einen Ordner `log-a`); `just check`
   grün.
-- [ ] AC-3 — Gegeben ein Lauf nach R1, dann öffnet update-conventions das Protokoll vor
+- [x] AC-3 — Gegeben ein Lauf nach R1, dann öffnet update-conventions das Protokoll vor
   dem ersten Schreiben ins Projekt, schreibt nach R3 und schließt es nach der
   Commit-Frage bzw. beim Abbruch (`aborted`) mit der Übersicht; nach einer Verdichtung
   arbeitet es nach R5 weiter. Negativ: `status` und `global` allein legen keine Datei an;
   bei `not-ignored` läuft der Lauf ohne Protokoll weiter und sagt das in einem Satz.
+  — belegt: Review des Skill-Textes (Abschnitt „Protokoll des Laufs“, Verweise in A1, A2
+  Schritte 10 und 11, A4 Schritt 8, A6 Schritt 4, Kontext-Recovery) samt unabhängigem
+  Review; `just check-all` grün. Den Lauf selbst probt AC-5 (F-091c).
 - [ ] AC-4 — Gegeben ein Fund in update-conventions (Tool ohne Vorlage, projektlokales
   Fragment, Projektfassung besser als das Template, Fehler im Kit), dann trägt
   propose-to-template ihn im Dateimodus nach R4 in die `proposals.md` ein, und das
@@ -401,3 +404,43 @@ Rechte 600 wie die Temp-Datei, aus der sie entsteht.
   gegengeprobt); die Bedeutung von `run` und `count` mit `--proposals` war
   widersprüchlich (R4 angepasst, oben); ein Satz im Kopfkommentar war mehrdeutig und zu
   lang (neu formuliert und umbrochen).
+
+### F-091b — fertig 2026-12-04
+
+**Umgesetzt:**
+- update-conventions: neuer Abschnitt „Protokoll des Laufs“ neben der Sitzungsmarke.
+  Geöffnet wird per `log-start` mit der Art des Laufs aus A1, zu Beginn des Laufs für ein
+  Projekt. Geschrieben wird nur am Ende der Datei, je Schritt unter einer Überschrift,
+  jede Entscheidung gleich nach ihr. Geschlossen wird mit einer Übersicht und `log-end`
+  nach der Commit-Frage, mit `features` nach A4 Schritt 8, mit `revise` nach Schritt 10
+  und bei einem Abbruch des Laufs. `not-ignored` und ein unterbrochener voriger Lauf
+  werden in einem Satz genannt. Verweise in A1, A2 Schritte 10 und 11, A4 Schritt 8 und
+  A6 Schritt 4; die Kontext-Recovery liest zuerst das Protokoll dieses Laufs. Die
+  Beschreibung nennt das Protokoll.
+- Template: `core/private/README.md` mit dem Abschnitt `template-migration/`, die Zeile
+  `/update-conventions` in `HOW-TO-CODE-WITH-CLAUDE.md`; CHANGELOG mit `### Template`.
+- Kit-README: Zeile update-conventions.
+
+**Entscheidungen:**
+- Das Protokoll öffnet zu Beginn des Laufs für ein Projekt, nicht erst beim ersten
+  Schreiben: So bekommt auch ein Lauf ohne Änderungen oder ein früh abgebrochener eins
+  (R1).
+- Die Kontext-Recovery stellt Hunks erneut so zurück, wie das Protokoll sie nennt, statt
+  neu zu fragen. Ist der Pfad des Protokolls verloren, nennt sie die offenen Protokolle
+  und fragt, denn ein Protokoll mit `state: running` kann von einem früheren,
+  unterbrochenen Lauf stammen (EC-1).
+- Ein Schritt, der scheitert, während der Lauf weitergeht (etwa ein Umzug aus A2
+  Schritt 2), lässt das Protokoll offen; nur ein Abbruch des Laufs schließt es mit
+  `aborted`.
+- Für den Satz zum Protokoll in der Beschreibung (Grenze 1536 Zeichen) entfielen dort
+  zwei Einzelheiten, die im Skill-Text stehen bleiben: die Werte der beiden Settings und
+  „sonst Frage nach Umzug“.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: zwei Befunde, beide am Text bestätigt und behoben — ohne Pfad
+  hätte die Kontext-Recovery das neueste Protokoll mit `state: running` genommen, auch
+  das eines früheren Laufs (jetzt Frage statt Raten); ein gescheiterter Umzug aus A2
+  Schritt 2 hätte das Protokoll geschlossen, obwohl der Abgleich weiterläuft (jetzt ein
+  abgebrochener Schritt; A6 Schritt 4 unterscheidet die beiden Fälle).

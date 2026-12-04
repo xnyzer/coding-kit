@@ -29,6 +29,14 @@ only the lint's generic patterns run. The opposite case — a value the lint blo
 legitimate in this project — belongs in the versioned `privacy-allowlist.txt` in the
 project root, one exact value with a reason.
 
+## template-migration/
+
+`/update-conventions` keeps a protocol of every run that works on this project here:
+`log-<date>-<from>-to-<to>.md`, one file per run, never overwritten. It names what the
+run did with each file, zone and fragment, who decided and why — also for a run that was
+aborted. Like everything here, the protocols stay on this machine; what lasts is
+versioned elsewhere: registry rows with their reason, deferred hunks, the commit.
+
 ## Rules
 
 - **Never** copy anything from here into a tracked file. The living docs (README, features,

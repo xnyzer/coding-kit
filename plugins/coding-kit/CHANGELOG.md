@@ -17,7 +17,17 @@ hier.
 
 ## 3.13.0 — unveröffentlicht
 
-Jeder Abgleich bekommt ein Protokoll (F-091). Das Skript legt es an und schließt es ab.
+Jeder Abgleich bekommt ein Protokoll (F-091): `update-conventions` schreibt jede
+Entscheidung mit Grund hinein, das Skript legt es an und schließt es ab.
+
+- **`/coding-kit:update-conventions`:** führt in jedem Lauf, der ein Projekt bearbeitet
+  (Abgleich, Migration, Dokumentmodell, Host-Wechsel, `revise`), ein Protokoll in
+  `private/template-migration/` des Projekts — chronologisch je Schritt, jede
+  Entscheidung gleich nach ihr mit Ort, Aktion, Entscheider und Grund, dazu die Tabellen
+  von `merge` und `zones` und die Ergebnisse der Prüfungen, am Ende eine Übersicht. Auch
+  ein abgebrochener Lauf schließt sein Protokoll, und ein unterbrochener voriger Lauf wird
+  genannt. Nach einer Verdichtung des Kontexts liest der Skill dort nach, was schon
+  entschieden ist. `status` und `global` allein schreiben keins.
 
 - **`template-sync.sh log-start PROJECT KIND` (neu):** legt das Protokoll eines Laufs von
   `update-conventions` an —
@@ -38,6 +48,14 @@ Jeder Abgleich bekommt ein Protokoll (F-091). Das Skript legt es an und schließ
 - **`template-sync.sh base-from-history`:** Im eigenen Ordner mit bloßem Namen aufgerufen
   (`sh template-sync.sh …`), fand das Skript die `plugin.json` daneben nicht, und der
   Hinweis auf den Klonbefehl nannte statt der Adresse nur einen Platzhalter.
+
+### Template
+
+- **`private/README.md`** (neuer Abschnitt `template-migration/`): Dort liegen die
+  Protokolle von `/update-conventions`, eins je Lauf; sie bleiben auf dem Rechner, was
+  dauerhaft gilt, ist anderswo versioniert.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt das Protokoll je
+  Lauf.
 
 ## 3.12.0 — 2026-12-03
 

@@ -1,6 +1,6 @@
 ---
 name: update-conventions
-description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an (Auto-Memory aus, Transkripte 365 Tage) und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage, sonst Frage nach Umzug); `host` wechselt den Host eines Projekts. Nichts wird ungefragt überschrieben.
+description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage); `host` wechselt den Host eines Projekts. Führt je Lauf ein Protokoll in `private/template-migration/`. Nichts wird ungefragt überschrieben.
 argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
 disable-model-invocation: true
 user-invocable: true
@@ -76,10 +76,16 @@ Template (A2 Schritt 5); den Vorschlag prüft das Skript Zeile für Zeile
 
 ## Kontext-Recovery
 
-Bei Wiederaufnahme: bereits behandelte Projekte und Dateien aus dem Verlauf übernehmen,
+Bei Wiederaufnahme: zuerst das Protokoll dieses Laufs lesen (Protokoll des Laufs) — den
+Pfad, den `log-start` genannt hat. Ist er nicht mehr bekannt, nicht raten: Ein Protokoll
+mit `state: running` kann auch von einem früheren, unterbrochenen Lauf stammen. Dann die
+Protokolle mit `state: running` in `private/template-migration/` des Projekts nennen und
+fragen, welches zu diesem Lauf gehört. Was dort steht, ist entschieden und wird nicht neu
+gefragt; ohne Protokoll die behandelten Projekte und Dateien aus dem Verlauf übernehmen.
 `git status` im Projekt prüfen; ist `<tmp>` weg, ab Schritt 3 neu rendern und mergen
 (Teil G: ab G1) — das Ergebnis ist dasselbe; zurückgestellte Hunks (A2 Schritt 5) dann
-neu wählen. Beim nächsten offenen Punkt weitermachen.
+erneut zurückstellen, wie das Protokoll sie nennt, ohne Protokoll neu wählen. Beim ersten
+offenen Punkt weitermachen.
 
 ---
 
@@ -98,6 +104,48 @@ Sitzungs-ID nicht eingesetzt wurde), ohne Marke weiter: Der Hook erkennt den Abg
 dann erst an Snapshot und Stempel. Keine Marke setzen die Modi `status` (schreibt
 nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekte.
 
+**Protokoll des Laufs:** Jeder Lauf, der ein Projekt bearbeitet — A2 bis A6 und
+`revise` —, führt ein Protokoll in `private/template-migration/` des Projekts; `status`
+und Teil G führen keins, bei `alle` hat jedes Projekt sein eigenes. Git ignoriert es, der
+Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und warum, und
+übersteht eine Verdichtung des Kontexts (Kontext-Recovery).
+
+1. **Öffnen**, sobald A1 das Projekt bestimmt hat, vor seinem ersten Schritt:
+   `sh <skript> log-start <projekt> <art>` — `<art>` sind die Teile des Laufs aus A1,
+   kommagetrennt: `sync` (A2), `migration` (A3), `features` (A4), `host` (A6), `revise`.
+   Die Zeile `log` nennt den Pfad des Protokolls (`<log>`); ihn für den ganzen Lauf
+   behalten. Nennt die Zeile `previous` den Zustand `running`, wurde der vorige Lauf
+   unterbrochen — das in einem Satz sagen. `not-ignored` → in einem Satz sagen, dass
+   dieser Lauf kein Protokoll bekommt, weil Git den Ordner nicht ignoriert (die
+   `.gitignore` der Vorlage enthält `private/*`), und ohne Protokoll weitermachen.
+2. **Schreiben** — in der Antwortsprache, nur unten anhängen: nie mitten in der Datei
+   einsortieren, nie den Kopfblock ändern (den setzt das Skript). Erreicht der Lauf einen
+   Schritt, kommt eine Überschrift mit ihm dazu (etwa `## A2.5 Dateien`). Jede
+   Entscheidung kommt gleich nach ihr hinein, nicht gesammelt am Ende, als eine Zeile:
+   Ort (Ziel, Zone oder Fragment), Klasse bzw. Zustand, Aktion (übernommen, Projekt
+   behalten, zusammengeführt, umgezogen, Hunks zurückgestellt, angelegt, entfernt,
+   diesmal nicht, dauerhaft abgelehnt, übersprungen), wer entschieden hat (Nutzer,
+   Default, Skript) und der Grund. Dazu die Tabellen von `merge` und `zones` ohne die
+   `identical`-Zeilen wörtlich als Codeblock, Warnungen und Verweigerungen der Skripte,
+   die Ergebnisse der Prüfungen (`result-check`, `lock-check`, `just check`), der Ausgang
+   der Commit-Frage, abgebrochene Schritte und offene Fragen. Nicht hinein: Empfehlungen,
+   Diffs, Dateiinhalte, Werte von Secrets — nur Pfade, Namen, Klassen, Zählungen und
+   Gründe.
+3. **Schließen** nach der Commit-Frage (A2 Schritt 11; mit dem Argument `features` A4
+   Schritt 8), wie auch immer sie ausgeht, mit `revise` nach Schritt 10 und bei jedem
+   Abbruch des Laufs — der Nutzer hält an, der Wechsel mit dem Argument `host` scheitert
+   (A6 Schritt 4), ein Fehler beendet den Lauf. Ein Schritt, der scheitert, während der
+   Lauf weitergeht (etwa ein Umzug aus A2 Schritt 2), ist ein abgebrochener Schritt: Er
+   kommt ins Protokoll, das offen bleibt.
+   Zuerst die **Übersicht** anhängen, gebildet aus den Einträgen der Datei, nicht aus
+   dem Gedächtnis: Konkretisierungen (`template:adapt`, Platzhalter, optionale Blöcke),
+   neue, geänderte und ausgetragene Registry- und Override-Zeilen, „diesmal nicht“,
+   offene Fragen und abgebrochene Schritte — bei Abbruch mit dem Stand bis dahin. Dann
+   `sh <skript> log-end <projekt> <log> <complete|aborted> <check>`: `<check>` ist das
+   Ergebnis des letzten `just check` dieses Laufs (`green`, `red`), ohne eines
+   `not-run`; liegen die Antworten noch in `<tmp>` (§ 0), mit `--answers <tmp>/…`.
+   Danach `clear-sync`.
+
 ### A1. Projekte bestimmen
 
 - **Standard:** das Projekt im aktuellen Ordner (siehe Argumente).
@@ -113,7 +161,8 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
   Dokumentmodell** (`PROGRESS.md` mit FEATURE-INDEX, keine `features/INDEX.md`), gehört
   A4 in den Lauf: nach A2 Schritt 5 (der Merge bringt `scripts/features-index.sh` und
   `features/F-000-template.md`), vor Schritt 6. Die Skills ab 2.0.0 arbeiten erst danach
-  wieder mit dem Projekt.
+  wieder mit dem Projekt. Diese Teile sind die Art des Laufs im Protokoll (Protokoll des
+  Laufs).
 - **Nach dem letzten Projekt:** Teil G, sofern die globalen Kit-Regeln eingerichtet sind
   oder eine alte Kit-Kopie da ist (G1); sonst kein Wort dazu. `revise` lässt G aus.
 
@@ -457,7 +506,8 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
       kennt das Tool inzwischen —, zum Austragen anbieten.
 
     Jede Änderung einzeln bestätigen. Sinngleiche Zeilen eines Alt-Formats übernimmt A3
-    Schritt 2. Danach A5 (Auto-Memory übertragen).
+    Schritt 2. Danach A5 (Auto-Memory übertragen); mit `revise` endet der Lauf hier —
+    das Protokoll schließen (Protokoll des Laufs).
 11. **Abschluss:** **Lock-Abgleich** — `sh <skript> lock-check <projekt>`, ausgewertet
     wie `/choose-stack` § Lock-Datei; meldet es `lockfile missing`, `unlocked` oder
     `stale` (die `mise.toml` hat sich geändert) oder eine Lücke:
@@ -475,7 +525,8 @@ nichts) und `revise` (endet ohne Commit-Frage); Teil G schreibt nicht in Projekt
     Commit-Vorschlag (z. B.
     `chore: sync template conventions <alt> -> <neu>`) — **nur nach OK**, dann Push-Frage.
     Fehlt der Languages-Block in der Projekt-CLAUDE.md: die Migration aus A3 Schritt 4
-    anbieten — CLAUDE.md ist `seed` und wird nie automatisch angefasst.
+    anbieten — CLAUDE.md ist `seed` und wird nie automatisch angefasst. Zum Schluss das
+    Protokoll schließen (Protokoll des Laufs).
 
 **Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 3) und
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
@@ -731,7 +782,7 @@ werden nach dem Übernehmen gelöscht.
    die Zonen der CLAUDE.md zeigen auf `features/`); Schritt 9 setzt die Seed-Basis von
    `features/INDEX.md`. Mit dem Argument `features` endet der Lauf hier: `just check`
    (falls vorhanden) grün, Commit-Vorschlag (z. B. `docs: move tasks to feature files`)
-   — **nur nach OK**.
+   — **nur nach OK**; danach das Protokoll schließen (Protokoll des Laufs).
 
 ### A5. Auto-Memory übertragen
 
@@ -839,7 +890,10 @@ steps in a skill").
 4. **Scheitert ein Schritt** (Name auf dem Host vergeben, `gh` nicht angemeldet, das
    Azure-Repo nicht erreichbar oder nicht leer): anhalten. `HOST` bleibt, wie er war,
    und der Bericht nennt, was schon geschehen ist (etwa ein angelegtes Repo oder ein
-   umbenannter Remote) und wie es zurückgeht.
+   umbenannter Remote) und wie es zurückgeht. Mit dem Argument `host` endet der Lauf
+   hier, das Protokoll schließt mit `aborted`; kam der Umzug aus A2 Schritt 2, geht der
+   Abgleich weiter, und der gescheiterte Umzug ist ein abgebrochener Schritt im Protokoll
+   (Protokoll des Laufs).
 5. **Bericht:** neuer Host, Remotes, angelegte und entfernte Dateien; bei
    `VISIBILITY=public` der Hinweis, dass das Repo privat angelegt ist und erst über
    `/coding-kit:go-public` öffentlich wird. Ab dem nächsten Commit gilt die
