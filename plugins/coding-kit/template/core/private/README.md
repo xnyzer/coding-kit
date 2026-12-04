@@ -34,8 +34,11 @@ project root, one exact value with a reason.
 `/update-conventions` keeps a protocol of every run that works on this project here:
 `log-<date>-<from>-to-<to>.md`, one file per run, never overwritten. It names what the
 run did with each file, zone and fragment, who decided and why — also for a run that was
-aborted. Like everything here, the protocols stay on this machine; what lasts is
-versioned elsewhere: registry rows with their reason, deferred hunks, the commit.
+aborted. Next to them, `proposals.md` collects what the runs found for the coding kit —
+gaps in the template, errors in the kit — as generalized issue texts, one section each:
+hand them over and delete the sections you handed over. Like everything here, these
+files stay on this machine; what lasts is versioned elsewhere: registry rows with their
+reason, deferred hunks, the commit.
 
 ## Rules
 

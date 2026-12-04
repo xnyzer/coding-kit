@@ -1,6 +1,6 @@
 ---
 name: update-conventions
-description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage); `host` wechselt den Host eines Projekts. Führt je Lauf ein Protokoll in `private/template-migration/`. Nichts wird ungefragt überschrieben.
+description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage); `host` wechselt den Host eines Projekts. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/`. Nichts wird ungefragt überschrieben.
 argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
 disable-model-invocation: true
 user-invocable: true
@@ -118,6 +118,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    unterbrochen — das in einem Satz sagen. `not-ignored` → in einem Satz sagen, dass
    dieser Lauf kein Protokoll bekommt, weil Git den Ordner nicht ignoriert (die
    `.gitignore` der Vorlage enthält `private/*`), und ohne Protokoll weitermachen.
+   Nur mit Protokoll: Liegt dort eine `proposals.md`, jeden Vorschlag darin gegen die
+   CHANGELOG-Einträge über seiner `kit-version` halten: Enthält das Kit ihn inzwischen,
+   den Abschnitt entfernen — sonst bleibt die Datei, wie sie ist — und im Protokoll
+   nennen.
 2. **Schreiben** — in der Antwortsprache, nur unten anhängen: nie mitten in der Datei
    einsortieren, nie den Kopfblock ändern (den setzt das Skript). Erreicht der Lauf einen
    Schritt, kommt eine Überschrift mit ihm dazu (etwa `## A2.5 Dateien`). Jede
@@ -131,7 +135,15 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    der Commit-Frage, abgebrochene Schritte und offene Fragen. Nicht hinein: Empfehlungen,
    Diffs, Dateiinhalte, Werte von Secrets — nur Pfade, Namen, Klassen, Zählungen und
    Gründe.
-3. **Schließen** nach der Commit-Frage (A2 Schritt 11; mit dem Argument `features` A4
+3. **Kit-Vorschläge** — mit Protokoll startet der Lauf propose-to-template (A2 Schritte
+   2, 5 und 6) im Dateimodus mit `private/template-migration/proposals.md` des
+   Projekts; ohne Protokoll (`not-ignored`) gibt er den Vorschlag wie bisher im Chat aus.
+   Merkt der Lauf, dass eine Anweisung dieses Skills nicht passt oder ein Skript des
+   Plugins sich falsch verhält, startet er propose-to-template ebenso, mit der Art
+   „Fehler im Kit“ (Skill und Schritt bzw. Skript und Befehl, was geschah, was zu
+   erwarten war). Jeder Vorschlag kommt mit Titel ins Protokoll, auch einer, der schon
+   eingetragen war. Teil G gehört zu keinem Projekt — seine Vorschläge bleiben im Chat.
+4. **Schließen** nach der Commit-Frage (A2 Schritt 11; mit dem Argument `features` A4
    Schritt 8), wie auch immer sie ausgeht, mit `revise` nach Schritt 10 und bei jedem
    Abbruch des Laufs — der Nutzer hält an, der Wechsel mit dem Argument `host` scheitert
    (A6 Schritt 4), ein Fehler beendet den Lauf. Ein Schritt, der scheitert, während der
@@ -141,10 +153,12 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    dem Gedächtnis: Konkretisierungen (`template:adapt`, Platzhalter, optionale Blöcke),
    neue, geänderte und ausgetragene Registry- und Override-Zeilen, „diesmal nicht“,
    offene Fragen und abgebrochene Schritte — bei Abbruch mit dem Stand bis dahin. Dann
-   `sh <skript> log-end <projekt> <log> <complete|aborted> <check>`: `<check>` ist das
-   Ergebnis des letzten `just check` dieses Laufs (`green`, `red`), ohne eines
-   `not-run`; liegen die Antworten noch in `<tmp>` (§ 0), mit `--answers <tmp>/…`.
-   Danach `clear-sync`.
+   `sh <skript> log-end --proposals <projekt> <log> <complete|aborted> <check>`:
+   `<check>` ist das Ergebnis des letzten `just check` dieses Laufs (`green`, `red`),
+   ohne eines `not-run`; liegen die Antworten noch in `<tmp>` (§ 0), zusätzlich
+   `--answers <tmp>/…`. `--proposals` gehört in jeden Lauf, denn jeder prüft die
+   Vorschläge (Punkt 1): Es setzt den Kopfblock der `proposals.md` mit Datum, Lauf und
+   Zahl; ohne die Datei meldet es `proposals missing`. Danach `clear-sync`.
 
 ### A1. Projekte bestimmen
 
@@ -252,7 +266,8 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
 
    Je `tool`-Zeile `unknown` (das Template hat für das Tool weder Modul noch Fragment):
    melden und anbieten — **dem Template vorschlagen** → den Hintergrund-Skill
-   `propose-to-template` mit dem Fund starten (Art Tool, Name, mise-Datei);
+   `propose-to-template` mit dem Fund starten (Art Tool, Name, mise-Datei; mit Protokoll
+   im Dateimodus, Protokoll des Laufs Punkt 3);
    **dauerhaft ablehnen** (das Tool braucht keine Konvention) → Rules-Zeile `tool:NAME`
    mit Grund; **diesmal nicht** → nichts speichern. Ins Projekt kommt dadurch nichts.
 3. **Soll rendern:** `sh <skript> render <template> <projekt>/.claude/template-answers
@@ -275,7 +290,8 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    die Datei bewusst ignoriert und das Template sie nicht anlegen soll.
 5. **Je Datei entscheiden.** Das Ergebnis liegt in `<tmp>/out/<Ziel>`; übernehmen heißt,
    es von dort ins Projekt zu kopieren. Hält der Nutzer die Projektfassung für besser als
-   das Template: `propose-to-template` mit dem Fund starten (managed Datei, Ziel, Diff).
+   das Template: `propose-to-template` mit dem Fund starten (managed Datei, Ziel, Diff;
+   mit Protokoll im Dateimodus, Protokoll des Laufs Punkt 3).
    **Registry-Zeilen:** Wo dieser Skill eine Zeile anbietet (hier und in Schritt 10), sagt
    er dazu, was sie bewirkt: Eine Zeile mit leerer Art oder `adapt` ändert keine Datei und
    nicht den Merge, sie dokumentiert nur den Grund; `keep` lässt das Projekt bei
@@ -407,7 +423,7 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      (`modules/standards/<name>.md`), fehlt er nur in `FRAGMENTS` (Schritt 2); sonst
      auflisten mit dem Hinweis, dass dieses Set im Template fehlt, und anbieten, es dem
      Template vorzuschlagen (`propose-to-template` mit dem Fund starten, Block aus
-     `.project`).
+     `.project`; mit Protokoll im Dateimodus, Protokoll des Laufs Punkt 3).
    - `unmarked` (kein Slot) oder `broken` (Marker kaputt) → melden und die Reparatur von
      Hand anbieten; `identical` und `skipped` nur zählen.
 

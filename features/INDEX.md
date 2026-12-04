@@ -46,9 +46,9 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-03.
+Stand 2026-12-04.
 
-1. **[F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) → [F-092](F-092-projekt-mit-template-vergleichen.md)** — erst Protokoll und Kit-Vorschläge je Abgleich, dann der vollständige Vergleich mit dem Template; ersetzt die Bitte von Hand, solange Migrationen laufen, und ist die Grundlage für den Angleich.
+1. **[F-092](F-092-projekt-mit-template-vergleichen.md)** — der vollständige Vergleich mit dem Template, aufbauend auf Protokollen und Vorschlagsdatei aus [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md); Grundlage für den Angleich.
 2. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 3. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
 4. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
@@ -92,13 +92,13 @@ Stand 2026-12-03.
 | [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | BACKLOG |  |
 | [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
-| [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | IN-PROGRESS |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | DONE | 2026-12-04 |
 | [F-068](F-068-dokumentmodell-migration-verlustfrei.md) | Dokumentmodell-Migration verlustfrei und nachweisbar machen | DONE | 2026-12-03 |
 | [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | DONE | 2026-12-03 |
 | [F-071](F-071-erstabgleich-ohne-verlust.md) | Erstabgleich von Bestandsprojekten ohne Verlust führen | DONE | 2026-12-03 |

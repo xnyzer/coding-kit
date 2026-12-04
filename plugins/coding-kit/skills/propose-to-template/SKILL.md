@@ -1,6 +1,6 @@
 ---
 name: propose-to-template
-description: Übernahme-Vorschlag fürs Template (Projekt → coding-kit) aus einem Fund erzeugen — ein Tool ohne Vorlage (detect meldet `unknown`), ein projektlokales Fragment ohne Katalog-Pendant, eine Abweichung an einer managed Datei, die allen Projekten nützt, oder eine globale Regel (aus der persönlichen CLAUDE.md oder einer auf dem Rechner geänderten Zone der Kit-Regeln) für die Kit-Datei global/coding-kit.md. Gibt generalisierten, personendatenfreien Text kopierfertig aus — als Issue (Standard) oder als Prompt für eine Session im Kit-Repo bzw. einem Fork —, sendet nichts ab und schreibt weder ins Template noch ins Projekt. Claude startet ihn bei einem solchen Fund aus update-conventions, step-done, prep-step oder choose-stack, oder wenn der Nutzer etwas dem Template vorschlagen will.
+description: Übernahme-Vorschlag fürs Template (Projekt → coding-kit) aus einem Fund erzeugen — ein Tool ohne Vorlage (detect meldet `unknown`), ein projektlokales Fragment ohne Katalog-Pendant, eine Abweichung an einer managed Datei, die allen Projekten nützt, eine globale Regel (aus der persönlichen CLAUDE.md oder einer auf dem Rechner geänderten Zone der Kit-Regeln) für die Kit-Datei global/coding-kit.md oder ein Fehler im Kit (eine Skill-Anweisung, die nicht passte, ein Skript, das sich falsch verhielt). Gibt generalisierten, personendatenfreien Text kopierfertig aus — als Issue (Standard) oder als Prompt für eine Session im Kit-Repo bzw. einem Fork —, im Dateimodus als Abschnitt der Vorschlagsdatei, die der Aufrufer nennt; sendet nichts ab und schreibt weder ins Template noch sonst ins Projekt. Claude startet ihn bei einem solchen Fund aus update-conventions, step-done, prep-step oder choose-stack, oder wenn der Nutzer etwas dem Template vorschlagen will.
 disable-model-invocation: false
 user-invocable: false
 ---
@@ -9,8 +9,9 @@ user-invocable: false
 
 Konventionen fließen nur abwärts (Template → Projekt). Was ein Projekt besser macht oder
 was dem Template fehlt, kommt deshalb als **Vorschlag** zum Kit — der Nutzer schickt ihn
-ab oder führt ihn aus. Dieser Skill erzeugt nur Text: Er schreibt nie ins Template, nie
-ins Projekt, ruft `gh` höchstens zum Prüfen der Anmeldung auf und pusht nichts.
+ab oder führt ihn aus. Dieser Skill erzeugt nur Text: Er schreibt nie ins Template und
+ins Projekt nur im Dateimodus (§ 4a) in die Vorschlagsdatei, die der Aufrufer nennt; er
+ruft `gh` höchstens zum Prüfen der Anmeldung auf und pusht nichts.
 
 ## 0. Fund und Kontext
 
@@ -28,11 +29,16 @@ ins Projekt, ruft `gh` höchstens zum Prüfen der Anmeldung auf und pusht nichts
   allen Kit-Nutzern nützt. Ziel ist nicht das Template, sondern die Kit-Datei
   `${CLAUDE_PLUGIN_ROOT}/global/coding-kit.md`; meist übergibt sie
   `/coding-kit:update-conventions` (Teil G).
+- **Fehler im Kit** — eine Anweisung eines Kit-Skills, die im Lauf nicht passte
+  (widersprüchlich, lückenhaft, führte zu einem falschen Schritt), oder ein Skript des
+  Plugins, das sich falsch verhielt (falsche Ausgabe, unberechtigte Verweigerung,
+  Abbruch). Ziel ist der Skill bzw. das Skript im Plugin, nicht das Template.
 
 Fehlt die Übergabe, den Fund aus dem Gespräch nehmen. Ist er dort nicht eindeutig,
 **genau eine** Frage: „Was soll ins Kit — ein Tool, ein Fragment, eine Änderung an einer
-managed Datei oder eine globale Regel, und welche?" Nie selbst im Projekt nach Funden suchen — das tun
-`/coding-kit:update-conventions` und `/coding-kit:step-done`.
+managed Datei, eine globale Regel oder die Behebung eines Fehlers im Kit, und welche?"
+Nie selbst im Projekt nach Funden suchen — das tun `/coding-kit:update-conventions` und
+`/coding-kit:step-done`.
 
 **Kontext:**
 
@@ -76,12 +82,17 @@ offenen Schritt weitermachen.
 - **Globale Regel:** den Regeltext und die Zone der Kit-Datei, in die er gehört
   (`section:global-…`); bei einer geänderten Zone den Diff Kit-Fassung → Rechner aus dem
   `zones`-Lauf des Aufrufers. Nur die eine Regel, nie die ganze persönliche CLAUDE.md.
+- **Fehler im Kit:** Skill und Schritt bzw. Skript und Befehl, die Lage in neutraler Form
+  (welche Klasse, welcher Zustand, welche Art Datei), was geschah — die Meldung oder
+  Ausgabe, gekürzt — und was zu erwarten war; ein kleines Beispiel, wenn es sich ohne
+  Projektinhalt bauen lässt.
 
 ## 2. Generalisieren (Pflicht vor jeder Ausgabe)
 
 - Template-Material (Fragment-Text, Datei-Ausschnitte, Modul-Skizze) ist **englisch**.
   Ausnahme: Die Kit-Regeln sind deutsch, das Material einer globalen Regel deshalb auch
-  (Issue und Prompt bleiben englisch bzw. in der Sprache des Gesprächs).
+  (Issue und Prompt bleiben englisch bzw. in der Sprache des Gesprächs); ebenso bleibt
+  ein zitierter Satz aus einem Skill-Text deutsch.
 - Projektwerte werden Platzhalter aus MANIFEST § Placeholders oder eine neutrale
   Beschreibung. Nicht hinein: Projekt-, Personen-, Kunden- und Hostnamen, lokale Pfade,
   IPs, private Domains (Platzhalter wie `example.com` sind erlaubt), Secrets. Das
@@ -96,7 +107,8 @@ offenen Schritt weitermachen.
 
 **Eine** Frage, sofern der Aufrufer kein Format vorgibt: „Als **Issue** (empfohlen —
 geht ohne Kit-Checkout) oder als **Prompt** für eine Session im Kit-Repo bzw. einem
-Fork, oder beides?" Default: Issue.
+Fork, oder beides?" Default: Issue. Im Dateimodus (§ 4a) ist das Format immer Issue,
+ohne Frage.
 
 ## 4. Ausgabe — immer kopierfertig
 
@@ -124,7 +136,8 @@ Fehlt einer der Teile, „none" schreiben statt ihn wegzulassen.
 **Issue** (englisch — das Kit-Repo ist öffentlich):
 
 - Titel je Fund: `template: add a <language> module`, `standards: add a <name> fragment`,
-  `template: <file> — <change in a few words>` oder `global: <rule in a few words>`.
+  `template: <file> — <change in a few words>`, `global: <rule in a few words>` oder
+  `kit: <skill or script> — <problem in a few words>`.
 - Body genau nach diesem Gerüst — Überschriften und Ebenen wie hier, keine weiteren:
 
   ```
@@ -140,8 +153,12 @@ Fehlt einer der Teile, „none" schreiben statt ihn wegzulassen.
   ## Kit rules
   (MANIFEST im selben Commit, Versions-Bump und CHANGELOG mit „### Template",
   just check grün; bei einer globalen Regel: Versions-Bump und CHANGELOG ohne
-  „### Template", just check grün)
+  „### Template", just check grün; bei einem Fehler im Kit: ein Test oder eine
+  Prüfung, die vor der Behebung rot ist, Versions-Bump und CHANGELOG, just check grün)
   ```
+
+  Bei einem **Fehler im Kit** steht unter `Today`, was geschah, und unter `Proposal`, was
+  zu erwarten war und wo die Behebung ansetzen könnte.
 - Liegt das Projekt auf `github` (`sh ${CLAUDE_PLUGIN_ROOT}/scripts/template-sync.sh host
   <projekt>`, in der Shell der aufgelöste Pfad) und ist `gh` dort angemeldet
   (`gh auth status`): ein Block mit dem vollständigen Befehl, Titel und Body eingesetzt,
@@ -163,7 +180,9 @@ fertigem Ergebnis:
 
 - Einstieg: „Du arbeitest in einem Checkout des coding-kit-Repos (`<homepage>`) oder
   eines Forks. Entwirf für <Fund> eine Ergänzung des Templates (<Modul / Fragment /
-  Änderung an Datei>)."
+  Änderung an Datei>)." Bei einer globalen Regel heißt es stattdessen „eine Ergänzung
+  der Kit-Regeln“, bei einem Fehler im Kit „eine Behebung im Skill bzw. Skript
+  <Name>“.
 - **Das Kit kennenlernen:** `CLAUDE.md`, `CONTRIBUTING.md`,
   `plugins/coding-kit/template/MANIFEST.md`, dazu je Art:
   - Modul: `plugins/coding-kit/template/modules/README.md` und ein volles Modul als
@@ -178,6 +197,9 @@ fertigem Ergebnis:
   - Globale Regel: `plugins/coding-kit/global/coding-kit.md` (Zonen, Stufenblöcke,
     Schlüssel-Kommentar) und die Regeln dazu in `CLAUDE.md`; geprüft wird sie von
     `scripts/validate.py`, gerendert von `template-sync.sh render-global`.
+  - Fehler im Kit: der Skill unter `plugins/coding-kit/skills/<name>/SKILL.md` bzw. das
+    Skript unter `plugins/coding-kit/scripts/` mit seinen Tests unter `tests/` und
+    `docs/skill-authoring.md`.
 - **Recherchieren:** den aktuellen Stand der Toolchain bzw. des Themas per Websuche
   klären (Werkzeuge, Versionen, gängige Praxis), bevor etwas entsteht.
 - **Bisherige Erkenntnisse gewichten** — die beiden Teile *From the project* und
@@ -187,14 +209,53 @@ fertigem Ergebnis:
 - **Erst entwerfen, dann bauen:** den Entwurf zeigen — was hineinkommt, was aus den
   Erkenntnissen übernommen und was verworfen wurde, je mit Grund — und erst nach
   Zustimmung des Nutzers die Dateien anlegen.
-- Regeln: keine Personendaten, Versionsregel
-  (`plugin.json`, CHANGELOG mit `### Template`, MANIFEST im selben Commit),
-  `just check` grün, erst committen, wenn der Nutzer zustimmt. In einem Fork endet der
-  Lauf mit einem PR, dessen Beschreibung die geänderten Dateien nennt.
+- Regeln: keine Personendaten, Versionsregel (`plugin.json` und CHANGELOG; ändert sich
+  Template-Inhalt, mit `### Template` und dem MANIFEST im selben Commit — bei einer
+  globalen Regel oder einem Fehler im Kit nicht), bei einem Fehler im Kit ein Test oder
+  eine Prüfung, die vor der Behebung rot ist, `just check` grün, erst committen, wenn der
+  Nutzer zustimmt. In einem Fork endet der Lauf mit einem PR, dessen Beschreibung die
+  geänderten Dateien nennt.
+
+## 4a. Dateimodus
+
+Nennt der Aufrufer eine Vorschlagsdatei — `/coding-kit:update-conventions` nennt
+`private/template-migration/proposals.md` des Projekts, einen Ordner, den Git ignoriert —,
+kommt der Vorschlag als Abschnitt in diese Datei statt in den Chat. Das Format ist Issue
+(§ 3), ein `gh`-Befehl entfällt; Schritt 2 gilt unverändert, auch seine Prüfung vor der
+Ausgabe.
+
+1. **Doppelte vermeiden:** die Datei lesen, falls es sie gibt. Steht derselbe Fund schon
+   da — dieselbe Art und derselbe Gegenstand: dasselbe Tool, Fragment, dieselbe Datei
+   oder Regel, beim Fehler im Kit derselbe Skill-Schritt bzw. Skript-Befehl mit
+   demselben Verhalten —, nichts anhängen und dem Aufrufer sagen, dass er schon
+   eingetragen ist.
+2. **Anhängen**, unten an die Datei (fehlt sie, anlegen), genau in dieser Form — den
+   Kopfblock der Datei setzt das Skript des Aufrufers, nie von Hand:
+
+   ~~~~~
+   ## <Titel des Issues>
+
+   category: <tool|fragment|managed-file|global-rule|kit-bug>
+   source: <Skill und Schritt bzw. Datei, wo der Fund auftrat>
+   date: <JJJJ-MM-TT>
+   kit-version: <Version des Plugins>
+
+   ~~~~
+   <Body des Issues nach dem Gerüst aus § 4>
+   ~~~~
+   ~~~~~
+
+   Die Version des Plugins steht in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`.
+   Der Body steht immer in einem `~~~~`-Block: So zählen die Überschriften des Gerüsts
+   nicht als Vorschläge, und Codeblöcke mit Backticks im Body bleiben erhalten.
+3. **Prüfen:** die Datei re-lesen und dem Aufrufer Titel und Ergebnis nennen
+   (eingetragen bzw. schon da).
 
 ## 5. Abschluss
 
-Kurz sagen: abgeschickt ist nichts; nach einem Release mit der Ergänzung bringt
+Im Dateimodus: sagen, in welche Datei der Vorschlag kam und dass nichts abgeschickt ist —
+der Nutzer übergibt die Datei und löscht danach die übergebenen Abschnitte. Sonst kurz
+sagen: abgeschickt ist nichts; nach einem Release mit der Ergänzung bringt
 `/coding-kit:update-conventions` sie in die Projekte — eine globale Regel mit `global` auf
 die Rechner. Eine dauerhafte Ablehnung
 (Rules-Zeile `tool:NAME`, `fragment:NAME` oder `module:NAME`) trägt der aufrufende Skill

@@ -17,8 +17,9 @@ hier.
 
 ## 3.13.0 — unveröffentlicht
 
-Jeder Abgleich bekommt ein Protokoll (F-091): `update-conventions` schreibt jede
-Entscheidung mit Grund hinein, das Skript legt es an und schließt es ab.
+Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer Datei
+(F-091): `update-conventions` schreibt jede Entscheidung mit Grund hinein, das Skript legt
+das Protokoll an und schließt es ab.
 
 - **`/coding-kit:update-conventions`:** führt in jedem Lauf, der ein Projekt bearbeitet
   (Abgleich, Migration, Dokumentmodell, Host-Wechsel, `revise`), ein Protokoll in
@@ -27,8 +28,17 @@ Entscheidung mit Grund hinein, das Skript legt es an und schließt es ab.
   von `merge` und `zones` und die Ergebnisse der Prüfungen, am Ende eine Übersicht. Auch
   ein abgebrochener Lauf schließt sein Protokoll, und ein unterbrochener voriger Lauf wird
   genannt. Nach einer Verdichtung des Kontexts liest der Skill dort nach, was schon
-  entschieden ist. `status` und `global` allein schreiben keins.
-
+  entschieden ist. `status` und `global` allein schreiben keins. Seine Kit-Vorschläge —
+  Tools ohne Vorlage, projektlokale Fragmente, bessere Projektfassungen und Fehler im
+  Kit — trägt er über `propose-to-template` in `proposals.md` daneben ein; zu Beginn
+  jedes Laufs nimmt er dort heraus, was das Kit inzwischen enthält.
+- **`propose-to-template`:** kennt die Art „Fehler im Kit“ — eine Skill-Anweisung, die
+  nicht passte, ein Skript, das sich falsch verhielt; Issue-Titel `kit: …` — und einen
+  Dateimodus: Nennt der Aufrufer eine Vorschlagsdatei, hängt er das Issue ohne Frage nach
+  dem Format als Abschnitt an, mit `category`, `source`, `date` und `kit-version` und dem
+  Body in einem `~~~~`-Block, und trägt keinen Fund doppelt ein. Das Prompt-Format
+  verlangt bei einer globalen Regel und einem Fehler im Kit keinen Abschnitt
+  `### Template` und kein MANIFEST mehr; bisher tat es das auch für die globale Regel.
 - **`template-sync.sh log-start PROJECT KIND` (neu):** legt das Protokoll eines Laufs von
   `update-conventions` an —
   `private/template-migration/log-<Datum>-<Stempel>-to-<Kit-Version>.md`, ohne Stempel
@@ -52,10 +62,11 @@ Entscheidung mit Grund hinein, das Skript legt es an und schließt es ab.
 ### Template
 
 - **`private/README.md`** (neuer Abschnitt `template-migration/`): Dort liegen die
-  Protokolle von `/update-conventions`, eins je Lauf; sie bleiben auf dem Rechner, was
-  dauerhaft gilt, ist anderswo versioniert.
+  Protokolle von `/update-conventions`, eins je Lauf, und die `proposals.md` mit den
+  Vorschlägen fürs Kit; sie bleiben auf dem Rechner, was dauerhaft gilt, ist anderswo
+  versioniert.
 - **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt das Protokoll je
-  Lauf.
+  Lauf und die Vorschlagsdatei; der Vorschlag fürs Kit ist ein Issue-Text.
 
 ## 3.12.0 — 2026-12-03
 

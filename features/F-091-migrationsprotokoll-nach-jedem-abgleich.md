@@ -2,10 +2,10 @@
 id: F-091
 title: Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-22
-done:
+done: 2026-12-04
 depends-on:
 superseded-by:
 ---
@@ -189,18 +189,23 @@ entschieden ist; er macht beim ersten Punkt weiter, den es nicht nennt.
   — belegt: Review des Skill-Textes (Abschnitt „Protokoll des Laufs“, Verweise in A1, A2
   Schritte 10 und 11, A4 Schritt 8, A6 Schritt 4, Kontext-Recovery) samt unabhängigem
   Review; `just check-all` grün. Den Lauf selbst probt AC-5 (F-091c).
-- [ ] AC-4 — Gegeben ein Fund in update-conventions (Tool ohne Vorlage, projektlokales
+- [x] AC-4 — Gegeben ein Fund in update-conventions (Tool ohne Vorlage, projektlokales
   Fragment, Projektfassung besser als das Template, Fehler im Kit), dann trägt
   propose-to-template ihn im Dateimodus nach R4 in die `proposals.md` ein, und das
   Protokoll nennt ihn. Negativ: Ein Fund, der schon dasteht, kommt nicht doppelt; ein
   Vorschlag, den das Kit inzwischen enthält, wird entfernt und im Protokoll genannt; ohne
   Dateimodus — aus step-done, prep-step, choose-stack, Teil G oder bei `not-ignored` —
-  bleibt die Ausgabe im Chat.
-- [ ] AC-5 — Gegeben ein Testprojekt im Scratchpad mit einer Template-Änderung und einem
+  bleibt die Ausgabe im Chat. — belegt: Skill-Text (propose-to-template § 0, § 4 und
+  § 4a; update-conventions „Protokoll des Laufs“ Punkte 1, 3 und 4 und die
+  Aufrufstellen in A2) samt unabhängigem Review; Probe: der Fund kam als Abschnitt in
+  `proposals.md` und im zweiten Lauf nicht noch einmal; `just check` grün.
+- [x] AC-5 — Gegeben ein Testprojekt im Scratchpad mit einer Template-Änderung und einem
   Tool ohne Vorlage, wenn ein Abgleich nach dem Skill-Text läuft, dann gibt es ein
   Protokoll mit vollständigem Kopfblock und allen Entscheidungen des Laufs und eine
   `proposals.md` mit einem Abschnitt; `git status` im Projekt zeigt keine der beiden
-  Dateien.
+  Dateien. — belegt: Probe im Scratchpad (Verlauf F-091c): Kopfblock vollständig, alle
+  Entscheidungen des Laufs im Protokoll, `proposals.md` mit einem Abschnitt, `git status`
+  im Projekt leer.
 
 ### Randfälle
 
@@ -444,3 +449,57 @@ Rechte 600 wie die Temp-Datei, aus der sie entsteht.
   das eines früheren Laufs (jetzt Frage statt Raten); ein gescheiterter Umzug aus A2
   Schritt 2 hätte das Protokoll geschlossen, obwohl der Abgleich weiterläuft (jetzt ein
   abgebrochener Schritt; A6 Schritt 4 unterscheidet die beiden Fälle).
+
+### F-091c — fertig 2026-12-04
+
+**Umgesetzt:**
+- propose-to-template: neue Art „Fehler im Kit“ — eine Skill-Anweisung, die nicht
+  passte, ein Skript, das sich falsch verhielt; Issue-Titel `kit: …`, Ziel ist der Skill
+  bzw. das Skript, nicht das Template. Neuer § 4a Dateimodus: Nennt der Aufrufer eine
+  Vorschlagsdatei, kommt das Issue ohne Formatfrage als Abschnitt hinein — Überschrift,
+  Zeilen `category`, `source`, `date` und `kit-version`, Body im `~~~~`-Block —, und ein
+  Fund, der schon dasteht, kommt nicht noch einmal. Beschreibung und Grundsatz nennen den
+  Dateimodus.
+- update-conventions: Im Abschnitt „Protokoll des Laufs“ prüft das Öffnen die
+  vorhandenen Vorschläge gegen den CHANGELOG, der neue Punkt „Kit-Vorschläge“ schickt
+  die Funde im Dateimodus nach `proposals.md` (eigene als „Fehler im Kit“, Teil G bleibt
+  im Chat), und das Schließen ruft immer `log-end --proposals`. Die Aufrufstellen in A2
+  Schritte 2, 5 und 6 verweisen darauf; die Beschreibung nennt die Kit-Vorschläge.
+- Template: `private/README.md` und `HOW-TO-CODE-WITH-CLAUDE.md` nennen die
+  `proposals.md`. Kit-README: Zeilen update-conventions und propose-to-template;
+  CHANGELOG.
+- Probe (AC-5) im Scratchpad: ein Projekt aus dem Template mit Stempel 3.12.0, eine
+  Kit-Kopie mit geänderter `.editorconfig` und `probe-cli` unter `[tools]` der
+  `mise.toml`. Der Abgleich nach dem Skill-Text ergab: `log-start` →
+  `log-2026-12-04-3.12.0-to-3.13.0.md`; `detect` → `tool probe-cli unknown`, Abschnitt
+  in `proposals.md`; `merge` → `.editorconfig template-only` (übernommen) und
+  `mise.toml project-only`; nach dem Commit `log-end --proposals` → `ended … complete`,
+  `proposals 1`. Der Kopfblock war vollständig (`stamp-after: 3.13.0`, `check: not-run`
+  ohne Toolchain, `module: docs-only`, `host: git`, `visibility: private`); `git status`
+  im Projekt war leer, beide Dateien ignoriert Git über `private/*`. Ein zweiter Lauf
+  nannte das erste Protokoll als voriges (`complete`) und trug `probe-cli` nicht noch
+  einmal ein (`count: 1`).
+
+**Entscheidungen:**
+- Der Issue-Body steht im Dateimodus immer in einem `~~~~`-Block: So zählen seine
+  Überschriften nicht als Vorschläge, und Codeblöcke mit Backticks darin bleiben
+  erhalten.
+- Ohne Protokoll (`not-ignored`) prüft der Lauf die Vorschlagsdatei nicht und gibt
+  Vorschläge wie bisher im Chat aus.
+
+**Abweichung vom Plan:** Die README der Vorlage unter `private/` und die HOW-TO nennen
+zusätzlich die `proposals.md`; geplant war in F-091c nur die Kit-README, der Ordner hält
+jetzt aber beides.
+
+**Funde:**
+- Behoben, schon vorher vorhanden: Das Prompt-Format von propose-to-template verlangte
+  auch für eine globale Regel einen Abschnitt `### Template` und das MANIFEST; jetzt nur,
+  wenn sich Template-Inhalt ändert.
+- Der Kit-Validator liest einen Pfad mit direkt folgendem `>` als Teil des Pfads; die
+  Beispielzeile im Skill nennt den Pfad deshalb im Satz darunter.
+- Unabhängiges Review: fünf Befunde, alle am Text bestätigt und behoben — die
+  Aufrufstellen in A2 nannten den Dateimodus nicht (Verweise ergänzt); die Prüfung der
+  Vorschläge galt dem Wortlaut nach auch ohne Protokoll („nur mit Protokoll“); das
+  Prompt-Format passte nicht zu „Fehler im Kit“ (und schon vorher nicht zur globalen
+  Regel, siehe oben); die Kit-README versprach alle Vorschläge des Laufs in der Datei
+  (Teil G bleibt im Chat); die HOW-TO versprach „issue or prompt“ (jetzt Issue).
