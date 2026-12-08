@@ -95,7 +95,7 @@ Stand 2026-12-08.
 | [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | BACKLOG |  |
 | [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
-| [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
+| [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | PLANNED |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
 | [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | BACKLOG |  |
