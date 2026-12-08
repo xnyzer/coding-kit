@@ -46,7 +46,7 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-05.
+Stand 2026-12-08.
 
 1. **[F-092](F-092-projekt-mit-template-vergleichen.md)** — der vollständige Vergleich mit dem Template, aufbauend auf Protokollen und Vorschlagsdatei aus [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md); Grundlage für den Angleich.
 2. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
@@ -63,8 +63,9 @@ Stand 2026-12-05.
 13. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
 14. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
 15. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die kleinen Ergänzungen, dann die Test-Regeln.
-16. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
-17. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+16. **[F-105](F-105-post-quanten-sichere-kryptografie.md)** — Krypto-Regeln für Projekte; nach [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), die denselben Katalog und §8 ändern.
+17. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
+18. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -95,6 +96,7 @@ Stand 2026-12-05.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
+| [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
 
 ### Closed
 
@@ -184,4 +186,4 @@ Stand 2026-12-05.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-105
+next-feature: F-106
