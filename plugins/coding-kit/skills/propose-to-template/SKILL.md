@@ -1,6 +1,6 @@
 ---
 name: propose-to-template
-description: Übernahme-Vorschlag fürs Template (Projekt → coding-kit) aus einem Fund erzeugen — ein Tool ohne Vorlage (detect meldet `unknown`), ein projektlokales Fragment ohne Katalog-Pendant, eine Abweichung an einer managed Datei, die allen Projekten nützt, eine globale Regel (aus der persönlichen CLAUDE.md oder einer auf dem Rechner geänderten Zone der Kit-Regeln) für die Kit-Datei global/coding-kit.md oder ein Fehler im Kit (eine Skill-Anweisung, die nicht passte, ein Skript, das sich falsch verhielt). Gibt generalisierten, personendatenfreien Text kopierfertig aus — als Issue (Standard) oder als Prompt für eine Session im Kit-Repo bzw. einem Fork —, im Dateimodus als Abschnitt der Vorschlagsdatei, die der Aufrufer nennt; sendet nichts ab und schreibt weder ins Template noch sonst ins Projekt. Claude startet ihn bei einem solchen Fund aus update-conventions, step-done, prep-step oder choose-stack, oder wenn der Nutzer etwas dem Template vorschlagen will.
+description: Übernahme-Vorschlag fürs Template (Projekt → coding-kit) aus einem Fund erzeugen — ein Tool ohne Vorlage (detect meldet `unknown`), ein projektlokales Fragment ohne Katalog-Pendant, eine Abweichung an einer managed Datei, die allen Projekten nützt, eine globale Regel (aus der persönlichen CLAUDE.md oder einer auf dem Rechner geänderten Zone der Kit-Regeln) für die Kit-Datei global/coding-kit.md oder ein Fehler im Kit (eine Skill-Anweisung, die nicht passte, ein Skript, das sich falsch verhielt). Gibt generalisierten, personendatenfreien Text kopierfertig aus — als Issue (Standard) oder als Prompt für eine Session im Kit-Repo bzw. einem Fork —, im Dateimodus als Abschnitt der Vorschlagsdatei, die der Aufrufer nennt; sendet nichts ab und schreibt weder ins Template noch sonst ins Projekt. Claude startet ihn bei einem solchen Fund aus update-conventions, compare-template, step-done, prep-step oder choose-stack, oder wenn der Nutzer etwas dem Template vorschlagen will.
 disable-model-invocation: false
 user-invocable: false
 ---
@@ -23,7 +23,8 @@ ruft `gh` höchstens zum Prüfen der Anmeldung auf und pusht nichts.
 - **Fragment** — ein `fragment:NAME`-Block im Slot der `CODING-STANDARDS.md` ohne
   Katalog-Pendant (projektlokal).
 - **Managed Datei** — eine Abweichung an einer Datei aus dem Template, die allen
-  Projekten nützt (Pfad, Diff gegen den Basis-Snapshot).
+  Projekten nützt (Pfad, Diff gegen den Basis-Snapshot), oder eine Datei des Projekts,
+  die das Template noch nicht hat (Pfad, Aufbau).
 - **Globale Regel** — eine Regel aus der persönlichen `CLAUDE.md` im Claude-Config-Ordner
   oder eine auf dem Rechner geänderte Zone der Kit-Regeln (`rules/coding-kit.md`), die
   allen Kit-Nutzern nützt. Ziel ist nicht das Template, sondern die Kit-Datei
@@ -37,8 +38,8 @@ ruft `gh` höchstens zum Prüfen der Anmeldung auf und pusht nichts.
 Fehlt die Übergabe, den Fund aus dem Gespräch nehmen. Ist er dort nicht eindeutig,
 **genau eine** Frage: „Was soll ins Kit — ein Tool, ein Fragment, eine Änderung an einer
 managed Datei, eine globale Regel oder die Behebung eines Fehlers im Kit, und welche?"
-Nie selbst im Projekt nach Funden suchen — das tun `/coding-kit:update-conventions` und
-`/coding-kit:step-done`.
+Nie selbst im Projekt nach Funden suchen — das tun `/coding-kit:update-conventions`,
+compare-template und `/coding-kit:step-done`.
 
 **Kontext:**
 
@@ -78,7 +79,10 @@ offenen Schritt weitermachen.
   (Dependencies, Dateien, Tools — typisiert wie in § Detection).
 - **Managed Datei:** den Diff Basis → Projekt
   (`git diff --no-index .claude/template-base/<Ziel>.base <Ziel>`), gekürzt auf den Teil,
-  der allen Projekten nützt.
+  der allen Projekten nützt. Übergibt der Aufrufer den Abstand zum aktuellen Template —
+  compare-template die Hunks oder Blöcke seines Vergleichs —, gilt dieser statt des
+  Diffs; bei einer Datei, die das Template noch nicht hat, ihr Aufbau (Abschnitte,
+  Schlüssel, Rezepte — Namen, keine Projektwerte).
 - **Globale Regel:** den Regeltext und die Zone der Kit-Datei, in die er gehört
   (`section:global-…`); bei einer geänderten Zone den Diff Kit-Fassung → Rechner aus dem
   `zones`-Lauf des Aufrufers. Nur die eine Regel, nie die ganze persönliche CLAUDE.md.
@@ -218,11 +222,11 @@ fertigem Ergebnis:
 
 ## 4a. Dateimodus
 
-Nennt der Aufrufer eine Vorschlagsdatei — `/coding-kit:update-conventions` nennt
-`private/template-migration/proposals.md` des Projekts, einen Ordner, den Git ignoriert —,
-kommt der Vorschlag als Abschnitt in diese Datei statt in den Chat. Das Format ist Issue
-(§ 3), ein `gh`-Befehl entfällt; Schritt 2 gilt unverändert, auch seine Prüfung vor der
-Ausgabe.
+Nennt der Aufrufer eine Vorschlagsdatei — `/coding-kit:update-conventions` und
+compare-template nennen `private/template-migration/proposals.md` des Projekts, in einem
+Ordner, den Git ignoriert —, kommt der Vorschlag als Abschnitt in diese Datei statt in den
+Chat. Das Format ist Issue (§ 3), ein `gh`-Befehl entfällt; Schritt 2 gilt unverändert,
+auch seine Prüfung vor der Ausgabe.
 
 1. **Doppelte vermeiden:** die Datei lesen, falls es sie gibt. Steht derselbe Fund schon
    da — dieselbe Art und derselbe Gegenstand: dasselbe Tool, Fragment, dieselbe Datei
@@ -230,7 +234,9 @@ Ausgabe.
    demselben Verhalten —, nichts anhängen und dem Aufrufer sagen, dass er schon
    eingetragen ist.
 2. **Anhängen**, unten an die Datei (fehlt sie, anlegen), genau in dieser Form — den
-   Kopfblock der Datei setzt das Skript des Aufrufers, nie von Hand:
+   Kopfblock der Datei setzt nur `template-sync.sh log-end --proposals` am Ende eines
+   Laufs von `/coding-kit:update-conventions`, nie von Hand; nach einem Vorschlag aus
+   compare-template holt der nächste Lauf ihn nach:
 
    ~~~~~
    ## <Titel des Issues>

@@ -255,16 +255,21 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
   Kommentarzeile zählen nicht, ihre Funde sind `new`. — belegt: Gruppe `compare`,
   Abschnitt „the previous comparison (AC-2)“, unter dash und bash, mit System-awk und
   mawk; `just check` grün.
-- [ ] AC-3 — Gegeben der Agent `deviation-analyst`, dann hat er nur `Read`, `Grep` und
+- [x] AC-3 — Gegeben der Agent `deviation-analyst`, dann hat er nur `Read`, `Grep` und
   `Glob`, läuft mit `model: sonnet` und `effort: medium`, seine Beschreibung sagt, dass
   nur compare-template ihn startet, und er folgt R4 und R5. Negativ: Ein Fund ohne
-  belegten Grund ist offen, auch wenn der Agent eine Kategorie vermutet.
-- [ ] AC-4 — Gegeben ein Projekt, in dem Git `private/template-migration/` ignoriert,
+  belegten Grund ist offen, auch wenn der Agent eine Kategorie vermutet. — belegt: Review
+  des Agenten-Texts über `/add-skill` und unabhängiges Review (Befunde behoben);
+  `just check-all` grün, der Validator prüft Kopfblock, Werkzeuge und Felder. Das
+  Verhalten im Lauf zeigt die Probe AC-6 (F-092d).
+- [x] AC-4 — Gegeben ein Projekt, in dem Git `private/template-migration/` ignoriert,
   wenn compare-template läuft, dann schreibt er `comparison.md` nach R6 — ein vorhandener
   Bericht wird ersetzt —, gibt belegte Lücken und Fehler nach R7 an propose-to-template
   und zeigt die Zusammenfassung; sonst ändert sich im Projekt nichts. Negativ: Ignoriert
   Git den Pfad nicht oder ist das Projekt kein Git-Arbeitsbaum → nichts geschrieben, kein
-  Agent, ein Satz mit dem Grund.
+  Agent, ein Satz mit dem Grund. — belegt: Review des Skill-Texts über `/add-skill` und
+  unabhängiges Review (Befunde behoben); `just check-all` grün. Den Lauf zeigt die Probe
+  AC-6 (F-092d).
 - [ ] AC-5 — Gegeben ein Lauf von update-conventions nach R1, dann fragt er nach dem
   Schließen des Protokolls ohne Vorauswahl, bei `alle` einmal mit Auswahl der Projekte,
   und startet compare-template nur nach ausdrücklichem Ja. Negativ: `global` allein fragt
@@ -349,11 +354,16 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
 
 ### Offene Fragen
 
-- [ ] [CLARIFY] (nicht blockierend) Ob der Agent Dateien im Temp-Ordner und in Projekten
+- [x] [CLARIFY] (nicht blockierend) Ob der Agent Dateien im Temp-Ordner und in Projekten
   außerhalb des Arbeitsordners (`alle`) ohne Rückfrage je Datei lesen kann — klärt ein
   Spike im ersten Teilschritt. Auswege: den Ausgabeordner unter
   `private/template-migration/` des Projekts anlegen und danach löschen; bei `alle` die
-  Lesefreigabe für den Ordner einmal je Sitzung.
+  Lesefreigabe für den Ordner einmal je Sitzung. — geklärt 2026-12-09: Im Auto-Modus
+  liest ein nur lesender Agent außerhalb des Arbeitsordners ohne Rückfrage (Versuch: eine
+  Datei im System-Temp-Ordner, eine in einem Nachbarprojekt); im Standardmodus fragt
+  Claude Code laut Doku je Datei, und Agenten erben das. Deshalb liegt der Arbeitsordner
+  unter `private/template-migration/.compare.*` des Projekts und wird danach gelöscht;
+  liegt das Projekt außerhalb, bietet der Skill einmal `/add-dir` an (F-092c).
 
 ### Entscheidungen
 
@@ -593,3 +603,53 @@ Entscheidung oben.
   geänderter zweiter Workflow bliebe `same` — behoben, die Datei zählt mit, außer Git
   ignoriert sie. Ein Tab in einer Rules-Zelle verschob die Spalten — behoben, die Zelle
   kommt aus der bereinigten Zeile. Für beide Fehler kamen Fälle dazu, vorher rot.
+
+### F-092c — fertig 2026-12-09
+
+**Umgesetzt:**
+- Hintergrund-Skill `compare-template` (`plugins/coding-kit/skills/compare-template/`):
+  Start nur nach ausdrücklichem Ja oder auf ausdrückliche Bitte. Er prüft zuerst, ob Git
+  den Bericht ignoriert, legt seinen Arbeitsordner `private/template-migration/.compare.*`
+  an, leitet fehlende Antworten wie update-conventions A3 Schritt 1 ab (nur dorthin),
+  rechnet mit `compare` und startet den Agenten ohne Angabe zu Modell oder Effort. Den
+  Bericht setzt er aus `header.md` und dem Text des Agenten zusammen, gibt belegte Lücken
+  und Fehler im Kit mit dem Abstand zum Template als Beleg an propose-to-template, löscht
+  den Arbeitsordner und fasst zusammen; Kontext-Recovery nach R9.
+- Agent `deviation-analyst` (`plugins/coding-kit/agents/`): `Read`, `Grep`, `Glob`,
+  `model: sonnet`, `effort: medium`. Er übernimmt Einträge mit `same` wörtlich, schreibt
+  `new` und `changed` neu und listet `gone` und Funde, die keinen Eintrag mehr bekommen,
+  als behoben; eine Kategorie außer offen nur mit belegtem Grund; eine Projektfassung,
+  die Git ignoriert, liest er nicht. Seine Antwort: der Bericht, dann
+  `<!-- end of report -->`, `categories` und je Vorschlag `proposal`.
+- propose-to-template: compare-template als Aufrufer im Dateimodus; eine managed Datei
+  kann auch eine projekteigene Datei sein, die das Template noch nicht hat; der Abstand
+  zum aktuellen Template gilt als Beleg statt des Diffs gegen den Snapshot.
+- `plugin.json`, Kit-README, `docs/skill-authoring.md` § Plugin-Agents (nur im Projekt
+  lesen; Modell und Effort mit Grund) und § Hilfsskripte (die Ausnahme dazu); im Template
+  nennt `core/private/README.md` die `comparison.md` (CHANGELOG unter `### Template`).
+
+**Entscheidungen:**
+- Arbeitsordner im Projekt statt im Temp-Ordner (Ergebnis der offenen Frage): Im
+  Standardmodus fragte Claude Code sonst bei jeder Datei, die der Agent liest. Eine
+  vorbereitete Registry aus `<tmp>` kopiert der Skill dorthin.
+- Die Vorbedingung prüft der Skill mit `git check-ignore`, bevor er etwas anlegt; die
+  Zeile `report` von `compare` bestätigt sie danach.
+- Der Agent bekommt den Template-Ordner des Plugins nicht: Was das Template hätte, steht
+  in `soll/` des Arbeitsordners — so liest er nur im Projekt.
+- Den Kopfblock der `proposals.md` setzt weiter nur `log-end --proposals`; nach einem
+  Vorschlag aus compare-template holt ihn der nächste Lauf von update-conventions nach.
+
+**Abweichung vom Plan:** Der Versuch lief mit dem eingebauten, nur lesenden
+Explore-Agenten statt mit `deviation-analyst`, den das installierte Plugin dieser Sitzung
+noch nicht kennt; die Lese-Rechte gelten für beide gleich. Die neuen Texte laufen erst
+mit `claude --plugin-dir plugins/coding-kit` — das prüft die Probe in F-092d.
+
+**Funde:**
+- Unabhängiges Review: sieben Befunde, alle am Text bestätigt und behoben. Behobene Funde
+  mit gleichem Schlüssel (`changed` ohne Eintrag) wären still verschwunden; nach einer
+  Verdichtung fehlten Vorschläge und Kategorien; propose-to-template bekam keinen Beleg
+  und kannte keine projekteigene Datei; die Zusammenfassung zählte nicht nach Art; das
+  Re-lesen regelte keinen Fehlschlag; der Satz zum Kopfblock der `proposals.md` stimmte
+  für den neuen Aufrufer nicht; § Hilfsskripte widersprach der neuen Regel.
+- Beim Gegenlesen: Der Agent hätte den Arbeitsordner `.compare.*` für einen
+  Protokoll-Ordner halten können — jetzt ausdrücklich ausgenommen.

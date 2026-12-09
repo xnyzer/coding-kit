@@ -19,8 +19,10 @@ hier.
 
 Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer Datei
 (F-091): `update-conventions` schreibt jede Entscheidung mit Grund hinein, das Skript legt
-das Protokoll an und schließt es ab. Dazu kommt der erste Teil des vollständigen
-Vergleichs mit dem Template (F-092): ein Skript-Befehl, den noch kein Skill aufruft.
+das Protokoll an und schließt es ab. Dazu kommt der vollständige Vergleich eines Projekts
+mit dem Template (F-092): ein Skript-Befehl, der rechnet, und ein Hintergrund-Skill, der
+daraus mit einem nur lesenden Agenten einen Bericht macht — vorerst auf ausdrückliche
+Bitte.
 
 - **`/coding-kit:update-conventions`:** führt in jedem Lauf, der ein Projekt bearbeitet
   (Abgleich, Migration, Dokumentmodell, Host-Wechsel, `revise`), ein Protokoll in
@@ -33,13 +35,34 @@ Vergleichs mit dem Template (F-092): ein Skript-Befehl, den noch kein Skill aufr
   Tools ohne Vorlage, projektlokale Fragmente, bessere Projektfassungen und Fehler im
   Kit — trägt er über `propose-to-template` in `proposals.md` daneben ein; zu Beginn
   jedes Laufs nimmt er dort heraus, was das Kit inzwischen enthält.
+- **`compare-template` (neu, Hintergrund):** vergleicht ein Projekt vollständig mit dem
+  aktuellen Template und schreibt den Bericht `private/template-migration/comparison.md`,
+  den jeder Vergleich ersetzt. Claude startet ihn auf ausdrückliche Bitte, nie von sich
+  aus. Er rechnet mit `template-sync.sh compare` in einem Arbeitsordner unter
+  `private/template-migration/` des Projekts, den er danach löscht, lässt die Funde vom
+  Agenten `deviation-analyst` beschreiben und setzt den Bericht aus dem Kopfblock des
+  Skripts und dem Text des Agenten zusammen. Unveränderte Einträge kommen wörtlich aus
+  dem vorigen Bericht; belegte Lücken im Template und Fehler im Kit gibt er an
+  `propose-to-template` für `proposals.md`. Ohne Antworten leitet er sie ab, nur für den
+  Vergleich; ignoriert Git den Bericht nicht, vergleicht er nicht. Sonst ändert er nichts
+  am Projekt.
+- **Agent `deviation-analyst` (neu):** nur lesend (`Read`, `Grep`, `Glob`), mit `model:
+  sonnet` und `effort: medium`. Schreibt je Abweichung Ort, Art, Umfang, Beschreibung,
+  Grund samt Herkunft (Registry, Rückstellung, Protokoll — auch ein von Hand angelegtes —,
+  voriger Vergleich) und Kategorie: Projekt-Besonderheit, Lücke im Template,
+  zurückgestellt, Fehler im Kit oder offen, wenn kein Grund belegt ist; eine Vermutung
+  steht nur in der Beschreibung. Projektfassungen, die Git ignoriert, liest er nicht.
 - **`propose-to-template`:** kennt die Art „Fehler im Kit“ — eine Skill-Anweisung, die
   nicht passte, ein Skript, das sich falsch verhielt; Issue-Titel `kit: …` — und einen
   Dateimodus: Nennt der Aufrufer eine Vorschlagsdatei, hängt er das Issue ohne Frage nach
   dem Format als Abschnitt an, mit `category`, `source`, `date` und `kit-version` und dem
-  Body in einem `~~~~`-Block, und trägt keinen Fund doppelt ein. Das Prompt-Format
-  verlangt bei einer globalen Regel und einem Fehler im Kit keinen Abschnitt
-  `### Template` und kein MANIFEST mehr; bisher tat es das auch für die globale Regel.
+  Body in einem `~~~~`-Block, und trägt keinen Fund doppelt ein; so rufen ihn
+  `update-conventions` und `compare-template` auf. Eine managed Datei kann auch eine
+  Datei des Projekts sein, die das Template noch nicht hat; als Beleg gilt dann ihr
+  Aufbau, und übergibt der Aufrufer den Abstand zum aktuellen Template (compare-template),
+  gilt dieser statt des Diffs gegen den Snapshot. Das Prompt-Format verlangt bei einer
+  globalen Regel und einem Fehler im Kit keinen Abschnitt `### Template` und kein
+  MANIFEST mehr; bisher tat es das auch für die globale Regel.
 - **`template-sync.sh log-start PROJECT KIND` (neu):** legt das Protokoll eines Laufs von
   `update-conventions` an —
   `private/template-migration/log-<Datum>-<Stempel>-to-<Kit-Version>.md`, ohne Stempel
@@ -90,8 +113,9 @@ Vergleichs mit dem Template (F-092): ein Skript-Befehl, den noch kein Skill aufr
 ### Template
 
 - **`private/README.md`** (neuer Abschnitt `template-migration/`): Dort liegen die
-  Protokolle von `/update-conventions`, eins je Lauf, und die `proposals.md` mit den
-  Vorschlägen fürs Kit; sie bleiben auf dem Rechner, was dauerhaft gilt, ist anderswo
+  Protokolle von `/update-conventions`, eins je Lauf, die `proposals.md` mit den
+  Vorschlägen fürs Kit und die `comparison.md` mit dem letzten vollständigen Vergleich
+  mit dem Template; sie bleiben auf dem Rechner, was dauerhaft gilt, ist anderswo
   versioniert.
 - **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt das Protokoll je
   Lauf und die Vorschlagsdatei; der Vorschlag fürs Kit ist ein Issue-Text.

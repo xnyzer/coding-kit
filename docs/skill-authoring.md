@@ -74,13 +74,26 @@ sieht das Gespräch nicht, nur seinen Auftrag und die CLAUDE.md des Projekts; wa
 braucht, gibt ihm der Skill im Auftrag mit.
 
 - **Kopfblock:** `name` (gleich dem Dateinamen), `description` (sagt, wer den Agenten
-  startet — sonst zieht Claude ihn auch für fremde Aufgaben) und `tools`.
+  startet — sonst zieht Claude ihn auch für fremde Aufgaben) und `tools`; dazu nach Bedarf
+  `model` und `effort` (unten).
 - **Nur lesend:** `tools` steht immer da und enthält nur `Read`, `Grep`, `Glob`. Ohne die
   Zeile erbte der Agent alle Werkzeuge; `Bash` könnte Dateien schreiben. Hooks und
   `permissionMode` wirken bei Plugin-Agents nicht — die Werkzeugliste ist der einzige
   Zaun.
 - **Kein `${CLAUDE_PLUGIN_ROOT}`:** Die Ersetzung ist nur für Skill-Texte dokumentiert.
   Braucht der Agent eine Datei aus dem Plugin, nennt der Skill ihm den aufgelösten Pfad.
+- **Nur im Projekt lesen:** Außerhalb des Arbeitsordners fragt Claude Code im
+  Standardmodus bei jedem Lesen nach, und Agenten erben das. Was der Agent lesen soll —
+  Ausgaben eines Skripts, vorbereitete Dateien aus `<tmp>` —, legt der Skill deshalb in
+  einen Ordner des Projekts, den Git ignoriert, und löscht ihn danach (Vorbild:
+  compare-template mit `private/template-migration/.compare.*`). Liegt das Projekt selbst
+  außerhalb, bietet der Skill einmal `/add-dir` an.
+- **Modell und Effort:** Ein Agent darf `model` und `effort` im Kopfblock festlegen, wenn
+  seine Aufgabe es begründet; der Grund steht in der Feature-Datei. Der Skill startet ihn
+  dann ohne eigene Angabe dazu — eine Angabe beim Aufruf ginge dem Kopfblock vor. Bisher:
+  deviation-analyst mit `sonnet` und `medium`, weil er nach festen Regeln beschreibt, was
+  ein Skript gerechnet hat, und keinen Code beurteilt. Für den Reviewer entscheidet F-106,
+  für Skills bleibt es bei F-046 (§ Frontmatter).
 - Der Validator prüft Name, Pflichtfelder, die Werkzeuge und dass nur Felder dastehen,
   die bei Plugin-Agents wirken (`AGENT_FIELDS` in `scripts/validate.py`).
 
@@ -192,7 +205,9 @@ braucht, gibt ihm der Skill im Auftrag mit.
 - **Aufruf:** im Skill-Text als `${CLAUDE_PLUGIN_ROOT}/scripts/<name>.sh` nennen (der
   Validator prüft, dass es den Pfad gibt); in Shell-Befehlen den aufgelösten Pfad über
   `sh` aufrufen — die Variable gibt es dort nicht, und `sh` braucht kein Ausführungsrecht.
-  Ergebnisse in ein frisches Temp-Verzeichnis, nie ungefragt ins Projekt.
+  Ergebnisse in ein frisches Temp-Verzeichnis, nie ungefragt ins Projekt — außer ein
+  Agent soll sie lesen: dann in einen Ordner des Projekts, den Git ignoriert, der danach
+  gelöscht wird (§ Plugin-Agents).
 - **Stellvertreter für `.claude/`:** Schreibzugriffe dort fragt Claude Code einzeln ab.
   Ein Skript, das Projektdateien unter `.claude/` liest oder schreibt, nimmt deshalb je
   Datei eine Option mit einem anderen Pfad (Vorbild: `--answers`, `--registry`,

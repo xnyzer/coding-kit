@@ -36,9 +36,12 @@ project root, one exact value with a reason.
 run did with each file, zone and fragment, who decided and why — also for a run that was
 aborted. Next to them, `proposals.md` collects what the runs found for the coding kit —
 gaps in the template, errors in the kit — as generalized issue texts, one section each:
-hand them over and delete the sections you handed over. Like everything here, these
-files stay on this machine; what lasts is versioned elsewhere: registry rows with their
-reason, deferred hunks, the commit.
+hand them over and delete the sections you handed over. `comparison.md` is the latest
+full comparison of this project with the current template, made on request after a run
+or when you ask for it: every deviation with its reason and category, also what earlier
+runs kept; each comparison replaces it. Like everything here, these files stay on this
+machine; what lasts is versioned elsewhere: registry rows with their reason, deferred
+hunks, the commit.
 
 ## Rules
 
