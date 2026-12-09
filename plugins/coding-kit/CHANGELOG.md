@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.13.0 — unveröffentlicht
+## 3.13.0 — 2026-12-09
 
 Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer Datei
 (F-091): `update-conventions` schreibt jede Entscheidung mit Grund hinein, das Skript legt
