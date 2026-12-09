@@ -92,8 +92,11 @@ braucht, gibt ihm der Skill im Auftrag mit.
   seine Aufgabe es begründet; der Grund steht in der Feature-Datei. Der Skill startet ihn
   dann ohne eigene Angabe dazu — eine Angabe beim Aufruf ginge dem Kopfblock vor. Bisher:
   deviation-analyst mit `sonnet` und `medium`, weil er nach festen Regeln beschreibt, was
-  ein Skript gerechnet hat, und keinen Code beurteilt. Für den Reviewer entscheidet F-106,
-  für Skills bleibt es bei F-046 (§ Frontmatter).
+  ein Skript gerechnet hat, und keinen Code beurteilt; der Reviewer mit `opus` und
+  `xhigh`, weil er an drei zurückgebauten Schritten mit bekannten Funden fast so viel fand
+  wie Fable, für weniger als die Hälfte — Sonnet auf `xhigh` und Opus auf `high` fanden
+  deutlich weniger, Sonnet auf `max` knapp weniger bei höheren Kosten (F-106). Für Skills
+  bleibt es bei F-046 (§ Frontmatter).
 - Der Validator prüft Name, Pflichtfelder, die Werkzeuge und dass nur Felder dastehen,
   die bei Plugin-Agents wirken (`AGENT_FIELDS` in `scripts/validate.py`).
 

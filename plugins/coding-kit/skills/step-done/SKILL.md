@@ -93,8 +93,9 @@ Bei jeder Größe genau ein Lauf.
    - den Maßstab: den Pfad der `CODING-STANDARDS.md` des Projekts — fehlt sie, den
      aufgelösten Pfad von `${CLAUDE_PLUGIN_ROOT}/template/core/CODING-STANDARDS.md` mit
      dem Hinweis, dass nur die Abschnitte Mindset, Control flow und Secure coding gelten.
-2. **Starten:** den Agenten `coding-kit:reviewer` mit diesem Auftrag aufrufen und seine
-   Antwort abwarten.
+2. **Starten:** den Agenten `coding-kit:reviewer` mit diesem Auftrag aufrufen — **ohne**
+   Angabe zu Modell oder Effort: Sein Kopfblock legt beides fest, und eine Angabe beim
+   Aufruf ginge vor — und seine Antwort abwarten.
 3. **Befunde nachprüfen und bewerten:** Ein Befund ist ein Hinweis, kein Urteil — der
    Reviewer kennt das Gespräch nicht und kann danebenliegen. Jeden Befund zuerst selbst
    am Code nachprüfen:

@@ -2,10 +2,10 @@
 id: F-106
 title: Modell und Effort des unabhängigen Reviewers festlegen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-08
-done:
+done: 2026-12-09
 depends-on:
 superseded-by:
 ---
@@ -96,24 +96,32 @@ Model configuration, Umgebungsvariablen, CLI) und der Preisliste der API:
   gleichwertig, auch wenn es billiger ist. (Angepasst 2026-12-09: Die Regel ergab
   Fable, gewählt ist Opus — Verlauf F-106a.) — belegt: Tabelle und Entscheidung im
   Verlauf F-106a.
-- [ ] AC-3 — Gegeben der Haupt-Chat läuft auf einem anderen Modell als dem gewählten,
+- [x] AC-3 — Gegeben der Haupt-Chat läuft auf einem anderen Modell als dem gewählten,
   wenn der Reviewer wie in step-done gestartet wird, dann läuft er auf dem gewählten
   Modell mit dem gewählten Effort. Negativfall: step-done gibt beim Aufruf weder Modell
-  noch Effort mit und sagt das in einem Satz wie compare-template.
-- [ ] AC-4 — Gegeben ein Nutzer will beim Reviewer abweichen, dann sagt die README unter
+  noch Effort mit und sagt das in einem Satz wie compare-template. — belegt: Probe mit
+  Haupt-Chat auf Haiku und dem Reviewer aus dem Arbeitsstand an einem kleinen Diff: Kosten
+  nur bei Haiku und Opus, der Aufruf ohne Modell und Effort, das Protokoll des Subagenten
+  zeigt `effort: xhigh`; step-done § Unabhängiges Review Punkt 2 gelesen.
+- [x] AC-4 — Gegeben ein Nutzer will beim Reviewer abweichen, dann sagt die README unter
   „Tägliche Nutzung“, wie: den Effort über `CLAUDE_CODE_EFFORT_LEVEL` (gilt dann für den
   ganzen Chat), das Modell nur über `CLAUDE_CODE_SUBAGENT_MODEL` mit
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (gilt dann für alle Agenten). Sie nennt auch,
   dass der Reviewer teurer sein kann als der Chat, wenn der auf einem günstigeren
-  Modell läuft.
-- [ ] AC-5 — Gegeben die Entscheidung, dann nennt `docs/skill-authoring.md`
+  Modell läuft. — belegt: README § Tägliche Nutzung, Absatz „Modell des Reviewers“
+  gelesen.
+- [x] AC-5 — Gegeben die Entscheidung, dann nennt `docs/skill-authoring.md`
   § Plugin-Agents Modell und Effort des Reviewers mit Grund, statt auf F-106 zu
   verweisen; für Skills bleibt es bei F-046. F-046 führt die Messwerte unter
-  Ausgangsdaten, die Aussage zum Cache-Lesen ist berichtigt.
-- [ ] AC-6 — Gegeben die Änderung am Reviewer, dann bleiben sein Auftrag, seine Werkzeuge
+  Ausgangsdaten, die Aussage zum Cache-Lesen ist berichtigt. — belegt:
+  `docs/skill-authoring.md` § Plugin-Agents und F-046 (Ausgangsdaten Reviewer,
+  Cache-Lesen) gelesen.
+- [x] AC-6 — Gegeben die Änderung am Reviewer, dann bleiben sein Auftrag, seine Werkzeuge
   (`Read`, `Grep`, `Glob`), sein Antwortformat, genau ein Lauf je Schritt und die
   Nachprüfung jedes Befunds durch step-done gleich. Negativfall: Der Diff von
-  `agents/reviewer.md` berührt nur den Kopfblock.
+  `agents/reviewer.md` berührt nur den Kopfblock. — belegt: `git diff` auf
+  `agents/reviewer.md` zeigt nur `model` und `effort` im Kopfblock; `just check` grün,
+  Versionsregel mit `--staged` grün.
 
 ### Randfälle
 
@@ -335,3 +343,45 @@ Erfüllt AC-3 bis AC-6; Randfall EC-5.
     cargo-deny; es bricht dort ab.
   - `tests/template-sync/compare.sh`: Der Kopf nennt unbenutzte Helfer, `registry`
     fehlt.
+
+### F-106b — fertig 2026-12-09
+
+**Umgesetzt:**
+- `agents/reviewer.md`: `model: opus` und `effort: xhigh` im Kopfblock, sonst
+  unverändert.
+- step-done § Unabhängiges Review Punkt 2: Der Reviewer startet ohne Angabe zu Modell
+  oder Effort — der Satz wie in compare-template.
+- README § Tägliche Nutzung: Absatz „Modell des Reviewers“ — Opus auf `xhigh` und warum,
+  teurer bei einem günstigeren Chat-Modell, Abweichen über `CLAUDE_CODE_EFFORT_LEVEL`
+  bzw. `CLAUDE_CODE_SUBAGENT_MODEL` mit `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. Die Zeile
+  von step-done in der Skill-Tabelle nennt Modell und Effort. In der Einleitung sagt ein
+  Absatz, dass das Kit auf Claude Code mit Claude-Modellen aufbaut und einzelne Agenten
+  ihr Modell über Kurznamen festlegen (Beispiele: Reviewer, deviation-analyst).
+- `docs/skill-authoring.md` § Plugin-Agents: der Reviewer mit Werten und Grund; F-046:
+  Ausgangsdaten des Reviewers und Cache-Lesen berichtigt.
+- Version 3.14.0, CHANGELOG ohne `### Template` — Template-Inhalt bleibt.
+- Probe zu AC-3 in einem kleinen Wegwerf-Repo: Der Reviewer lief auf Opus mit `xhigh`,
+  fand beide eingebauten Fehler (Subtraktion statt Summe, fehlende Prüfung der
+  Argumente) und kostete 0,15 USD.
+
+**Entscheidungen:** keine neuen.
+
+**Abweichung vom Plan:**
+- Der Effort lässt sich doch ablesen: Das Protokoll des Subagenten nennt ihn. Die
+  Spezifikation (Tests zu AC-3) nahm das Gegenteil an.
+- Die Zeile von step-done in der README-Skilltabelle kam dazu (Checkliste von
+  `/add-skill`).
+- Der Absatz zu Claude Code und Claude-Modellen in der README-Einleitung kam dazu
+  (Nutzerwunsch): Mit Modell-Kurznamen in Agenten hängt das Kit ausdrücklich an
+  Claude-Modellen. Allgemein formuliert, die Agenten nur als Beispiele.
+- Die Probe lief in einem Wegwerf-Repo statt in einer Arbeitskopie aus F-106a — billiger
+  und mit bekanntem Ergebnis.
+
+**Funde:**
+- Unabhängiges Review, zwei Befunde, beide am Text bestätigt und behoben:
+  1. `docs/skill-authoring.md` und CHANGELOG: „Sonnet … fanden deutlich weniger“ galt
+     nur für Sonnet auf `xhigh`; Sonnet auf `max` lag knapp darunter und schied wegen der
+     Kosten aus. Beide Stellen nennen das jetzt getrennt.
+  2. README: „kostet das Review mehr als der Chat“ ging über die Messung hinaus; jetzt
+     „teurer, als es auf dessen Modell wäre“.
+- Keine neuen Aufgaben; die Funde aus F-106a stehen in F-108.

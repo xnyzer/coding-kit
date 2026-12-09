@@ -53,8 +53,21 @@ Kostenschätzung — und erst dann der Abschnitt dazu in der README.
 - Sonnet 5.5 auf `medium`: 0,31 USD, 7 Werkzeugaufrufe — ohne Zonen-Abgleich,
   Lock-Prüfung und Prüfung entfernter Ziele; der Endstand stimmte nur, weil sich dort
   nichts geändert hatte.
-- Cache-Lesen kostet bei Opus 5.5 und Sonnet 5.5 gleich viel; gespart wird vor allem
-  über weniger Werkzeugaufrufe, nicht über das Modell allein.
+- Cache-Lesen kostete damals bei Opus 5.5 und Sonnet 5.5 gleich viel; gespart wurde vor
+  allem über weniger Werkzeugaufrufe, nicht über das Modell allein. Stand 2026-12-09
+  kostet Cache-Lesen bei Sonnet 5.5 die Hälfte (0,10 statt 0,20 USD je Million Tokens).
+
+**Ausgangsdaten Reviewer** (F-106a, 2026-12-09, je Review eines zurückgebauten Schritts,
+headless mit `claude -p --agent`):
+- Fable 5.2 auf `xhigh`: 3,85–5,64 USD, 24–47 Werkzeugaufrufe.
+- Opus 5.5 auf `xhigh`: 1,69–2,43 USD, 24–51 Werkzeugaufrufe — gewählt.
+- Opus 5.5 auf `high`: 0,89–1,20 USD, 18–27 Werkzeugaufrufe, deutlich weniger Treffer.
+- Sonnet 5.5 auf `xhigh`: 1,09–1,44 USD, 34–62 Werkzeugaufrufe, deutlich weniger Treffer.
+- Sonnet 5.5 auf `max`: 2,31–2,85 USD, 51–70 Werkzeugaufrufe, knapp unter Opus `xhigh`.
+- Den größten Teil der Kosten machen die Ausgabe (Denken) und das Schreiben in den Cache
+  aus; Claude Code schreibt mit einer Stunde Lebensdauer, zum doppelten Eingabepreis.
+  Messaufbau und Stolperfallen (Hooks aus, keine Budgetgrenze) stehen im Verlauf von
+  F-106a.
 
 **Noch zu analysieren:**
 - Messbudget und wie viele Läufe je Zelle für eine belastbare Aussage reichen.

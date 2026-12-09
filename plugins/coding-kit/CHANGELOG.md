@@ -15,6 +15,23 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.14.0 — unveröffentlicht
+
+Der unabhängige Reviewer von step-done läuft jetzt fest auf Opus mit Effort `xhigh`,
+unabhängig vom Modell des Chats (F-106).
+
+- **Agent `reviewer`:** `model: opus` und `effort: xhigh` im Kopfblock. Bisher lief er auf
+  dem Modell des Chats; auf einem anderen Modell galt dessen Standard-Effort, der für ein
+  Review zu niedrig liegt. Ein Vergleich an drei früheren Schritten mit bekannten Funden
+  zeigte: Opus findet auf `xhigh` fast so viel wie Fable, für weniger als die Hälfte der
+  Kosten; Sonnet auf `xhigh` und Opus auf `high` finden deutlich weniger, Sonnet auf `max`
+  knapp weniger bei höheren Kosten. Läuft der Chat auf einem günstigeren Modell, ist das
+  Review damit teurer als bisher.
+- **`/coding-kit:step-done`:** startet den Reviewer ohne Angabe zu Modell oder Effort,
+  damit der Kopfblock gilt. Wie man abweicht, sagt die README (Tägliche Nutzung).
+- **README:** sagt ausdrücklich, dass das Kit auf Claude Code mit Claude-Modellen
+  aufbaut; einzelne Agenten legen ihr Modell über Kurznamen fest.
+
 ## 3.13.0 — 2026-12-09
 
 Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer Datei

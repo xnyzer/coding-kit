@@ -20,6 +20,13 @@ GitHub](#ohne-github-nur-git) und die Spalte **GitHub** in der
 [Skill-Tabelle](#tägliche-nutzung). Mit welchen Git-Diensten das Kit arbeitet, zeigt die
 Übersicht [Unterstützte Git-Dienste](#unterstützte-git-dienste).
 
+**Das Kit baut auf Claude Code mit Claude-Modellen von Anthropic auf.** Die Skills sind
+für Claude Code geschrieben, und einzelne Agenten legen ihr Modell über Kurznamen fest —
+etwa der Reviewer von `step-done` (`opus`) und deviation-analyst (`sonnet`). Claude Code
+löst diese Namen beim jeweiligen Anbieter auf — der Anthropic-API oder einem
+Cloud-Anbieter mit Claude-Modellen; mit anderen Modellen, etwa über ein Gateway, ist das
+Kit nicht geprüft.
+
 ## Einrichtung
 
 Zwei **alternative** Wege zum selben Ergebnis — der Installer führt automatisiert genau
@@ -315,7 +322,7 @@ ist er gegenstandslos.
 | `/coding-kit:add-feature` | – | Neue Aufgabe aufnehmen: erst das Problem, dann Beratung (stärkstes Gegenargument, Alternativen, eine von vier Empfehlungen — auch „nicht aufnehmen"), dann eine Datei `features/F-NNN-kurzname.md` mit Status `BACKLOG` und ein Vorschlag für die Reihenfolge; Umsetzungsideen nur als grobe Lösungsskizze. Startest du oder Claude selbst, angelegt wird nach deinem OK; danach bietet er einen eigenen Doku-Commit nur mit diesen Dateien an. |
 | `/coding-kit:prep-step` | – | Feature vor der Umsetzung spezifizieren und planen: Größe S/M/L aus Aufwand, Unsicherheit und Reichweite; Spezifikation in der Tiefe je Größe (Abnahmekriterien, Randfälle, Nicht-Ziele, Tests, Einbettung; ab M Interview, bei L Example Mapping), darf abraten; neue Frameworks, Sprachen und Toolchains per Erkennungs-Skript gegen Fragment-Katalog und Stack-Module prüfen; Substeps planen, Ready prüfen, Status `PLANNED`; danach ein eigener Doku-Commit für Spezifikation und Plan, auf Rückfrage. |
 | `/coding-kit:build-step` | – | Aufgabe plan-treu aus ihrer Feature-Datei umsetzen: Substep für Substep mit Verifikation und Selbst-Review (verständlich, einfach, sicher, lesbar, kein Workaround — gegen die `CODING-STANDARDS.md`, ohne sie gegen drei Abschnitte der Vorlage), Nicht-Ziele als Grenze, Abweichungen gesammelt für step-done. Vorhandene Fehler im berührten Code behebt er mit (bei großen Korrekturen erst nach Rückfrage); lässt der Plan keine saubere Lösung zu, hält er an, statt einen Workaround zu bauen. Jeder Substep endet mit einer step-done-Empfehlung (du prüfst und schließt selbst ab). |
-| `/coding-kit:step-done` | – | Abschluss-Checkliste: Review nach denselben fünf Prüffragen wie build-step (gegen die `CODING-STANDARDS.md`, ohne sie gegen drei Abschnitte der Vorlage), vorhandene Fehler im berührten Code gleich mitbehoben, `just check`, unabhängiges Review durch einen nur lesenden Reviewer-Agenten mit frischem Kontext (gegen Spezifikation und Maßstab; Befunde am Code nachgeprüft — auch an gleichartigen Stellen —, behoben oder mit Grund verworfen, die Liste steht in der Vorschau), Erkennungs-Backstop (in diesem Schritt neue Frameworks ohne Fragment, Sprachen ohne Modul, Tools ohne Vorlage), Backstop für geänderte managed Dateien ohne Registry-Zeile, Secrets-Scan, Privacy-Scan der lebenden Doku, Verbuchung in der Feature-Datei (Verlauf-Eintrag, Abnahmekriterien mit Beleg, Status `IN-PROGRESS` bzw. `DONE`, erzeugte Tabelle) und Commit nach einer gemeinsamen Freigabe (Vorschau vor dem Schreiben); ungesicherte Feature-Dateien einer anderen Nummer nennt die Vorschau, mit der Wahl zwischen eigenem Doku-Commit davor und Mitnehmen. |
+| `/coding-kit:step-done` | – | Abschluss-Checkliste: Review nach denselben fünf Prüffragen wie build-step (gegen die `CODING-STANDARDS.md`, ohne sie gegen drei Abschnitte der Vorlage), vorhandene Fehler im berührten Code gleich mitbehoben, `just check`, unabhängiges Review durch einen nur lesenden Reviewer-Agenten mit frischem Kontext, fest auf Opus mit Effort `xhigh` (gegen Spezifikation und Maßstab; Befunde am Code nachgeprüft — auch an gleichartigen Stellen —, behoben oder mit Grund verworfen, die Liste steht in der Vorschau), Erkennungs-Backstop (in diesem Schritt neue Frameworks ohne Fragment, Sprachen ohne Modul, Tools ohne Vorlage), Backstop für geänderte managed Dateien ohne Registry-Zeile, Secrets-Scan, Privacy-Scan der lebenden Doku, Verbuchung in der Feature-Datei (Verlauf-Eintrag, Abnahmekriterien mit Beleg, Status `IN-PROGRESS` bzw. `DONE`, erzeugte Tabelle) und Commit nach einer gemeinsamen Freigabe (Vorschau vor dem Schreiben); ungesicherte Feature-Dateien einer anderen Nummer nennt die Vorschau, mit der Wahl zwischen eigenem Doku-Commit davor und Mitnehmen. |
 | `/coding-kit:audit-code` | – | Vollaudit (Code, Security, Deps, Deployment) → `AUDIT-RESULTS.md`, fixt nichts. |
 | `/coding-kit:teach-step` | – | Lehrer-Modus: Aufgabe aus ihrer Feature-Datei selbst umsetzen, der Skill leitet sokratisch an, prüft nach denselben fünf Fragen wie step-done, zeigt vorhandene Fehler als Hinweis und testet — schreibt nie Code. |
 | `/coding-kit:name-it` | teils | Namenskandidaten nach Kriterien + Verfügbarkeits-Checks (GitHub/npm/PyPI, Domain optional). |
@@ -369,6 +376,15 @@ leitet dich durch die eigene Umsetzung, oder du implementierst frei und schließ
 `features/INDEX.md` oder die Ziel-Abschnitte der Projekt-CLAUDE.md — du siehst den Text
 vorher und gibst ihn frei; lange Entwürfe liegen dafür in `private/`. `step-done`
 bündelt das mit der Commit-Frage. Gepusht wird nie von einem Skill, nur auf deine Bitte.
+
+**Modell des Reviewers:** Das unabhängige Review in `step-done` läuft fest auf Opus mit
+Effort `xhigh`, egal auf welchem Modell der Chat läuft — so findet es fast so viel wie
+Fable, für weniger als die Hälfte (gemessen in F-106). Läuft der Chat auf einem
+günstigeren Modell wie Sonnet, ist das Review teurer, als es auf dessen Modell wäre.
+Abweichen geht über Umgebungsvariablen, etwa im `env`-Block der Claude-Code-Einstellungen:
+`CLAUDE_CODE_EFFORT_LEVEL` setzt den Effort — dann für den ganzen Chat und vor dem
+Kopfblock des Reviewers; das Modell ändert nur `CLAUDE_CODE_SUBAGENT_MODEL` zusammen mit
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, und das gilt dann für alle Agenten.
 
 Alle Skills sind **stack-agnostisch**: Sie rufen nur die just-Standardrezepte
 (`just check` / `test` / `lint`) auf und lesen Projektspezifika (Graphiti-group_id,

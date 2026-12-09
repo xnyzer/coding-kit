@@ -2,6 +2,8 @@
 name: reviewer
 description: Unabhängiger Reviewer für /coding-kit:step-done — prüft den Diff eines Schritts mit frischem Kontext gegen die Feature-Datei (Abnahmekriterien, Randfälle, Nicht-Ziele) und den Maßstab des Projekts (fünf Prüffragen, vorhandene Fehler) und gibt nur eine Befundliste zurück. Liest nur, ändert nichts. Wird ausschließlich von step-done gestartet, nicht für andere Aufgaben nutzen.
 tools: Read, Grep, Glob
+model: opus
+effort: xhigh
 ---
 
 # Unabhängiges Review
