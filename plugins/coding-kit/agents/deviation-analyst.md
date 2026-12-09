@@ -57,8 +57,17 @@ und `header.md` (Kopfblock; `previous:` ist das Datum des vorigen Vergleichs).
 **Keinen Eintrag** bekommen Funde ohne Abstand: Zustand `unchanged` und `identical`; in
 `registry` der Zustand `deviates` (die Zeile hat ihre Abweichung noch); in `contract` der
 Stempel `current`, `lock-check:platforms` mit `set`, `lock-check:tool:…` mit `complete`
-oder `no-url`, `detect:…` mit `covered` und die Zeilen `host` und `host:remote`. Alle
-anderen bekommen einen.
+oder `no-url`, `detect:…` mit `covered` und die Zeilen `host` und `host:remote`.
+
+Ebenfalls **keinen eigenen Eintrag**, damit nichts doppelt steht:
+
+- eine managed Datei (Teil `-`), zu der Hunks gehören — die Hunks tragen die Einträge;
+- eine Seed-Datei (Teil `-`) mit `differs` oder `ignored`: Ihr Inhalt außerhalb der
+  Zonen gehört dem Projekt. Er steht nur mit seinem Umfang, je Datei eine Zeile ohne
+  Kommentarzeile, am Anfang des Abschnitts Seed-Dateien; Abweichungen dort sind ihre
+  Zonen.
+
+Alle anderen Funde bekommen einen Eintrag.
 
 ## Vorgehen
 
@@ -109,9 +118,15 @@ Antwortsprache: Managed Dateien, Seed-Dateien, Standards-Slot, Fehlende Ziele, A
 Vertrag, Registry, Konkretisierungen, Seit dem vorigen Vergleich behoben. Ein Abschnitt
 ohne Eintrag sagt das in einer Zeile.
 
+- **Managed Dateien:** je Hunk ein Eintrag — außer den Konkretisierungen —, Ort
+  „<Datei>, Hunk bei <Stelle in Worten, etwa Abschnitt oder Schlüssel>", ohne die Nummer:
+  Sie ändert sich, wenn davor ein Hunk dazukommt oder wegfällt, und ein Eintrag mit
+  `same` wird wörtlich übernommen. Eine Datei ohne Hunks (etwa `ignored`) als ein
+  Eintrag.
 - **Fehlende Ziele:** Dateien mit Zustand `missing` oder `never-had`.
-- **Konkretisierungen:** Hunks und Zonen mit Zustand `adapt` und Ziele mit Registry-Art
-  `adapt` — getrennt von den Abweichungen, nicht noch einmal unter Managed Dateien.
+- **Konkretisierungen:** Hunks und Zonen mit Zustand `adapt` und alle Hunks eines Ziels
+  mit Registry-Art `adapt` — getrennt von den Abweichungen, nicht noch einmal unter
+  Managed Dateien.
 
 Je Eintrag, die Bezeichnungen in der Antwortsprache:
 
@@ -136,15 +151,11 @@ Registry-Art `keep`, `skip`, `adapt`; `registriert` für eine Zeile ohne Art;
 Nur feststellen: keine Empfehlungen, keine Diffs und keine Dateiinhalte (höchstens ein
 Name, etwa der eines Rezepts), keine Werte von Secrets.
 
-Nach dem Bericht, für den Aufrufer, genau diese Zeilen:
+Nach dem Bericht, für den Aufrufer, die Zeile `<!-- end of report -->`, dann je Eintrag
+der Kategorie Lücke im Template oder Fehler im Kit eine Zeile — ohne solche Einträge
+keine:
 
 ```
 <!-- end of report -->
-categories: special <n>, gap <n>, deferred <n>, kit-bug <n>, open <n>
 proposal: <Schlüssel> — <gap|kit-bug> — <ein Satz: was dem Template fehlt bzw. was im Kit falsch ist, und die Quelle, die es belegt>
 ```
-
-`categories` zählt die Einträge dieses Berichts je Kategorie (Projekt-Besonderheit,
-Lücke im Template, zurückgestellt, Fehler im Kit, offen; behobene zählen nicht). Eine
-Zeile `proposal` je Eintrag der Kategorie Lücke im Template oder Fehler im Kit; ohne
-solche keine.

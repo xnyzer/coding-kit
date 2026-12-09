@@ -1,6 +1,6 @@
 ---
 name: update-conventions
-description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; eine Datei ohne Basis zieht er ohne Verlust auf das Template um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie; eine selbst angelegte CLAUDE.md nie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein (GitHub und Azure DevOps ohne Frage); `host` wechselt den Host eines Projekts. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/`. Nichts wird ungefragt überschrieben.
+description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; Dateien ohne Basis zieht er verlustfrei um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein; `host` wechselt ihn. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/` und bietet danach den vollständigen Vergleich mit dem Template an (compare-template). Nichts wird ungefragt überschrieben.
 argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
 disable-model-invocation: true
 user-invocable: true
@@ -159,6 +159,23 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    `--answers <tmp>/…`. `--proposals` gehört in jeden Lauf, denn jeder prüft die
    Vorschläge (Punkt 1): Es setzt den Kopfblock der `proposals.md` mit Datum, Lauf und
    Zahl; ohne die Datei meldet es `proposals missing`. Danach `clear-sync`.
+5. **Vergleich anbieten** — nach dem Schließen eines Laufs, der vollständig endet
+   (`complete`; nach einem Abbruch nicht), und am Ende des Modus `status`; `global`
+   allein fragt nicht. Vorher
+   `git -C <projekt> check-ignore -q private/template-migration/comparison.md`: Scheitert
+   das, entfällt die Frage, denn compare-template könnte den Bericht nicht schreiben.
+   - **Frage** ohne Vorauswahl und ohne empfohlene Antwort: ob das Projekt jetzt
+     vollständig mit dem aktuellen Template verglichen werden soll — unabhängig von
+     Snapshot und früheren Läufen, mit dem Bericht in
+     `private/template-migration/comparison.md`; der erste Vergleich eines Projekts dauert
+     länger. Nur auf ein ausdrückliches Ja startet Claude compare-template, mit dem
+     Projekt, `<log>` und — hat der Lauf sie nicht ins Projekt geschrieben — den Antworten
+     und der Registry aus `<tmp>`. Ohne Ja kein Vergleich.
+   - **`alle`:** nicht je Projekt, sondern einmal nach dem letzten (A1): eine Frage mit
+     Auswahl der bearbeiteten Projekte, für die die Bedingungen oben gelten (Lauf
+     vollständig, Git ignoriert den Pfad), keins vorausgewählt; gilt das für keins,
+     entfällt die Frage. Danach je gewähltes Projekt ein Vergleich mit seinem `<log>` und
+     seinem `<tmp>`. Bei leerer Auswahl kein Vergleich und kein Wort mehr dazu.
 
 ### A1. Projekte bestimmen
 
@@ -177,8 +194,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
   `features/F-000-template.md`), vor Schritt 6. Die Skills ab 2.0.0 arbeiten erst danach
   wieder mit dem Projekt. Diese Teile sind die Art des Laufs im Protokoll (Protokoll des
   Laufs).
-- **Nach dem letzten Projekt:** Teil G, sofern die globalen Kit-Regeln eingerichtet sind
-  oder eine alte Kit-Kopie da ist (G1); sonst kein Wort dazu. `revise` lässt G aus.
+- **Nach dem letzten Projekt:** die Frage nach dem Vergleich (Protokoll des Laufs,
+  Punkt 5) — bei `alle` einmal für alle bearbeiteten Projekte —, dann Teil G, sofern die
+  globalen Kit-Regeln eingerichtet sind oder eine alte Kit-Kopie da ist (G1); sonst kein
+  Wort dazu. `revise` lässt G aus.
 
 ### A2. Abgleich
 
@@ -557,7 +576,8 @@ fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A
 und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das
 Skript keine Module — das im Bericht sagen. Antworten für die Vorschau nur in `<tmp>`
 anlegen. Nichts im Projekt schreiben. Hat das Projekt das alte Dokumentmodell, das sagen
-und die Ausgabe von `migrate` (A4 Schritt 3) zusammengefasst zeigen.
+und die Ausgabe von `migrate` (A4 Schritt 3) zusammengefasst zeigen. Zum Schluss die Frage
+nach dem Vergleich (Protokoll des Laufs, Punkt 5), ohne `<log>`.
 
 ### A3. Migration — Projekte ohne Snapshot oder Antworten
 

@@ -21,8 +21,8 @@ Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer 
 (F-091): `update-conventions` schreibt jede Entscheidung mit Grund hinein, das Skript legt
 das Protokoll an und schließt es ab. Dazu kommt der vollständige Vergleich eines Projekts
 mit dem Template (F-092): ein Skript-Befehl, der rechnet, und ein Hintergrund-Skill, der
-daraus mit einem nur lesenden Agenten einen Bericht macht — vorerst auf ausdrückliche
-Bitte.
+daraus mit einem nur lesenden Agenten einen Bericht macht; `update-conventions` bietet ihn
+nach jedem Lauf an.
 
 - **`/coding-kit:update-conventions`:** führt in jedem Lauf, der ein Projekt bearbeitet
   (Abgleich, Migration, Dokumentmodell, Host-Wechsel, `revise`), ein Protokoll in
@@ -34,11 +34,15 @@ Bitte.
   entschieden ist. `status` und `global` allein schreiben keins. Seine Kit-Vorschläge —
   Tools ohne Vorlage, projektlokale Fragmente, bessere Projektfassungen und Fehler im
   Kit — trägt er über `propose-to-template` in `proposals.md` daneben ein; zu Beginn
-  jedes Laufs nimmt er dort heraus, was das Kit inzwischen enthält.
+  jedes Laufs nimmt er dort heraus, was das Kit inzwischen enthält. Nach einem Lauf, der
+  vollständig endet, und am Ende von `status` fragt er ohne Vorauswahl, ob
+  `compare-template` das Projekt vollständig mit dem Template vergleichen soll; bei
+  `alle` einmal mit Auswahl der Projekte, bei `global` allein nicht.
 - **`compare-template` (neu, Hintergrund):** vergleicht ein Projekt vollständig mit dem
   aktuellen Template und schreibt den Bericht `private/template-migration/comparison.md`,
-  den jeder Vergleich ersetzt. Claude startet ihn auf ausdrückliche Bitte, nie von sich
-  aus. Er rechnet mit `template-sync.sh compare` in einem Arbeitsordner unter
+  den jeder Vergleich ersetzt. Claude startet ihn nach einem Ja auf die Frage von
+  `update-conventions` oder auf ausdrückliche Bitte, nie von sich aus. Er rechnet mit
+  `template-sync.sh compare` in einem Arbeitsordner unter
   `private/template-migration/` des Projekts, den er danach löscht, lässt die Funde vom
   Agenten `deviation-analyst` beschreiben und setzt den Bericht aus dem Kopfblock des
   Skripts und dem Text des Agenten zusammen. Unveränderte Einträge kommen wörtlich aus
@@ -51,7 +55,9 @@ Bitte.
   Grund samt Herkunft (Registry, Rückstellung, Protokoll — auch ein von Hand angelegtes —,
   voriger Vergleich) und Kategorie: Projekt-Besonderheit, Lücke im Template,
   zurückgestellt, Fehler im Kit oder offen, wenn kein Grund belegt ist; eine Vermutung
-  steht nur in der Beschreibung. Projektfassungen, die Git ignoriert, liest er nicht.
+  steht nur in der Beschreibung. Eine managed Datei steht mit je einem Eintrag je Hunk im
+  Bericht, der eigene Inhalt einer Seed-Datei nur mit seinem Umfang. Projektfassungen,
+  die Git ignoriert, liest er nicht.
 - **`propose-to-template`:** kennt die Art „Fehler im Kit“ — eine Skill-Anweisung, die
   nicht passte, ein Skript, das sich falsch verhielt; Issue-Titel `kit: …` — und einen
   Dateimodus: Nennt der Aufrufer eine Vorschlagsdatei, hängt er das Issue ohne Frage nach
@@ -118,7 +124,9 @@ Bitte.
   mit dem Template; sie bleiben auf dem Rechner, was dauerhaft gilt, ist anderswo
   versioniert.
 - **`HOW-TO-CODE-WITH-CLAUDE.md`** (Zeile `/update-conventions`): nennt das Protokoll je
-  Lauf und die Vorschlagsdatei; der Vorschlag fürs Kit ist ein Issue-Text.
+  Lauf und die Vorschlagsdatei; der Vorschlag fürs Kit ist ein Issue-Text. Nach einem
+  Lauf bietet `/update-conventions` den vollständigen Vergleich mit dem Template an, der
+  nur auf ein ausdrückliches Ja läuft.
 
 ## 3.12.0 — 2026-12-03
 

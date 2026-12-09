@@ -2,10 +2,10 @@
 id: F-092
 title: Projekt jederzeit vollständig mit dem aktuellen Template vergleichen
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-09
 depends-on: F-091
 superseded-by:
 ---
@@ -135,9 +135,11 @@ ausdrücklichen Ja am Ende von update-conventions oder wenn der Nutzer ausdrück
 vollständigen Vergleich mit dem Template verlangt. update-conventions fragt nach jedem
 Lauf, der ein Projekt bearbeitet — A2 bis A6, `revise` und `status` —, nach dem Schließen
 des Protokolls, ob der Vergleich laufen soll: ohne Vorauswahl, ohne ausdrückliches Ja
-läuft er nicht. Bei `alle` kommt nach dem letzten Projekt eine Frage mit Auswahl der
-bearbeiteten Projekte, keins vorausgewählt; danach je gewähltes Projekt ein Vergleich.
-`global` allein fragt nicht.
+läuft er nicht. Keine Frage nach einem Abbruch und keine, wenn Git
+`private/template-migration/` des Projekts nicht ignoriert. Bei `alle` kommt nach dem
+letzten Projekt eine Frage mit Auswahl der bearbeiteten Projekte, für die das nicht gilt,
+keins vorausgewählt; danach je gewähltes Projekt ein Vergleich. `global` allein fragt
+nicht.
 
 **R2 — Mechanik.** Ein neuer Befehl `template-sync.sh compare` rendert das aktuelle
 Template mit den Antworten des Projekts, mit den Seed-Dateien, und vergleicht das Projekt
@@ -270,11 +272,13 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
   Agent, ein Satz mit dem Grund. — belegt: Review des Skill-Texts über `/add-skill` und
   unabhängiges Review (Befunde behoben); `just check-all` grün. Den Lauf zeigt die Probe
   AC-6 (F-092d).
-- [ ] AC-5 — Gegeben ein Lauf von update-conventions nach R1, dann fragt er nach dem
+- [x] AC-5 — Gegeben ein Lauf von update-conventions nach R1, dann fragt er nach dem
   Schließen des Protokolls ohne Vorauswahl, bei `alle` einmal mit Auswahl der Projekte,
   und startet compare-template nur nach ausdrücklichem Ja. Negativ: `global` allein fragt
-  nicht; ohne Ja läuft kein Vergleich.
-- [ ] AC-6 — Gegeben ein Testprojekt im Scratchpad mit einer `keep`-Abweichung samt Grund
+  nicht; ohne Ja läuft kein Vergleich. — belegt: Review des Texts von update-conventions
+  (Protokoll des Laufs, Punkt 5; A1; Modus `status`) über `/add-skill` und unabhängiges
+  Review (Befunde behoben); `just check` grün.
+- [x] AC-6 — Gegeben ein Testprojekt im Scratchpad mit einer `keep`-Abweichung samt Grund
   aus einem früheren Lauf, einem zurückgestellten Hunk und einer Abweichung ohne Grund,
   wenn ein Abgleich nach dem Skill-Text mit Ja zum Vergleich läuft, dann nennt der
   Bericht alle drei — die ersten beiden mit Grund aus Registry bzw. Rückstellung, die
@@ -282,7 +286,11 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
   Ein zweiter Vergleich ohne Änderung beschreibt keinen Fund neu; `git status` zeigt
   weder Bericht noch Vorschlagsdatei. Die Probe läuft mit Sonnet auf `medium`; reicht die
   Qualität nicht (Kategorien ohne Beleg, umformulierte Einträge mit `same`), wird zuerst
-  der Effort angehoben.
+  der Effort angehoben. — belegt: Probe im Scratchpad mit dem Arbeitsstand des Plugins
+  (eigene Sitzungen mit `--plugin-dir`, Agent auf Sonnet): Der erste Bericht nennt die
+  `keep`-Abweichung als Projekt-Besonderheit mit Grund aus der Registry, den Hunk als
+  zurückgestellt mit Grund aus der Rückstellung, die dritte als offen; der zweite
+  Vergleich übernimmt alle sieben Einträge wörtlich (`same`); `git status` blieb leer.
 
 ### Randfälle
 
@@ -653,3 +661,54 @@ mit `claude --plugin-dir plugins/coding-kit` — das prüft die Probe in F-092d.
   für den neuen Aufrufer nicht; § Hilfsskripte widersprach der neuen Regel.
 - Beim Gegenlesen: Der Agent hätte den Arbeitsordner `.compare.*` für einen
   Protokoll-Ordner halten können — jetzt ausdrücklich ausgenommen.
+
+### F-092d — fertig 2026-12-09
+
+**Umgesetzt:**
+- update-conventions, Abschnitt „Protokoll des Laufs", Punkt 5: Nach dem Schließen
+  eines Laufs, der vollständig endet, und am Ende des Modus `status` fragt der Skill ohne
+  Vorauswahl, ob compare-template vergleichen soll, und startet ihn nur nach einem
+  ausdrücklichen Ja — mit Projekt, `<log>` und, solange nicht geschrieben, Antworten und
+  Registry aus `<tmp>`. Bei `alle` kommt die Frage einmal nach dem letzten Projekt, mit
+  Auswahl; A1 und der Modus `status` verweisen auf Punkt 5. Die Beschreibung steht bei
+  1504 von 1536 Zeichen: zwei Klammern mit Einzelheiten sind gekürzt, die der Skilltext
+  weiter nennt.
+- `HOW-TO-CODE-WITH-CLAUDE.md` (Template) und Kit-README: die Zeile `/update-conventions`
+  nennt das Angebot; CHANGELOG unter `### Template`.
+- Probe AC-6 im Scratchpad: Ein Testprojekt bekam einen zurückgestellten Hunk über die
+  Befehlsfolge `merge`, `defer` und `snapshot --deferred`, eine `keep`-Zeile mit Grund,
+  eine Abweichung ohne Grund und ein Protokoll; dann liefen drei eigene Sitzungen mit
+  `claude -p --plugin-dir plugins/coding-kit` (zusammen rund 3,30 USD).
+
+**Entscheidungen:**
+- Keine Frage nach einem Abbruch: Wer einen Lauf anhält, will in dem Moment keinen
+  teuren Vergleich. R1 nachgezogen.
+- Keine Frage, wenn Git `private/template-migration/` nicht ignoriert: compare-template
+  könnte den Bericht dann nicht schreiben. Bei `alle` stehen nur Projekte zur Auswahl,
+  für die beides gilt. R1 nachgezogen.
+- Die Probe ist ausdrücklich gewollt in eigenen Sitzungen gelaufen (Entscheidung des
+  Nutzers nach Empfehlung): der echte Skill und der echte Agent statt eines Nachspielens
+  in dieser Sitzung. Verworfen: der Nutzer startet sie selbst; ein Nachspielen mit einem
+  allgemeinen Agenten.
+
+**Abweichung vom Plan:** Die Probe startete den Vergleich auf ausdrückliche Bitte mit dem
+Protokoll des vorigen Laufs, statt einen Abgleich nach dem Skill-Text laufen zu lassen:
+Ein Abgleich will Bestätigungen je Datei und lässt sich ohne Nutzer nicht führen. Den
+Zustand danach stellte die Befehlsfolge des Skripts her; die Frage selbst belegt AC-5.
+
+**Funde:**
+- Die erste Probe zeigte vier Schwächen der Texte aus F-092c, jetzt behoben: Datei und
+  Hunk standen doppelt im Bericht; der eigene Inhalt einer Seed-Datei bekam einen Eintrag
+  „offen"; die Zählzeile `categories` des Agenten war falsch gezählt (sie entfällt, der
+  Skill zählt aus dem Bericht); die Sitzung gab den Protokollpfad absolut an. Nach der
+  Korrektur sank der Bericht von elf auf sieben Einträge.
+- In einer Sitzung ohne Freigabe für zusammengesetzte Shell-Befehle schrieb die
+  Hauptsitzung den Bericht mit dem Datei-Werkzeug statt mit `cat` und prüfte ihn per
+  `diff` gegen die Ausgaben — im Standardmodus fragt Claude Code den Shell-Befehl ab.
+- Unabhängiges Review: vier Befunde. Die zwei Ausnahmen von R1 — verworfen mit Verweis
+  auf die Entscheidungen oben; R1 zieht nach. Bei `alle` war offen, welche Projekte zur
+  Auswahl stehen — behoben. Die Hunk-Nummer im Ort eines Eintrags veraltete, wenn davor
+  ein Hunk dazukommt — behoben, der Ort nennt die Stelle in Worten; die Probe-Berichte
+  stammen noch aus der Fassung mit Nummer, das Wiedererkennen hängt am Schlüssel. Die
+  Hunks eines Ziels mit `adapt`-Zeile waren zwei Abschnitten zugleich zugeordnet —
+  behoben, sie gehören zu den Konkretisierungen.

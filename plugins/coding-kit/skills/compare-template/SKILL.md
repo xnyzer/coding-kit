@@ -48,9 +48,8 @@ Nach einer Verdichtung des Kontexts: Der Vergleich ist deterministisch.
 - Steht er schon da (Datum von heute, im Kopfblock `run-log` dieses Laufs bzw. `-`): nur
   Schritt 5 nachholen — propose-to-template trägt nichts doppelt ein. Die Belege kommen
   aus dem Arbeitsordner; ist er schon gelöscht, Schritte 1 und 2 erneut, ohne Agent.
-  Fehlen die Zeilen `categories` und `proposal` der Antwort, sie aus dem Bericht
-  gewinnen: die Einträge je Kategorie zählen; ein Vorschlag ist jeder Eintrag der
-  Kategorie Lücke im Template oder Fehler im Kit.
+  Fehlen die Zeilen `proposal` der Antwort, sie aus dem Bericht gewinnen: Ein Vorschlag
+  ist jeder Eintrag der Kategorie Lücke im Template oder Fehler im Kit.
 
 ## 1. Arbeitsordner, Antworten, Registry
 
@@ -77,7 +76,8 @@ Nach einer Verdichtung des Kontexts: Der Vergleich ist deterministisch.
 [--run-log <log>] [--previous <projekt>/private/template-migration/comparison.md]
 <template> <projekt> <work>/out` — `--answers` nur mit kopierten oder abgeleiteten
 Antworten, `--registry` nur mit Stellvertreter, `--run-log` nur aus einem Lauf mit
-Protokoll, `--previous` nur, wenn es den Bericht schon gibt.
+Protokoll — `<log>` relativ zum Projekt, wie `log-start` ihn ausgab —, `--previous` nur,
+wenn es den Bericht schon gibt.
 
 - Verweigert das Skript (Meldung auf stderr): die Meldung zeigen, `<work>` löschen,
   enden.
@@ -104,9 +104,9 @@ Auftrag enthält nur diese Angaben, als aufgelöste Pfade:
 - Antwortsprache
 
 Die Antwort des Agenten: der Text des Berichts, dann die Zeile `<!-- end of report -->`,
-eine Zeile `categories` und je Kit-Vorschlag eine Zeile `proposal`. Fehlt
-`<!-- end of report -->`, ist die Antwort unvollständig: nichts schreiben, den Agenten
-einmal neu starten; scheitert er wieder, das sagen, `<work>` löschen, enden.
+dann je Kit-Vorschlag eine Zeile `proposal`. Fehlt `<!-- end of report -->`, ist die
+Antwort unvollständig: nichts schreiben, den Agenten einmal neu starten; scheitert er
+wieder, das sagen, `<work>` löschen, enden.
 
 ## 4. Bericht schreiben
 
@@ -135,8 +135,9 @@ einmal neu starten; scheitert er wieder, das sagen, `<work>` löschen, enden.
    einmal (propose-to-template § 4a).
 2. `<work>` löschen.
 3. **Zusammenfassung** im Chat, in der Antwortsprache: die Zahl der Funde je Art (die
-   `count`-Zeilen, ohne die Zustände, die keinen Eintrag bekommen) und je Kategorie
-   (`categories`), was seit dem vorigen Vergleich behoben ist (der letzte Abschnitt des
-   Berichts) und von wann der vorige ist (`previous`) — beim ersten Vergleich das sagen —,
-   die Kit-Vorschläge mit Titel (eingetragen oder schon da), Einträge ohne Kommentarzeile
-   (Schritt 4) und der Pfad des Berichts. Keine Empfehlungen.
+   `count`-Zeilen, ohne die Zustände, die keinen Eintrag bekommen), die Zahl der Einträge
+   je Kategorie — selbst aus dem Bericht gezählt —, was seit dem vorigen Vergleich behoben
+   ist (der letzte Abschnitt des Berichts) und von wann der vorige ist (`previous`) — beim
+   ersten Vergleich das sagen —, die Kit-Vorschläge mit Titel (eingetragen oder schon da),
+   Einträge ohne Kommentarzeile (Schritt 4) und der Pfad des Berichts. Keine
+   Empfehlungen.
