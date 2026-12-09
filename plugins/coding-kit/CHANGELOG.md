@@ -57,17 +57,32 @@ Vergleichs mit dem Template (F-092): ein Skript-Befehl, den noch kein Skill aufr
   der die Vorschläge zuletzt geprüft hat, und ihre Zahl — und stellt ihn voran, wo er
   fehlt.
 - **`template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG]
-  TEMPLATE PROJECT OUT` (neu):** vergleicht ein Projekt mit einem frischen Render des
-  aktuellen Templates für seine Antworten — den ganzen Abstand, ohne Snapshot, Basis und
-  frühere Läufe. Er schreibt nur in den Ausgabeordner, und nur wenn alles gelungen ist:
-  den Render, eine Zeile je Fund in `findings.tsv` — managed Ziele mit ihren Hunks,
-  Seed-Dateien mit ihren Zonen und dem Umfang ihres eigenen Inhalts, die Fragmente im
-  Standards-Slot; ein Hunk oder eine Zone an einer `template:adapt`-Stelle heißt `adapt`
-  —, die Hunks und Blöcke dazu und einen Kopfblock (Datum, Kit-Version, Stempel,
-  Antworten vorhanden oder abgeleitet, Modul, Fragmente, Host, Sichtbarkeit, Commit,
-  Protokoll des Laufs, Zahl der Funde). Eine Projektfassung, die Git ignoriert, kommt nur
-  mit Zustand und Umfang, ohne Inhalt. Ausgabe: ob Git den Bericht in
-  `private/template-migration/` ignoriert, und die Zahlen je Zustand.
+  [--previous FILE] TEMPLATE PROJECT OUT` (neu):** vergleicht ein Projekt mit einem
+  frischen Render des aktuellen Templates für seine Antworten — den ganzen Abstand, ohne
+  Snapshot, Basis und frühere Läufe. Er schreibt nur in den Ausgabeordner, und nur wenn
+  alles gelungen ist: den Render, eine Zeile je Fund in `findings.tsv`, die Hunks, Blöcke
+  und Ausgaben dazu und einen Kopfblock (Datum, Kit-Version, Stempel, Antworten vorhanden
+  oder abgeleitet, Modul, Fragmente, Host, Sichtbarkeit, Commit, Protokoll des Laufs,
+  Zahl der Funde, voriger Vergleich). Die Funde:
+  - managed Ziele mit ihren Hunks, Seed-Dateien mit ihren Zonen und dem Umfang ihres
+    eigenen Inhalts, die Fragmente im Standards-Slot; ein Hunk oder eine Zone an einer
+    `template:adapt`-Stelle heißt `adapt`;
+  - Altlasten: Ziele aus der Tabelle der entfernten Ziele, unabhängig vom Stempel,
+    `.claude/instructions.md` und eigene Dateien des Projekts direkt in Ordnern managed
+    Ziele, etwa ein zweiter Workflow — Feature-Dateien und ADRs ausgenommen;
+  - Vertrag: Stempel gegen Kit-Version und die Zeilen von `lock-check` (ohne `mise.toml`
+    eine Zeile statt des Abbruchs), `detect` und `host`;
+  - Registry: je Pfad einer Files-Zeile, ob ihre Ziele noch abweichen, die Rules-Zeilen
+    und Abweichungen ohne Zeile.
+
+  Jeder Fund hat einen Schlüssel aus seinem Ort und eine Prüfsumme über Inhalt und
+  Registry-Zeile; ein Hunk erkennt sich an seinen Zeilen, nicht an seiner Nummer. Mit
+  `--previous` (dem vorigen Bericht, dort zählen nur die Zeilen `<!-- finding … -->`)
+  heißt jeder Fund `same`, `changed` oder `new`, und was nur der vorige Bericht kennt,
+  `gone`. Eine Projektfassung, die Git ignoriert, kommt nur mit Zustand und Umfang, ohne
+  Inhalt; ins Projekt schreibt der Befehl nichts, auch nicht in den Git-Index. Ausgabe:
+  ob Git den Bericht in `private/template-migration/` ignoriert, der vorige Vergleich und
+  die Zahlen je Zustand und Stand.
 - **`template-sync.sh base-from-history`:** Im eigenen Ordner mit bloßem Namen aufgerufen
   (`sh template-sync.sh …`), fand das Skript die `plugin.json` daneben nicht, und der
   Hinweis auf den Klonbefehl nannte statt der Adresse nur einen Platzhalter.

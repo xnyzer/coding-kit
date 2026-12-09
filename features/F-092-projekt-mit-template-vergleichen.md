@@ -156,9 +156,11 @@ Kopfblock (R6). Ins Projekt schreibt er nichts. Funde:
   `detect` als fehlend meldet.
 - **Altlasten:** jedes alte Ziel aus MANIFEST § Removed and renamed targets, das im
   Projekt liegt, unabhängig vom Stempel; `PROGRESS.md` mit FEATURE-INDEX und
-  `.claude/instructions.md`; versionierte Dateien des Projekts in Ordnern, in denen das
-  Template Ziele rendert — außer dem Wurzelordner und den Vertragsdateien unter
-  `.claude/` (Antworten, Stempel, Registry, Snapshot).
+  `.claude/instructions.md`; Dateien, die Git im Arbeitsbaum listet (ohne ignorierte),
+  direkt in Ordnern, in denen das Template managed Ziele rendert — außer den Zielen
+  selbst, den Vertragsdateien unter `.claude/` (Antworten, Stempel, Registry, Snapshot)
+  und den Dateien, die das Template dort fürs Projekt vorsieht: Feature-Dateien
+  (`features/F-NNN-*.md`) und ADRs (`docs/adr/NNNN-*.md`).
 - **Vertrag:** die Zeilen von `lock-check` (ohne `mise.toml` eine eigene Zeile statt
   Abbruch), `detect` (Modul, Fragmente, Tools ohne Vorlage, Ablehnungen) und `host`;
   Stempel und Kit-Version.
@@ -234,7 +236,7 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Testprojekt mit einer abweichenden managed Datei, einer nur
+- [x] AC-1 — Gegeben ein Testprojekt mit einer abweichenden managed Datei, einer nur
   ergänzten, einem fehlenden Ziel, einer abweichenden Zone, einem projektlokalen
   Fragment, einer Altlast aus der Tabelle der entfernten Ziele bei aktuellem Stempel,
   einem zweiten Workflow unter `.github/workflows/`, einer Registry-Zeile ohne
@@ -243,12 +245,16 @@ Vorschläge nachholen; propose-to-template trägt nichts doppelt ein.
   schreibt Hunks, Blöcke und Kopfblock nach R6 in den Ausgabeordner, und `git status` des
   Projekts bleibt, wie er war. Negativ: ein Ausgabeordner, der nicht leer ist, oder
   fehlende Antworten ohne `--answers` → verweigert, nichts geschrieben; ohne `mise.toml`
-  eine Zeile statt Abbruch; eine Projektfassung, die Git ignoriert, ohne Hunks.
-- [ ] AC-2 — Gegeben ein voriger Vergleich mit Kommentarzeilen nach R3, wenn `compare
+  eine Zeile statt Abbruch; eine Projektfassung, die Git ignoriert, ohne Hunks. — belegt:
+  Gruppe `compare` (`tests/template-sync/compare.sh`) aus F-092a und F-092b, 399
+  Prüfungen grün unter dash und bash, mit System-awk und mawk; `just check` grün.
+- [x] AC-2 — Gegeben ein voriger Vergleich mit Kommentarzeilen nach R3, wenn `compare
   --previous` läuft, dann ist ein unveränderter Fund `same`, einer mit neuer
   Registry-Zeile `changed`, ein neuer `new` und ein behobener `gone`; ein Hunk bleibt
   `same`, wenn davor in derselben Datei ein neuer Hunk dazukommt. Negativ: Einträge ohne
-  Kommentarzeile zählen nicht, ihre Funde sind `new`.
+  Kommentarzeile zählen nicht, ihre Funde sind `new`. — belegt: Gruppe `compare`,
+  Abschnitt „the previous comparison (AC-2)“, unter dash und bash, mit System-awk und
+  mawk; `just check` grün.
 - [ ] AC-3 — Gegeben der Agent `deviation-analyst`, dann hat er nur `Read`, `Grep` und
   `Glob`, läuft mit `model: sonnet` und `effort: medium`, seine Beschreibung sagt, dass
   nur compare-template ihn startet, und er folgt R4 und R5. Negativ: Ein Fund ohne
@@ -537,3 +543,53 @@ Projektinhalte können nicht verloren gehen: Der Vergleich schreibt nur in `priv
   `missing` sagte — Zonen einer fehlenden Datei bekommen keine Zeile mehr. `git status`
   schrieb nebenbei den Index des Projekts neu — jetzt mit `--no-optional-locks`; die
   einzige solche Stelle im Skript. Für beide Fehler kamen Fälle dazu, vorher rot.
+
+### F-092b — fertig 2026-12-09
+
+**Umgesetzt:**
+- `compare` meldet drei Bereiche mehr. Altlasten (`legacy`): Ziele aus der Tabelle der
+  entfernten Ziele (`removed`, `renamed`), `.claude/instructions.md` (`old-format`) und
+  eigene Dateien des Projekts (`own`) nach R2. Vertrag (`contract`): der Stempel gegen
+  die Kit-Version und je Zeile von `lock-check`, `detect` und `host` ein Fund; ihre ganze
+  Ausgabe liegt in `contract/`. Ohne `mise.toml` steht dort eine Zeile statt des
+  Abbruchs, außerhalb von Git läuft `detect` nicht (`no-git`). Registry: je Pfad einer
+  Files-Zeile `deviates`, `no-deviation` oder `no-target`, je Rules-Zeile `rule` oder
+  `declines`, dazu `unregistered` für Abweichungen ohne Zeile.
+- Wiedererkennen (R3): `findings.tsv` hat drei Spalten mehr — Schlüssel, Prüfsumme
+  (`cksum`) und Stand. Der Schlüssel eines Hunks enthält die Prüfsumme seiner geänderten
+  Zeilen statt seiner Nummer; ein doppelter Schlüssel bekommt `.2`, `.3` …. `--previous`
+  liest aus dem vorigen Bericht nur die Zeilen `<!-- finding <Schlüssel> <Prüfsumme> -->`;
+  Kopfblock und Ausgabe nennen das Datum des vorigen Vergleichs und die Zahlen je Stand.
+- `load_registry` schreibt zusätzlich jede Tabellenzeile im Wortlaut nach
+  `registry-rows.tsv`; daraus kommen die Registry-Funde und der Zeilentext in der
+  Prüfsumme. So liest nur eine Stelle die Tabelle.
+- Gruppe `compare`: 399 Prüfungen unter dash und bash, mit System-awk und mawk. Vor dem
+  Bau rot: 123 von 381; zwei Erwartungen des Tests waren falsch und sind korrigiert (ein
+  Ordnername im Testprojekt, die Zahl der `gone`-Funde).
+- CHANGELOG 3.13.0, weiter unveröffentlicht.
+
+**Entscheidungen:**
+- Eigene Dateien nur direkt in Ordnern managed Ziele, ohne Feature-Dateien und ADRs;
+  Seed-Ordner gehören dem Projekt (R2 nachgezogen). Entscheidung des Nutzers nach
+  Empfehlung. Grund: Wörtlich nach R2 stünde jede Feature-, ADR-, Quell- und Testdatei
+  im Bericht. Verworfen: alle Ordner gerenderter Ziele; eine feste Liste von Ordnern.
+- Eigene Dateien sind alle, die Git im Arbeitsbaum listet, auch noch nicht committete:
+  Verglichen wird der Arbeitsbaum (EC-3).
+- Ein Vertragsfund trägt den Befehl im Teil (`lock-check:tool:<Name>`,
+  `detect:module:<Name>`, `host`) und als Zustand, was die Zeile meldet. Die CI-Zeilen
+  von `lock-check` und die Signale von `detect` stehen nur in `contract/`.
+- `unregistered` sind Abweichungen, fehlende Ziele und ignorierte Fassungen mit
+  gelöschten Zeilen, jeweils ohne Registry-Zeile; Ergänzungen und `never-had` nicht.
+- Ein voriger Bericht ohne Datum gibt `previous: unknown`; Schlüssel mit Tab zählen
+  nicht, sie würden die Spalten verschieben.
+
+**Abweichung vom Plan:** keine im Ansatz; R2 bei den eigenen Dateien nach der
+Entscheidung oben.
+
+**Funde:**
+- Unabhängiges Review: drei Befunde, alle am Code bestätigt. Die Suche nach eigenen
+  Dateien wich von R2 ab — verworfen mit Verweis auf die Entscheidung des Nutzers, R2
+  und dieser Eintrag ziehen nach. Altlasten hatten keinen Inhalt in der Prüfsumme, ein
+  geänderter zweiter Workflow bliebe `same` — behoben, die Datei zählt mit, außer Git
+  ignoriert sie. Ein Tab in einer Rules-Zelle verschob die Spalten — behoben, die Zelle
+  kommt aus der bereinigten Zeile. Für beide Fehler kamen Fälle dazu, vorher rot.

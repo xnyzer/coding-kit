@@ -158,17 +158,19 @@
 #       fragment goes behind its nearest predecessor in the slot (without one to the
 #       slot's start) and replaces the placeholder text of a slot without fragments.
 #       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs.
-#   compare [--answers FILE] [--registry FILE] [--run-log LOG] TEMPLATE PROJECT OUT
+#   compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE
+#           PROJECT OUT
 #       The whole distance of PROJECT to the current template, whatever its history:
 #       PROJECT against a fresh render of TEMPLATE for its answers, without snapshot,
-#       base or merge. render --seeds, status --base, hunks and zones do the work, each in
-#       a subshell of its own. Writes into OUT (missing or empty) only when all of them
-#       worked: soll/ (the render), findings.tsv, header.md, hunks/<target>.hunks per
-#       managed target that extends or deviates (the hunks of hunks from the project's
-#       copy to the render: - lines are the project's, + lines the template's) and
-#       zones/<kind>/<name>.<project|template> (the blocks zones writes, none of a file
-#       git ignores). A line of findings.tsv: <area> <target> <part> <state> <count>
-#       <registry>, areas:
+#       base or merge. render --seeds, status --base, hunks, zones, lock-check, detect
+#       and host do the work, each in a subshell of its own. Writes into OUT (missing or
+#       empty) only when all of them worked: soll/ (the render), findings.tsv, header.md,
+#       hunks/<target>.hunks per managed target that extends or deviates (the hunks of
+#       hunks from the project's copy to the render: - lines are the project's, + lines
+#       the template's), zones/<kind>/<name>.<project|template> (the blocks zones writes,
+#       none of a file git ignores) and contract/<command>.tsv (what lock-check, detect
+#       and host print). A line of findings.tsv: <area> <target> <part> <state> <count>
+#       <registry> <key> <checksum> <since>, areas:
 #       managed — part - with the state of status --base; ignored instead of extends or
 #       deviates when git ignores the project's copy (it may hold private content: no
 #       hunks). Then per hunk part hunk:<n>, states extends (only the project has
@@ -183,21 +185,55 @@
 #       slot — per fragment of the standards slot part fragment:<name>, states as zones
 #       gives them.
 #       A file the project lacks gets no zone or fragment lines, only its file line.
+#       legacy — part -: removed or renamed, an old target of MANIFEST § Removed and
+#       renamed targets the project still has (whatever its stamp); old-format,
+#       .claude/instructions.md; own, a file git lists (ignored ones left out) right in
+#       a folder of a managed target that is no target, no contract file below .claude/
+#       and none the template has the project put there: feature files
+#       (features/F-NNN-*.md) and ADRs (docs/adr/NNNN-*.md). Own files need a work tree.
+#       contract — target -: part stamp, state current, differs (from the kit version)
+#       or none; part lock-check, state no-mise-toml (lock-check refuses such a
+#       project), else per line of lock-check part lock-check:platforms (set or
+#       missing), lock-check:lockfile (missing) or lock-check:tool:<name> (its state);
+#       part detect, state no-git (it needs a work tree), else per line part
+#       detect:<module|fragment|tool>:<name> with its state; per line of host part host
+#       (state <host>/<source>) or host:<line kind> (its values, joined by /). The ci
+#       lines of lock-check and the signals of detect stand in contract/ only.
+#       registry — per path of a Files row part -: deviates (one of its targets — the
+#       file lines of managed, seed and legacy — is not unchanged), no-deviation (all
+#       are) or no-target (none matches), registry the row's kind; per row of ## Rules
+#       part rule: declines for a module:, fragment: or tool: row, else rule; then
+#       unregistered per managed target without a row that deviates, is missing or,
+#       ignored, lost lines — an addition needs no row.
 #       <count>: "+a -d", the lines only the project has and those only the template
-#       has, or "-"; <registry> as below.
+#       has, or "-"; <registry> as below. <key>: <area>:<target>, then #<part> unless the
+#       part is -; a hunk's part there is hunk:<checksum of its changed lines>, so it
+#       does not hang on the number; a key that comes again gets .2, .3 … behind it.
+#       <checksum>: cksum over key, state, count, registry kind, the Files row that
+#       matches the target, and the content of the finding (its hunks or changed lines,
+#       its blocks, the file of a leftover git does not ignore, its row or line).
+#       <since>: new without --previous; with it, same (key and checksum stand in the
+#       previous report), changed (the key does, with another checksum) or new; a key
+#       only FILE has gets a line of its own, every field - but key and checksum, since
+#       gone. FILE is the previous comparison.md: only its lines
+#       <!-- finding <key> <checksum> --> count, each on a line of its own.
 #       header.md is a header block (---, key: value lines, ---): date, kit-version (of
 #       TEMPLATE), stamp (none without one), answers (present; derived when the project
 #       has no answers file — then --answers is needed), module, fragments, host,
 #       visibility (of the answers, - when empty), commit (short hash, -dirty with
 #       uncommitted changes, none without a commit, - outside a work tree), run-log (the
 #       name of LOG, the protocol of the run the comparison follows, - without), then
-#       per group of findings — managed, hunk, seed, section, fragment (the area of a
-#       file line, else the kind of its part) — "<state> <n>, …". Lines: report
-#       private/template-migration/comparison.md <ignored|not-ignored> (whether git
-#       ignores the report there; not-ignored also outside a work tree), then count
-#       <group> <state> <n>. Nothing is written into PROJECT. Refused before anything is
-#       written: no answers file and no --answers, answers the render refuses, a LOG
-#       that is no log-*.md right in private/template-migration/ of PROJECT.
+#       per group of findings — managed, hunk, seed, section, fragment, legacy,
+#       contract, registry (the area for legacy, contract, registry and a file line,
+#       else the kind of the part) — "<state> <n>, …" (contract by command), since
+#       "<since> <n>, …" and previous (the date of FILE, unknown when it names none, -
+#       without --previous). Lines: report private/template-migration/comparison.md
+#       <ignored|not-ignored> (whether git ignores the report there; not-ignored also
+#       outside a work tree), previous <date|unknown|->, count <group> <state> <n>,
+#       since <since> <n>. Nothing is written into PROJECT, its git index included.
+#       Refused before anything is written: no answers file and no --answers, answers
+#       the render refuses, a LOG that is no log-*.md right in
+#       private/template-migration/ of PROJECT, a FILE that is not there.
 #   lock-check PROJECT
 #       Checks the mise.lock of PROJECT against lockfile_platforms in [settings] of its
 #       mise.toml and the platforms its CI installs on: runs-on of the workflows that
@@ -540,6 +576,7 @@ default_opts() {
   RENAME_LEGACY=0
   CONFIG_OPT=
   RUN_LOG_OPT=
+  PREVIOUS_OPT=
   CHANGED=0
   SEEDS=0
   PROPOSALS=0
@@ -566,7 +603,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
-       sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] TEMPLATE PROJECT OUT
+       sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE PROJECT OUT
        sh template-sync.sh lock-check PROJECT
        sh template-sync.sh detect [--changed] [--answers FILE] [--registry FILE] TEMPLATE PROJECT [SIGNAL...]
        sh template-sync.sh migrate [--index FILE] [--sections INTAKE,PLAN,HISTORY] PROJECT OUT
@@ -1234,11 +1271,14 @@ unmask() {  # IN SLOT OUT
 # $WORK/registry.tsv. A row lists one or more paths (comma-separated, backticks allowed);
 # its kind is skip, keep, adapt or empty ("registered"). Table rows outside ## Files and
 # ## Rules — the registry format before coding-kit 1.1.0, or a row in the wrong place —
-# are not read; a warning says so.
+# are not read; a warning says so. $WORK/registry-rows.tsv gets the rows as written, for
+# compare: "file<TAB>path-or-glob<TAB>kind<TAB>row" per path, "rule<TAB>rule<TAB>-<TAB>row"
+# per row of ## Rules (the Rule cell without backticks; tabs in a row become blanks).
 load_registry() {
   : > "$WORK/registry.tsv"
+  : > "$WORK/registry-rows.tsv"
   [ -f "$REG_PATH" ] || return 0
-  awk '
+  awk -v rows="$WORK/registry-rows.tsv" '
     function fail(msg) { print "template-sync: " FILENAME ": " msg | "cat 1>&2"; bad = 1 }
     /^#+[ \t]/ {
       insec = ($0 ~ /^## Files[ \t]*$/)
@@ -1246,6 +1286,13 @@ load_registry() {
       next
     }
     !insec && !inrules && /^\|/ { outside = 1; next }
+    { row = $0; sub(/\r$/, "", row); gsub(/\t/, " ", row) }
+    inrules && /^\|/ {
+      split(row, c, "|")
+      rule = c[2]; gsub(/^[ \t]+|[ \t]+$/, "", rule); gsub(/`/, "", rule)
+      if (rule == "" || rule ~ /^[:-]+$/ || tolower(rule) == "rule" || rule ~ /^_/) next
+      print "rule\t" rule "\t-\t" row > rows
+    }
     insec && /^\|/ {
       split($0, c, "|")
       paths = c[2]; kind = c[3]
@@ -1258,7 +1305,9 @@ load_registry() {
       n = split(paths, p, ",")
       for (i = 1; i <= n; i++) {
         x = p[i]; gsub(/[ \t`]/, "", x)
-        if (x != "") print x "\t" kind
+        if (x == "") continue
+        print x "\t" kind
+        print "file\t" x "\t" kind "\t" row > rows
       }
     }
     END {
@@ -1268,6 +1317,7 @@ load_registry() {
           | "cat 1>&2"
       }
       close("cat 1>&2")
+      close(rows)
       exit bad
     }' "$REG_PATH" > "$WORK/registry.tsv" \
     || die "invalid Files table in $REG_PATH"
@@ -1324,7 +1374,7 @@ parse_opts() {  # COMMAND ARGS…
       --base) po_for='status merge zones defer' po_n=2 ;;
       --answers) po_for='detect host commit-email log-end compare' po_n=2 ;;
       --registry) po_for='status changed merge zones detect compare' po_n=2 ;;
-      --run-log) po_for=compare po_n=2 ;;
+      --run-log | --previous) po_for=compare po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
       --deferred) po_for=snapshot po_n=2 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
@@ -1373,6 +1423,10 @@ parse_opts() {  # COMMAND ARGS…
       --rename-legacy) RENAME_LEGACY=1 ;;
       --config) CONFIG_OPT=$2 ;;
       --run-log) RUN_LOG_OPT=$2 ;;
+      --previous)
+        [ -f "$2" ] || die "previous comparison not found: $2"
+        PREVIOUS_OPT=$2
+        ;;
       --proposals) PROPOSALS=1 ;;
     esac
     shift "$po_n"
@@ -2640,23 +2694,33 @@ outside_lines() {  # FILE
     END { print n + 0 }' "$1"
 }
 
-# The hunks of TARGET as hunks lists them in FILE → a findings line per hunk: extends
+# The hunks of TARGET as hunks lists them in FILE → a raw findings line per hunk: extends
 # when only the project has lines, adapt when a template line (+) holds an adapt marker,
-# else deviates; counted from the project (its lines are the - lines).
+# else deviates; counted from the project (its lines are the - lines). The changed lines
+# of hunk n, without the context around them, go to $WORK/hl/<target>.<n>: the content of
+# its key and checksum.
 hunk_findings() {  # FILE TARGET REGISTRY
-  awk -F "$TAB" -v t="$2" -v r="$3" -v tab="$TAB" '
+  mkdir -p "$(dirname "$WORK/hl/$2")"
+  awk -F "$TAB" -v t="$2" -v r="$3" -v tab="$TAB" -v dir="$WORK/hl" '
     function flush(   st) {
       if (n == "") return
+      close(f)
       st = (plus == 0) ? "extends" : (adapt ? "adapt" : "deviates")
-      print "managed" tab t tab "hunk:" n tab st tab "+" minus " -" plus tab r
+      print "managed" tab t tab "hunk:" n tab st tab "+" minus " -" plus tab r tab f
     }
-    $1 == "hunk" && NF == 3 { flush(); n = $2; plus = 0; minus = 0; adapt = 0; next }
-    /^\+/ { plus++; if ($0 ~ /<!--[ \t]*template:adapt:/) adapt = 1; next }
-    /^-/ { minus++ }
+    $1 == "hunk" && NF == 3 {
+      flush()
+      n = $2; plus = 0; minus = 0; adapt = 0
+      f = dir "/" t "." n
+      printf "" > f
+      next
+    }
+    /^\+/ { plus++; if ($0 ~ /<!--[ \t]*template:adapt:/) adapt = 1; print > f; next }
+    /^-/ { minus++; print > f }
     END { flush() }' "$1"
 }
 
-# The findings of the rendered targets ($WORK/targets.tsv) → stdout. Each managed
+# The raw findings of the rendered targets ($WORK/targets.tsv) → stdout. Each managed
 # target that extends or deviates gets its hunks in $co_out/hunks/<target>.hunks — unless
 # git ignores the project's copy, which may hold private content.
 compare_targets() {
@@ -2666,11 +2730,12 @@ compare_targets() {
     case $ct_area:$ct_state in
       managed:extends | managed:deviates)
         if [ "$ct_ignored" = 1 ]; then
-          printf '%s\t%s\t-\t%s\t%s\t%s\n' managed "$ct_t" ignored "$ct_count" "$ct_reg"
+          printf '%s\t%s\t-\t%s\t%s\t%s\t-\n' managed "$ct_t" ignored "$ct_count" "$ct_reg"
           continue
         fi
-        printf '%s\t%s\t-\t%s\t%s\t%s\n' managed "$ct_t" "$ct_state" "$ct_count" "$ct_reg"
         ct_hunks=$co_out/hunks/$ct_t.hunks
+        printf '%s\t%s\t-\t%s\t%s\t%s\t%s\n' managed "$ct_t" "$ct_state" "$ct_count" "$ct_reg" \
+          "$ct_hunks"
         mkdir -p "$(dirname "$ct_hunks")"
         run_sub hunks "$P" "$co_out/soll" "$ct_t" > "$ct_hunks"
         hunk_findings "$ct_hunks" "$ct_t" "$ct_reg"
@@ -2679,18 +2744,22 @@ compare_targets() {
         ct_state=differs
         if [ "$ct_ignored" = 1 ]; then ct_state=ignored; fi
         ct_lines=$(outside_lines "$P/$ct_t")
-        printf '%s\t%s\t-\t%s\t%s\t%s\n' seed "$ct_t" "$ct_state" "$ct_lines" "$ct_reg"
+        printf '%s\t%s\t-\t%s\t%s\t%s\t-\n' seed "$ct_t" "$ct_state" "$ct_lines" "$ct_reg"
         ;;
-      *) printf '%s\t%s\t-\t%s\t%s\t%s\n' "$ct_area" "$ct_t" "$ct_state" "$ct_count" "$ct_reg" ;;
+      *)
+        printf '%s\t%s\t-\t%s\t%s\t%s\t-\n' "$ct_area" "$ct_t" "$ct_state" "$ct_count" "$ct_reg"
+        ;;
     esac
   done < "$WORK/targets.tsv"
 }
 
-# The findings of the zones and fragments ($WORK/zones.tsv) → stdout, counted from the
-# project; their blocks go to $co_out/zones/<kind>/, unless git ignores the file. A file
-# the project lacks gets no zone lines: its file line says missing or never-had, while
-# zones would call the file new from the template.
+# The raw findings of the zones and fragments ($WORK/zones.tsv) → stdout, counted from
+# the project; their blocks go to $co_out/zones/<kind>/ and, one after the other, into
+# the content of the line — unless git ignores the file. A file the project lacks gets no
+# zone lines: its file line says missing or never-had, while zones would call the file
+# new from the template.
 compare_zones() {
+  cz_n=0
   while IFS="$TAB" read -r cz_t cz_kind cz_name cz_state cz_count; do
     [ -f "$P/$cz_t" ] || continue
     cz_area=seed
@@ -2701,16 +2770,275 @@ compare_zones() {
       && grep -q -E '<!--[[:space:]]*template:adapt:' "$cz_block.template"; then
       cz_state=adapt
     fi
+    cz_content=-
     if ! grep -Fxq -e "$cz_t" "$WORK/ignored.lst"; then
+      cz_n=$((cz_n + 1))
+      cz_content=$WORK/content/zone.$cz_n
+      : > "$cz_content"
       for cz_side in project template; do
         [ -f "$cz_block.$cz_side" ] || continue
         mkdir -p "$co_out/zones/$cz_kind"
         cp "$cz_block.$cz_side" "$co_out/zones/$cz_kind/"
+        printf '%s %s\n' --- "$cz_side" >> "$cz_content"
+        cat "$cz_block.$cz_side" >> "$cz_content"
       done
     fi
-    printf '%s\t%s\t%s:%s\t%s\t%s\t%s\n' "$cz_area" "$cz_t" "$cz_kind" "$cz_name" "$cz_state" \
-      "$(swap_count "$cz_count")" "$cz_reg"
+    printf '%s\t%s\t%s:%s\t%s\t%s\t%s\t%s\n' "$cz_area" "$cz_t" "$cz_kind" "$cz_name" "$cz_state" \
+      "$(swap_count "$cz_count")" "$cz_reg" "$cz_content"
   done < "$WORK/zones.tsv"
+}
+
+# The old targets of MANIFEST § Removed and renamed targets → "old<TAB>new" per row.
+removed_targets() {
+  awk '
+    /^## / { insec = ($0 ~ /^## Removed and renamed targets[ \t]*$/); next }
+    insec && /^\|/ {
+      split($0, c, "|")
+      old = c[3]; new = c[4]
+      gsub(/[ \t`]/, "", old); gsub(/[ \t`]/, "", new)
+      if (old == "" || old ~ /^[:-]+$/ || tolower(old) == "oldtarget") next
+      print old "\t" new
+    }' "$TEMPLATE/MANIFEST.md"
+}
+
+# The project's copy of PATH as the content of a checksum: - when it is no file or git
+# ignores it, as it may hold private content.
+legacy_content() {  # PATH
+  if [ ! -f "$P/$1" ]; then
+    printf '%s\n' -
+  elif [ "$GIT_STATE" != none ] && git -C "$P" check-ignore -q -- "$1" 2> /dev/null; then
+    printf '%s\n' -
+  else
+    printf '%s\n' "$P/$1"
+  fi
+}
+
+# Leftovers in the project → raw findings: the old targets of MANIFEST § Removed and
+# renamed targets it still has (removed, renamed), the old instructions file
+# (old-format), and its own files (own): those right in a folder of a managed target, but
+# not the targets, the contract files below .claude/ and the files the template has the
+# project put there — feature files (features/F-NNN-*.md) and ADRs (docs/adr/NNNN-*.md).
+# Own files need a git work tree: git lists them, ignored ones left out. The file itself
+# is the content of the checksum (see legacy_content).
+compare_legacy() {
+  removed_targets > "$WORK/removed.tsv"
+  while IFS="$TAB" read -r cl_old cl_new; do
+    [ -e "$P/$cl_old" ] || continue
+    cl_state=renamed
+    if [ "$cl_new" = removed ]; then cl_state=removed; fi
+    printf 'legacy\t%s\t-\t%s\t-\t%s\t%s\n' "$cl_old" "$cl_state" "$(kind_of "$cl_old")" \
+      "$(legacy_content "$cl_old")"
+  done < "$WORK/removed.tsv"
+  cl_old=.claude/instructions.md
+  if [ -f "$P/$cl_old" ]; then
+    printf 'legacy\t%s\t-\told-format\t-\t%s\t%s\n' "$cl_old" "$(kind_of "$cl_old")" \
+      "$(legacy_content "$cl_old")"
+  fi
+  [ "$GIT_STATE" != none ] || return 0
+  file_list "$P" worktree > "$WORK/project-files.lst"
+  awk -v tab="$TAB" -v render="$WORK/render.tsv" -v removed="$WORK/removed.tsv" '
+    BEGIN {
+      while ((getline l < render) > 0) {
+        split(l, f, tab)
+        known[f[1]] = 1
+        d = f[1]
+        if (f[2] == "managed" && sub(/\/[^\/]*$/, "", d)) folder[d] = 1
+      }
+      while ((getline l < removed) > 0) { split(l, f, tab); known[f[1]] = 1 }
+      known[".claude/template-answers"] = 1
+      known[".claude/template-version"] = 1
+      known[".claude/instructions.md"] = 1
+    }
+    {
+      d = $0
+      if (!sub(/\/[^\/]*$/, "", d) || !(d in folder) || ($0 in known)) next
+      if ($0 ~ /^features\/F-[0-9]+-[^\/]*\.md$/ || $0 ~ /^docs\/adr\/[0-9]+-[^\/]*\.md$/) next
+      print
+    }' "$WORK/project-files.lst" > "$WORK/own.lst"
+  while IFS= read -r cl_own; do
+    printf 'legacy\t%s\t-\town\t-\t%s\t%s\n' "$cl_own" "$(kind_of "$cl_own")" \
+      "$(legacy_content "$cl_own")"
+  done < "$WORK/own.lst"
+}
+
+# The lines COMMAND wrote to $co_out/contract/COMMAND.tsv → raw findings with the part
+# and state the header of this script names for them; each line's own text is the
+# content of its checksum.
+contract_lines() {  # COMMAND
+  awk -F "$TAB" -v OFS="$TAB" -v cmd="$1" -v content="$WORK/content/$1" '
+    function emit(part, state,   f) {
+      f = content "." NR
+      print $0 > f
+      close(f)
+      print "contract", "-", part, state, "-", "-", f
+    }
+    cmd == "lock-check" && $1 == "platforms" {
+      emit(cmd ":platforms", ($2 == "missing") ? "missing" : "set")
+    }
+    cmd == "lock-check" && $1 == "lockfile" { emit(cmd ":lockfile", $2) }
+    cmd == "lock-check" && $1 == "tool" { emit(cmd ":tool:" $2, $4) }
+    cmd == "detect" { emit(cmd ":" $1 ":" $2, $3) }
+    cmd == "host" && $1 == "host" { emit(cmd, $2 "/" $3) }
+    cmd == "host" && $1 != "host" { emit(cmd ":" $1, (NF > 2) ? $2 "/" $3 : $2) }
+  ' "$co_out/contract/$1.tsv"
+}
+
+# The contract of the project → raw findings: the stamp against the kit version, then
+# the lines of lock-check, detect and host, whose output goes to $co_out/contract/.
+# ARGS: the registry stand-in for detect.
+compare_contract() {  # ARGS…
+  mkdir "$co_out/contract"
+  cc_state=differs
+  if [ "$co_stamp" = none ]; then
+    cc_state=none
+  elif [ "$co_stamp" = "$co_kit" ]; then
+    cc_state=current
+  fi
+  printf 'stamp %s %s\n' "$co_stamp" "$co_kit" > "$WORK/content/stamp"
+  printf 'contract\t-\tstamp\t%s\t-\t-\t%s\n' "$cc_state" "$WORK/content/stamp"
+  # lock-check refuses a project without mise.toml: one line instead.
+  if [ -f "$P/mise.toml" ]; then
+    run_sub lock-check "$P" > "$co_out/contract/lock-check.tsv"
+    contract_lines lock-check
+  else
+    printf 'contract\t-\tlock-check\tno-mise-toml\t-\t-\t-\n'
+  fi
+  # detect reads the files git lists: outside a work tree it cannot run.
+  if [ "$GIT_STATE" != none ]; then
+    run_sub detect --answers "$ANS_PATH" "$@" "$TEMPLATE" "$P" > "$co_out/contract/detect.tsv"
+    contract_lines detect
+  else
+    printf 'contract\t-\tdetect\tno-git\t-\t-\t-\n'
+  fi
+  run_sub host --answers "$ANS_PATH" "$P" > "$co_out/contract/host.tsv"
+  contract_lines host
+}
+
+# The registry → raw findings. Per path of a Files row: deviates when one of its targets
+# — the file lines of managed, seed and legacy findings — is not unchanged, no-deviation
+# when all are, no-target when none matches. Per row of ## Rules: rule, or declines for a
+# module:, fragment: or tool: row. Then unregistered per managed target without a row
+# that deviates, is missing or, ignored, lost lines — an addition needs no row (MANIFEST
+# § Deviation registry). The row as written is the content of its checksum.
+compare_registry() {
+  awk -F "$TAB" -v OFS="$TAB" '
+    ($1 == "managed" || $1 == "seed" || $1 == "legacy") && $3 == "-" { print $2, $4 }' \
+    "$WORK/findings.raw" > "$WORK/target-states.tsv"
+  cg_n=0
+  while IFS="$TAB" read -r cg_type cg_name cg_kind cg_row; do
+    cg_n=$((cg_n + 1))
+    cg_content=$WORK/content/registry.$cg_n
+    printf '%s\n' "$cg_row" > "$cg_content"
+    if [ "$cg_type" = rule ]; then
+      cg_state=rule
+      case $cg_name in
+        module:* | fragment:* | tool:*) cg_state=declines ;;
+      esac
+      printf 'registry\t%s\trule\t%s\t-\t-\t%s\n' "$cg_name" "$cg_state" "$cg_content"
+      continue
+    fi
+    cg_state=no-target
+    while IFS="$TAB" read -r cg_t cg_s; do
+      # The pattern must stay unquoted to act as a glob.
+      case $cg_t in
+        $cg_name) ;;
+        *) continue ;;
+      esac
+      if [ "$cg_s" != unchanged ]; then
+        cg_state=deviates
+        break
+      fi
+      cg_state=no-deviation
+    done < "$WORK/target-states.tsv"
+    printf 'registry\t%s\t-\t%s\t-\t%s\t%s\n' "$cg_name" "$cg_state" "$cg_kind" "$cg_content"
+  done < "$WORK/registry-rows.tsv"
+  awk -F "$TAB" -v OFS="$TAB" '
+    $1 == "managed" && $3 == "-" && $6 == "none" \
+      && ($4 == "deviates" || $4 == "missing" || ($4 == "ignored" && $5 !~ / -0$/)) {
+      print "registry", $2, "-", "unregistered", "-", "none", "-"
+    }' "$WORK/findings.raw"
+}
+
+# The Files row, as written, of the first registry path or glob that matches TARGET;
+# nothing without one.
+row_of() {  # TARGET
+  while IFS="$TAB" read -r ro_type ro_glob ro_kind ro_row; do
+    [ "$ro_type" = file ] || continue
+    # The pattern must stay unquoted to act as a glob.
+    case $1 in
+      $ro_glob)
+        printf '%s\n' "$ro_row"
+        return 0
+        ;;
+    esac
+  done < "$WORK/registry-rows.tsv"
+}
+
+# The raw findings ($WORK/findings.raw) with key and checksum (F-092 R3) → stdout. The
+# key is <area>:<target>, then #<part> unless the part is -; a hunk's part is
+# hunk:<checksum of its changed lines>, so the key does not hang on its number. The
+# checksum covers key, state, count, registry kind, the Files row that matches the target
+# and the content the raw line names. A key that comes again gets .2, .3 … behind it.
+compare_keys() {
+  while IFS="$TAB" read -r ck_area ck_t ck_part ck_state ck_count ck_reg ck_content; do
+    ck_keypart=$ck_part
+    case $ck_part in
+      hunk:*) ck_keypart=hunk:$(cksum < "$ck_content" | awk '{ print $1 }') ;;
+    esac
+    ck_key=$ck_area:$ck_t
+    if [ "$ck_keypart" != - ]; then ck_key=$ck_key#$ck_keypart; fi
+    ck_row=
+    case $ck_area in
+      managed | seed | slot | legacy) ck_row=$(row_of "$ck_t") ;;
+    esac
+    ck_sum=$({
+      printf '%s\t%s\t%s\t%s\t%s\n' "$ck_key" "$ck_state" "$ck_count" "$ck_reg" "$ck_row"
+      if [ "$ck_content" != - ]; then cat "$ck_content"; fi
+    } | cksum | awk '{ print $1 }')
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$ck_area" "$ck_t" "$ck_part" "$ck_state" \
+      "$ck_count" "$ck_reg" "$ck_key" "$ck_sum"
+  done < "$WORK/findings.raw" > "$WORK/findings.keyed"
+  awk -F "$TAB" -v OFS="$TAB" '{ if (++seen[$7] > 1) $7 = $7 "." seen[$7]; print }' \
+    "$WORK/findings.keyed"
+}
+
+# The entries of the previous report → "key<TAB>checksum" per comment line
+# <!-- finding KEY CHECKSUM --> on a line of its own; the key may hold blanks, not tabs.
+# An entry without that line does not count (F-092 R3).
+previous_keys() {  # FILE
+  awk -v tab="$TAB" '
+    { sub(/\r$/, ""); t = $0; gsub(/^[ \t]+|[ \t]+$/, "", t) }
+    t ~ /^<!-- finding .+ [0-9]+ -->$/ {
+      t = substr(t, 14); sub(/ -->$/, "", t)
+      sum = t; sub(/.* /, "", sum)
+      key = t; sub(/ [0-9]+$/, "", key)
+      if (index(key, tab)) next
+      print key tab sum
+    }' "$1"
+}
+
+# The keyed findings (FILE) with since against $WORK/previous.tsv → stdout: same (key and
+# checksum as before), changed (key as before, checksum not), new; then a line per key
+# only the previous report has, with its checksum and since gone (the other fields -).
+compare_since() {  # FILE
+  awk -F "$TAB" -v OFS="$TAB" -v tab="$TAB" -v prev="$WORK/previous.tsv" '
+    BEGIN {
+      while ((getline l < prev) > 0) {
+        split(l, f, tab)
+        if (!(f[1] in sum)) order[++n] = f[1]
+        sum[f[1]] = f[2]
+      }
+    }
+    {
+      since = "new"
+      if ($7 in sum) since = ($8 == sum[$7]) ? "same" : "changed"
+      seen[$7] = 1
+      print $0, since
+    }
+    END {
+      for (i = 1; i <= n; i++)
+        if (!(order[i] in seen)) print "-", "-", "-", "-", "-", "-", order[i], sum[order[i]], "gone"
+    }' "$1"
 }
 
 # The header block of the comparison → stdout (see the header of this script).
@@ -2723,12 +3051,12 @@ compare_header() {
   printf '%s\n' --- "date: $(date +%Y-%m-%d)" "kit-version: $co_kit" "stamp: $co_stamp" \
     "answers: $co_answers" "module: $ch_module" "fragments: $ch_fragments" \
     "host: $ch_host" "visibility: $ch_vis" "commit: $co_commit" "run-log: $co_log"
-  # One line per group: "<group>: <state> <n>, <state> <n>".
+  # One line per group, then one for since: "<name>: <value> <n>, <value> <n>".
   awk -F "$TAB" '
     $1 != g { if (g != "") print line; g = $1; line = g ": " $2 " " $3; next }
     { line = line ", " $2 " " $3 }
     END { if (g != "") print line }' "$WORK/counts.tsv"
-  printf '%s\n' ---
+  printf '%s\n' "previous: $co_previous" ---
 }
 
 compare() {
@@ -2755,7 +3083,22 @@ compare() {
   # Everything goes to $co_out first and to OUT at the end: a command that fails on the
   # way leaves nothing behind.
   co_out=$WORK/out
-  mkdir "$co_out" "$WORK/nobase"
+  mkdir "$co_out" "$WORK/nobase" "$WORK/content"
+  load_registry
+  # The previous report: its date (a written one only) and its entries.
+  co_previous=-
+  : > "$WORK/previous.tsv"
+  if [ -n "$PREVIOUS_OPT" ]; then
+    co_previous=unknown
+    if header_end "$PREVIOUS_OPT" > /dev/null; then
+      co_previous=$(header_value "$PREVIOUS_OPT" date) || co_previous=unknown
+    fi
+    case $co_previous in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+      *) co_previous=unknown ;;
+    esac
+    previous_keys "$PREVIOUS_OPT" > "$WORK/previous.tsv"
+  fi
   # The registry stand-in for the commands that read the registry.
   set --
   if [ -n "$REGISTRY_OPT" ]; then set -- --registry "$REGISTRY_OPT"; fi
@@ -2783,17 +3126,34 @@ compare() {
     NR == FNR { area[$1] = $2; next }
     { print area[$1], $1, $2, $3, $4 }' "$WORK/render.tsv" "$WORK/status.tsv" > "$WORK/targets.tsv"
   mkdir "$co_out/hunks"
-  compare_targets > "$co_out/findings.tsv"
-  compare_zones >> "$co_out/findings.tsv"
+  # Raw findings: the fields of findings.tsv up to the registry, then the file whose
+  # content goes into the checksum (- for none).
+  compare_targets > "$WORK/findings.raw"
+  compare_zones >> "$WORK/findings.raw"
+  compare_legacy >> "$WORK/findings.raw"
+  compare_contract "$@" >> "$WORK/findings.raw"
+  compare_registry > "$WORK/registry.raw"
+  cat "$WORK/registry.raw" >> "$WORK/findings.raw"
+  compare_keys > "$WORK/findings.tsv"
+  compare_since "$WORK/findings.tsv" > "$co_out/findings.tsv"
 
-  # Per group — the area of a file line, else the kind of its part — in a fixed order,
-  # its states by name: group<TAB>state<TAB>number.
+  # Per group in a fixed order, its states by name, then since by name:
+  # name<TAB>value<TAB>number. The group of a line is its area for legacy, contract and
+  # registry and for a file line, else the kind of its part; a contract line counts by
+  # its command. Lines gone since the previous comparison count only for since.
   awk -F "$TAB" -v OFS="$TAB" '
-    { g = ($3 == "-") ? $1 : substr($3, 1, index($3, ":") - 1); n[g OFS $4]++ }
+    function head(s) { return index(s, ":") ? substr(s, 1, index(s, ":") - 1) : s }
+    { m[9 OFS "since" OFS $9]++ }
+    $9 == "gone" { next }
+    {
+      g = ($1 == "legacy" || $1 == "contract" || $1 == "registry" || $3 == "-") ? $1 : head($3)
+      n[g OFS (($1 == "contract") ? head($3) : $4)]++
+    }
     END {
-      split("managed hunk seed section fragment", order, " ")
-      for (i = 1; i <= 5; i++) rank[order[i]] = i
+      split("managed hunk seed section fragment legacy contract registry", order, " ")
+      for (i = 1; i <= 8; i++) rank[order[i]] = i
       for (k in n) { split(k, f, OFS); print rank[f[1]], f[1], f[2], n[k] }
+      for (k in m) print k, m[k]
     }' "$co_out/findings.tsv" | LC_ALL=C sort -t "$TAB" -k1,1n -k3,3 | cut -f2- > "$WORK/counts.tsv"
   compare_header > "$co_out/header.md"
 
@@ -2803,7 +3163,10 @@ compare() {
   mkdir -p "$(dirname "$OUT")" || die "cannot write $OUT"
   mv "$co_out" "$OUT" || die "cannot write $OUT"
   printf 'report\t%s\t%s\n' "$LOG_DIR/comparison.md" "$co_report"
-  awk -F "$TAB" -v OFS="$TAB" '{ print "count", $1, $2, $3 }' "$WORK/counts.tsv"
+  printf 'previous\t%s\n' "$co_previous"
+  awk -F "$TAB" -v OFS="$TAB" '
+    $1 == "since" { print; next }
+    { print "count", $1, $2, $3 }' "$WORK/counts.tsv"
 }
 
 # --- render-global --------------------------------------------------------------
