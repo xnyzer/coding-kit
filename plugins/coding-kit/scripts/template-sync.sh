@@ -158,6 +158,46 @@
 #       fragment goes behind its nearest predecessor in the slot (without one to the
 #       slot's start) and replaces the placeholder text of a slot without fragments.
 #       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs.
+#   compare [--answers FILE] [--registry FILE] [--run-log LOG] TEMPLATE PROJECT OUT
+#       The whole distance of PROJECT to the current template, whatever its history:
+#       PROJECT against a fresh render of TEMPLATE for its answers, without snapshot,
+#       base or merge. render --seeds, status --base, hunks and zones do the work, each in
+#       a subshell of its own. Writes into OUT (missing or empty) only when all of them
+#       worked: soll/ (the render), findings.tsv, header.md, hunks/<target>.hunks per
+#       managed target that extends or deviates (the hunks of hunks from the project's
+#       copy to the render: - lines are the project's, + lines the template's) and
+#       zones/<kind>/<name>.<project|template> (the blocks zones writes, none of a file
+#       git ignores). A line of findings.tsv: <area> <target> <part> <state> <count>
+#       <registry>, areas:
+#       managed — part - with the state of status --base; ignored instead of extends or
+#       deviates when git ignores the project's copy (it may hold private content: no
+#       hunks). Then per hunk part hunk:<n>, states extends (only the project has
+#       lines), adapt (a template line holds a <!-- template:adapt: marker — a spot the
+#       project concretizes) or deviates.
+#       seed — part - with unchanged, differs or ignored (count: the non-blank lines
+#       outside every zone and the slot, which belong to the project), missing or
+#       never-had. Then per zone part section:<name> with the state of zones against an
+#       empty base — a zone the project lacks is bare, unmarked or unconfirmed, as no
+#       history tells new from opted-out —, adapt instead of differs when the
+#       template's block holds the marker.
+#       slot — per fragment of the standards slot part fragment:<name>, states as zones
+#       gives them.
+#       A file the project lacks gets no zone or fragment lines, only its file line.
+#       <count>: "+a -d", the lines only the project has and those only the template
+#       has, or "-"; <registry> as below.
+#       header.md is a header block (---, key: value lines, ---): date, kit-version (of
+#       TEMPLATE), stamp (none without one), answers (present; derived when the project
+#       has no answers file — then --answers is needed), module, fragments, host,
+#       visibility (of the answers, - when empty), commit (short hash, -dirty with
+#       uncommitted changes, none without a commit, - outside a work tree), run-log (the
+#       name of LOG, the protocol of the run the comparison follows, - without), then
+#       per group of findings — managed, hunk, seed, section, fragment (the area of a
+#       file line, else the kind of its part) — "<state> <n>, …". Lines: report
+#       private/template-migration/comparison.md <ignored|not-ignored> (whether git
+#       ignores the report there; not-ignored also outside a work tree), then count
+#       <group> <state> <n>. Nothing is written into PROJECT. Refused before anything is
+#       written: no answers file and no --answers, answers the render refuses, a LOG
+#       that is no log-*.md right in private/template-migration/ of PROJECT.
 #   lock-check PROJECT
 #       Checks the mise.lock of PROJECT against lockfile_platforms in [settings] of its
 #       mise.toml and the platforms its CI installs on: runs-on of the workflows that
@@ -484,23 +524,28 @@ SIGNAL_TYPES='npm pypi go tool file'
 HOSTS='github azure git'
 SLOT_OPEN='<!-- module:coding-standards -->'
 SLOT_CLOSE='<!-- /module:coding-standards -->'
-# Set by parse_opts.
-BASE_DIR=
-ANSWERS_OPT=
-REGISTRY_OPT=
-SNAPSHOT_OPT=
-DEFERRED_OPT=
-INDEX_OPT=
-SECTIONS_OPT=Intake,Plan,History
-RENAME_LEGACY=0
-CONFIG_OPT=
-CHANGED=0
-SEEDS=0
-PROPOSALS=0
 # Where update-conventions keeps its protocols and the kit proposals (log-start, log-end).
 LOG_DIR=private/template-migration
-# Set by git_state (merge; status with --base).
-GIT_STATE=none
+
+# The values parse_opts and git_state set, at their defaults — before a command, and
+# again in each subshell compare runs a command in.
+default_opts() {
+  BASE_DIR=
+  ANSWERS_OPT=
+  REGISTRY_OPT=
+  SNAPSHOT_OPT=
+  DEFERRED_OPT=
+  INDEX_OPT=
+  SECTIONS_OPT=Intake,Plan,History
+  RENAME_LEGACY=0
+  CONFIG_OPT=
+  RUN_LOG_OPT=
+  CHANGED=0
+  SEEDS=0
+  PROPOSALS=0
+  # Set by git_state (merge; status with --base; compare).
+  GIT_STATE=none
+}
 
 die() {
   printf 'template-sync: %s\n' "$*" >&2
@@ -521,6 +566,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
+       sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] TEMPLATE PROJECT OUT
        sh template-sync.sh lock-check PROJECT
        sh template-sync.sh detect [--changed] [--answers FILE] [--registry FILE] TEMPLATE PROJECT [SIGNAL...]
        sh template-sync.sh migrate [--index FILE] [--sections INTAKE,PLAN,HISTORY] PROJECT OUT
@@ -1265,8 +1311,8 @@ base_targets() {
   fi
 }
 
-# Leading options of COMMAND (see the header) → BASE_DIR, ANSWERS_OPT, REGISTRY_OPT,
-# SNAPSHOT_OPT, DEFERRED_OPT, CHANGED, SEEDS; OPTS_SHIFT counts the arguments they took.
+# Leading options of COMMAND (see the header) → the values default_opts lists;
+# OPTS_SHIFT counts the arguments they took.
 parse_opts() {  # COMMAND ARGS…
   po_cmd=$1
   shift
@@ -1276,8 +1322,9 @@ parse_opts() {  # COMMAND ARGS…
       --seeds) po_for='render snapshot' po_n=1 ;;
       --changed) po_for=detect po_n=1 ;;
       --base) po_for='status merge zones defer' po_n=2 ;;
-      --answers) po_for='detect host commit-email log-end' po_n=2 ;;
-      --registry) po_for='status changed merge zones detect' po_n=2 ;;
+      --answers) po_for='detect host commit-email log-end compare' po_n=2 ;;
+      --registry) po_for='status changed merge zones detect compare' po_n=2 ;;
+      --run-log) po_for=compare po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
       --deferred) po_for=snapshot po_n=2 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
@@ -1325,6 +1372,7 @@ parse_opts() {  # COMMAND ARGS…
       --sections) SECTIONS_OPT=$2 ;;
       --rename-legacy) RENAME_LEGACY=1 ;;
       --config) CONFIG_OPT=$2 ;;
+      --run-log) RUN_LOG_OPT=$2 ;;
       --proposals) PROPOSALS=1 ;;
     esac
     shift "$po_n"
@@ -2544,6 +2592,218 @@ zones() {
     grep -qxF -- "$zs_name" "$WORK/applied" \
       || die "$zs_name: no block of that name to apply (differs, new, new-file, removed, opted-out, bare, unconfirmed)"
   done
+}
+
+# --- compare: the whole distance to the current template ---------------------------
+
+# Runs COMMAND of this script in a subshell with the options at their defaults: what the
+# command sets stays there, as if it ran as a process of its own. Never call it in a
+# condition (if, &&, ||): set -e would be off inside the whole command.
+run_sub() {  # COMMAND ARGS…
+  (
+    rs_cmd=$1
+    shift
+    default_opts
+    parse_opts "$rs_cmd" "$@"
+    shift "$OPTS_SHIFT"
+    dispatch "$rs_cmd" "$@"
+  )
+}
+
+# "+a -d" counted from one side → counted from the other ("+d -a"); "-" stays.
+swap_count() {  # COUNT
+  case $1 in
+    '+'*' -'*)
+      sc_a=${1%% *}
+      sc_d=${1##* }
+      printf '+%s -%s\n' "${sc_d#-}" "${sc_a#+}"
+      ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+# The non-blank lines of FILE outside every section zone and the standards slot — what
+# belongs to the project alone. Marker lines count with their block; a block that is
+# never closed runs to the end of the file.
+outside_lines() {  # FILE
+  awk -v open="$SLOT_OPEN" -v shut="$SLOT_CLOSE" '
+    function name(t) { sub(/^<!--[ \t]*\/?section:/, "", t); sub(/[ \t]*-->$/, "", t); return t }
+    { sub(/\r$/, ""); t = $0; gsub(/^[ \t]+|[ \t]+$/, "", t) }
+    zone != "" {
+      if (t ~ /^<!--[ \t]*\/section:[a-z0-9][a-z0-9-]*[ \t]*-->$/ && name(t) == zone) zone = ""
+      next
+    }
+    slot { if (t == shut) slot = 0; next }
+    t == open { slot = 1; next }
+    t ~ /^<!--[ \t]*section:[a-z0-9][a-z0-9-]*[ \t]*-->$/ { zone = name(t); next }
+    t != "" { n++ }
+    END { print n + 0 }' "$1"
+}
+
+# The hunks of TARGET as hunks lists them in FILE → a findings line per hunk: extends
+# when only the project has lines, adapt when a template line (+) holds an adapt marker,
+# else deviates; counted from the project (its lines are the - lines).
+hunk_findings() {  # FILE TARGET REGISTRY
+  awk -F "$TAB" -v t="$2" -v r="$3" -v tab="$TAB" '
+    function flush(   st) {
+      if (n == "") return
+      st = (plus == 0) ? "extends" : (adapt ? "adapt" : "deviates")
+      print "managed" tab t tab "hunk:" n tab st tab "+" minus " -" plus tab r
+    }
+    $1 == "hunk" && NF == 3 { flush(); n = $2; plus = 0; minus = 0; adapt = 0; next }
+    /^\+/ { plus++; if ($0 ~ /<!--[ \t]*template:adapt:/) adapt = 1; next }
+    /^-/ { minus++ }
+    END { flush() }' "$1"
+}
+
+# The findings of the rendered targets ($WORK/targets.tsv) → stdout. Each managed
+# target that extends or deviates gets its hunks in $co_out/hunks/<target>.hunks — unless
+# git ignores the project's copy, which may hold private content.
+compare_targets() {
+  while IFS="$TAB" read -r ct_area ct_t ct_state ct_reg ct_count; do
+    ct_ignored=0
+    if grep -Fxq -e "$ct_t" "$WORK/ignored.lst"; then ct_ignored=1; fi
+    case $ct_area:$ct_state in
+      managed:extends | managed:deviates)
+        if [ "$ct_ignored" = 1 ]; then
+          printf '%s\t%s\t-\t%s\t%s\t%s\n' managed "$ct_t" ignored "$ct_count" "$ct_reg"
+          continue
+        fi
+        printf '%s\t%s\t-\t%s\t%s\t%s\n' managed "$ct_t" "$ct_state" "$ct_count" "$ct_reg"
+        ct_hunks=$co_out/hunks/$ct_t.hunks
+        mkdir -p "$(dirname "$ct_hunks")"
+        run_sub hunks "$P" "$co_out/soll" "$ct_t" > "$ct_hunks"
+        hunk_findings "$ct_hunks" "$ct_t" "$ct_reg"
+        ;;
+      seed:extends | seed:deviates)
+        ct_state=differs
+        if [ "$ct_ignored" = 1 ]; then ct_state=ignored; fi
+        ct_lines=$(outside_lines "$P/$ct_t")
+        printf '%s\t%s\t-\t%s\t%s\t%s\n' seed "$ct_t" "$ct_state" "$ct_lines" "$ct_reg"
+        ;;
+      *) printf '%s\t%s\t-\t%s\t%s\t%s\n' "$ct_area" "$ct_t" "$ct_state" "$ct_count" "$ct_reg" ;;
+    esac
+  done < "$WORK/targets.tsv"
+}
+
+# The findings of the zones and fragments ($WORK/zones.tsv) → stdout, counted from the
+# project; their blocks go to $co_out/zones/<kind>/, unless git ignores the file. A file
+# the project lacks gets no zone lines: its file line says missing or never-had, while
+# zones would call the file new from the template.
+compare_zones() {
+  while IFS="$TAB" read -r cz_t cz_kind cz_name cz_state cz_count; do
+    [ -f "$P/$cz_t" ] || continue
+    cz_area=seed
+    if [ "$cz_kind" = fragment ]; then cz_area=slot; fi
+    cz_reg=$(awk -F "$TAB" -v t="$cz_t" '$2 == t { print $4; exit }' "$WORK/targets.tsv")
+    cz_block=$WORK/zones/.zones/$cz_kind/$cz_name
+    if [ "$cz_state" = differs ] \
+      && grep -q -E '<!--[[:space:]]*template:adapt:' "$cz_block.template"; then
+      cz_state=adapt
+    fi
+    if ! grep -Fxq -e "$cz_t" "$WORK/ignored.lst"; then
+      for cz_side in project template; do
+        [ -f "$cz_block.$cz_side" ] || continue
+        mkdir -p "$co_out/zones/$cz_kind"
+        cp "$cz_block.$cz_side" "$co_out/zones/$cz_kind/"
+      done
+    fi
+    printf '%s\t%s\t%s:%s\t%s\t%s\t%s\n' "$cz_area" "$cz_t" "$cz_kind" "$cz_name" "$cz_state" \
+      "$(swap_count "$cz_count")" "$cz_reg"
+  done < "$WORK/zones.tsv"
+}
+
+# The header block of the comparison → stdout (see the header of this script).
+compare_header() {
+  ch_module=$(value_of MODULE)
+  ch_vis=$(value_of VISIBILITY)
+  ch_host=$(value_of HOST) || ch_host=github
+  ch_fragments=$(value_of FRAGMENTS) || ch_fragments=
+  [ -n "$ch_fragments" ] || ch_fragments=-
+  printf '%s\n' --- "date: $(date +%Y-%m-%d)" "kit-version: $co_kit" "stamp: $co_stamp" \
+    "answers: $co_answers" "module: $ch_module" "fragments: $ch_fragments" \
+    "host: $ch_host" "visibility: $ch_vis" "commit: $co_commit" "run-log: $co_log"
+  # One line per group: "<group>: <state> <n>, <state> <n>".
+  awk -F "$TAB" '
+    $1 != g { if (g != "") print line; g = $1; line = g ": " $2 " " $3; next }
+    { line = line ", " $2 " " $3 }
+    END { if (g != "") print line }' "$WORK/counts.tsv"
+  printf '%s\n' ---
+}
+
+compare() {
+  [ $# -eq 3 ] || usage
+  TEMPLATE=$1 P=$2 OUT=$3
+  [ -f "$TEMPLATE/MANIFEST.md" ] || die "no MANIFEST.md in $TEMPLATE"
+  [ -d "$P" ] || die "project not found: $P"
+  check_out_dir "$OUT"
+  set_paths "$P"
+  [ -f "$ANS_PATH" ] || die "$P has no $ANSWERS_FILE —" \
+    "derive the answers as /update-conventions does and pass them with --answers"
+  co_answers=present
+  [ -f "$P/$ANSWERS_FILE" ] || co_answers=derived
+  co_log=-
+  if [ -n "$RUN_LOG_OPT" ]; then
+    check_log_path compare "$RUN_LOG_OPT"
+    [ -f "$P/$RUN_LOG_OPT" ] || die "compare: protocol not found: $P/$RUN_LOG_OPT"
+    co_log=${RUN_LOG_OPT#"$LOG_DIR"/}
+  fi
+  co_stamp=$(read_stamp "$P")
+  co_kit=$(template_version)
+  [ -n "$co_kit" ] || co_kit=-
+  setup_work
+  # Everything goes to $co_out first and to OUT at the end: a command that fails on the
+  # way leaves nothing behind.
+  co_out=$WORK/out
+  mkdir "$co_out" "$WORK/nobase"
+  # The registry stand-in for the commands that read the registry.
+  set --
+  if [ -n "$REGISTRY_OPT" ]; then set -- --registry "$REGISTRY_OPT"; fi
+  run_sub render --seeds "$TEMPLATE" "$ANS_PATH" "$co_out/soll" > "$WORK/render.tsv"
+  run_sub status --base "$co_out/soll" "$@" "$P" > "$WORK/status.tsv"
+  # An empty base: without history a zone the project lacks cannot be called opted-out.
+  run_sub zones --base "$WORK/nobase" "$@" "$P" "$co_out/soll" "$WORK/zones" > "$WORK/zones.tsv"
+  load_answers "$ANS_PATH" > "$WORK/values.tsv"
+
+  # The copies git ignores, and the commit the comparison sees.
+  git_state
+  cut -f1 "$WORK/render.tsv" > "$WORK/targets.lst"
+  ignored_targets
+  co_commit=-
+  if [ "$GIT_STATE" != none ]; then
+    co_commit=$(git -C "$P" rev-parse --verify -q --short HEAD) || co_commit=none
+    # Without the optional lock git status leaves the project's index as it is.
+    co_dirty=$(git -C "$P" --no-optional-locks status --porcelain -- .) \
+      || die "git status failed in $P"
+    if [ "$co_commit" != none ] && [ -n "$co_dirty" ]; then co_commit=$co_commit-dirty; fi
+  fi
+
+  # Per target: area (managed or seed, as rendered), target, state, registry, count.
+  awk -F "$TAB" -v OFS="$TAB" '
+    NR == FNR { area[$1] = $2; next }
+    { print area[$1], $1, $2, $3, $4 }' "$WORK/render.tsv" "$WORK/status.tsv" > "$WORK/targets.tsv"
+  mkdir "$co_out/hunks"
+  compare_targets > "$co_out/findings.tsv"
+  compare_zones >> "$co_out/findings.tsv"
+
+  # Per group — the area of a file line, else the kind of its part — in a fixed order,
+  # its states by name: group<TAB>state<TAB>number.
+  awk -F "$TAB" -v OFS="$TAB" '
+    { g = ($3 == "-") ? $1 : substr($3, 1, index($3, ":") - 1); n[g OFS $4]++ }
+    END {
+      split("managed hunk seed section fragment", order, " ")
+      for (i = 1; i <= 5; i++) rank[order[i]] = i
+      for (k in n) { split(k, f, OFS); print rank[f[1]], f[1], f[2], n[k] }
+    }' "$co_out/findings.tsv" | LC_ALL=C sort -t "$TAB" -k1,1n -k3,3 | cut -f2- > "$WORK/counts.tsv"
+  compare_header > "$co_out/header.md"
+
+  co_report=ignored
+  git -C "$P" check-ignore -q "$LOG_DIR/comparison.md" 2> /dev/null || co_report=not-ignored
+  if [ -d "$OUT" ]; then rmdir "$OUT" || die "cannot write $OUT"; fi
+  mkdir -p "$(dirname "$OUT")" || die "cannot write $OUT"
+  mv "$co_out" "$OUT" || die "cannot write $OUT"
+  printf 'report\t%s\t%s\n' "$LOG_DIR/comparison.md" "$co_report"
+  awk -F "$TAB" -v OFS="$TAB" '{ print "count", $1, $2, $3 }' "$WORK/counts.tsv"
 }
 
 # --- render-global --------------------------------------------------------------
@@ -5916,6 +6176,18 @@ check_kinds() {  # LIST
   done
 }
 
+# Refuses LOG unless it names a protocol right in the protocol folder: log-*.md in
+# $LOG_DIR, as log-start writes it — a path with another slash could leave the folder.
+check_log_path() {  # COMMAND LOG
+  case $2 in
+    "$LOG_DIR"/log-*.md) ;;
+    *) die "$1: no protocol in $LOG_DIR: $2" ;;
+  esac
+  case ${2#"$LOG_DIR"/} in
+    */*) die "$1: no protocol in $LOG_DIR: $2" ;;
+  esac
+}
+
 # The line number of the closing --- when FILE starts with a header block: a line ---,
 # then only "key: value" lines, then ---. Status 1 without one.
 header_end() {  # FILE
@@ -6049,14 +6321,7 @@ log_end() {
   le_state=$3
   le_check=$4
   [ -d "$le_p" ] || die "project not found: $le_p"
-  # Right in the protocol folder: a path with another slash could leave it.
-  case $le_log in
-    "$LOG_DIR"/log-*.md) ;;
-    *) die "log-end: no protocol in $LOG_DIR: $le_log" ;;
-  esac
-  case ${le_log#"$LOG_DIR"/} in
-    */*) die "log-end: no protocol in $LOG_DIR: $le_log" ;;
-  esac
+  check_log_path log-end "$le_log"
   case $le_state in
     complete | aborted) ;;
     *) die "log-end: unknown state \"$le_state\" (complete, aborted)" ;;
@@ -6127,41 +6392,50 @@ log_end() {
   [ "$PROPOSALS" = 0 ] || printf 'proposals\t%s\n' "$le_count"
 }
 
+# Runs COMMAND with its operands; parse_opts has taken the options.
+dispatch() {  # COMMAND ARGS…
+  di_cmd=$1
+  shift
+  case $di_cmd in
+    render) render "$@" ;;
+    render-global) render_global "$@" ;;
+    set-global) set_global "$@" ;;
+    status) status "$@" ;;
+    changed) changed "$@" ;;
+    merge) merge "$@" ;;
+    result-check) result_check "$@" ;;
+    hunks) hunks "$@" ;;
+    defer) defer "$@" ;;
+    snapshot) snapshot "$@" ;;
+    base-from-history) base_from_history "$@" ;;
+    zones) zones "$@" ;;
+    compare) compare "$@" ;;
+    lock-check) lock_check "$@" ;;
+    detect) detect "$@" ;;
+    migrate) migrate "$@" ;;
+    migrate-check) migrate_check "$@" ;;
+    settings) settings "$@" ;;
+    set-settings) set_settings "$@" ;;
+    memory-dir) memory_dir "$@" ;;
+    host) host "$@" ;;
+    remote-check) remote_check "$@" ;;
+    commit-email) commit_email "$@" ;;
+    default-host) default_host "$@" ;;
+    synced-folder) synced_folder "$@" ;;
+    mise-check) mise_check "$@" ;;
+    set-mise-path) set_mise_path "$@" ;;
+    set-mise) set_mise "$@" ;;
+    tool-check) tool_check "$@" ;;
+    blocklist) blocklist "$@" ;;
+    log-start) log_start "$@" ;;
+    log-end) log_end "$@" ;;
+    *) usage ;;
+  esac
+}
+
+default_opts
 cmd=${1:-}
 [ $# -eq 0 ] || shift
 parse_opts "$cmd" "$@"
 shift "$OPTS_SHIFT"
-case $cmd in
-  render) render "$@" ;;
-  render-global) render_global "$@" ;;
-  set-global) set_global "$@" ;;
-  status) status "$@" ;;
-  changed) changed "$@" ;;
-  merge) merge "$@" ;;
-  result-check) result_check "$@" ;;
-  hunks) hunks "$@" ;;
-  defer) defer "$@" ;;
-  snapshot) snapshot "$@" ;;
-  base-from-history) base_from_history "$@" ;;
-  zones) zones "$@" ;;
-  lock-check) lock_check "$@" ;;
-  detect) detect "$@" ;;
-  migrate) migrate "$@" ;;
-  migrate-check) migrate_check "$@" ;;
-  settings) settings "$@" ;;
-  set-settings) set_settings "$@" ;;
-  memory-dir) memory_dir "$@" ;;
-  host) host "$@" ;;
-  remote-check) remote_check "$@" ;;
-  commit-email) commit_email "$@" ;;
-  default-host) default_host "$@" ;;
-  synced-folder) synced_folder "$@" ;;
-  mise-check) mise_check "$@" ;;
-  set-mise-path) set_mise_path "$@" ;;
-  set-mise) set_mise "$@" ;;
-  tool-check) tool_check "$@" ;;
-  blocklist) blocklist "$@" ;;
-  log-start) log_start "$@" ;;
-  log-end) log_end "$@" ;;
-  *) usage ;;
-esac
+dispatch "$cmd" "$@"

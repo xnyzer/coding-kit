@@ -19,7 +19,8 @@ hier.
 
 Jeder Abgleich bekommt ein Protokoll und sammelt seine Kit-Vorschläge in einer Datei
 (F-091): `update-conventions` schreibt jede Entscheidung mit Grund hinein, das Skript legt
-das Protokoll an und schließt es ab.
+das Protokoll an und schließt es ab. Dazu kommt der erste Teil des vollständigen
+Vergleichs mit dem Template (F-092): ein Skript-Befehl, den noch kein Skill aufruft.
 
 - **`/coding-kit:update-conventions`:** führt in jedem Lauf, der ein Projekt bearbeitet
   (Abgleich, Migration, Dokumentmodell, Host-Wechsel, `revise`), ein Protokoll in
@@ -55,6 +56,18 @@ das Protokoll an und schließt es ab.
   `--proposals` setzt es auch den Kopfblock der `proposals.md` daneben — Datum und Lauf,
   der die Vorschläge zuletzt geprüft hat, und ihre Zahl — und stellt ihn voran, wo er
   fehlt.
+- **`template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG]
+  TEMPLATE PROJECT OUT` (neu):** vergleicht ein Projekt mit einem frischen Render des
+  aktuellen Templates für seine Antworten — den ganzen Abstand, ohne Snapshot, Basis und
+  frühere Läufe. Er schreibt nur in den Ausgabeordner, und nur wenn alles gelungen ist:
+  den Render, eine Zeile je Fund in `findings.tsv` — managed Ziele mit ihren Hunks,
+  Seed-Dateien mit ihren Zonen und dem Umfang ihres eigenen Inhalts, die Fragmente im
+  Standards-Slot; ein Hunk oder eine Zone an einer `template:adapt`-Stelle heißt `adapt`
+  —, die Hunks und Blöcke dazu und einen Kopfblock (Datum, Kit-Version, Stempel,
+  Antworten vorhanden oder abgeleitet, Modul, Fragmente, Host, Sichtbarkeit, Commit,
+  Protokoll des Laufs, Zahl der Funde). Eine Projektfassung, die Git ignoriert, kommt nur
+  mit Zustand und Umfang, ohne Inhalt. Ausgabe: ob Git den Bericht in
+  `private/template-migration/` ignoriert, und die Zahlen je Zustand.
 - **`template-sync.sh base-from-history`:** Im eigenen Ordner mit bloßem Namen aufgerufen
   (`sh template-sync.sh …`), fand das Skript die `plugin.json` daneben nicht, und der
   Hinweis auf den Klonbefehl nannte statt der Adresse nur einen Platzhalter.

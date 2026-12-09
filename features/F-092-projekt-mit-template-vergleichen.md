@@ -2,7 +2,7 @@
 id: F-092
 title: Projekt jederzeit vollständig mit dem aktuellen Template vergleichen
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -149,8 +149,9 @@ Kopfblock (R6). Ins Projekt schreibt er nichts. Funde:
 - **Managed Ziele:** Zustand wie `status --base`, auch `skip`-Ziele und Ziele, die das
   Projekt nicht hat (`missing`, `never-had`); reine Ergänzungen getrennt von
   Abweichungen.
-- **Seed-Dateien:** jede Zone wie `zones` mit dem Render als Basis; Inhalt außerhalb aller
-  Zonen nur mit seiner Zeilenzahl.
+- **Seed-Dateien:** jede Zone wie `zones` gegen eine leere Basis, sodass eine fehlende
+  Zone `bare`, `unmarked` oder `unconfirmed` heißt; eine Datei, die das Projekt nicht hat,
+  nur mit ihrer eigenen Zeile. Inhalt außerhalb aller Zonen nur mit seiner Zeilenzahl.
 - **Standards-Slot:** je Fragment gleich, abweichend oder projektlokal; dazu, was
   `detect` als fehlend meldet.
 - **Altlasten:** jedes alte Ziel aus MANIFEST § Removed and renamed targets, das im
@@ -478,3 +479,61 @@ Projektinhalte können nicht verloren gehen: Der Vergleich schreibt nur in `priv
   zurückgestelltem Hunk und Abweichung ohne Grund; ein Abgleich nach dem Skill-Text mit
   Ja zum Vergleich, dann ein zweiter Vergleich ohne Änderung.
 - Erfüllt AC-5 und AC-6.
+
+## Verlauf
+
+### F-092a — fertig 2026-12-09
+
+**Umgesetzt:**
+- `template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] TEMPLATE
+  PROJECT OUT` rendert das Template mit den Antworten des Projekts samt Seed-Dateien und
+  ruft `status --base`, `hunks` und `zones` je in einer Subshell auf (`run_sub`). Alles
+  entsteht im Temp-Ordner und kommt erst am Ende nach OUT; scheitert ein Befehl, bleibt
+  OUT leer.
+- `findings.tsv` hat eine Zeile je Fund: Bereich (`managed`, `seed`, `slot`), Ziel, Teil
+  (`-`, `hunk:<n>`, `section:<name>`, `fragment:<name>`), Zustand, Umfang, Registry-Art.
+  Der Umfang zählt aus Sicht des Projekts (`+` nur im Projekt, `-` nur im Template); die
+  Zahlen von `hunks` und `zones` werden dafür gedreht. Eine Seed-Datei nennt statt eines
+  Diffs die Zahl ihrer Zeilen außerhalb der Zonen.
+- Ein Hunk mit der Marke `<!-- template:adapt:` auf der Template-Seite und eine
+  abweichende Zone mit dieser Marke heißen `adapt`. Eine Projektfassung, die Git
+  ignoriert, heißt `ignored` und bekommt weder Hunks noch Blöcke.
+- `header.md` mit Datum, Kit-Version, Stempel, Antworten (`present`/`derived`), Modul,
+  Fragmenten, Host, Sichtbarkeit, Commit (`-dirty` bei ungesicherten Änderungen),
+  `run-log` und den Zahlen je Gruppe; auf stdout die Zeile `report` und `count`-Zeilen.
+- Umbau im Skript: Die Startwerte der Optionen stehen in `default_opts`, die Verteilung
+  auf die Befehle in `dispatch` — beides braucht `run_sub`. `check_log_path` prüft den
+  Protokollpfad für `log-end` und `compare`.
+- Neue Testgruppe `compare` (`tests/template-sync/compare.sh`, in `ALL_GROUPS`) auf einem
+  echten Render des Templates: 222 Prüfungen unter dash und bash, mit System-awk und mawk.
+  Vor dem Bau rot: 162 von 213; die übrigen waren grün, weil das Skript den Befehl nicht
+  kannte. AC-1 ist damit für die Template-Dateien belegt; Altlasten, zweiter Workflow,
+  Registry-Zeilen und der Fall ohne `mise.toml` folgen mit F-092b.
+- CHANGELOG 3.13.0, weiter unveröffentlicht.
+
+**Entscheidungen:**
+- Ein Fund hat in F-092a sechs Felder; Schlüssel, Prüfsumme und Stand hängt F-092b an,
+  ebenso `previous` im Kopfblock.
+- Hunk-Dateien heißen `hunks/<Ziel>.hunks`: Läge der Ausgabeordner im Projekt, läse Git
+  eine Kopie namens `.gitignore` sonst als Regel — wie die Endung `.base` im Snapshot.
+- Ungesicherte Änderungen stehen als `-dirty` am Commit, wie bei `git describe --dirty`.
+
+**Abweichung vom Plan:**
+- Die Befehle laufen in einer Subshell des laufenden Skripts statt als neuer Aufruf: Ihre
+  Variablen bleiben ebenso getrennt, und es läuft dieselbe Shell — die Tests unter dash
+  und bash prüfen so beide. Dafür der Umbau oben.
+- `zones` vergleicht gegen eine leere Basis statt gegen den Render (R2 nachgezogen): Mit
+  dem Render als Basis hieße jede fehlende Zone `opted-out`, auch in einer Datei ohne
+  Marken. Ohne Vorgeschichte heißt sie nun `bare`, `unmarked` oder `unconfirmed`.
+
+**Funde:**
+- Die Zone `overrides-head` nennt `template:adapt` im Text. Eine Suche nach dem Wort hätte
+  dort eine Konkretisierung gemeldet; erkannt wird nur die Marke, ein Fall belegt es.
+- Der Kommentar über `parse_opts` nannte nur einen Teil der Optionen; er verweist jetzt
+  auf `default_opts`.
+- Unabhängiges Review: drei Befunde, alle am Code bestätigt. Die leere Basis wich von R2
+  ab, ohne dass die Datei es sagte — R2 und dieser Eintrag ziehen nach. Für eine
+  fehlende Seed-Datei meldete `zones` jede Zone als `new-file`, während ihre Dateizeile
+  `missing` sagte — Zonen einer fehlenden Datei bekommen keine Zeile mehr. `git status`
+  schrieb nebenbei den Index des Projekts neu — jetzt mit `--no-optional-locks`; die
+  einzige solche Stelle im Skript. Für beide Fehler kamen Fälle dazu, vorher rot.

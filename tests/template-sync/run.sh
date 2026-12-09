@@ -31,7 +31,7 @@ set -u
 
 # The groups in the order their jobs start, the longest first, so that no lane runs alone
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
-ALL_GROUPS='install sync zones render detect global host mise features privacy hook
+ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
 workflow-lint'
 
