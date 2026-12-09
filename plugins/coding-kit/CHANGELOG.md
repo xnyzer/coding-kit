@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.14.0 — unveröffentlicht
+## 3.14.0 — 2026-12-10
 
 Der unabhängige Reviewer von step-done läuft jetzt fest auf Opus mit Effort `xhigh`,
 unabhängig vom Modell des Chats (F-106).
