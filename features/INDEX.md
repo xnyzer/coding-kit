@@ -97,7 +97,7 @@ Stand 2026-12-09.
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
-| [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | PLANNED |  |
+| [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | IN-PROGRESS |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 
 ### Closed

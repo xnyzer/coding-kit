@@ -2,7 +2,7 @@
 id: F-106
 title: Modell und Effort des unabhängigen Reviewers festlegen
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-08
 done:
@@ -75,7 +75,7 @@ Model configuration, Umgebungsvariablen, CLI) und der Preisliste der API:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben drei zurückgebaute Schritte — F-092a (Shell-Skript), F-092c
+- [x] AC-1 — Gegeben drei zurückgebaute Schritte — F-092a (Shell-Skript), F-092c
   (Skill-Text), F-099c (Template) —, in denen die damals vom Reviewer gefundenen und
   bestätigten Fehler wieder stecken (zusammen 16), wenn der Reviewer jeden Fall auf
   `xhigh` prüft — zuerst Fable einmal je Fall als Maßstab, dann Opus und Sonnet je
@@ -85,13 +85,17 @@ Model configuration, Umgebungsvariablen, CLI) und der Preisliste der API:
   Werkzeugaufrufe und Dauer. Danach zwei Ergänzungen: Das nach AC-2 gewählte Modell
   prüft jeden Fall einmal auf `high`. Liegt Sonnet auf `xhigh` unter dem Maßstab,
   prüft Sonnet jeden Fall einmal auf `max`, bevor die Wahl auf Opus fällt (zusammen
-  höchstens 21 Läufe).
-- [ ] AC-2 — Gegeben die Messung aus AC-1, dann sind Modell und Effort nach der vorher
-  festgelegten Regel gewählt: das günstigste Paar, dessen Treffer — bekannte Funde plus
-  weitere zutreffende Befunde — im Mittel nicht unter denen des Maßstabs liegen
-  (Fable auf `xhigh`, sonst EC-6); bei Gleichstand gewinnt das Paar mit weniger
-  Fehlalarmen. Negativfall: Ein Paar, das im Mittel unter dem Maßstab liegt, wird nicht
-  gewählt, auch wenn es billiger ist.
+  höchstens 21 Läufe). — belegt: 21 Läufe (15 auf `xhigh`, Opus `high`, Sonnet `max`),
+  Tabellen im Verlauf F-106a; je Lauf Tokens nach Art, Werkzeugaufrufe und Dauer lokal.
+- [x] AC-2 — Gegeben die Messung aus AC-1, dann ist die vorher festgelegte Regel
+  angewandt und ihr Ergebnis festgehalten: das günstigste Paar, dessen Treffer —
+  bekannte Funde plus weitere zutreffende Befunde — im Mittel nicht unter denen des
+  Maßstabs liegen (Fable auf `xhigh`, sonst EC-6); bei Gleichstand gewinnt das Paar mit
+  weniger Fehlalarmen. Weicht die Wahl davon ab, steht sie als datierte Entscheidung mit
+  Grund da. Negativfall: Ein Paar unter dem Maßstab gilt nach der Regel nicht als
+  gleichwertig, auch wenn es billiger ist. (Angepasst 2026-12-09: Die Regel ergab
+  Fable, gewählt ist Opus — Verlauf F-106a.) — belegt: Tabelle und Entscheidung im
+  Verlauf F-106a.
 - [ ] AC-3 — Gegeben der Haupt-Chat läuft auf einem anderen Modell als dem gewählten,
   wenn der Reviewer wie in step-done gestartet wird, dann läuft er auf dem gewählten
   Modell mit dem gewählten Effort. Negativfall: step-done gibt beim Aufruf weder Modell
@@ -243,3 +247,91 @@ Erfüllt AC-3 bis AC-6; Randfall EC-5.
 - Probe zu AC-3: `claude -p --plugin-dir plugins/coding-kit --model haiku` startet den
   Reviewer ohne Angabe an einem kleinen Diff; die Kostenaufstellung je Modell zeigt das
   gewählte Modell. Dazu `just check` und die Versionsregel.
+
+## Verlauf
+
+### F-106a — fertig 2026-12-09
+
+**Umgesetzt:**
+- Drei Fälle als Git-Worktrees auf dem Elternstand ihres Commits, darin dessen
+  Änderungen ohne `features/` und die damals behobenen Reviewer-Funde zurückgebaut:
+  F-092a (Shell-Skript, A1–A3), F-092c (Skill-Text, B1–B7), F-099c (Template, C1–C6).
+  In A und C sind die eigenen Tests grün, die Tests des damaligen Commits rot genau an
+  den zurückgebauten Fehlern (A: 6 von 222, C: 51 von 1062); B am Text, Validator grün.
+- Läufe headless: `claude -p --agent coding-kit:reviewer --plugin-dir … --model …
+  --effort …`, Auftrag wie step-done ihn baut. Eine Probe auf Haiku zeigte: Agent
+  geladen, Kosten nur beim verlangten Modell, kein Hook, keine Template-CLAUDE.md.
+- Bewertung blind (zufällige Namen, Zuordnung erst danach aufgedeckt), jeder weitere
+  Befund am Code nachgeprüft. Treffer sind bekannte Funde plus weitere zutreffende
+  Befunde; Mittel je Fall, über die drei Fälle summiert:
+
+  | Modell, Effort | Läufe je Fall | Treffer | bekannte (von 16) | Fehlalarme | USD |
+  |---|---|---|---|---|---|
+  | Fable 5.2 `xhigh` | 1 | 13 | 9 | 1 | 13,61 |
+  | Opus 5.5 `xhigh` | 2 | 10,5 | 8,5 | 0 | 5,93 |
+  | Opus 5.5 `high` | 1 | 7 | 5 | 0 | 3,04 |
+  | Sonnet 5.5 `xhigh` | 2 | 8 | 5,5 | 0,5 | 3,63 |
+  | Sonnet 5.5 `max` | 1 | 10 | 8 | 0 | 7,55 |
+
+  USD je Durchgang aus drei Reviews, geschätzt von Claude Code. Je Review: Fable
+  3,85–5,64, Opus `xhigh` 1,69–2,43, Opus `high` 0,89–1,20, Sonnet `xhigh` 1,09–1,44,
+  Sonnet `max` 2,31–2,85 USD. Keiner fand C1–C4; B5 fand nur Sonnet `max`, A1 und C5
+  nur Fable; B3 fanden Opus und Sonnet in jedem Lauf, Fable nicht.
+- Rohdaten, Tabelle je Lauf und Bewertung je Antwort liegen lokal in `private/f106/`.
+  Verbraucht zusammen 43,34 USD.
+
+**Entscheidungen:**
+- Die Regel (AC-2) ergab Fable `xhigh`; entschieden ist Opus `xhigh` (Nutzer): bei den
+  bekannten Funden fast gleich (8,5 zu 9), Fables Vorsprung stammt aus einem Lauf mit
+  vier weiteren Befunden, Opus kostet weniger als die Hälfte, und ein Reviewer auf Fable
+  hinge am knappen Fable-Kontingent.
+- Opus und Sonnet liefen trotz der Hochrechnung über dem Budget je zweimal (Nutzer).
+- Die Schwellen für Opus `high` und Sonnet `max` standen vor ihren Läufen fest, gemessen
+  am gewählten Opus `xhigh`: mindestens 10,5 Treffer und 8,5 bekannte, bei Sonnet `max`
+  dazu unter 5,93 USD. Opus `high` kam auf 7 und 5, Sonnet `max` auf 10 und 8 bei
+  7,55 USD — es bleibt Opus `xhigh`. Am Maßstab Fable lägen beide ebenso darunter.
+
+**Abweichung vom Plan:**
+- Hooks aus und die `claudeMdExcludes` des Repos über `--settings`: Der Stop-Hook hätte
+  jeden Lauf in einem Kit-Projekt mit ungesicherten Änderungen einmal blockiert, was es
+  im Subagenten von step-done nicht gibt, und `-p` ignoriert die Einstellungen eines
+  Ordners, dem noch nicht vertraut wurde.
+- Ohne `--max-budget-usd`: Die Grenze steht als Hinweis im Kontext des Modells und hätte
+  die Messung verfälschen können.
+- Budget überschritten: 43,34 statt 15–33 USD; ein Fable-Review kostete 3,85–5,64 USD
+  statt der geschätzten 0,3–3, Sonnet `max` mehr als Opus `xhigh`.
+- Sonnet `max` lief erst nach dem unabhängigen Review (Befund unten).
+- AC-2 im Wortlaut angepasst (siehe dort).
+- Grenzen des Rückbaus: In A blieben Kommentare der Korrektur von A2 stehen, A2 war so
+  leichter zu finden — für alle Modelle gleich. In B blieb der Fund „beim Gegenlesen“
+  behoben, er stammte nicht vom Reviewer. In C fand kein Modell C1–C4, die damals mit
+  echtem Cargo nachgestellt wurden; der Fall trennt die Modelle kaum.
+- Blind nur eingeschränkt: Die Fable-Antworten standen in Code-Zäunen und waren daran
+  erkennbar. Gleiche Befunde mehrerer Modelle sind gleich bewertet; nur Fable betreffen
+  die Urteile zu vier weiteren Befunden. Ohne sie hätte Fable 9 Treffer, und schon die
+  Regel wählte Opus `xhigh` — die Wahl hängt an diesen Urteilen nicht.
+
+**Funde:**
+- Unabhängiges Review, sechs Befunde, alle am Material bestätigt:
+  1. AC-2 — die Wahl liegt unter dem Maßstab und steht nicht in der Datei: AC-2
+     angepasst, Entscheidung oben.
+  2. AC-1 — Sonnet `max` war ausgelassen, obwohl die Wahl auf Opus fiel: nachgeholt.
+  3. AC-1 — der Tabelle je Lauf fehlten Tokens nach Art und Werkzeugaufrufe, Opus
+     `high` hatte keine Zeilen: Tabelle aus den Rohdaten neu erzeugt, Werkzeugaufrufe
+     aus den Sitzungsprotokollen.
+  4. Eine Kostenzahl falsch gerundet: behoben.
+  5. Die Fable-Antworten waren an Code-Zäunen erkennbar: teils behoben — das Skript
+     entfernt sie jetzt, die gelaufene Bewertung bleibt mit der Einschränkung oben.
+  6. Die Einstellungsdatei der Läufe stand auf einer Zeile: lesbar formatiert.
+- Acht Fehler im heutigen Kit, von den Modellen gefunden und am Code bestätigt — für
+  eine neue Aufgabe über `/coding-kit:add-feature` (eigene Freigabe):
+  - compare-template und deviation-analyst: Die gerenderte `CLAUDE.md` in `soll/` kann
+    als Anweisung geladen werden. Altlasten, die Git ignoriert, sind nicht als `ignored`
+    markiert, der Agent läse sie. `proposal` auch für `same`-Einträge trägt übergebene
+    Vorschläge neu ein. `since` zählt Funde ohne Eintrag stets als `new`. Der Hinweis
+    „in einer Zeile vor dem Bericht“ landet im Bericht. Der Hunk-Kopf nutzt `+a -d` mit
+    umgekehrter Richtung, und viele Zustände sind dem Agenten nicht erklärt.
+  - Modul rust: MODULE.md und CHANGELOG sagen, `just check` „fehle“ auf Intel-Macs
+    cargo-deny; es bricht dort ab.
+  - `tests/template-sync/compare.sh`: Der Kopf nennt unbenutzte Helfer, `registry`
+    fehlt.
