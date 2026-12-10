@@ -46,7 +46,7 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-09.
+Stand 2026-12-10.
 
 1. **[F-108](F-108-fehler-compare-template-und-rust-modul.md)** — Fehler im Template-Vergleich, zwei davon zu fremden Anweisungen und privaten Dateien; vor den ersten Vergleichen an echten Projekten und vor [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md).
 2. **[F-109](F-109-codeql-build-modus-je-sprache.md)** — klein: CodeQL scheitert in neuen Go-Projekten am Build-Modus.
@@ -108,8 +108,8 @@ Stand 2026-12-09.
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | DONE | 2026-12-10 |
 | [F-092](F-092-projekt-mit-template-vergleichen.md) | Projekt jederzeit vollständig mit dem aktuellen Template vergleichen | DONE | 2026-12-09 |
-| [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | DONE | 2026-12-09 |
 | [F-091](F-091-migrationsprotokoll-nach-jedem-abgleich.md) | Migrationsprotokoll und Kit-Vorschläge nach jedem Abgleich schreiben | DONE | 2026-12-04 |
 | [F-068](F-068-dokumentmodell-migration-verlustfrei.md) | Dokumentmodell-Migration verlustfrei und nachweisbar machen | DONE | 2026-12-03 |
 | [F-070](F-070-merge-klassen-und-hunk-rueckstellung.md) | Merge-Klassen korrigieren und einzelne Hunks zurückstellen | DONE | 2026-12-03 |

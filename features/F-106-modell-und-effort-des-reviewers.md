@@ -5,7 +5,7 @@ type: change
 status: DONE
 size: M
 created: 2026-12-08
-done: 2026-12-09
+done: 2026-12-10
 depends-on:
 superseded-by:
 ---
@@ -344,7 +344,7 @@ Erfüllt AC-3 bis AC-6; Randfall EC-5.
   - `tests/template-sync/compare.sh`: Der Kopf nennt unbenutzte Helfer, `registry`
     fehlt.
 
-### F-106b — fertig 2026-12-09
+### F-106b — fertig 2026-12-10
 
 **Umgesetzt:**
 - `agents/reviewer.md`: `model: opus` und `effort: xhigh` im Kopfblock, sonst
