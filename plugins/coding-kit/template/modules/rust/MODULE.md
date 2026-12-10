@@ -72,8 +72,12 @@ rules of this toolchain.
 
 - **Windows:** not tested yet. The kit tests the license gate with Windows paths, but
   not on Windows itself.
-- **Intel Macs:** cargo-deny publishes no binary for them, so `mise.lock` has no entry for
-  `macos-x64`, `lock-check` reports a gap there, and `just check` lacks cargo-deny.
+- **Intel Macs:** cargo-deny publishes no binary for them, and mise installs it only as
+  one, so `mise.lock` has no entry for `macos-x64` and `lock-check` reports a gap there.
+  Without cargo-deny, `just check` and `just audit` stop at `cargo deny`. Install it
+  there from source, as cargo-deny describes it, in the minor version of `mise.toml`:
+  `cargo install --locked cargo-deny --version '~X.Y'` (Cargo's `bin` directory must be
+  on `PATH`).
 - **Workspaces:** the recipes cover all members (`--workspace`), but the files are made
   for one package. For several crates, move `[lints]` to `[workspace.lints]` in the root
   `Cargo.toml` and give every member `[lints] workspace = true`; a virtual workspace also

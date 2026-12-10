@@ -2,10 +2,10 @@
 id: F-108
 title: Fehler in compare-template, im Rust-Modul und im Testkopf beheben
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-09
-done:
+done: 2026-12-10
 depends-on:
 superseded-by:
 ---
@@ -143,11 +143,14 @@ Subagents, Skills):
   Negativfall: Kein Zustand aus dem Kopfkommentar von `compare` fehlt im Agenten. —
   belegt: Abgleich per Skript gegen den Kopfkommentar von `compare`; die Hunk-Zeile in
   § Die Funde erklärt.
-- [ ] AC-7 — Gegeben ein Rust-Projekt auf einem Intel-Mac, dann sagt `MODULE.md`
+- [x] AC-7 — Gegeben ein Rust-Projekt auf einem Intel-Mac, dann sagt `MODULE.md`
   § Limits, dass `just check` dort an `cargo deny` abbricht, und wie man cargo-deny von
   Hand bekommt, so wie cargo-deny es selbst beschreibt. Der neue CHANGELOG-Eintrag stellt
   im Abschnitt `### Template` den Satz von 3.10.0 richtig; der Eintrag von 3.10.0 bleibt.
-  Negativfall: Das Rezept `check` bleibt, wie es ist.
+  Negativfall: Das Rezept `check` bleibt, wie es ist. — belegt: `MODULE.md` § Limits und
+  CHANGELOG 3.14.1 `### Template` gelesen; Weg von Hand nach der Doku von cargo-deny,
+  `--version '~X.Y'` nach der Doku von Cargo, mise bezieht cargo-deny nur über aqua
+  (`mise registry`); `justfile` unverändert.
 - [x] AC-8 — Gegeben `tests/template-sync/compare.sh`, dann nennt ihr Kopf genau die
   Helfer aus `sync.sh`, die die Datei nutzt. — belegt: Kopf nennt `ts`, `tgit`, `put`,
   `registry`, `tree_sum`; Abgleich mit den Aufrufen in der Datei.
@@ -366,3 +369,22 @@ erzeugen.
   4. Nach einer Verdichtung gingen die Zeilen `note` still verloren; die
      Zusammenfassung sagt das jetzt.
 - EC-1 und EC-2 stehen nur im Text; die Probe hat sie nicht durchgespielt.
+
+### F-108c — fertig 2026-12-10
+
+**Umgesetzt:**
+- `template/modules/rust/MODULE.md` § Limits: Auf Intel-Macs brechen `just check` und
+  `just audit` an `cargo deny` ab, solange cargo-deny fehlt; der Weg von Hand ist
+  `cargo install --locked cargo-deny --version '~X.Y'` mit der Minor-Version aus
+  `mise.toml`.
+- CHANGELOG 3.14.1 `### Template` stellt den Hinweis von 3.10.0 richtig; der Eintrag
+  von 3.10.0 bleibt.
+
+**Entscheidungen:** Der Weg von Hand nennt die Minor-Version aus `mise.toml` als
+Anforderung (`~X.Y`) statt einer festen Version: Er passt so zu jedem Stand der Datei,
+ohne Versionsnummer im Text. `'~X.Y'` steht in Anführungszeichen, weil zsh `~` sonst als
+Home-Verzeichnis liest.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:** Unabhängiges Review: keine Befunde.

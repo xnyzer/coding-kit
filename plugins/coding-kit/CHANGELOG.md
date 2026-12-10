@@ -41,6 +41,15 @@ Fehler im Template-Vergleich behoben (F-108).
   die Einträge aus dem Bericht; nach einer Verdichtung kommen nur neu beschriebene
   Einträge als Vorschlag.
 
+### Template
+
+- **Modul `rust`** (`MODULE.md` § Limits): Auf Macs mit Intel-Chip bricht `just check`
+  an `cargo deny` ab, solange cargo-deny fehlt; ebenso `just audit`. Der Hinweis „Known
+  limitation“ von 3.10.0 sagte, `just check` fehle dort nur cargo-deny — das stimmte
+  nicht. `MODULE.md` nennt jetzt den Weg von Hand: cargo-deny aus dem Quelltext bauen,
+  `cargo install --locked cargo-deny --version '~X.Y'` mit der Minor-Version aus
+  `mise.toml`. Das Rezept `check` bleibt; in Projekten ändert sich keine Datei.
+
 ## 3.14.0 — 2026-12-10
 
 Der unabhängige Reviewer von step-done läuft jetzt fest auf Opus mit Effort `xhigh`,
