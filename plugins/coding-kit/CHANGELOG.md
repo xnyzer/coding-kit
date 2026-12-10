@@ -29,6 +29,17 @@ Fehler im Template-Vergleich behoben (F-108).
   Bericht keinen eigenen Eintrag bekommen, haben den Stand `-` statt `new` und zählen im
   Kopfblock nicht mehr mit; hatte ein solcher Fund im vorigen Bericht einen Eintrag, ist
   er `gone`. Bisher zählte jeder Vergleich alle unveränderten Dateien als neu.
+- **Agent `deviation-analyst`:** liest das Template unter `render/<Ziel>.render`, liest
+  keine Datei mit Zustand `ignored`, in keinem Bereich, und erkennt Funde ohne Eintrag am
+  Stand `-` statt an einer eigenen Liste. Eine Zeile `proposal` gibt er nur noch für
+  Einträge, die er im Lauf neu beschreibt: Ein Vorschlag, den man aus `proposals.md`
+  übergeben und gelöscht hat, kam bisher bei jedem Vergleich wieder. Fehlt ihm eine
+  Angabe, steht der Hinweis als Zeile `note` hinter dem Bericht statt darin. Neu erklärt
+  sind jeder Zustand des Vergleichs und die Zählung der Hunk-Zeile, die umgekehrt zur
+  Spalte Umfang zählt.
+- **compare-template:** nennt die Hinweise des Agenten in der Zusammenfassung und zählt
+  die Einträge aus dem Bericht; nach einer Verdichtung kommen nur neu beschriebene
+  Einträge als Vorschlag.
 
 ## 3.14.0 — 2026-12-10
 

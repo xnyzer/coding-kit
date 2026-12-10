@@ -98,38 +98,51 @@ Subagents, Skills):
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Projekt, wenn `compare` rechnet, dann liegt der Render im
+- [x] AC-1 — Gegeben ein Projekt, wenn `compare` rechnet, dann liegt der Render im
   Ordner `render/` statt `soll/`, jede Datei darin mit der Endung `.render`
   (`render/CLAUDE.md.render`, `render/.claude/settings.json.render`) und dem Inhalt des
   Renders; deviation-analyst liest das Template dort unter `render/<Ziel>.render`.
   Negativfall: Die Ausgabe enthält keine Datei namens `CLAUDE.md` oder `CLAUDE.local.md`
-  und in `render/` keine Datei ohne die Endung.
-- [ ] AC-2 — Gegeben eine Altlast (`removed`, `renamed`, `old-format`), die Git
+  und in `render/` keine Datei ohne die Endung. — belegt: Tests „render/ is the render …
+  with .render“ und „no CLAUDE.md or CLAUDE.local.md in the output“; Probe F-108b,
+  Lauf 2: Der Agent las `render/CODE_OF_CONDUCT.md.render`, keine Anweisungsdatei aus
+  `render/` wurde geladen.
+- [x] AC-2 — Gegeben eine Altlast (`removed`, `renamed`, `old-format`), die Git
   ignoriert, wenn `compare` rechnet, dann hat ihre Zeile den Zustand `ignored`, wie bei
   managed und seed; deviation-analyst liest die Projektfassung keines Funds mit Zustand
   `ignored`, in keinem Bereich. Negativfall: Dieselbe Altlast ohne Ignore-Regel behält
-  ihren Zustand.
-- [ ] AC-3 — Gegeben ein voriger Bericht mit einem Eintrag der Kategorie Lücke im
+  ihren Zustand. — belegt: Tests zu `.claude/instructions.md` mit Ignore-Regel, ohne und
+  hinter einem Symlink; Probe: Das Geheimwort der ignorierten Datei steht in keinem
+  Sitzungsprotokoll.
+- [x] AC-3 — Gegeben ein voriger Bericht mit einem Eintrag der Kategorie Lücke im
   Template oder Fehler im Kit, den deviation-analyst wörtlich übernimmt (`same`), dann
   gibt er dafür keine Zeile `proposal` — nur für Einträge, die er in diesem Lauf neu
   schreibt. Die Kontext-Recovery von compare-template folgt derselben Regel.
   Negativfall: Ein Vorschlag, den der Nutzer übergeben und aus `proposals.md` gelöscht
-  hat, kommt beim nächsten Vergleich nicht wieder.
-- [ ] AC-4 — Gegeben ein Vergleich, wenn ein Fund keinen Eintrag bekommt (Zustand ohne
+  hat, kommt beim nächsten Vergleich nicht wieder. — belegt: Probe, Lauf 2 nach dem
+  Löschen aus `proposals.md`: keine Zeile `proposal`, kein neuer Eintrag;
+  Kontext-Recovery gelesen.
+- [x] AC-4 — Gegeben ein Vergleich, wenn ein Fund keinen Eintrag bekommt (Zustand ohne
   Abstand, managed Datei mit Hunks, Seed-Datei mit `differs` oder `ignored`, die Zeilen
   von Vertrag und Registry ohne Abstand), dann ist sein Stand `-`, mit `--previous`
   `gone`, wenn der vorige Bericht seinen Schlüssel hat; Funde mit Eintrag bekommen
   `same`, `changed` oder `new` wie bisher. Kopfblock und Ausgabe zählen `-` nicht;
   deviation-analyst erkennt Funde ohne Eintrag am Stand `-` statt an einer eigenen
   Liste. Negativfall: Ein zweiter Vergleich ohne Änderung am Projekt, gegen einen
-  Bericht mit den Kommentarzeilen des ersten, zählt `new 0`.
-- [ ] AC-5 — Gegeben deviation-analyst fehlt eine Angabe des Auftrags, dann steht der
+  Bericht mit den Kommentarzeilen des ersten, zählt `new 0`. — belegt: Test „compare
+  again: every entry is same, nothing new or gone“ und die Prüfungen zum Stand; Probe:
+  `since: new 4`, dann `new 2, same 4`.
+- [x] AC-5 — Gegeben deviation-analyst fehlt eine Angabe des Auftrags, dann steht der
   Hinweis als Zeile `note:` nach `<!-- end of report -->`, und compare-template nennt
-  ihn in der Zusammenfassung. Negativfall: Der Bericht enthält ihn nicht.
-- [ ] AC-6 — Gegeben deviation-analyst liest einen Fund, dann erklärt ihm sein Text jeden
+  ihn in der Zusammenfassung. Negativfall: Der Bericht enthält ihn nicht. — belegt:
+  Probe, Lauf 3c: `note:` hinter dem Ende-Marker, nicht im Bericht; die Zusammenfassung
+  nannte die Hinweise (Lauf 1) bzw. keine (Lauf 2).
+- [x] AC-6 — Gegeben deviation-analyst liest einen Fund, dann erklärt ihm sein Text jeden
   Zustand, den `compare` ausgeben kann, und dass `+a` in der Zeile `hunk <n> <+a -d>` die
   Zeilen des Templates zählt — umgekehrt wie die Spalte Umfang, die für den Eintrag gilt.
-  Negativfall: Kein Zustand aus dem Kopfkommentar von `compare` fehlt im Agenten.
+  Negativfall: Kein Zustand aus dem Kopfkommentar von `compare` fehlt im Agenten. —
+  belegt: Abgleich per Skript gegen den Kopfkommentar von `compare`; die Hunk-Zeile in
+  § Die Funde erklärt.
 - [ ] AC-7 — Gegeben ein Rust-Projekt auf einem Intel-Mac, dann sagt `MODULE.md`
   § Limits, dass `just check` dort an `cargo deny` abbricht, und wie man cargo-deny von
   Hand bekommt, so wie cargo-deny es selbst beschreibt. Der neue CHANGELOG-Eintrag stellt
@@ -316,3 +329,40 @@ und die übersteht schon den Render nicht — er schneidet am ersten Null-Byte a
   2. Kein Test prüfte mehr `old-format` ohne Ignore-Regel: ergänzt.
 - Der Render liest Dateien nur als Text; das Template hat keine Binärdateien, heute
   also kein Fehler. Keine Aufgabe angelegt.
+
+### F-108b — fertig 2026-12-10
+
+**Umgesetzt:**
+- deviation-analyst: das Template unter `render/<Ziel>.render`; eine Liste aller Zustände
+  und die umgekehrte Zählung der Hunk-Zeile; Funde ohne Eintrag am Stand `-`, behobene an
+  `gone`; keine Datei lesen, deren Fund `ignored` ist, auch nicht über Zone, Fragment
+  oder Registry-Zeile; `proposal` nur für Einträge, die er im Lauf neu schreibt; `note`
+  hinter dem Bericht, nachdem er geprüft hat, ob alle sieben Angaben da sind.
+- compare-template: Antwortformat mit `note`; die Zusammenfassung zählt die Einträge aus
+  dem Bericht und nennt Stand und Hinweise; Kontext-Recovery nach EC-2, mit Hinweis,
+  wenn die Zeilen `note` verloren sind. README und CHANGELOG nachgezogen.
+- Probe mit `claude -p --plugin-dir` an einem Testprojekt aus dem Template — eine
+  Abweichung, die ein Protokoll als Lücke belegt, eine ignorierte Altlast mit Geheimwort:
+  zwei Läufe über compare-template (erster Vergleich; nach dem Löschen des Vorschlags und
+  einer managed Datei), drei Läufe des Agenten direkt; zusammen 2,17 USD.
+
+**Entscheidungen:** Fehlt die Antwortsprache, erschließt der Agent sie aus den globalen
+Regeln und meldet nichts; das bleibt sein Urteil.
+
+**Abweichung vom Plan:** Für AC-5 drei kurze Läufe des Agenten direkt statt nur zwei
+Sitzungen: Im Skill bekommt er immer alle Angaben, eine fehlende lässt sich nur so
+erzeugen.
+
+**Funde:**
+- Die Probe zeigte zwei Schwächen des neuen Texts, beide behoben: `note` auch für
+  „keiner“ (jetzt ausgenommen) und keine Prüfung, ob alle Angaben da sind.
+- Unabhängiges Review, vier Befunde, alle am Text bestätigt und behoben:
+  1. „Alle anderen Funde bekommen einen Eintrag“ schloss `gone` nicht aus.
+  2. Über eine Registry-Zeile zu einer ignorierten Datei hätte der Agent sie lesen
+     dürfen; ebenso über Zone oder Fragment — jetzt ausgeschlossen.
+  3. `.claude/instructions.md` mit `ignored` ist eindeutig das alte Format; „offen, ob
+     entfernt oder umbenannt“ war dort falsch (so auch in Lauf 1). EC-5 gilt nur für
+     die übrigen Altlasten.
+  4. Nach einer Verdichtung gingen die Zeilen `note` still verloren; die
+     Zusammenfassung sagt das jetzt.
+- EC-1 und EC-2 stehen nur im Text; die Probe hat sie nicht durchgespielt.

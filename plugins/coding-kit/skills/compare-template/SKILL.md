@@ -1,6 +1,6 @@
 ---
 name: compare-template
-description: Projekt vollständig mit dem aktuellen Template vergleichen — unabhängig von Snapshot, Basis und früheren Läufen — und den Bericht private/template-migration/comparison.md schreiben, den jeder Vergleich ersetzt. Jede Abweichung steht dort mit Ort, Art, Umfang, Grund samt Herkunft und Kategorie (Projekt-Besonderheit, Lücke im Template, zurückgestellt, Fehler im Kit, offen), getrennt davon die Konkretisierungen und was seit dem vorigen Vergleich behoben ist. Rechnet per template-sync.sh compare, lässt die Funde vom nur lesenden Agenten deviation-analyst beschreiben, übernimmt unveränderte Einträge aus dem vorigen Bericht und gibt belegte Lücken im Template und Fehler im Kit an propose-to-template. Schreibt nur den Bericht und neue Einträge in proposals.md, ändert sonst nichts am Projekt und empfiehlt nichts. Claude startet ihn nach einem ausdrücklichen Ja am Ende eines Laufs von /coding-kit:update-conventions oder wenn der Nutzer ausdrücklich einen vollständigen Vergleich mit dem Template verlangt — nie von sich aus.
+description: Projekt vollständig mit dem aktuellen Template vergleichen — unabhängig von Snapshot, Basis und früheren Läufen — und den Bericht private/template-migration/comparison.md schreiben, den jeder Vergleich ersetzt. Jede Abweichung steht dort mit Ort, Art, Umfang, Grund samt Herkunft und Kategorie (Projekt-Besonderheit, Lücke im Template, zurückgestellt, Fehler im Kit, offen), getrennt davon die Konkretisierungen und was seit dem vorigen Vergleich behoben ist. Rechnet per template-sync.sh compare, lässt die Funde vom nur lesenden Agenten deviation-analyst beschreiben, übernimmt unveränderte Einträge aus dem vorigen Bericht und gibt neu beschriebene Lücken im Template und Fehler im Kit an propose-to-template. Schreibt nur den Bericht und neue Einträge in proposals.md, ändert sonst nichts am Projekt und empfiehlt nichts. Claude startet ihn nach einem ausdrücklichen Ja am Ende eines Laufs von /coding-kit:update-conventions oder wenn der Nutzer ausdrücklich einen vollständigen Vergleich mit dem Template verlangt — nie von sich aus.
 disable-model-invocation: false
 user-invocable: false
 ---
@@ -47,9 +47,16 @@ Nach einer Verdichtung des Kontexts: Der Vergleich ist deterministisch.
   `private/template-migration/.compare.*` von vorher löschen und ab Schritt 1 neu.
 - Steht er schon da (Datum von heute, im Kopfblock `run-log` dieses Laufs bzw. `-`): nur
   Schritt 5 nachholen — propose-to-template trägt nichts doppelt ein. Die Belege kommen
-  aus dem Arbeitsordner; ist er schon gelöscht, Schritte 1 und 2 erneut, ohne Agent.
-  Fehlen die Zeilen `proposal` der Antwort, sie aus dem Bericht gewinnen: Ein Vorschlag
-  ist jeder Eintrag der Kategorie Lücke im Template oder Fehler im Kit.
+  aus dem Arbeitsordner; ist er schon gelöscht, sind die Vorschläge schon eingetragen
+  (Schritt 5 löscht ihn erst danach): nur noch die Zusammenfassung. Fehlen die Zeilen
+  `proposal` der Antwort, sie aus dem Bericht gewinnen: Ein Vorschlag ist jeder Eintrag
+  der Kategorie Lücke im Template oder Fehler im Kit, dessen Fund in
+  `<work>/out/findings.tsv` den Stand `new` oder `changed` hat. Ein offener Eintrag, den
+  der Agent nach einem neuen Protokoll umgeschrieben hat, bleibt dabei ohne Vorschlag; er
+  steht im Bericht. Die Zeilen `note` stehen nur in der Antwort des Agenten: Fehlen sie,
+  sagt die Zusammenfassung, dass seine Hinweise nicht mehr vorliegen. Die Titel der
+  Kit-Vorschläge dieses Laufs stehen in `proposals.md` (Datum von heute, Quelle
+  `compare-template`).
 
 ## 1. Arbeitsordner, Antworten, Registry
 
@@ -82,7 +89,7 @@ wenn es den Bericht schon gibt.
 - Verweigert das Skript (Meldung auf stderr): die Meldung zeigen, `<work>` löschen,
   enden.
 - Die Zeile `report … not-ignored` → enden wie bei der Vorbedingung (§ 0).
-- Die Zeilen `previous`, `count` und `since` für die Zusammenfassung behalten.
+- Die Zeilen `previous` und `since` für die Zusammenfassung behalten.
 
 Was das Skript ausgibt und schreibt, steht in seinem Kopfkommentar (`compare`); der
 Skill rechnet nichts davon selbst nach.
@@ -104,9 +111,10 @@ Auftrag enthält nur diese Angaben, als aufgelöste Pfade:
 - Antwortsprache
 
 Die Antwort des Agenten: der Text des Berichts, dann die Zeile `<!-- end of report -->`,
-dann je Kit-Vorschlag eine Zeile `proposal`. Fehlt `<!-- end of report -->`, ist die
-Antwort unvollständig: nichts schreiben, den Agenten einmal neu starten; scheitert er
-wieder, das sagen, `<work>` löschen, enden.
+dann je Kit-Vorschlag eine Zeile `proposal` — nur für Einträge, die er in diesem Lauf
+neu beschrieben hat — und je fehlender Angabe des Auftrags eine Zeile `note`. Fehlt
+`<!-- end of report -->`, ist die Antwort unvollständig: nichts schreiben, den Agenten
+einmal neu starten; scheitert er wieder, das sagen, `<work>` löschen, enden.
 
 ## 4. Bericht schreiben
 
@@ -134,10 +142,11 @@ wieder, das sagen, `<work>` löschen, enden.
    projekteigenen Datei ihr Aufbau. Ein Fund, der dort schon steht, kommt nicht noch
    einmal (propose-to-template § 4a).
 2. `<work>` löschen.
-3. **Zusammenfassung** im Chat, in der Antwortsprache: die Zahl der Funde je Art (die
-   `count`-Zeilen, ohne die Zustände, die keinen Eintrag bekommen), die Zahl der Einträge
-   je Kategorie — selbst aus dem Bericht gezählt —, was seit dem vorigen Vergleich behoben
-   ist (der letzte Abschnitt des Berichts) und von wann der vorige ist (`previous`) — beim
+3. **Zusammenfassung** im Chat, in der Antwortsprache: die Zahl der Einträge je
+   Abschnitt des Berichts (die Art der Funde) und je Kategorie — beides selbst aus dem
+   Bericht gezählt —, wie viele davon neu, geändert und unverändert sind (die
+   `since`-Zeilen `new`, `changed`, `same`), was seit dem vorigen Vergleich behoben ist
+   (der letzte Abschnitt des Berichts) und von wann der vorige ist (`previous`) — beim
    ersten Vergleich das sagen —, die Kit-Vorschläge mit Titel (eingetragen oder schon da),
-   Einträge ohne Kommentarzeile (Schritt 4) und der Pfad des Berichts. Keine
-   Empfehlungen.
+   die Hinweise des Agenten (Zeilen `note`), Einträge ohne Kommentarzeile (Schritt 4) und
+   der Pfad des Berichts. Keine Empfehlungen.
