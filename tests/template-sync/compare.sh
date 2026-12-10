@@ -1,6 +1,6 @@
 # compare cases for tests/template-sync/run.sh — sourced, uses its helpers and those of
-# sync.sh (ts, tgit, put, line_in, file_is, tree_sum). template-sync.sh compare (F-092):
-# a project against a fresh render of the bundled template, without snapshot or merge.
+# sync.sh (ts, tgit, put, registry, tree_sum). template-sync.sh compare (F-092, F-108): a
+# project against a fresh render of the bundled template, without snapshot or merge.
 
 # cp_project NAME — $TMP/NAME rendered from the template (python, public) with its answers
 # and the stamp 3.0.0 below .claude/, a git work tree without a commit; the render alone
@@ -49,10 +49,25 @@ cp_since() {
     END { exit !(n == 1 && ok) }' "$TMP/$1/findings.tsv"
 }
 
-# cp_all NAME FIELD VALUE — every line has VALUE in FIELD (and there are lines).
+# cp_all NAME FIELD VALUE… — every line has one of the VALUEs in FIELD (and there are
+# lines).
 cp_all() {
-  [ -s "$TMP/$1/findings.tsv" ] \
-    && awk -F'\t' -v f="$2" -v v="$3" '$f != v { bad = 1 } END { exit bad }' "$TMP/$1/findings.tsv"
+  ca_name=$1 ca_field=$2
+  shift 2
+  [ -s "$TMP/$ca_name/findings.tsv" ] \
+    && awk -F'\t' -v f="$ca_field" -v vs=" $* " '
+      index(vs, " " $f " ") == 0 { bad = 1 } END { exit bad }' "$TMP/$ca_name/findings.tsv"
+}
+
+# cp_report NAME [KEY] — a previous report from the findings of $TMP/NAME: a header
+# block, then an entry with its comment line per finding that gets one (since not -),
+# except KEY, whose entry lacks the line.
+cp_report() {
+  printf '%s\n' --- 'date: 2026-12-01' 'kit-version: 3.13.0' --- '' '## Managed Dateien'
+  awk -F'\t' -v skip="${2:-}" '
+    $9 == "-" || $9 == "gone" { next }
+    { print "### " $2 " " $3 }
+    $7 != skip { print "<!-- finding " $7 " " $8 " -->" }' "$TMP/$1/findings.tsv"
 }
 
 # cp_header NAME LINE — the header block of $TMP/NAME has LINE.
@@ -85,7 +100,8 @@ run_compare_cases() {
   # (a managed and a seed file — they hold private notes below).
   cp_project cp
   rm "$TMP/cp/docs/adr/0000-template.md"
-  printf '%s\n' /.claude/skills/README.md /docs/notes.md >> "$TMP/cp/.git/info/exclude"
+  printf '%s\n' /.claude/skills/README.md /docs/notes.md /.claude/instructions.md \
+    >> "$TMP/cp/.git/info/exclude"
   tgit "$TMP/cp" add -A
   tgit "$TMP/cp" commit -q -m init
   cp_commit=$(tgit "$TMP/cp" rev-parse --short HEAD)
@@ -111,11 +127,12 @@ run_compare_cases() {
   cp_edit "$TMP/cp/CODING-STANDARDS.md" '{ print } /^<!-- module:coding-standards -->$/ {
     print "<!-- fragment:own-rules -->"; print "Own rule."; print "<!-- /fragment:own-rules -->"
   }'
-  # Leftovers: a target of the table of removed targets, an old format, files of the
-  # project's own in folders of managed targets — and files the template expects there
-  # or that live in seed folders, the root or the contract files.
+  # Leftovers: a target of the table of removed targets, an old format git ignores (it
+  # holds private notes), files of the project's own in folders of managed targets — and
+  # files the template expects there or that live in seed folders, the root or the
+  # contract files.
   printf '# Progress\n' > "$TMP/cp/PROGRESS.md"
-  printf 'old instructions\n' > "$TMP/cp/.claude/instructions.md"
+  printf 'secret-legacy-xyz\n' > "$TMP/cp/.claude/instructions.md"
   printf 'name: release\n' > "$TMP/cp/.github/workflows/release.yml"
   printf 'echo own\n' > "$TMP/cp/scripts/own.sh"
   printf '# F-001\n' > "$TMP/cp/features/F-001-demo.md"
@@ -183,11 +200,18 @@ run_compare_cases() {
   check "compare: its block" test -f "$TMP/cpo/zones/fragment/own-rules.project"
   check "compare: a fragment the template has as well" \
     cp_finding cpo slot CODING-STANDARDS.md fragment:python identical - none
-  check "compare: soll/ is the render with the seed files" diff -r "$TMP/cp.render" "$TMP/cpo/soll"
+  # The render with every file named NAME.render, as compare leaves it.
+  cp -R "$TMP/cp.render" "$TMP/cp.render-sfx"
+  find "$TMP/cp.render-sfx" -type f -exec sh -c 'for f do mv "$f" "$f.render"; done' sh {} +
+  check "compare: render/ is the render with the seed files, each file with .render" \
+    diff -r "$TMP/cp.render-sfx" "$TMP/cpo/render"
+  check "compare: no CLAUDE.md or CLAUDE.local.md in the output" \
+    eval '! find "$TMP/cpo" \( -name CLAUDE.md -o -name CLAUDE.local.md \) | grep -q .'
+  refute "compare: no soll/ any more" test -e "$TMP/cpo/soll"
   check "compare: a target of the table of removed targets, whatever the stamp" \
     cp_finding cpo legacy PROGRESS.md - removed - none
-  check "compare: the old instructions file" \
-    cp_finding cpo legacy .claude/instructions.md - old-format - none
+  check "compare: an old instructions file git ignores is ignored" \
+    cp_finding cpo legacy .claude/instructions.md - ignored - none
   check "compare: a second workflow is the project's own" \
     cp_finding cpo legacy .github/workflows/release.yml - own - none
   check "compare: a script of the project's own" cp_finding cpo legacy scripts/own.sh - own - none
@@ -212,7 +236,26 @@ run_compare_cases() {
   check "compare: every finding has key, checksum and since" \
     awk -F'\t' 'NF != 9 || $7 == "" || $8 !~ /^[0-9]+$/ { bad = 1 } END { exit bad }' \
     "$TMP/cpo/findings.tsv"
-  check "compare: without --previous every finding is new" cp_all cpo 9 new
+  check "compare: without --previous every finding is new or without an entry" \
+    cp_all cpo 9 new -
+  check "compare: a finding with an entry is new" cp_since cpo managed:docs/adr/README.md new
+  check "compare: an unchanged finding gets no entry" cp_since cpo seed:LICENSE -
+  check "compare: a managed file with hunks gets no entry" cp_since cpo managed:CONTRIBUTING.md -
+  check "compare: its hunk does" cp_since cpo "$(cp_key cpo managed CONTRIBUTING.md hunk:1)" new
+  check "compare: a managed copy git ignores has no hunks and gets an entry" \
+    cp_since cpo managed:.claude/skills/README.md new
+  check "compare: a seed file that differs gets no entry" cp_since cpo seed:README.md -
+  check "compare: its differing zone does" \
+    cp_since cpo 'seed:README.md#section:readme-getting-started' new
+  check "compare: a fragment the template has as well gets no entry" \
+    cp_since cpo 'slot:CODING-STANDARDS.md#fragment:python' -
+  check "compare: a stamp that differs gets an entry" cp_since cpo contract:-#stamp new
+  check "compare: detect covered gets no entry" cp_since cpo contract:-#detect:module:python -
+  check "compare: lock-check platforms set gets no entry" cp_since cpo contract:-#lock-check:platforms -
+  check "compare: the host gets no entry" cp_since cpo contract:-#host -
+  check "compare: an unregistered deviation gets an entry" cp_since cpo registry:CONTRIBUTING.md new
+  check "compare: a leftover git ignores gets an entry" cp_since cpo legacy:.claude/instructions.md new
+  refute "compare: since does not count -" grep -q "$(printf '^since\t-\t')" "$TMP/cpo.out"
   check "compare: the key of a file" test "$(cp_key cpo managed CONTRIBUTING.md -)" = managed:CONTRIBUTING.md
   check "compare: the key of a hunk holds no number" \
     eval 'case $(cp_key cpo managed CONTRIBUTING.md hunk:1) in
@@ -243,6 +286,15 @@ run_compare_cases() {
   cp_porcelain "$TMP/cp" > "$TMP/cp.porcelain2"
   check "compare: git status of the project stays as it was" \
     cmp -s "$TMP/cp.porcelain" "$TMP/cp.porcelain2"
+
+  # --- the same project again, against the report of the first run (AC-4 of F-108) ---
+  cp_report cpo > "$TMP/cp.prev0.md"
+  check "compare against its own report runs" \
+    eval 'ts compare --previous "$TMP/cp.prev0.md" "$TEMPLATE" "$TMP/cp" "$TMP/cpo2" > "$TMP/cpo2.out"'
+  check "compare again: every entry is same, nothing new or gone" cp_all cpo2 9 same -
+  refute "compare again: no since line for new" grep -q "$(printf '^since\tnew\t')" "$TMP/cpo2.out"
+  check "compare again: the header counts the entries as same" \
+    eval 'sed -n "2,/^---\$/p" "$TMP/cpo2/header.md" | grep -q "^since: same [0-9]*\$"'
 
   # --- a registry stand-in, an adapt marker in a zone, the protocol of a run ---------
   # A copy of the template whose README zone carries an adapt marker.
@@ -291,14 +343,12 @@ run_compare_cases() {
   # A report of the first run with a comment line per entry, except one entry (its
   # finding counts as new), and an entry the project no longer has.
   {
-    printf '%s\n' --- 'date: 2026-12-01' 'kit-version: 3.13.0' --- '' '## Managed Dateien'
-    awk -F'\t' '
-      { print "- " $2 " " $3 }
-      !($1 == "managed" && $2 == "AI-DISCLOSURE.md" && $3 == "-") { print "  <!-- finding " $7 " " $8 " -->" }
-      END { print "- gone"; print "<!-- finding managed:GONE.md 1 -->" }' "$TMP/cpo/findings.tsv"
+    cp_report cpo legacy:PROGRESS.md
+    printf '%s\n' '### GONE.md' '<!-- finding managed:GONE.md 1 -->'
   } > "$TMP/cp.prev.md"
   cp_ec_old=$(cp_key cpo managed .editorconfig hunk:1)
   cp_sec_hunk=$(cp_key cpo managed SECURITY.md hunk:1)
+  cp_contrib_hunk=$(cp_key cpo managed CONTRIBUTING.md hunk:1)
   # A new hunk before the old one, two deviations taken back, a new own file, a row
   # for a deviation.
   cp_edit "$TMP/cp/.editorconfig" 'NR == 1 { print "# top rule" } { print }'
@@ -311,11 +361,13 @@ run_compare_cases() {
     eval 'ts compare --previous "$TMP/cp.prev.md" \
       --registry "$TMP/cp.reg2/.claude/convention-overrides.md" \
       "$TEMPLATE" "$TMP/cp" "$TMP/cpv" > "$TMP/cpv.out"'
-  check "compare --previous: an unchanged finding is same" cp_since cpv seed:LICENSE same
+  check "compare --previous: a finding without an entry stays -" cp_since cpv seed:LICENSE -
+  check "compare --previous: an unchanged entry is same" \
+    cp_since cpv managed:docs/adr/0000-template.md same
   check "compare --previous: an unchanged zone is same" \
     cp_since cpv 'seed:README.md#section:readme-getting-started' same
-  check "compare --previous: a new row makes a finding changed" \
-    cp_since cpv managed:CONTRIBUTING.md changed
+  check "compare --previous: a new row makes a hunk changed" \
+    cp_since cpv "$cp_contrib_hunk" changed
   check "compare --previous: a hunk stays same behind a new hunk" \
     cp_since cpv "$cp_ec_old" same hunk:2
   check "compare --previous: the new hunk is new" \
@@ -331,20 +383,26 @@ run_compare_cases() {
     cp_since cpv registry:SECURITY.md gone
   check "compare --previous: a key only the previous report has is gone" \
     cp_since cpv managed:GONE.md gone
+  check "compare --previous: a restored target loses its entry and is gone" \
+    cp_since cpv managed:docs/adr/README.md gone
+  check "compare --previous: and keeps its line with its state" \
+    cp_finding cpv managed docs/adr/README.md - unchanged - none
+  check "compare --previous: an unregistered deviation that got a row is gone" \
+    cp_since cpv registry:CONTRIBUTING.md gone
   check "compare --previous: an entry without its comment line counts as new" \
-    cp_since cpv managed:AI-DISCLOSURE.md new
+    cp_since cpv legacy:PROGRESS.md new
   check "compare --previous: the date in the header" cp_header cpv 'previous: 2026-12-01'
   check "compare --previous: the date on stdout" \
     grep -qxF "$(printf 'previous\t2026-12-01')" "$TMP/cpv.out"
   check "compare --previous: the numbers by since on stdout" \
-    grep -qxF "$(printf 'since\tgone\t4')" "$TMP/cpv.out"
+    grep -qxF "$(printf 'since\tgone\t6')" "$TMP/cpv.out"
   # A report written by hand: no comment lines, and one whose key holds a tab.
   printf '%s\n' '# Report written by hand' '- CONTRIBUTING.md deviates' \
     "$(printf '<!-- finding a\tb 1 -->')" > "$TMP/cp.hand.md"
   check "compare --previous without comment lines runs" \
     eval 'ts compare --previous "$TMP/cp.hand.md" "$TEMPLATE" "$TMP/cp" "$TMP/cph" > /dev/null'
-  check "compare --previous: without comment lines every finding is new, none gone" \
-    cp_all cph 9 new
+  check "compare --previous: without comment lines every entry is new, none gone" \
+    cp_all cph 9 new -
   check "compare --previous: a report without date" cp_header cph 'previous: unknown'
   refute "compare --previous needs a file" \
     ts compare --previous "$TMP/none.md" "$TEMPLATE" "$TMP/cp" "$TMP/cpn2"
@@ -386,9 +444,11 @@ run_compare_cases() {
     eval '! cut -f4 "$TMP/cpn-o/findings.tsv" | grep -qx own'
 
   # --- a clean work tree without a rule for private/ ----------------------------------
+  # The old instructions file is committed here: git does not ignore it.
   put cpc/README.md '# Mine\n'
   mkdir -p "$TMP/cpc/.claude"
   cp "$TMP/cpn.answers" "$TMP/cpc/.claude/template-answers"
+  printf 'old instructions\n' > "$TMP/cpc/.claude/instructions.md"
   tgit "$TMP/cpc" init -q
   tgit "$TMP/cpc" add -A
   tgit "$TMP/cpc" commit -q -m init
@@ -397,4 +457,18 @@ run_compare_cases() {
   check "compare: a clean commit" cp_header cpc-o "commit: $(tgit "$TMP/cpc" rev-parse --short HEAD)"
   check "compare: without a rule the report is not ignored" \
     grep -qxF "$(printf 'report\tprivate/template-migration/comparison.md\tnot-ignored')" "$TMP/cpc-o.out"
+  check "compare: an old instructions file git does not ignore is old-format" \
+    cp_finding cpc-o legacy .claude/instructions.md - old-format - none
+
+  # --- a leftover git cannot judge: .claude/ is a symbolic link (F-108) ---------------
+  put cps/README.md '# Mine\n'
+  mkdir -p "$TMP/cps/real"
+  cp "$TMP/cpn.answers" "$TMP/cps/real/template-answers"
+  printf 'private notes\n' > "$TMP/cps/real/instructions.md"
+  ln -s real "$TMP/cps/.claude"
+  tgit "$TMP/cps" init -q
+  refute "compare: a leftover git cannot judge stops the comparison" \
+    eval 'ts compare "$TEMPLATE" "$TMP/cps" "$TMP/cps-o" > /dev/null 2> "$TMP/cps-o.err"'
+  check "compare: the message names check-ignore" grep -q 'check-ignore failed' "$TMP/cps-o.err"
+  refute "compare: nothing written when git cannot judge a leftover" test -e "$TMP/cps-o"
 }

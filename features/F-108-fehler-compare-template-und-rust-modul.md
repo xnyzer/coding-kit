@@ -2,7 +2,7 @@
 id: F-108
 title: Fehler in compare-template, im Rust-Modul und im Testkopf beheben
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-09
 done:
@@ -135,8 +135,9 @@ Subagents, Skills):
   Hand bekommt, so wie cargo-deny es selbst beschreibt. Der neue CHANGELOG-Eintrag stellt
   im Abschnitt `### Template` den Satz von 3.10.0 richtig; der Eintrag von 3.10.0 bleibt.
   Negativfall: Das Rezept `check` bleibt, wie es ist.
-- [ ] AC-8 — Gegeben `tests/template-sync/compare.sh`, dann nennt ihr Kopf genau die
-  Helfer aus `sync.sh`, die die Datei nutzt.
+- [x] AC-8 — Gegeben `tests/template-sync/compare.sh`, dann nennt ihr Kopf genau die
+  Helfer aus `sync.sh`, die die Datei nutzt. — belegt: Kopf nennt `ts`, `tgit`, `put`,
+  `registry`, `tree_sum`; Abgleich mit den Aufrufen in der Datei.
 
 ### Randfälle
 
@@ -276,3 +277,42 @@ Erfüllt AC-7.
 - CHANGELOG 3.14.1 unter `### Template`: stellt den Satz aus 3.10.0 richtig; der Eintrag
   von 3.10.0 bleibt.
 - Veröffentlicht wird 3.14.1 erst nach F-108c, nach Freigabe.
+
+## Verlauf
+
+### F-108a — fertig 2026-12-10
+
+**Umgesetzt:**
+- `compare` rendert nach `render/`; nachdem `status`, `zones` und `hunks` gelesen haben,
+  bekommt jede Datei dort die Endung `.render`, bevor die Ausgabe nach OUT geht.
+- Altlasten laufen über den neuen Helfer `legacy_line`: Ignoriert Git die Datei, ist ihr
+  Zustand `ignored`, und nichts von ihr geht in die Prüfsumme; kann Git das nicht
+  beurteilen, bricht der Vergleich ab wie in `ignored_targets`.
+- `compare_since` entscheidet je Fund, ob er einen eigenen Eintrag bekommt; ohne Eintrag
+  ist der Stand `-`, mit Schlüssel im vorigen Bericht `gone`. Kopfblock und Ausgabe
+  zählen `-` nicht.
+- Tests in `tests/template-sync/compare.sh`: `render/` mit Endung und ohne `CLAUDE.md`;
+  `.claude/instructions.md` mit Ignore-Regel, ohne und hinter einem Symlink; der Stand
+  je Art von Fund; ein zweiter Vergleich gegen den eigenen Bericht (nur `same` und `-`);
+  `gone` für verlorene Einträge. Testkopf nachgezogen. Version 3.14.1.
+
+**Entscheidungen:**
+- Die Liste der Funde ohne Eintrag kommt wörtlich aus deviation-analyst, auch wo sie eng
+  ist (`host` nur mit `host` und `host:remote`): F-108 ändert, wo das entschieden wird,
+  nicht was.
+- AC-1, AC-2 und AC-4 bleiben bis F-108b offen: Ihr Teil im Skript ist mit den Tests
+  belegt, der des Agenten nicht.
+
+**Abweichung vom Plan:** EC-3 ohne Test, am Code begründet: `status` und `hunks`
+vergleichen dieselben normalisierten Fassungen; ohne Hunk bliebe nur eine Binärdatei,
+und die übersteht schon den Render nicht — er schneidet am ersten Null-Byte ab.
+`compare_since` prüft trotzdem die tatsächlichen Hunks.
+
+**Funde:**
+- Unabhängiges Review, zwei Befunde, beide am Code bestätigt und behoben:
+  1. Ein Fehler von `git check-ignore` (etwa hinter einem Symlink) galt als „nicht
+     ignoriert“ — schon vor F-108 so. Jetzt bricht der Vergleich ab, mit Test. Die
+     übrigen Aufrufe im Skript schließen sicher: Ein Fehler führt dort zu `not-ignored`.
+  2. Kein Test prüfte mehr `old-format` ohne Ignore-Regel: ergänzt.
+- Der Render liest Dateien nur als Text; das Template hat keine Binärdateien, heute
+  also kein Fehler. Keine Aufgabe angelegt.

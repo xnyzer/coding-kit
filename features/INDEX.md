@@ -101,7 +101,7 @@ Stand 2026-12-10.
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
-| [F-108](F-108-fehler-compare-template-und-rust-modul.md) | Fehler in compare-template, im Rust-Modul und im Testkopf beheben | PLANNED |  |
+| [F-108](F-108-fehler-compare-template-und-rust-modul.md) | Fehler in compare-template, im Rust-Modul und im Testkopf beheben | IN-PROGRESS |  |
 | [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | BACKLOG |  |

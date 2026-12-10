@@ -15,6 +15,21 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.14.1 — unveröffentlicht
+
+Fehler im Template-Vergleich behoben (F-108).
+
+- **`template-sync.sh compare`:** Das gerenderte Template liegt in der Ausgabe unter
+  `render/` statt `soll/`, jede Datei mit der Endung `.render`. Der Arbeitsordner des
+  Vergleichs liegt im Projekt; eine `CLAUDE.md` darin hätte Claude Code als Anweisung
+  laden können, sobald der Agent dort liest. Eine Altlast, die Git ignoriert, hat jetzt
+  den Zustand `ignored` wie andere ignorierte Dateien, statt `removed`, `renamed` oder
+  `old-format`; kann Git das nicht beurteilen (etwa hinter einem symbolischen Link),
+  bricht der Vergleich ab, statt die Datei als nicht ignoriert zu führen. Funde, die im
+  Bericht keinen eigenen Eintrag bekommen, haben den Stand `-` statt `new` und zählen im
+  Kopfblock nicht mehr mit; hatte ein solcher Fund im vorigen Bericht einen Eintrag, ist
+  er `gone`. Bisher zählte jeder Vergleich alle unveränderten Dateien als neu.
+
 ## 3.14.0 — 2026-12-10
 
 Der unabhängige Reviewer von step-done läuft jetzt fest auf Opus mit Effort `xhigh`,

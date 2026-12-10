@@ -164,7 +164,9 @@
 #       PROJECT against a fresh render of TEMPLATE for its answers, without snapshot,
 #       base or merge. render --seeds, status --base, hunks, zones, lock-check, detect
 #       and host do the work, each in a subshell of its own. Writes into OUT (missing or
-#       empty) only when all of them worked: soll/ (the render), findings.tsv, header.md,
+#       empty) only when all of them worked: render/ (the render, every file with the
+#       suffix .render — inside a project a CLAUDE.md, skill or rule of the template
+#       would otherwise take effect when an agent reads it), findings.tsv, header.md,
 #       hunks/<target>.hunks per managed target that extends or deviates (the hunks of
 #       hunks from the project's copy to the render: - lines are the project's, + lines
 #       the template's), zones/<kind>/<name>.<project|template> (the blocks zones writes,
@@ -191,6 +193,8 @@
 #       a folder of a managed target that is no target, no contract file below .claude/
 #       and none the template has the project put there: feature files
 #       (features/F-NNN-*.md) and ADRs (docs/adr/NNNN-*.md). Own files need a work tree.
+#       ignored instead of removed, renamed or old-format when git ignores the file (it
+#       may hold private content).
 #       contract — target -: part stamp, state current, differs (from the kit version)
 #       or none; part lock-check, state no-mise-toml (lock-check refuses such a
 #       project), else per line of lock-check part lock-check:platforms (set or
@@ -212,10 +216,17 @@
 #       <checksum>: cksum over key, state, count, registry kind, the Files row that
 #       matches the target, and the content of the finding (its hunks or changed lines,
 #       its blocks, the file of a leftover git does not ignore, its row or line).
-#       <since>: new without --previous; with it, same (key and checksum stand in the
-#       previous report), changed (the key does, with another checksum) or new; a key
-#       only FILE has gets a line of its own, every field - but key and checksum, since
-#       gone. FILE is the previous comparison.md: only its lines
+#       <since>: - for a finding that gets no entry in the report, as it has no
+#       distance or another line carries it — state unchanged or identical; registry
+#       deviates (the row still has its deviation); contract stamp current,
+#       lock-check:platforms set, lock-check:tool:… complete or no-url, detect:…
+#       covered, host and host:remote; a managed file line with hunks (they carry the
+#       entries); a seed file line that differs or is ignored (its content outside the
+#       zones belongs to the project) —, gone instead when FILE has its key (its entry
+#       is resolved). Every other finding: new without --previous; with it, same (key
+#       and checksum stand in the previous report), changed (the key does, with another
+#       checksum) or new. A key only FILE has gets a line of its own, every field - but
+#       key and checksum, since gone. FILE is the previous comparison.md: only its lines
 #       <!-- finding <key> <checksum> --> count, each on a line of its own.
 #       header.md is a header block (---, key: value lines, ---): date, kit-version (of
 #       TEMPLATE), stamp (none without one), answers (present; derived when the project
@@ -226,11 +237,12 @@
 #       per group of findings — managed, hunk, seed, section, fragment, legacy,
 #       contract, registry (the area for legacy, contract, registry and a file line,
 #       else the kind of the part) — "<state> <n>, …" (contract by command), since
-#       "<since> <n>, …" and previous (the date of FILE, unknown when it names none, -
-#       without --previous). Lines: report private/template-migration/comparison.md
-#       <ignored|not-ignored> (whether git ignores the report there; not-ignored also
-#       outside a work tree), previous <date|unknown|->, count <group> <state> <n>,
-#       since <since> <n>. Nothing is written into PROJECT, its git index included.
+#       "<since> <n>, …" (without -) and previous (the date of FILE, unknown when it
+#       names none, - without --previous). Lines: report
+#       private/template-migration/comparison.md <ignored|not-ignored> (whether git
+#       ignores the report there; not-ignored also outside a work tree), previous
+#       <date|unknown|->, count <group> <state> <n>, since <since> <n> (without -).
+#       Nothing is written into PROJECT, its git index included.
 #       Refused before anything is written: no answers file and no --answers, answers
 #       the render refuses, a LOG that is no log-*.md right in
 #       private/template-migration/ of PROJECT, a FILE that is not there.
@@ -2737,7 +2749,7 @@ compare_targets() {
         printf '%s\t%s\t-\t%s\t%s\t%s\t%s\n' managed "$ct_t" "$ct_state" "$ct_count" "$ct_reg" \
           "$ct_hunks"
         mkdir -p "$(dirname "$ct_hunks")"
-        run_sub hunks "$P" "$co_out/soll" "$ct_t" > "$ct_hunks"
+        run_sub hunks "$P" "$co_out/render" "$ct_t" > "$ct_hunks"
         hunk_findings "$ct_hunks" "$ct_t" "$ct_reg"
         ;;
       seed:extends | seed:deviates)
@@ -2801,16 +2813,30 @@ removed_targets() {
     }' "$TEMPLATE/MANIFEST.md"
 }
 
-# The project's copy of PATH as the content of a checksum: - when it is no file or git
-# ignores it, as it may hold private content.
-legacy_content() {  # PATH
-  if [ ! -f "$P/$1" ]; then
-    printf '%s\n' -
-  elif [ "$GIT_STATE" != none ] && git -C "$P" check-ignore -q -- "$1" 2> /dev/null; then
-    printf '%s\n' -
-  else
-    printf '%s\n' "$P/$1"
+# The raw finding of the leftover PATH with STATE → stdout. A copy git ignores may hold
+# private content: its state becomes ignored, and nothing of it goes into the checksum.
+# Otherwise the file itself is the content of the checksum, - for no file (a folder).
+# When git cannot tell (a path behind a symbolic link), the comparison stops, as
+# ignored_targets does, instead of counting the copy as not ignored.
+legacy_line() {  # PATH STATE
+  ll_state=$2
+  ll_content=$P/$1
+  ll_rc=1
+  if [ "$GIT_STATE" != none ]; then
+    set +e
+    git -C "$P" check-ignore -q -- "$1"
+    ll_rc=$?
+    set -e
+    # check-ignore: 0 ignored, 1 not ignored, 128 an error.
+    [ "$ll_rc" -le 1 ] || die "git check-ignore failed in $P for $1"
   fi
+  if [ "$ll_rc" -eq 0 ]; then
+    ll_state=ignored
+    ll_content=-
+  elif [ ! -f "$P/$1" ]; then
+    ll_content=-
+  fi
+  printf 'legacy\t%s\t-\t%s\t-\t%s\t%s\n' "$1" "$ll_state" "$(kind_of "$1")" "$ll_content"
 }
 
 # Leftovers in the project → raw findings: the old targets of MANIFEST § Removed and
@@ -2818,21 +2844,19 @@ legacy_content() {  # PATH
 # (old-format), and its own files (own): those right in a folder of a managed target, but
 # not the targets, the contract files below .claude/ and the files the template has the
 # project put there — feature files (features/F-NNN-*.md) and ADRs (docs/adr/NNNN-*.md).
-# Own files need a git work tree: git lists them, ignored ones left out. The file itself
-# is the content of the checksum (see legacy_content).
+# Own files need a git work tree: git lists them, ignored ones left out. A leftover git
+# ignores is ignored (see legacy_line).
 compare_legacy() {
   removed_targets > "$WORK/removed.tsv"
   while IFS="$TAB" read -r cl_old cl_new; do
     [ -e "$P/$cl_old" ] || continue
     cl_state=renamed
     if [ "$cl_new" = removed ]; then cl_state=removed; fi
-    printf 'legacy\t%s\t-\t%s\t-\t%s\t%s\n' "$cl_old" "$cl_state" "$(kind_of "$cl_old")" \
-      "$(legacy_content "$cl_old")"
+    legacy_line "$cl_old" "$cl_state"
   done < "$WORK/removed.tsv"
   cl_old=.claude/instructions.md
   if [ -f "$P/$cl_old" ]; then
-    printf 'legacy\t%s\t-\told-format\t-\t%s\t%s\n' "$cl_old" "$(kind_of "$cl_old")" \
-      "$(legacy_content "$cl_old")"
+    legacy_line "$cl_old" old-format
   fi
   [ "$GIT_STATE" != none ] || return 0
   file_list "$P" worktree > "$WORK/project-files.lst"
@@ -2856,8 +2880,7 @@ compare_legacy() {
       print
     }' "$WORK/project-files.lst" > "$WORK/own.lst"
   while IFS= read -r cl_own; do
-    printf 'legacy\t%s\t-\town\t-\t%s\t%s\n' "$cl_own" "$(kind_of "$cl_own")" \
-      "$(legacy_content "$cl_own")"
+    legacy_line "$cl_own" own
   done < "$WORK/own.lst"
 }
 
@@ -3017,11 +3040,27 @@ previous_keys() {  # FILE
     }' "$1"
 }
 
-# The keyed findings (FILE) with since against $WORK/previous.tsv → stdout: same (key and
-# checksum as before), changed (key as before, checksum not), new; then a line per key
-# only the previous report has, with its checksum and since gone (the other fields -).
+# The keyed findings (FILE) with since against $WORK/previous.tsv → stdout. A finding
+# that gets no entry in the report (the header of this script lists them) is -, or gone
+# when the previous report has its key: its entry is resolved. Every other finding is
+# same (key and checksum as before), changed (key as before, checksum not) or new. Then
+# a line per key only the previous report has, with its checksum and since gone (the
+# other fields -). FILE is read twice: first for the managed targets with hunks.
 compare_since() {  # FILE
   awk -F "$TAB" -v OFS="$TAB" -v tab="$TAB" -v prev="$WORK/previous.tsv" '
+    # Whether the finding on the current line gets an entry of its own.
+    function has_entry() {
+      if ($4 == "unchanged" || $4 == "identical") return 0
+      if ($1 == "registry") return $4 != "deviates"
+      if ($1 == "managed") return !($3 == "-" && ($2 in hunked))
+      if ($1 == "seed") return !($3 == "-" && ($4 == "differs" || $4 == "ignored"))
+      if ($1 != "contract") return 1
+      if ($3 == "stamp") return $4 != "current"
+      if ($3 == "lock-check:platforms") return $4 != "set"
+      if ($3 ~ /^lock-check:tool:/) return $4 != "complete" && $4 != "no-url"
+      if ($3 ~ /^detect:/) return $4 != "covered"
+      return $3 != "host" && $3 != "host:remote"
+    }
     BEGIN {
       while ((getline l < prev) > 0) {
         split(l, f, tab)
@@ -3029,16 +3068,21 @@ compare_since() {  # FILE
         sum[f[1]] = f[2]
       }
     }
+    NR == FNR {
+      if ($1 == "managed" && $3 ~ /^hunk:/) hunked[$2] = 1
+      next
+    }
     {
-      since = "new"
-      if ($7 in sum) since = ($8 == sum[$7]) ? "same" : "changed"
       seen[$7] = 1
+      if (!has_entry()) since = ($7 in sum) ? "gone" : "-"
+      else if (!($7 in sum)) since = "new"
+      else since = ($8 == sum[$7]) ? "same" : "changed"
       print $0, since
     }
     END {
       for (i = 1; i <= n; i++)
         if (!(order[i] in seen)) print "-", "-", "-", "-", "-", "-", order[i], sum[order[i]], "gone"
-    }' "$1"
+    }' "$1" "$1"
 }
 
 # The header block of the comparison → stdout (see the header of this script).
@@ -3102,10 +3146,10 @@ compare() {
   # The registry stand-in for the commands that read the registry.
   set --
   if [ -n "$REGISTRY_OPT" ]; then set -- --registry "$REGISTRY_OPT"; fi
-  run_sub render --seeds "$TEMPLATE" "$ANS_PATH" "$co_out/soll" > "$WORK/render.tsv"
-  run_sub status --base "$co_out/soll" "$@" "$P" > "$WORK/status.tsv"
+  run_sub render --seeds "$TEMPLATE" "$ANS_PATH" "$co_out/render" > "$WORK/render.tsv"
+  run_sub status --base "$co_out/render" "$@" "$P" > "$WORK/status.tsv"
   # An empty base: without history a zone the project lacks cannot be called opted-out.
-  run_sub zones --base "$WORK/nobase" "$@" "$P" "$co_out/soll" "$WORK/zones" > "$WORK/zones.tsv"
+  run_sub zones --base "$WORK/nobase" "$@" "$P" "$co_out/render" "$WORK/zones" > "$WORK/zones.tsv"
   load_answers "$ANS_PATH" > "$WORK/values.tsv"
 
   # The copies git ignores, and the commit the comparison sees.
@@ -3137,14 +3181,20 @@ compare() {
   compare_keys > "$WORK/findings.tsv"
   compare_since "$WORK/findings.tsv" > "$co_out/findings.tsv"
 
-  # Per group in a fixed order, its states by name, then since by name:
+  # The render is read. Every file of it gets the suffix .render: inside a project, a
+  # CLAUDE.md, skill or rule of the template would take effect when an agent reads it.
+  find "$co_out/render" -type f \
+    -exec sh -c 'for f do mv "$f" "$f.render" || exit 1; done' sh {} + \
+    || die "cannot rename the files of $co_out/render"
+
+  # Per group in a fixed order, its states by name, then since by name (without -):
   # name<TAB>value<TAB>number. The group of a line is its area for legacy, contract and
   # registry and for a file line, else the kind of its part; a contract line counts by
-  # its command. Lines gone since the previous comparison count only for since.
+  # its command. Lines only the previous comparison has count only for since.
   awk -F "$TAB" -v OFS="$TAB" '
     function head(s) { return index(s, ":") ? substr(s, 1, index(s, ":") - 1) : s }
-    { m[9 OFS "since" OFS $9]++ }
-    $9 == "gone" { next }
+    $9 != "-" { m[9 OFS "since" OFS $9]++ }
+    $1 == "-" { next }
     {
       g = ($1 == "legacy" || $1 == "contract" || $1 == "registry" || $3 == "-") ? $1 : head($3)
       n[g OFS (($1 == "contract") ? head($3) : $4)]++
