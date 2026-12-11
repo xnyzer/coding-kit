@@ -101,7 +101,7 @@ Stand 2026-12-11.
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 | [F-114](F-114-rulesets-und-unveraenderliche-releases.md) | Rulesets und unveränderliche Releases für GitHub-Repos einrichten | BACKLOG |  |
-| [F-115](F-115-eigenschafts-fragmente-im-abgleich.md) | Eigenschafts-Fragmente im Abgleich von update-conventions anbieten | BACKLOG |  |
+| [F-115](F-115-eigenschafts-fragmente-im-abgleich.md) | Eigenschafts-Fragmente im Abgleich von update-conventions anbieten | PLANNED |  |
 
 ### Closed
 
