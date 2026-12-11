@@ -17,6 +17,8 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["src/**/*.integration.test.ts"],
+          // The files share the services, so they run one after another.
+          fileParallelism: false,
         },
       },
     ],

@@ -18,4 +18,19 @@
   natural keys (email, slug, …), not only in application code.
 - **Index** the columns used in filters, joins, and sorts.
 - Destructive changes (drop, column removal) only with an accompanying data migration.
+
+**Tests**
+- **The test database gets its schema from the committed migrations** —
+  `prisma migrate deploy` up to Prisma ORM 7, `prisma db migrate` from Prisma ORM 8 —
+  never from a schema sync such as `prisma db push`: the tests would pass against a
+  schema that production never gets.
+- **Isolate tests by truncating before each test**, not by a transaction around the
+  test: that transaction cannot roll back the transactions the code under test opens
+  itself. Read the table list from the database at runtime, leave out Prisma's own
+  bookkeeping — the table `_prisma_migrations` up to Prisma ORM 7, the schema `prisma`
+  from Prisma ORM 8 — and reset identity counters. A fixed table list misses the next
+  new table; truncated bookkeeping leaves the next migration run without a record of
+  what it applied. Truncation isolates only tests that do not run at the same time:
+  test files that share the database run one after another, or each worker gets its
+  own database.
 <!-- /fragment:prisma -->

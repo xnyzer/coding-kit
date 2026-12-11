@@ -89,6 +89,8 @@ run_render_cases() {
     line_after ts/justfile "test-integration:" "    pnpm exec vitest run --project integration"
   check "ts-node: unit drops the integration tests" \
     contains ts/vitest.config.ts 'exclude: [...configDefaults.exclude, "**/*.integration.test.ts"]'
+  check "ts-node: integration files run one after another" \
+    contains ts/vitest.config.ts 'fileParallelism: false,'
   check "ts-node: the build leaves out the test helpers" \
     contains ts/tsconfig.build.json '"src/test-support/**"'
   # Since TypeScript 6, types defaults to []: without it tsc knows neither process nor node:fs.

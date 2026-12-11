@@ -42,6 +42,13 @@
 - Named volumes for persistent data — never anonymous volumes for anything important.
 - A complete, commented `.env.example` — every variable documented, no real secrets.
 - Ports configurable via env — no hardcoded port numbers.
+- **Test services in their own Compose file** (`compose.test.yml`), never as a profile in
+  the app's `compose.yml`: Compose resolves the `${VAR:?…}` of every service in a file,
+  also outside the active profile, so the app's required variables would stop the test
+  run. The file sets its own project name at the top (`name: <app>-test`): without it,
+  Compose takes the folder's name, the test services join the app's project, and a
+  test service named like an app service (`db`) replaces the app's container.
+  `docker compose -f compose.test.yml up --wait` returns once the services are healthy.
 
 **Entrypoint & startup**
 - Run migrations before the server starts — a deploy migration, never an auto-destructive one.

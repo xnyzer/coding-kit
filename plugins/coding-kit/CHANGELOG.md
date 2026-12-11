@@ -72,7 +72,8 @@ Dependencies (F-088) sowie für Tests (F-089).
   Abgleich läuft wie bei §8.
 - **Fragment `vitest` (neu, Signal `npm:vitest`):** Unit-Tests heißen `*.test.ts`, Tests
   gegen echte Dienste `*.integration.test.ts`; die Config trennt sie in die Projekte
-  `unit` und `integration`. Eine Setup-Datei prüft die Umgebung und wirft einen Fehler,
+  `unit` und `integration`; `integration` lässt seine Dateien nacheinander laufen, weil
+  sie die Dienste teilen. Eine Setup-Datei prüft die Umgebung und wirft einen Fehler,
   statt den Prozess zu beenden. Test-Helfer liegen in `src/test-support/`, der Build
   schließt den Ordner aus, und Anwendungscode importiert nie daraus — sonst baut der
   Compiler den Helfer doch mit. Das Modul ts-node zieht das Fragment nach
@@ -93,6 +94,17 @@ Dependencies (F-088) sowie für Tests (F-089).
   die Liste voreingestellt leer; ohne die Zeile kennt `tsc` weder `process` noch
   `node:fs`, und `just check` scheitert am ersten Import einer Node-API. Ohne eigene
   Änderung kommt die Datei als `template-only`.
+- **Fragmente `react`, `prisma`, `docker` und `api-design`, Tests:** `react` testet
+  Komponenten über Rolle und sichtbaren Text, nicht über Markup oder Klassennamen.
+  `prisma` baut die Test-Datenbank aus den committeten Migrationen
+  (`prisma migrate deploy` bis Prisma ORM 7, `prisma db migrate` ab Prisma ORM 8), nie
+  per `prisma db push`, und isoliert Tests per Truncation vor jedem Test statt per
+  umschließender Transaktion, ohne Prismas eigene Tabellen und mit Testdateien, die
+  nacheinander laufen. `docker` legt Test-Dienste in eine eigene `compose.test.yml` mit
+  eigenem Projektnamen statt in ein Profil, weil Compose die Pflichtvariablen aller
+  Dienste einer Datei auswertet. `api-design` verlangt Negativtests an der Auth-Grenze:
+  ohne Token, mit abgelaufenem und fremdem Token, auf fremde Ressourcen, ohne
+  Berechtigung. Der Abgleich bietet jedes Fragment einzeln an.
 
 ## 3.14.2 — 2026-12-11
 

@@ -2,10 +2,10 @@
 id: F-089
 title: Regeln und Vorlagen für Unit- und Integrationstests aufnehmen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -216,15 +216,28 @@ Messungen im Scratchpad:
   `just test-integration`; `src/deep/nested/thing.test.ts` läuft in `just check`; nach
   `just build` liegen in `dist/` nur `index.*`; Render-Tests für `--project unit`,
   `test-integration`, `exclude` und `src/test-support/**`.
-- [ ] AC-4 — Gegeben die Fragmente `react`, `prisma`, `docker` und `api-design`, dann
+- [x] AC-4 — Gegeben die Fragmente `react`, `prisma`, `docker` und `api-design`, dann
   enthalten sie R9 bis R12. Negativfall: keine Testbibliothek als Pflicht und kein Teil
-  für Workspaces.
-- [ ] AC-5 — Gegeben ein ts-node-Projekt aus dem gepushten Stand, wenn es abgeglichen
+  für Workspaces. — belegt: die vier Fragmente gelesen, R9 in `react` (Abschnitt
+  Testing), R10 in `prisma` (Abschnitt Tests), R11 in `docker` (Compose), R12 in
+  `api-design` (Security boundary); die Suche nach Testing Library, `@testing-library`,
+  `jest-dom`, Workspace und Monorepo in den vier Fragmenten bleibt ohne Treffer;
+  `just check` grün.
+- [x] AC-5 — Gegeben ein ts-node-Projekt aus dem gepushten Stand, wenn es abgeglichen
   wird, dann kommen `vitest.config.ts`, `justfile` und `tsconfig.build.json` ohne eigene
   Änderung als `template-only`, das Fragment `vitest` kommt neu dazu, und der
   CHANGELOG-Eintrag unter `### Template` sagt, dass `*.integration.test.ts` danach nicht
   mehr in `just check` laufen und wie man sie startet. Negativfall: Eigene Änderungen an
-  anderen Zeilen dieser Dateien bleiben erhalten.
+  anderen Zeilen dieser Dateien bleiben erhalten. — belegt: Abgleich eines
+  ts-node-Projekts aus 3.14.2 im Scratchpad nachgestellt (`base-from-history`,
+  `snapshot`, `merge`, `zones`): ohne eigene Änderung kommen `vitest.config.ts`,
+  `justfile` und `tsconfig.build.json` als `template-only`, das Fragment `vitest` als
+  `new`; mit eigenen Zeilen an anderen Stellen `merged` mit beiden Seiten; mit den
+  Fragmenten `react`, `prisma`, `api-design` und `docker` kommt `CODING-STANDARDS.md` als
+  `template-only`, mit eigener Regel in §9 als `merged`, jedes Fragment einzeln als
+  `differs`; nach der letzten Änderung erneut gelaufen. CHANGELOG 3.15.0 gelesen: Der
+  Punkt zum Modul ts-node sagt, dass `*.integration.test.ts` nicht mehr in `just check`
+  laufen und wie man sie startet; `just version-rule --since origin/main` OK.
 
 ### Randfälle
 
@@ -455,3 +468,57 @@ Erfüllt AC-4 und den Rest von AC-5; Randfälle EC-6 und EC-7.
   `merged` mit beiden Seiten; eine eigene Zeile im Block `test` der `vitest.config.ts`
   gibt einen Konflikt (EC-2). Damit ist der Teil von AC-5 zu diesen Dateien belegt; der
   Rest folgt mit F-089c.
+
+### F-089c — fertig 2026-12-11
+
+**Umgesetzt:**
+- `react`: neuer Abschnitt Testing mit R9 — Komponenten über Rolle und sichtbaren Text
+  testen, `getByRole` als Beispiel, ohne Pflicht-Bibliothek.
+- `prisma`: neuer Abschnitt Tests mit R10 — Test-Datenbank aus den committeten
+  Migrationen, nie per Schema-Abgleich; Truncation vor jedem Test statt einer
+  Transaktion um den Test, Tabellenliste zur Laufzeit, ohne Prismas eigene Verwaltung,
+  Zähler zurücksetzen; Testdateien mit gemeinsamer Datenbank laufen nacheinander.
+- `docker`: unter Compose R11 — Test-Dienste in `compose.test.yml` mit eigenem
+  Projektnamen statt als Profil; `up --wait` wartet, bis sie gesund sind.
+- `api-design`: unter Security boundary R12 — Negativtests an der Auth-Grenze mit den
+  erwarteten Statuscodes.
+- Modul ts-node und Fragment `vitest` (Befund des Reviews): Das Projekt `integration`
+  lässt seine Dateien nacheinander laufen (`fileParallelism: false`), mit Render-Test,
+  Wartungshinweis und Regel im Fragment.
+- CHANGELOG 3.15.0: ein Punkt für die vier Fragmente, die Punkte zu `vitest` ergänzt.
+
+**Entscheidungen:**
+- R10 nennt Prisma ORM 7 und 8 nebeneinander: `prisma migrate deploy` und die Tabelle
+  `_prisma_migrations` bis 7, `prisma db migrate` und das Schema `prisma` ab 8 (Nutzer,
+  Empfehlung). Prisma ORM 8 steht auf npm schon als Release-Kandidat unter `latest`;
+  die Regel aus der Spezifikation hätte Projekten nach dem Umstieg einen Befehl
+  genannt, den es dort nicht mehr gibt. Verworfen: nur Prisma 7 (falsch nach dem
+  Umstieg) und nur das Prinzip ohne Befehle (hilft beim Umsetzen weniger).
+- Das Projekt `integration` läuft seriell statt parallel: Die Testdateien teilen die
+  Dienste, und eine Truncation in einer Datei träfe einen laufenden Test einer anderen.
+  Das Projekt ist neu in der unveröffentlichten 3.15.0, kein Projekt verlässt sich auf
+  das parallele Verhalten. Parallel nur mit einer Datenbank je Worker.
+
+**Abweichung vom Plan:**
+- R10 nennt beide Prisma-Versionen statt nur `migrate deploy` und die Migrationstabelle
+  (siehe Entscheidungen).
+- R11 und R12 nennen zusätzlich den Startbefehl mit `--wait` und den eigenen
+  Projektnamen bzw. die erwarteten Statuscodes.
+- Aus dem Review: `vitest.config.ts` des Moduls ts-node (aus F-089b) bekommt
+  `fileParallelism: false` für `integration`, das Fragment `vitest` die Regel dazu.
+
+**Funde:**
+- Unabhängiges Review, zwei Befunde, beide am Text und mit Messung bestätigt und
+  behoben:
+  - R10: Truncation isoliert nur, wenn die Testdateien nicht gleichzeitig laufen;
+    vitest startet Dateien standardmäßig parallel. Gemessen: zwei Dateien mit je 600 ms
+    brauchen zusammen 725 ms, mit `fileParallelism: false` im Projekt 1,40 s. R10 nennt
+    die Bedingung; gleiche Lage in der Config des Moduls und im Fragment `vitest`
+    mitbehoben.
+  - R11: Ohne `name:` nimmt Compose den Ordnernamen als Projektnamen; `compose.test.yml`
+    im selben Ordner landet im Projekt der App, und ein gleichnamiger Testdienst ersetzt
+    den Container der App (Compose-Doku). R11 verlangt einen eigenen Projektnamen; im
+    CHANGELOG mitbehoben.
+- Neue Aufgabe F-113 (Fragment `prisma` für Prisma ORM 8 prüfen und anpassen), über
+  `/coding-kit:add-feature` angelegt und eigens committet: Der Rest des Fragments
+  beschreibt Prisma ORM 7.

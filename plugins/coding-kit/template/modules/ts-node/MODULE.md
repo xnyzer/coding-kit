@@ -67,7 +67,9 @@ runner; the module's own `fragment:ts-node` holds only the rules of this toolcha
   no Node API, so only a project's first such import would show it.
 - `vitest.config.ts` splits the tests by name, the rules stand in the `vitest` fragment:
   `unit` drops `**/*.integration.test.ts` through `exclude`, which replaces vitest's
-  default list and therefore starts with `configDefaults.exclude`. The template ships no
+  default list and therefore starts with `configDefaults.exclude`. `integration` runs
+  its files one after another (`fileParallelism: false`), because they share the
+  services and a reset in one file would hit a test in another. The template ships no
   setup file for `integration`, because it does not know the services; a project adds
   its own with a `setupFiles` line there — an added line, which the three-way merge
   keeps. The scripts `test` and `test:integration` in the seed `package.json` mirror the

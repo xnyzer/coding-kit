@@ -33,6 +33,11 @@
 - **Authorize every route explicitly** by permission (core §8) — never by comparing role
   strings; only auth and health endpoints are open.
 - **Rate-limit** sensitive endpoints (login, password reset, registration, MFA).
+- **Negative tests at the auth boundary** for every protected route (core §10): without a
+  token, with an expired one, with one this service did not issue, with a valid token on
+  another user's resource, and without the permission. Each is rejected — `401` without
+  a valid token, `403` (or `404`, to hide that the resource exists) without the right. A
+  test of the success case alone proves nothing about the boundary.
 - Beyond core §8 (injection), forbidden by default on web paths — use the safe alternative:
   - rendering raw HTML from input → sanitise first;
   - tokens/sessions in browser web storage → httpOnly, Secure cookies;

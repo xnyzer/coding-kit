@@ -10,6 +10,10 @@
 - **Always name the project.** `just test` runs `vitest run --project unit`,
   `just test-integration` runs `vitest run --project integration`. A bare `vitest run`
   starts every project, and the gate would then need the services.
+- **Tests against real services run one file after another** — `fileParallelism: false`
+  in the project `integration`. The files share the services, and a file that resets
+  the database would wipe the data of a test running in another file. Parallel only
+  with a database of its own per worker.
 - **Check the environment before any test.** The project `integration` gets a setup
   file in `src/test-support/`, listed under `setupFiles`, that checks the variables the
   tests need before a test file imports application code. It throws an error that says
