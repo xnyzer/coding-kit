@@ -46,9 +46,9 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-10.
+Stand 2026-12-11.
 
-1. **[F-111](F-111-render-statt-soll-ueberall.md)** — klein: Seit [F-108](F-108-fehler-compare-template-und-rust-modul.md) hat der Render zwei Namen; direkt danach, solange der Umbau frisch ist.
+1. **[F-111](F-111-render-statt-soll-ueberall.md)** — Seit [F-108](F-108-fehler-compare-template-und-rust-modul.md) hat der Render zwei Namen; direkt danach, solange der Umbau frisch ist.
 2. **[F-109](F-109-codeql-build-modus-je-sprache.md)** — klein: CodeQL scheitert in neuen Go-Projekten am Build-Modus.
 3. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 4. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
@@ -102,7 +102,7 @@ Stand 2026-12-10.
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 | [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
-| [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | BACKLOG |  |
+| [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | PLANNED |  |
 
 ### Closed
 

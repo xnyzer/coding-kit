@@ -2,8 +2,8 @@
 id: F-111
 title: Den Render des Templates überall render statt soll nennen
 type: change
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-12-10
 done:
 depends-on: F-108
@@ -26,14 +26,158 @@ findet sie über den Zielpfad); die Endung `.render` bleibt dem Vergleich.
 
 **Lösungsskizze:**
 - `<tmp>/soll` → `<tmp>/render` in den Skills update-conventions, choose-stack und
-  new-project.
-- Im Skript das Argument `SOLL` in Kopfkommentar und Usage und die Variable im Code
-  umbenennen.
+  new-project; „Soll“ als Hauptwort im Fließtext von update-conventions und
+  choose-license.
+- Im Skript das Argument `SOLL` in Kopfkommentar und Usage und die Variable im Code in
+  `RENDER` umbenennen.
 - Die Tests nachziehen, vor allem `tests/template-sync/sync.sh` und `hook.sh`.
 - Abgeschlossene Feature-Dateien und der CHANGELOG bleiben: Sie sind Geschichte.
 
 **Abhängigkeiten:** F-108 (benennt den Ordner des Vergleichs zuerst um).
 
-**Noch zu analysieren:**
-- Welcher Name für die Variable im Skript, ohne Verwechslung mit dem Befehl `render`?
-- Nennen README oder `docs/` den Begriff, oder steht er nur in Skills, Skript und Tests?
+**Noch zu analysieren:** geklärt, siehe Spezifikation (Grundlage, Entscheidungen).
+
+## Spezifikation
+
+Grundlage, geprüft am 2026-12-11 am Code:
+- update-conventions (6×), choose-stack (3×) und new-project (1×) rendern das Template
+  nach `<tmp>/soll` und geben den Ordner an `merge`, `result-check`, `defer` und
+  `snapshot`. Keiner der Skills nutzt bisher einen Arbeitsordner `<tmp>/render`.
+- Das Skript nennt das Argument dieser vier Befehle `SOLL`: im Kopfkommentar, in der
+  Usage und als Variable im Code. Die Fehlermeldungen sagen schon „rendered template“
+  und zeigen nur den Pfad.
+- Die Tests legen den Render als `<Name>.soll` an: `sync.sh` (Helfer `fixture` und
+  direkte Aufrufe von `put`), `hook.sh` (Render der globalen Regeln). `compare.sh` nennt
+  seinen Render schon `<Name>.render`.
+- README und `docs/` nennen den Begriff nicht. Als Hauptwort steht „Soll“ in
+  update-conventions für den Render („Soll rendern“, „Projekt und Soll direkt“) und in
+  choose-license für die Lizenzdateien, die das Projekt haben soll („Soll-Dateien“) —
+  dort auch ohne Render.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben update-conventions, choose-stack und new-project, wenn sie das
+  Template für den Merge rendern, dann heißt der Ordner des Renders an jeder Stelle
+  `<tmp>/render` (Render, `merge`, `result-check`, `defer`, `snapshot`). Negativfall: In
+  `plugins/coding-kit/skills/` steht kein `<tmp>/soll` mehr.
+- [ ] AC-2 — Gegeben `template-sync.sh`, dann heißt das Argument von `merge`,
+  `result-check`, `defer` und `snapshot` in Kopfkommentar und Usage `RENDER` und die
+  Variable im Code `RENDER`; die Sätze des Kopfkommentars lesen sich mit dem neuen
+  Namen. Negativfall: Im Skript steht kein `SOLL` mehr; Befehle, Optionen, Reihenfolge
+  der Argumente, Ausgaben und Fehlermeldungen bleiben gleich — kein Test ändert eine
+  erwartete Ausgabe, nur Pfade seiner Fixtures.
+- [ ] AC-3 — Gegeben die Skript-Tests, dann heißen die Ordner des Renders in `sync.sh`
+  und `hook.sh` `<Name>.render`, der Kopfkommentar von `sync.sh` nennt die Seite des
+  Templates `RENDER`, und `just check-all` ist grün. Negativfall: In `tests/` steht
+  `soll` nur noch im Test von `compare.sh`, der prüft, dass `soll/` nicht wiederkommt.
+- [ ] AC-4 — Gegeben update-conventions, dann heißt Schritt 3 „Template rendern“ und die
+  zweiwegige Stelle „Projekt und Render direkt“; in choose-license heißen die
+  „Soll-Dateien“ „vorgesehene Lizenzdateien“, und „zum Soll gehören“ sagt dasselbe ohne
+  „Soll“. Negativfall: In Skills, Agenten, Skript, Tests, README und `docs/` steht „Soll“
+  nicht mehr als Hauptwort für den Render oder für Dateien; das Verb „soll“ und „Ist,
+  Soll“ in add-feature (Gliederung eines Fehlerberichts) bleiben.
+- [ ] AC-5 — Gegeben die Änderung, dann steht sie im CHANGELOG-Eintrag von 3.14.1, ohne
+  Abschnitt `### Template`, und `just version-rule` ist grün. Negativfall: Abgeschlossene
+  Feature-Dateien, `docs/project-template-history.md` und die CHANGELOG-Einträge bis
+  3.14.0 bleiben unverändert.
+
+### Randfälle
+
+- EC-1 — Ein Satz, in dem der neue Name doppelt klänge („rendered RENDER“, „RENDER a
+  render with --seeds“) → umformulieren, nicht nur ersetzen.
+- EC-2 — Skills aus einem älteren Plugin-Stand rufen das neue Skript mit `<tmp>/soll`
+  auf → geht weiter: Der Ordner ist nur ein Pfad-Argument, das Skript nimmt jeden Namen.
+- EC-3 — Gleicher Testname in zwei Gruppen: `compare.sh` hat schon `cp.render`, `sync.sh`
+  einen Fall `cp` → keine Kollision: `fixture cp` legt keinen Render an (Seite des
+  Templates `-`), und jede Testgruppe läuft in einem eigenen Temp-Ordner.
+
+### Nicht-Ziele
+
+- Das Argument `SEEDS` von `zones` und der Ordner `<tmp>/seeds` bleiben: Sie nennen
+  einen Render mit `--seeds` nach seiner Art, nicht „soll“.
+- Außerhalb des Vergleichs bekommen die Dateien des Renders keine Endung `.render`:
+  `merge` findet sie über den Zielpfad.
+- Geschichte bleibt: abgeschlossene Feature-Dateien, `docs/project-template-history.md`
+  und veröffentlichte CHANGELOG-Einträge.
+
+### Tests
+
+- AC-1: Suche nach `<tmp>/soll` in `plugins/coding-kit/skills/` ist leer; die
+  geänderten Schritte gelesen — jeder Befehl bekommt `<tmp>/render`.
+- AC-2: Suche nach `SOLL` im Skript ist leer; Usage-Ausgabe gelesen; `just check-all`
+  grün, im Diff der Tests keine geänderte Erwartung.
+- AC-3: `just check-all` grün; Suche nach `soll` in `tests/` trifft nur den Test von
+  `compare.sh`.
+- AC-4: Suche nach „Soll“ in Skills, Agenten, README und `docs/`; jede Fundstelle
+  gelesen.
+- AC-5: `just check`, `just version-rule --since <Stand vor F-111>`; `git diff --stat`
+  zeigt keine anderen Feature-Dateien und kein älteres CHANGELOG.
+
+### Einbettung
+
+Berührt: `scripts/template-sync.sh` (Kopfkommentar, Usage, `merge`, `result-check`,
+`defer`, `snapshot` und ihre Helfer `merge_one`, `ignored_deviation`,
+`report_unignored`), `tests/template-sync/sync.sh` und `hook.sh`, die Skills
+update-conventions, choose-stack, new-project und choose-license (über `/add-skill`),
+der CHANGELOG-Eintrag 3.14.1. `plugin.json` bleibt auf 3.14.1, Beschreibungen der Skills
+und README ändern sich nicht. Das MANIFEST bleibt, das Template ist nicht berührt —
+Projekte merken nichts. Kein ADR, kein Widerspruch zu Zielen oder Nicht-Zielen, keine
+Folge-Nummer.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-11 — Argument und Variable heißen `RENDER` (Nutzer, Empfehlung): ein Name für
+  Ordner, Argument und Tests. In der Usage sind Platzhalter groß und Befehle klein
+  geschrieben, der Befehl `render` bleibt also unterscheidbar; in der Shell stören sich
+  Variable und Funktion gleichen Namens nicht. Verworfen: `RENDERED` — dieselbe Sache
+  hätte zwei Wortformen.
+- 2026-12-11 — Auch der Fließtext ändert sich, in update-conventions und choose-license.
+  Empfehlung war nur update-conventions, weil „Soll-Dateien“ in choose-license nicht den
+  Render meint; entschieden: beide (Nutzer), damit „Soll“ nirgends mehr als Hauptwort für
+  Dateien steht.
+- 2026-12-11 — F-111 kommt in Version 3.14.1, danach ein Release für F-108 und F-111
+  (Nutzer, Empfehlung); die Commits bleiben getrennt.
+- 2026-12-11 — Der Test „compare: no soll/ any more“ bleibt: Er sichert, dass der alte
+  Name nicht zurückkommt.
+
+## Plan
+
+**Größe:** M — sieben Dateien und rund 150 Zeilen über Skript, Tests und vier Skills; die
+Unsicherheit ist klein, die Arbeit eine Umbenennung ohne neues Verhalten.
+
+**Ansatz:** Umbenennen und jede Stelle lesen, nicht blind ersetzen: Im Skript wird
+`SOLL` zu `RENDER`, und Sätze, die dadurch doppelt klängen, werden umformuliert (EC-1).
+In den Tests ist `.soll` nur die Endung von Ordnern und wird mechanisch `.render`; dass
+sich am Verhalten nichts ändert, zeigen die Tests selbst (AC-2). Die Skills folgen im
+zweiten Schritt. Verworfen: nur die Ordner der Skills umbenennen und `SOLL` im Skript
+lassen — kleiner, aber der alte Name bliebe in Skript und Tests, genau das Problem der
+Erfassung. Keine neuen Frameworks, Dependencies, Endpunkte oder Config.
+
+### F-111a — Skript und Tests
+
+Erfüllt AC-2, AC-3 und AC-5 für das Skript; Randfälle EC-1 und EC-3.
+- `template-sync.sh`: `SOLL` → `RENDER` in Kopfkommentar und Usage von `merge`,
+  `result-check`, `defer` und `snapshot` und im Code dieser Befehle und ihrer Helfer;
+  Sätze nach EC-1 umformulieren.
+- `tests/template-sync/sync.sh` und `hook.sh`: Ordner `<Name>.soll` → `<Name>.render`,
+  dazu der Kopfkommentar von `sync.sh`.
+- `just check-all`: alle Gruppen, unter dash und bash, mit System-awk und mawk.
+- CHANGELOG 3.14.1: eine Zeile zum neuen Namen; die Einleitung nennt F-111 mit.
+- Für sich lauffähig: Die Skills geben `<tmp>/soll` noch als Pfad weiter, das Skript
+  nimmt jeden Namen (EC-2).
+
+### F-111b — Skills
+
+Erfüllt AC-1, AC-4 und AC-5 für die Skills; Randfall EC-2.
+- Über `/add-skill`: update-conventions, choose-stack und new-project nennen den Ordner
+  `<tmp>/render`; update-conventions sagt „Template rendern“ und „Projekt und Render
+  direkt“.
+- choose-license: „Soll-Dateien“ → „vorgesehene Lizenzdateien“, „zum Soll gehören“ ohne
+  „Soll“.
+- Suchen nach § Tests; CHANGELOG 3.14.1 ergänzen.
+- Danach 3.14.1 veröffentlichen, nach dem Ablauf in CLAUDE.md, jeder Schritt nach
+  Freigabe.
