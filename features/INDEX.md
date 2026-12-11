@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-11.
 
-1. **[F-109](F-109-codeql-build-modus-je-sprache.md)** — klein: CodeQL scheitert in neuen Go-Projekten am Build-Modus.
+1. **[F-109](F-109-codeql-build-modus-je-sprache.md)** — CodeQL scheitert in neuen Go-Projekten am Build-Modus.
 2. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 3. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
 4. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
@@ -99,7 +99,7 @@ Stand 2026-12-11.
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
-| [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | BACKLOG |  |
+| [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | PLANNED |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 
 ### Closed
