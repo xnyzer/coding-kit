@@ -2,10 +2,10 @@
 id: F-088
 title: Regeln für TypeScript, React, API, Docker und Dependencies ergänzen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -184,19 +184,30 @@ Messungen im Scratchpad:
   entscheiden. Negativfall: `error` bleibt Text, ein Client, der `error` liest, bleibt
   gültig; die Regel bleibt sprachneutral. — belegt: Fragment gelesen; im selben Render
   steht die Hülle `{ code: string, error: string, details?: object }`.
-- [ ] AC-6 — Gegeben das Fragment `docker`, dann enthält es R7 bis R9 mit dem gemessenen
+- [x] AC-6 — Gegeben das Fragment `docker`, dann enthält es R7 bis R9 mit dem gemessenen
   Grund und der Probe. Negativfall: `docker.ci.yml` bleibt unverändert; keine Regel zu
-  `pnpm deploy`.
-- [ ] AC-7 — Gegeben die Kernregeln, dann hat §8 einen Spiegelstrich mit den fünf Fragen
+  `pnpm deploy`. — belegt: Fragment gelesen; den Befehl aus dem Fragment wörtlich
+  ausgeführt: Mit bloßem `dist` und `.env` landen `backend/dist` und `backend/.env` im
+  Kontext, mit `**/` nur der Quellcode; mit eigener `<Dockerfile>.dockerignore` misst die
+  Probe-Datei denselben Kontext wie das echte Build; `git diff --stat` ohne
+  `docker.ci.yml`; keine Regel zu `pnpm deploy`.
+- [x] AC-7 — Gegeben die Kernregeln, dann hat §8 einen Spiegelstrich mit den fünf Fragen
   aus R10. Negativfall: Nummern und Überschriften der Abschnitte bleiben; kein Fragment
-  `quality-process`.
-- [ ] AC-8 — Gegeben ein ts-node-Projekt aus dem gepushten Stand, wenn es abgeglichen
+  `quality-process`. — belegt: §8 gelesen; die 13 Überschriften `## ` vor und nach der
+  Änderung gleich; kein Fragment `quality-process` in `modules/standards/`.
+- [x] AC-8 — Gegeben ein ts-node-Projekt aus dem gepushten Stand, wenn es abgeglichen
   wird, dann bekommt es die neue `biome.json` und die Fragment-Texte, und der
   CHANGELOG-Eintrag unter `### Template` sagt, dass `enum` und `type X = { … }` danach am
   Gate scheitern und wie man sie behebt (`biome check --write --unsafe` für die
   Typ-Regel, `enum` von Hand) oder die alte `biome.json` als Abweichung behält. Die
   Version liegt über dem gepushten Stand. Negativfall: Eine eigene Änderung an anderen
-  Zeilen der `biome.json` bleibt nach dem Abgleich erhalten.
+  Zeilen der `biome.json` bleibt nach dem Abgleich erhalten. — belegt: Abgleich eines
+  Projekts aus 3.14.2 mit `react`, `api-design` und `docker` im Scratchpad
+  (`base-from-history`, `snapshot`, `merge`, `zones`): unverändert kommen `biome.json`
+  und `CODING-STANDARDS.md` als `template-only`, alle fünf geänderten Fragmente als
+  `differs`; mit eigener `lineWidth` und eigener Zeile in §8 kommen beide als `merged`,
+  eigene Zeilen und neue Regeln stehen drin; CHANGELOG 3.15.0 gelesen; `plugin.json`
+  3.15.0, `just version-rule` OK.
 
 ### Randfälle
 
@@ -392,3 +403,37 @@ Erfüllt AC-6, AC-7 und den Rest von AC-8; Randfälle EC-5 und EC-6.
 - Unabhängiges Review: keine Befunde.
 - Abgleich eines Projekts aus 3.14.2 mit `react` und `api-design` nachgestellt: Beide
   Fragmente kommen als `differs` (`react` +7, `api-design` +5 −1).
+
+### F-088c — fertig 2026-12-11
+
+**Umgesetzt:**
+- `docker`, Abschnitt `.dockerignore`: Ein Muster, das nur einen Datei- oder Ordnernamen
+  nennt, beginnt mit `**/`; ein bloßes `dist` oder `.env` lässt die gleichnamigen Ordner
+  und Dateien in Unterordnern ins Image. Den Kontext misst man: Ein Befehl exportiert
+  ihn im Ordner des echten Builds in einen Ordner, für ein Dockerfile mit eigener
+  `<name>.dockerignore` über eine Probe-Datei mit kopierter Ignore-Datei.
+- `docker`, Healthcheck: ein Werkzeug, das das Runtime-Image hat (Alpine: `wget`, kein
+  `curl`); ein Image ohne Shell prüft über das Programm selbst oder den Orchestrator.
+- `core/CODING-STANDARDS.md` §8: ein Spiegelstrich mit den fünf Fragen vor jeder neuen
+  Dependency.
+- CHANGELOG 3.15.0: Die Kopfzeile nennt alle Themen, je ein Punkt für `docker` und §8,
+  mit dem Hinweis, dass das Template keine `.dockerignore` mitbringt.
+
+**Entscheidungen:**
+- Der Spiegelstrich in §8 steht direkt vor dem Punkt zu Versionen und Lizenzen, weil
+  seine Frage nach der Lizenz auf diesen Punkt verweist.
+
+**Abweichung vom Plan:** R8 nannte als Probe ein Image aus `busybox`, das den Kontext
+nach `/ctx` kopiert. Umgesetzt ist ein Export mit `FROM scratch` und
+`-o type=local,dest=<dir>`: Er braucht kein Basis-Image, das nach §8 gepinnt sein müsste,
+und hinterlässt kein Image. Die Regel bleibt dieselbe.
+
+**Funde:**
+- Unabhängiges Review, ein Befund: Die Probe nahm immer `.` als Kontext und las das
+  Dockerfile von stdin; sie maß so nur die `.dockerignore` an der Wurzel des Ordners, in
+  dem man sie startet, nicht den Kontext eines Builds mit anderem Kontext oder mit
+  eigener `<Dockerfile>.dockerignore`. Am Code bestätigt und gemessen (die eigene
+  Ignore-Datei hat Vorrang; die Probe aus stdin sieht sie nicht, eine Probe-Datei mit
+  kopierter Ignore-Datei schon) und behoben: Die Regel nennt den Ordner des echten
+  Builds und den Weg für die eigene Ignore-Datei; im CHANGELOG mitbehoben.
+- Abgleich eines Projekts aus 3.14.2 mit allen Texten nachgestellt (Belege bei AC-8).

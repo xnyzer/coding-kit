@@ -129,6 +129,9 @@ apply; **stack-specific rules are in the final section** (provided by the stack 
 - **Config validation at startup** — missing/invalid values fail fast with a clear
   message, never silent misbehaviour.
 - **No secrets in logs** (mask keys, tokens, credentials).
+- **Vet every new dependency before adding it:** Is it maintained? How many packages does
+  it pull in? Is its license allowed (next point)? Does it have known advisories? Would a
+  few lines of your own code do? Every dependency is code you ship and keep up to date.
 - **Pinned versions** instead of `latest` for images, actions, and dependencies.
   **All dependencies permissive-licensed — no GPL, AGPL or LGPL; MPL is fine.** Where the
   module has a license check, `just check` enforces this for the runtime dependencies

@@ -11,6 +11,9 @@
 - **Order layers for caching:** copy manifests → install → copy source → build, so the install
   layer is invalidated only when dependencies change.
 - **Healthcheck** in every image; the start-period must cover real startup (migrations, warmup).
+  It uses a tool the runtime image contains: Alpine ships `wget`, not `curl`; an image
+  without a shell (distroless, scratch) checks through the program itself or leaves the
+  check to the orchestrator.
 - **Signal handling:** the entrypoint runs the main process as PID 1 (`exec "$@"`) so it receives
   SIGTERM; `#!/bin/sh` with `set -e`.
 - **No secrets in images** — not as `ARG`, not as `ENV`; secrets arrive at runtime via the
@@ -18,6 +21,19 @@
 
 **.dockerignore**
 - Exclude everything not needed for the build (docs, logs, coverage, CI config, VCS metadata).
+- **Prefix a bare file or folder name with `**/`** (`**/dist`, `**/node_modules`,
+  `**/.env`): a bare `dist` only matches at the top of the context and lets `backend/dist`
+  in — and a bare `.env` lets `backend/.env` with its secrets into the image. A pattern
+  with a path (`backend/.cache`) stays as it is.
+- **Measure the context, don't read the file:** in the folder the real build uses as its
+  context (the path after `docker build`, `context:` in Compose), export it with
+  `printf 'FROM scratch\nCOPY . /\n' | docker build -f - -o type=local,dest=<dir> .` and
+  list `<dir>`. This applies the `.dockerignore` at the root of that folder. A Dockerfile
+  with its own `<name>.dockerignore` takes precedence over it: save the two lines as
+  `<tmp>/probe.Dockerfile`, copy the ignore file to `<tmp>/probe.Dockerfile.dockerignore`
+  and build with `-f <tmp>/probe.Dockerfile` instead. A guard in the Dockerfile that
+  checks for a build output proves nothing while the host's build output can slip into
+  the context.
 - Do not exclude files another service needs from the build context.
 
 **Compose / orchestration**

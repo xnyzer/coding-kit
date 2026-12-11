@@ -48,9 +48,9 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-11.
 
-1. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die kleinen Ergänzungen, dann die Test-Regeln; vorgezogen, keiner der Einträge davor ist Voraussetzung.
-2. **[F-105](F-105-post-quanten-sichere-kryptografie.md)** — Krypto-Regeln für Projekte; nach [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), die denselben Katalog und §8 ändern.
-3. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
+1. **[F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Test-Regeln aus der Projektpraxis für den Standards-Katalog; vorgezogen, keiner der Einträge davor ist Voraussetzung.
+2. **[F-105](F-105-post-quanten-sichere-kryptografie.md)** — Krypto-Regeln für Projekte; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das denselben Katalog ändert.
+3. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
 4. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 5. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
 6. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
@@ -65,7 +65,7 @@ Stand 2026-12-11.
 15. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
 16. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
 17. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-18. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-088](F-088-regeln-typescript-react-api-docker.md), das dasselbe Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
+18. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
 19. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
@@ -92,7 +92,6 @@ Stand 2026-12-11.
 | [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md) | Format- und Lint-Gates in Bestandscodebasen einführen | BACKLOG |  |
 | [F-086](F-086-sprach-matrix-konsequent-anwenden.md) | Sprach-Matrix in Template-Texten und Doku-Struktur anwenden | BACKLOG |  |
 | [F-087](F-087-sicherheitsluecken-lokal-pruefen.md) | Sicherheitslücken ohne Git-Host lokal prüfen | BACKLOG |  |
-| [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | IN-PROGRESS |  |
 | [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
@@ -104,6 +103,7 @@ Stand 2026-12-11.
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | DONE | 2026-12-11 |
 | [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | DONE | 2026-12-11 |
 | [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | DONE | 2026-12-11 |
 | [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | DONE | 2026-12-10 |

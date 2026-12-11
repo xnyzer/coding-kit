@@ -17,7 +17,8 @@ hier.
 
 ## 3.15.0 — unveröffentlicht
 
-Neue Regeln aus der Projektpraxis für TypeScript, React und APIs (F-088).
+Neue Regeln aus der Projektpraxis für TypeScript, React, APIs, Docker und neue
+Dependencies (F-088).
 
 ### Template
 
@@ -47,6 +48,19 @@ Neue Regeln aus der Projektpraxis für TypeScript, React und APIs (F-088).
   Clients entscheiden nur nach `code`, ein unerwarteter Fehler bekommt einen allgemeinen
   Code wie `internal`. Clients, die `error` lesen, laufen weiter; ein Server mit der
   alten Hülle ergänzt `code` in seinen Fehlerantworten.
+- **Fragment `docker`:** In der `.dockerignore` beginnt ein Muster, das nur einen Datei-
+  oder Ordnernamen nennt, mit `**/`. Ein bloßes `dist` greift nur auf oberster Ebene und
+  lässt `backend/dist` ins Image, ein bloßes `.env` eine `backend/.env` samt Secrets.
+  Den Kontext misst man, statt die Datei zu lesen: Das Fragment nennt einen Befehl, der
+  den Kontext des echten Builds ohne Basis-Image in einen Ordner exportiert, auch bei
+  einer eigenen `<Dockerfile>.dockerignore`. Der Healthcheck nutzt ein Werkzeug,
+  das das Runtime-Image hat (Alpine hat `wget`, kein `curl`). Das Template liefert keine
+  `.dockerignore`; die eigene prüft jedes Projekt nach der neuen Regel selbst nach.
+- **`CODING-STANDARDS.md`, §8:** ein neuer Spiegelstrich mit fünf Fragen vor jeder neuen
+  Dependency — gepflegt, Länge der Kette, Lizenz, bekannte Lücken, reichen ein paar
+  eigene Zeilen. Abschnittsnummern und Überschriften bleiben. Ohne eigene Änderung kommt
+  die Datei als `template-only`; eigene Änderungen an anderen Stellen bleiben erhalten
+  (`merged`).
 
 ## 3.14.2 — 2026-12-11
 
