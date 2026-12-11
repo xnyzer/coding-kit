@@ -93,7 +93,7 @@ Stand 2026-12-11.
 | [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md) | Format- und Lint-Gates in Bestandscodebasen einführen | BACKLOG |  |
 | [F-086](F-086-sprach-matrix-konsequent-anwenden.md) | Sprach-Matrix in Template-Texten und Doku-Struktur anwenden | BACKLOG |  |
 | [F-087](F-087-sicherheitsluecken-lokal-pruefen.md) | Sicherheitslücken ohne Git-Host lokal prüfen | BACKLOG |  |
-| [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | PLANNED |  |
+| [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | IN-PROGRESS |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |

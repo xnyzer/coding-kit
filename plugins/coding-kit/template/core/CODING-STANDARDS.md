@@ -157,6 +157,26 @@ apply; **stack-specific rules are in the final section** (provided by the stack 
 - **Never commit with red tests.** Fix pre-existing red tests anyway, or report them
   explicitly.
 - `just check` (format check + lint + types + tests) must be green before any commit.
+- **The fast gate runs without infrastructure.** Tests against real services (database,
+  queue) run separately from `just check`, against the services instead of mocks, and
+  carry their own name pattern or marker that the fast run excludes.
+- **Tests are independent** of each other and of their order. Each test starts from a
+  known state, established before the test, not cleaned up after it — cleanup that runs
+  afterwards is skipped when a run aborts. Test data comes from factories: never fixed
+  IDs, never production data.
+- **A guard test is proven by sabotage, not by a green run.** A test that guards a check
+  (a validation, an authorization, an exclusion) must turn red when that check is broken
+  on purpose. Sabotage proves nothing with a shared, mutable fixture; with a fallback
+  chain whose first link the test configuration never reaches; with an assertion on a
+  substring that also occurs legitimately; with a list that stays empty for
+  environmental reasons; or with layered guards that mask one another. The common
+  thread: an assertion needs a setup that can break it.
+- **Tests never run against a build output they did not produce themselves.** They load
+  the sources or build as part of the test run — never a build output left over locally,
+  which a fresh checkout and the CI do not have.
+- **Test code and test helpers stay out of the shipped artifact.** Exclude them where the
+  artifact is produced (compiler, bundler or build backend), not only in a packaging
+  ignore list applied afterwards. Prove it: build, then look into the output.
 
 ---
 

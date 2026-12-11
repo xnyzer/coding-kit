@@ -18,7 +18,7 @@ hier.
 ## 3.15.0 — unveröffentlicht
 
 Neue Regeln aus der Projektpraxis für TypeScript, React, APIs, Docker und neue
-Dependencies (F-088).
+Dependencies (F-088) sowie für Tests (F-089).
 
 ### Template
 
@@ -61,6 +61,15 @@ Dependencies (F-088).
   eigene Zeilen. Abschnittsnummern und Überschriften bleiben. Ohne eigene Änderung kommt
   die Datei als `template-only`; eigene Änderungen an anderen Stellen bleiben erhalten
   (`merged`).
+- **`CODING-STANDARDS.md`, §10:** fünf neue Regeln für Tests, für jede Sprache. Das Gate
+  `just check` läuft ohne Dienste; Tests gegen echte Dienste (Datenbank, Queue) laufen
+  getrennt, mit eigenem Namensmuster oder eigener Markierung. Jeder Test beginnt mit
+  einem bekannten Zustand, hergestellt vor dem Test, mit Testdaten aus Factories. Ein
+  Test, der eine Prüfung bewacht, wird durch Sabotage bewiesen; die Regel nennt die
+  Fälle, in denen eine Sabotage nichts beweist. Tests laufen nie gegen ein
+  Build-Ergebnis, das sie nicht selbst erzeugen, und Testcode bleibt aus dem
+  ausgelieferten Artefakt — nachgewiesen durch Bauen und einen Blick in die Ausgabe. Der
+  Abgleich läuft wie bei §8.
 
 ## 3.14.2 — 2026-12-11
 

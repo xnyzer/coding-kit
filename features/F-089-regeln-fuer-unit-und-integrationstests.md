@@ -2,7 +2,7 @@
 id: F-089
 title: Regeln und Vorlagen für Unit- und Integrationstests aufnehmen
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -190,10 +190,13 @@ Messungen im Scratchpad:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben die Kernregeln, dann enthält §10 R1 bis R5, sprachneutral und mit
+- [x] AC-1 — Gegeben die Kernregeln, dann enthält §10 R1 bis R5, sprachneutral und mit
   „Tests gegen echte Dienste“ statt „Integrationstests“. Negativfall: Nummern und
   Überschriften der Abschnitte bleiben, die vier bisherigen Punkte bleiben, und §10 nennt
-  kein Werkzeug.
+  kein Werkzeug. — belegt: §10 gelesen; der Diff fügt nur hinzu (20 Zeilen, keine
+  entfernt); die Überschriften `## ` sind vor und nach dem Diff gleich; in §10 kein
+  Treffer für „integration“ und für Werkzeugnamen, als Rezept nur das schon vorhandene
+  `just check`; Zeilenbreiten mit python geprüft; `just check` grün.
 - [ ] AC-2 — Gegeben der Katalog, dann gibt es das Fragment `vitest` mit R6 bis R8 und
   eine Katalogzeile mit dem Signal `npm:vitest`; die `MODULE.md` von ts-node zieht es
   nach `typescript-lang`. Negativfall: Ein Projekt mit `npm:vitest` ohne Modul ts-node
@@ -355,3 +358,37 @@ Erfüllt AC-4 und den Rest von AC-5; Randfälle EC-6 und EC-7.
 **Folge-Nummer:** Tests gegen echte Dienste in python, go und rust trennen, mit
 `test-integration` im Rezept-Vertrag — nach der Freigabe dieses Plans über
 `/coding-kit:add-feature`, mit eigener Vorschau.
+
+## Verlauf
+
+### F-089a — fertig 2026-12-11
+
+**Umgesetzt:**
+- `core/CODING-STANDARDS.md`, §10: fünf Spiegelstriche nach den vier bisherigen Punkten,
+  R1 bis R5 in dieser Reihenfolge. Das schnelle Gate läuft ohne Infrastruktur, Tests
+  gegen echte Dienste laufen getrennt mit eigenem Namensmuster oder eigener Markierung.
+  Tests sind unabhängig und beginnen mit einem bekannten Zustand, hergestellt vor dem
+  Test, mit Testdaten aus Factories. Ein Wächter-Test wird durch Sabotage bewiesen, mit
+  den fünf Fällen ohne Beweiskraft und der Klammer. Kein Lauf gegen ein Build-Ergebnis,
+  das der Testpfad nicht selbst erzeugt. Testcode und Helfer bleiben aus dem Artefakt;
+  der Ausschluss sitzt dort, wo es entsteht, der Nachweis ist Bauen und Hineinsehen.
+- CHANGELOG 3.15.0: Die Kopfzeile nennt F-089, unter `### Template` steht ein Punkt zu
+  §10 nach dem zu §8.
+
+**Entscheidungen:**
+- §10 nennt als Rezept nur `just check`, das dort schon stand. `just test-integration`
+  bleibt draußen, weil python, go und rust es erst mit F-112 bekommen.
+- R3 erklärt den Wächter-Test in einem Halbsatz: ein Test, der eine Prüfung bewacht
+  (Validierung, Berechtigung, Ausschluss).
+
+**Abweichung vom Plan:**
+- R5 nennt „compiler, bundler or build backend“ statt nur Compiler oder Bundler: Bei
+  Python erzeugt das Build-Backend das Paket, ohne den Zusatz passte die Regel dort nicht.
+- R1 sagt „name pattern or marker“ statt nur Namensmuster: Go und Rust trennen solche
+  Tests über Build-Tags, Testnamen oder Attribute, nicht über Dateinamen.
+
+**Funde:**
+- Unabhängiges Review, ein Befund: R1 legte mit „file-name pattern“ den Mechanismus auf
+  Dateinamen fest, `go test` kann Dateien aber nicht nach Namen ausschließen. Am Text
+  bestätigt und behoben (siehe Abweichung), im CHANGELOG mitbehoben; R4 und R5 legen
+  keinen Mechanismus fest.
