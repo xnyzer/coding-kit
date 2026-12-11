@@ -102,7 +102,7 @@ Stand 2026-12-11.
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 | [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
-| [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | PLANNED |  |
+| [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | IN-PROGRESS |  |
 
 ### Closed
 

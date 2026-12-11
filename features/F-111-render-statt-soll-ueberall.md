@@ -2,7 +2,7 @@
 id: F-111
 title: Den Render des Templates überall render statt soll nennen
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-10
 done:
@@ -60,16 +60,20 @@ Grundlage, geprüft am 2026-12-11 am Code:
   Template für den Merge rendern, dann heißt der Ordner des Renders an jeder Stelle
   `<tmp>/render` (Render, `merge`, `result-check`, `defer`, `snapshot`). Negativfall: In
   `plugins/coding-kit/skills/` steht kein `<tmp>/soll` mehr.
-- [ ] AC-2 — Gegeben `template-sync.sh`, dann heißt das Argument von `merge`,
+- [x] AC-2 — Gegeben `template-sync.sh`, dann heißt das Argument von `merge`,
   `result-check`, `defer` und `snapshot` in Kopfkommentar und Usage `RENDER` und die
   Variable im Code `RENDER`; die Sätze des Kopfkommentars lesen sich mit dem neuen
   Namen. Negativfall: Im Skript steht kein `SOLL` mehr; Befehle, Optionen, Reihenfolge
   der Argumente, Ausgaben und Fehlermeldungen bleiben gleich — kein Test ändert eine
-  erwartete Ausgabe, nur Pfade seiner Fixtures.
-- [ ] AC-3 — Gegeben die Skript-Tests, dann heißen die Ordner des Renders in `sync.sh`
+  erwartete Ausgabe, nur Pfade seiner Fixtures. — belegt: Suche nach `SOLL` im Skript
+  leer; Usage-Ausgabe gelesen; `just check-all` grün (8523 Checks); die 91 geänderten
+  Testzeilen gleichen nach Rückbenennung den alten.
+- [x] AC-3 — Gegeben die Skript-Tests, dann heißen die Ordner des Renders in `sync.sh`
   und `hook.sh` `<Name>.render`, der Kopfkommentar von `sync.sh` nennt die Seite des
   Templates `RENDER`, und `just check-all` ist grün. Negativfall: In `tests/` steht
   `soll` nur noch im Test von `compare.sh`, der prüft, dass `soll/` nicht wiederkommt.
+  — belegt: `just check-all` grün unter dash und bash, mit System-awk und mawk; Suche
+  nach `soll` in `tests/` trifft nur diesen Test.
 - [ ] AC-4 — Gegeben update-conventions, dann heißt Schritt 3 „Template rendern“ und die
   zweiwegige Stelle „Projekt und Render direkt“; in choose-license heißen die
   „Soll-Dateien“ „vorgesehene Lizenzdateien“, und „zum Soll gehören“ sagt dasselbe ohne
@@ -181,3 +185,30 @@ Erfüllt AC-1, AC-4 und AC-5 für die Skills; Randfall EC-2.
 - Suchen nach § Tests; CHANGELOG 3.14.1 ergänzen.
 - Danach 3.14.1 veröffentlichen, nach dem Ablauf in CLAUDE.md, jeder Schritt nach
   Freigabe.
+
+## Verlauf
+
+### F-111a — fertig 2026-12-11
+
+**Umgesetzt:**
+- `template-sync.sh`: Das Argument von `merge`, `result-check`, `defer` und `snapshot`
+  heißt in Kopfkommentar, Usage und Code `RENDER`; Sätze, die doppelt klängen, sind
+  umformuliert (EC-1), etwa „RENDER from render --seeds“. Die Fehlermeldungen sind
+  unverändert, sie sagen schon „rendered template“.
+- Tests: Die Ordner des Renders heißen in `sync.sh` und `hook.sh` `<Name>.render`, auch
+  der zweite Render `dp.render2`; der Kopfkommentar von `sync.sh` sagt „theirs = RENDER“.
+- CHANGELOG 3.14.1: Die Einleitung nennt F-111, ein Punkt beschreibt den neuen Namen.
+
+**Entscheidungen:**
+- AC-5 bleibt bis F-111b offen: Der Teil des Skripts steht im CHANGELOG, der der Skills
+  nicht.
+
+**Abweichung vom Plan:** Die Beschreibung von `render` sagt jetzt, dass `merge`,
+`result-check`, `defer` und `snapshot` dessen OUT als RENDER nehmen — gebaut wie der
+Satz zu SEEDS bei `render-global`. Ohne ihn sagte kein Kommentar mehr, woher RENDER
+kommt; das hatte bisher das Wort „rendered SOLL“ getragen.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.
+- EC-3 bestätigt: Alle Testgruppen laufen grün, `cp.render` aus `compare.sh` und der
+  Fall `cp` aus `sync.sh` kommen sich nicht in die Quere.

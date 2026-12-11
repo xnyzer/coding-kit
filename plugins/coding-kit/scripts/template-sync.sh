@@ -12,6 +12,7 @@
 #       when the license is neither Apache-2.0 nor the dual license). The license files
 #       follow the license kind of LICENSE_SPDX (MANIFEST § Answers, § Policies).
 #       Refused: HOST azure with VISIBILITY public (Azure DevOps has no public projects).
+#       merge, result-check, defer and snapshot then take OUT as RENDER.
 #   render-global KIT ENV OUT
 #       Renders the kit's global rules KIT (global/coding-kit.md of the plugin) with the
 #       personal values of ENV (the personal config ~/.claude/coding-kit.env, shell
@@ -57,8 +58,8 @@
 #       Like status, for the targets the working tree touches (against HEAD, plus
 #       untracked files) — the backstop of /step-done. Edits below the snapshot itself
 #       come out as <path> snapshot-edited - - -.
-#   merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
-#       Three-way merge per target: base snapshot, project, rendered SOLL. Results go to
+#   merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT RENDER OUT
+#       Three-way merge per target: base snapshot, project, RENDER. Results go to
 #       OUT (missing or empty). Line: <target> <class> <conflicts> <registry> <deferred>
 #       (<deferred> as in status: the hunks a deferral took out of the base come back as
 #       template changes), classes:
@@ -67,12 +68,12 @@
 #       base differs — the template has caught up), conflict, kept (keep row: conflicts
 #       resolved to the project), two-way (no base), new, missing (project deleted it),
 #       never-had (with --base: the project never had it, as in status; its result is
-#       SOLL, as for new), removed (no longer rendered), skipped, ignored (git ignores
-#       the project's copy and it differs from SOLL — likely private content; no
-#       result). A list — a target whose SOLL carries the line "# template:union"
-#       (MANIFEST § Policies) — keeps both sides: as two-way its result is SOLL, then,
-#       after a blank line unless SOLL ends with one, every line the project has more
-#       often than SOLL, in the project's order (blank lines do not count); a conflict
+#       RENDER, as for new), removed (no longer rendered), skipped, ignored (git ignores
+#       the project's copy and it differs from RENDER — likely private content; no
+#       result). A list — a target whose RENDER carries the line "# template:union"
+#       (MANIFEST § Policies) — keeps both sides: as two-way its result is RENDER, then,
+#       after a blank line unless RENDER ends with one, every line the project has more
+#       often than RENDER, in the project's order (blank lines do not count); a conflict
 #       without a keep row is resolved with both sides, the project's lines first, and
 #       is merged with the number of conflicts in the third field. In a git work tree,
 #       a merged .gitignore that differs from the project's adds one line per file git
@@ -80,9 +81,9 @@
 #       unresolved conflict counts with the template side winning, a deleted .gitignore
 #       with the template's version). A project below the top level of its work tree
 #       gets a warning instead of these lines.
-#   result-check PROJECT SOLL OUT TARGET
+#   result-check PROJECT RENDER OUT TARGET
 #       Checks a result OUT/TARGET — of merge, or one the skill wrote — against the
-#       project's copy and the rendered SOLL/TARGET, all normalized as merge does
+#       project's copy and RENDER/TARGET, all normalized as merge does
 #       (without the standards slot). Blank lines do not count; every other line counts
 #       exactly, indentation included, and as often as it stands. Per occurrence a line
 #       lost <line> (the project has it more often than the result: project content
@@ -97,10 +98,10 @@
 #       cut as git diff -U0 cuts them, whatever the git configuration. Per hunk a line
 #       hunk <n> <+a -d>, then its lines in unified form with up to two lines of the
 #       project around them.
-#   defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON N…
+#   defer [--base DIR] [--snapshot DIR] PROJECT RENDER OUT TARGET REASON N…
 #       Defers the hunks N… of TARGET (numbered as hunks numbers them) with REASON, a
 #       line of text. Writes only into OUT: OUT/TARGET becomes the result without those
-#       hunks, OUT/.deferred/TARGET.base the rendered SOLL/TARGET without them — the base
+#       hunks, OUT/.deferred/TARGET.base RENDER/TARGET without them — the base
 #       snapshot --deferred sets, so the next merge offers them again — and
 #       OUT/.deferred/TARGET.deferred one entry per hunk: a line "## <date> — <reason>",
 #       then the hunk. A hunk with the same lines as an entry of the snapshot's
@@ -111,13 +112,13 @@
 #       TARGET into OUT; a hunk that cannot be taken out of the rendered version because
 #       it borders a change of the project; a deferral after which the next merge would
 #       not give back the result.
-#   snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET…
+#   snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT RENDER TARGET…
 #       Sets the base of each TARGET to its rendered version and drops the target's
-#       deferred hunks (<target>.deferred); a TARGET that SOLL no longer has loses both.
+#       deferred hunks (<target>.deferred); a TARGET that RENDER lacks loses both.
 #       With --deferred, a TARGET that defer prepared in OUT gets that base and its
 #       <target>.deferred instead. Line: <target> <set|deferred|removed>. A TARGET that
 #       is neither rendered nor has a base is refused before anything is written. With
-#       --seeds the TARGETs are seed files (SOLL a render with --seeds): their base is
+#       --seeds the TARGETs are seed files (RENDER from render --seeds): their base is
 #       <target>.seed, which only zones reads; a TARGET with a managed base is refused.
 #   base-from-history KIT VERSION OUT
 #       Exports the template of VERSION from the git history of a coding-kit checkout
@@ -608,11 +609,11 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh set-global [--rename-legacy] KIT ENV OUT [NAME=value...]
        sh template-sync.sh status [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT
        sh template-sync.sh changed [--registry FILE] [--snapshot DIR] PROJECT
-       sh template-sync.sh merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SOLL OUT
-       sh template-sync.sh result-check PROJECT SOLL OUT TARGET
+       sh template-sync.sh merge [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT RENDER OUT
+       sh template-sync.sh result-check PROJECT RENDER OUT TARGET
        sh template-sync.sh hunks PROJECT OUT TARGET
-       sh template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT SOLL OUT TARGET REASON N...
-       sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT SOLL TARGET...
+       sh template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT RENDER OUT TARGET REASON N...
+       sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT RENDER TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
        sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE PROJECT OUT
@@ -1619,12 +1620,12 @@ ignored_targets() {
   [ "$it_rc" -le 1 ] || die "git check-ignore failed in $P"
 }
 
-# Succeeds when git ignores the project's copy of TARGET and it differs from SOLL — the
-# copy likely holds private content (class ignored).
+# Succeeds when git ignores the project's copy of TARGET and it differs from RENDER —
+# the copy likely holds private content (class ignored).
 ignored_deviation() {  # TARGET
   grep -Fxq -e "$1" "$WORK/ignored.lst" || return 1
   normalize "$P/$1" "$WORK/ig.ours" mask
-  normalize "$SOLL/$1" "$WORK/ig.theirs" mask
+  normalize "$RENDER/$1" "$WORK/ig.theirs" mask
   ! cmp -s "$WORK/ig.ours" "$WORK/ig.theirs"
 }
 
@@ -1673,13 +1674,13 @@ report_unignored() {
   if [ "$GI_CLASS" = conflict ]; then
     normalize "$P/.gitignore" "$WORK/ru.ours"
     normalize "$(base_of .gitignore)" "$WORK/ru.base"
-    normalize "$SOLL/.gitignore" "$WORK/ru.theirs"
+    normalize "$RENDER/.gitignore" "$WORK/ru.theirs"
     # $ALGORITHM is empty or one word, so it stays unquoted.
     git merge-file -p --theirs $ALGORITHM "$WORK/ru.ours" "$WORK/ru.base" "$WORK/ru.theirs" \
       > "$WORK/ru.new" || die "git merge-file --theirs failed for .gitignore"
     ru_new=$WORK/ru.new
   elif [ "$GI_CLASS" = missing ]; then
-    normalize "$SOLL/.gitignore" "$WORK/ru.new"
+    normalize "$RENDER/.gitignore" "$WORK/ru.new"
     ru_new=$WORK/ru.new
   elif [ -f "$OUT/.gitignore" ]; then
     ru_new=$OUT/.gitignore
@@ -1747,7 +1748,7 @@ merge_one() {  # TARGET
   mg_kind=$(kind_of "$mg_t")
   mg_base=$(base_of "$mg_t")
   mg_ours=$P/$mg_t
-  mg_theirs=$SOLL/$mg_t
+  mg_theirs=$RENDER/$mg_t
   MG_RES=$OUT/$mg_t
   mg_n=0
   if [ "$mg_kind" = skip ]; then
@@ -1830,10 +1831,10 @@ merge_one() {  # TARGET
 
 merge() {
   [ $# -eq 3 ] || usage
-  P=$1 SOLL=$2 OUT=$3
+  P=$1 RENDER=$2 OUT=$3
   set_paths "$P"
   [ -d "$P" ] || die "project not found: $P"
-  [ -d "$SOLL" ] || die "rendered template not found: $SOLL"
+  [ -d "$RENDER" ] || die "rendered template not found: $RENDER"
   check_out_dir "$OUT"
   setup_work
   load_registry
@@ -1841,7 +1842,7 @@ merge() {
   git_state
   {
     base_targets
-    (cd "$SOLL" && find . -type f) | sed 's|^\./||'
+    (cd "$RENDER" && find . -type f) | sed 's|^\./||'
   } | LC_ALL=C sort -u > "$WORK/targets.lst"
   ignored_targets
   mkdir -p "$OUT"
@@ -1855,21 +1856,21 @@ merge() {
 
 # --- result-check -----------------------------------------------------------------
 
-# A result OUT/TARGET against the project's copy and the rendered SOLL/TARGET, all three
+# A result OUT/TARGET against the project's copy and RENDER/TARGET, all three
 # normalized as merge does: per occurrence the result lacks or has too many, a line
 # lost (the project has it more often), declined (the template has it more often) or
 # foreign (more often than in either), each in the order of its file; then the totals.
 # Blank lines do not count; every other line counts exactly, indentation included.
 result_check() {
   [ $# -eq 4 ] || usage
-  P=$1 SOLL=$2 OUT=$3 rc_t=$4
+  P=$1 RENDER=$2 OUT=$3 rc_t=$4
   check_target "$rc_t"
   [ -f "$P/$rc_t" ] || die "$rc_t: the project has no copy — there is nothing to check against"
-  [ -f "$SOLL/$rc_t" ] || die "$rc_t: not rendered in $SOLL"
+  [ -f "$RENDER/$rc_t" ] || die "$rc_t: not rendered in $RENDER"
   [ -f "$OUT/$rc_t" ] || die "$rc_t: no result in $OUT"
   setup_work
   normalize "$P/$rc_t" "$WORK/rc.project" mask
-  normalize "$SOLL/$rc_t" "$WORK/rc.template" mask
+  normalize "$RENDER/$rc_t" "$WORK/rc.template" mask
   normalize "$OUT/$rc_t" "$WORK/rc.result" mask
   awk '
     /^[ \t]*$/ { next }
@@ -2057,12 +2058,12 @@ hunks() {
 
 defer() {
   [ $# -ge 6 ] || usage
-  P=$1 SOLL=$2 OUT=$3 df_t=$4 df_reason=$5
+  P=$1 RENDER=$2 OUT=$3 df_t=$4 df_reason=$5
   shift 5
   set_paths "$P"
   check_target "$df_t"
   [ -d "$P" ] || die "project not found: $P"
-  [ -f "$SOLL/$df_t" ] || die "$df_t: not rendered in $SOLL"
+  [ -f "$RENDER/$df_t" ] || die "$df_t: not rendered in $RENDER"
   [ -f "$OUT/$df_t" ] || die "$df_t: no merge result in $OUT"
   [ -f "$P/$df_t" ] || die "$df_t: the project has no copy — there is nothing to defer"
   [ -f "$(base_of "$df_t")" ] \
@@ -2092,7 +2093,7 @@ defer() {
   # The new result is the project's copy with every other hunk applied; the new base
   # is the rendered version without the deferred hunks.
   apply_hunks "$(hunks_except "$df_defer")" "$WORK/df.new"
-  normalize "$SOLL/$df_t" "$WORK/df.theirs" mask
+  normalize "$RENDER/$df_t" "$WORK/df.theirs" mask
   if ! take_out "$WORK/df.new" "$WORK/df.base"; then
     for df_n in $df_defer; do
       apply_hunks "$(hunks_except " $df_n ")" "$WORK/df.one"
@@ -2119,7 +2120,7 @@ defer() {
       || die "$df_t: the result has no module:coding-standards slot"
   fi
   cp "$WORK/df.base" "$WORK/df.basefull"
-  if slot_of "$SOLL/$df_t" "$WORK/df.tslot"; then
+  if slot_of "$RENDER/$df_t" "$WORK/df.tslot"; then
     unmask "$WORK/df.base" "$WORK/df.tslot" "$WORK/df.basefull" \
       || die "$df_t: the base has no module:coding-standards slot"
   fi
@@ -2139,11 +2140,11 @@ defer() {
 
 snapshot() {
   [ $# -ge 3 ] || usage
-  P=$1 SOLL=$2
+  P=$1 RENDER=$2
   shift 2
   set_paths "$P"
   [ -d "$P" ] || die "project not found: $P"
-  [ -d "$SOLL" ] || die "rendered template not found: $SOLL"
+  [ -d "$RENDER" ] || die "rendered template not found: $RENDER"
   # A seed file's base keeps its own suffix, so status, merge and changed never read it.
   sn_suffix=.base
   if [ "$SEEDS" = 1 ]; then sn_suffix=.seed; fi
@@ -2153,15 +2154,15 @@ snapshot() {
   # All targets are checked before anything is written.
   for sn_t in "$@"; do
     check_target "$sn_t"
-    if [ ! -f "$SOLL/$sn_t" ] && [ ! -f "$SNAP_PATH/$sn_t$sn_suffix" ]; then
-      die "unknown target '$sn_t': not rendered in $SOLL and no base — pass each target as an argument of its own"
+    if [ ! -f "$RENDER/$sn_t" ] && [ ! -f "$SNAP_PATH/$sn_t$sn_suffix" ]; then
+      die "unknown target '$sn_t': not rendered in $RENDER and no base — pass each target as an argument of its own"
     fi
     if [ "$SEEDS" = 1 ] && [ -f "$SNAP_PATH/$sn_t.base" ]; then
       die "'$sn_t' has a managed base — --seeds takes seed files only"
     fi
     if [ -n "$DEFERRED_OPT" ] && [ -f "$DEFERRED_OPT/.deferred/$sn_t.base" ]; then
-      [ -f "$SOLL/$sn_t" ] \
-        || die "'$sn_t' has a prepared base in $DEFERRED_OPT but is not rendered in $SOLL"
+      [ -f "$RENDER/$sn_t" ] \
+        || die "'$sn_t' has a prepared base in $DEFERRED_OPT but is not rendered in $RENDER"
       [ -f "$DEFERRED_OPT/.deferred/$sn_t.deferred" ] \
         || die "'$sn_t' has a prepared base in $DEFERRED_OPT without its entries"
     fi
@@ -2176,9 +2177,9 @@ snapshot() {
       cp "$sn_prepared.base" "$sn_base"
       cp "$sn_prepared.deferred" "$sn_entries"
       printf '%s\tdeferred\n' "$sn_t"
-    elif [ -f "$SOLL/$sn_t" ]; then
+    elif [ -f "$RENDER/$sn_t" ]; then
       mkdir -p "${sn_base%/*}"
-      cp "$SOLL/$sn_t" "$sn_base"
+      cp "$RENDER/$sn_t" "$sn_base"
       if [ "$SEEDS" = 0 ]; then rm -f "$sn_entries"; fi
       printf '%s\tset\n' "$sn_t"
     else

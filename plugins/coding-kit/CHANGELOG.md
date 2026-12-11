@@ -17,7 +17,8 @@ hier.
 
 ## 3.14.1 — unveröffentlicht
 
-Fehler im Template-Vergleich behoben (F-108).
+Fehler im Template-Vergleich behoben (F-108). Der Render des Templates heißt `render`
+statt `soll` (F-111).
 
 - **`template-sync.sh compare`:** Das gerenderte Template liegt in der Ausgabe unter
   `render/` statt `soll/`, jede Datei mit der Endung `.render`. Der Arbeitsordner des
@@ -40,6 +41,9 @@ Fehler im Template-Vergleich behoben (F-108).
 - **compare-template:** nennt die Hinweise des Agenten in der Zusammenfassung und zählt
   die Einträge aus dem Bericht; nach einer Verdichtung kommen nur neu beschriebene
   Einträge als Vorschlag.
+- **`template-sync.sh`:** `merge`, `result-check`, `defer` und `snapshot` nennen das
+  Argument für den Render in Usage und Kopfkommentar `RENDER` statt `SOLL`. Aufruf und
+  Ausgaben bleiben gleich.
 
 ### Template
 

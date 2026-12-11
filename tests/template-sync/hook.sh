@@ -102,10 +102,10 @@ synced() {
   shift
   mkdir -p "$TMP/$sy_name.cfg/rules"
   printf '%s\n' "$@" > "$TMP/$sy_name.cfg/coding-kit.env"
-  ts render-global "$KIT" "$TMP/$sy_name.cfg/coding-kit.env" "$TMP/$sy_name.soll" > /dev/null &&
-    cp "$TMP/$sy_name.soll/$G" "$TMP/$sy_name.cfg/$G" &&
+  ts render-global "$KIT" "$TMP/$sy_name.cfg/coding-kit.env" "$TMP/$sy_name.render" > /dev/null &&
+    cp "$TMP/$sy_name.render/$G" "$TMP/$sy_name.cfg/$G" &&
     ts snapshot --snapshot "$TMP/$sy_name.data/global-base" "$TMP/$sy_name.cfg" \
-      "$TMP/$sy_name.soll" "$G" > /dev/null
+      "$TMP/$sy_name.render" "$G" > /dev/null
 }
 
 run_hook_cases() {

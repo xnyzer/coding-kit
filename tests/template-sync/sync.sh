@@ -1,6 +1,6 @@
 # Sync cases (status, changed, merge, result-check, snapshot, base-from-history) for
 # tests/template-sync/run.sh — sourced, uses its helpers. Fixtures are small synthetic
-# files: base = .claude/template-base/<target>.base, ours = the project, theirs = SOLL.
+# files: base = .claude/template-base/<target>.base, ours = the project, theirs = RENDER.
 
 # put PATH FORMAT — printf FORMAT into $TMP/PATH, creating directories.
 put() {
@@ -13,7 +13,7 @@ put() {
 fixture() {
   if [ "$3" != - ]; then put "$1/.claude/template-base/$2.base" "$3"; fi
   if [ "$4" != - ]; then put "$1/$2" "$4"; fi
-  if [ "$5" != - ]; then put "$1.soll/$2" "$5"; fi
+  if [ "$5" != - ]; then put "$1.render/$2" "$5"; fi
 }
 
 registry() {  # PROJECT ROWS… — writes a Files table, one "| path | kind | reason | since |" per row
@@ -51,7 +51,7 @@ line_in() {  # NAME FIELD…
 # The project, template and result version of rc/NAME.txt for result-check.
 rc_case() {  # NAME PROJECT TEMPLATE RESULT
   put "rc/$1.txt" "$2"
-  put "rc.soll/$1.txt" "$3"
+  put "rc.render/$1.txt" "$3"
   put "rco/$1.txt" "$4"
 }
 
@@ -117,7 +117,7 @@ run_sync_cases() {
   registry mp '| `kept.txt` | keep | project wins | 2026-10-24 |' \
     '| `.github/**`, `none.txt` | skip | no CI | 2026-10-24 |' \
     '| `same.txt` | | now in the template | 2026-10-24 |'
-  check "merge runs" eval 'ts merge "$TMP/mp" "$TMP/mp.soll" "$TMP/mo" > "$TMP/m.tsv" 2> "$TMP/m.err"'
+  check "merge runs" eval 'ts merge "$TMP/mp" "$TMP/mp.render" "$TMP/mo" > "$TMP/m.tsv" 2> "$TMP/m.err"'
   check "missing final newline merges cleanly" row_is m eol.txt merged 0
   check "missing final newline: result" file_is mo/eol.txt 'A\nb\nc\nP\n'
   check "CRLF project merges cleanly" row_is m crlf.txt merged 0
@@ -148,13 +148,13 @@ run_sync_cases() {
   check "slot: merged outside the slot" row_is m STD.md merged 0
   check "slot: project fragments kept, template text merged" \
     file_is mo/STD.md "HEAD\n$S\nFRAG-A\n\nFRAG-B\n$E\ntail\nproj\n"
-  refute "merge into a non-empty dir refused" ts merge "$TMP/mp" "$TMP/mp.soll" "$TMP/mo"
+  refute "merge into a non-empty dir refused" ts merge "$TMP/mp" "$TMP/mp.render" "$TMP/mo"
 
   # --- merge: files git ignores (ignored, unignored) -------------------------------
   # ig-p is a git repository that ignores all of private/, *.pem and skipme.txt; the
   # template versions private/README.md and drops *.pem and skipme.txt.
   put ig-p/.gitignore 'private/\n*.pem\nbuild/\nskipme.txt\n'
-  put ig-p.soll/.gitignore 'private/*\n!private/README.md\nbuild/\n'
+  put ig-p.render/.gitignore 'private/*\n!private/README.md\nbuild/\n'
   fixture ig-p private/README.md - 'my notes\n' 'template readme\n'
   fixture ig-p private/same.txt - 's\n' 's\n'
   fixture ig-p build/tracked.txt - 'p\n' 't\n'
@@ -176,7 +176,7 @@ run_sync_cases() {
   tgit "$TMP/ig-p" add -A
   tgit "$TMP/ig-p" add -f build/tracked.txt
   tgit "$TMP/ig-p" commit -q -m base
-  check "merge in a git project runs" eval 'ts merge "$TMP/ig-p" "$TMP/ig-p.soll" "$TMP/ig-go" > "$TMP/ig-g.tsv"'
+  check "merge in a git project runs" eval 'ts merge "$TMP/ig-p" "$TMP/ig-p.render" "$TMP/ig-go" > "$TMP/ig-g.tsv"'
   check "ignored copy that differs: ignored" line_in ig-g private/README.md ignored 0 none -
   refute "ignored: no result" test -e "$TMP/ig-go/private/README.md"
   check "ignored copy equal to the template: identical" line_in ig-g private/same.txt identical 0 none -
@@ -194,13 +194,13 @@ run_sync_cases() {
 
   # A project without a .gitignore: .git/info/exclude ignores today, and a negation in
   # the new root .gitignore overrides it.
-  put ig-e.soll/.gitignore '*.log\n!secret.txt\n'
+  put ig-e.render/.gitignore '*.log\n!secret.txt\n'
   put ig-e/secret.txt 's\n'
   put ig-e/other.txt 'o\n'
   tgit "$TMP/ig-e" init -q
   mkdir -p "$TMP/ig-e/.git/info"
   printf 'secret.txt\nother.txt\n' >> "$TMP/ig-e/.git/info/exclude"
-  check "merge without a project .gitignore runs" eval 'ts merge "$TMP/ig-e" "$TMP/ig-e.soll" "$TMP/ig-eo" > "$TMP/ig-e.tsv"'
+  check "merge without a project .gitignore runs" eval 'ts merge "$TMP/ig-e" "$TMP/ig-e.render" "$TMP/ig-eo" > "$TMP/ig-e.tsv"'
   check "no project .gitignore: new" line_in ig-e .gitignore new 0 none -
   check "a negation in the new .gitignore exposes an excluded file" line_in ig-e secret.txt unignored 0 none -
   check "still excluded by .git/info/exclude: not listed" no_row ig-e other.txt
@@ -211,26 +211,26 @@ run_sync_cases() {
   tgit "$TMP/ig-m" init -q
   mkdir -p "$TMP/ig-m/.git/info"
   printf 'secret.txt\n' >> "$TMP/ig-m/.git/info/exclude"
-  check "merge with a deleted .gitignore runs" eval 'ts merge "$TMP/ig-m" "$TMP/ig-m.soll" "$TMP/ig-mo" > "$TMP/ig-m.tsv"'
+  check "merge with a deleted .gitignore runs" eval 'ts merge "$TMP/ig-m" "$TMP/ig-m.render" "$TMP/ig-mo" > "$TMP/ig-m.tsv"'
   check "deleted .gitignore: missing" line_in ig-m .gitignore missing 0 none -
   check "deleted .gitignore: the restored version would expose a file" line_in ig-m secret.txt unignored 0 none -
 
   # The same layout outside git: no ignore rules apply.
   put ig-n/.gitignore 'private/\n'
-  put ig-n.soll/.gitignore 'private/*\n!private/README.md\n'
+  put ig-n.render/.gitignore 'private/*\n!private/README.md\n'
   fixture ig-n private/README.md - 'my notes\n' 'template readme\n'
-  check "merge outside git runs" eval 'ts merge "$TMP/ig-n" "$TMP/ig-n.soll" "$TMP/ig-no" > "$TMP/ig-n.tsv"'
+  check "merge outside git runs" eval 'ts merge "$TMP/ig-n" "$TMP/ig-n.render" "$TMP/ig-no" > "$TMP/ig-n.tsv"'
   check "outside git: never ignored" line_in ig-n private/README.md two-way 0 none -
   refute "outside git: no unignored lines" grep -q unignored "$TMP/ig-n.tsv"
 
   # The merged .gitignore equals the project's: nothing changes for ignored files.
   put ig-u/.gitignore '*.pem\n'
-  put ig-u.soll/.gitignore '*.pem\n'
+  put ig-u.render/.gitignore '*.pem\n'
   put ig-u/k.pem 'k\n'
   tgit "$TMP/ig-u" init -q
   tgit "$TMP/ig-u" add -A
   tgit "$TMP/ig-u" commit -q -m base
-  check "merge with an unchanged .gitignore runs" eval 'ts merge "$TMP/ig-u" "$TMP/ig-u.soll" "$TMP/ig-uo" > "$TMP/ig-u.tsv"'
+  check "merge with an unchanged .gitignore runs" eval 'ts merge "$TMP/ig-u" "$TMP/ig-u.render" "$TMP/ig-uo" > "$TMP/ig-u.tsv"'
   refute "unchanged .gitignore: no unignored lines" grep -q unignored "$TMP/ig-u.tsv"
 
   # An unresolved conflict in .gitignore counts with the template side winning.
@@ -239,33 +239,33 @@ run_sync_cases() {
   tgit "$TMP/ig-c" init -q
   tgit "$TMP/ig-c" add -A
   tgit "$TMP/ig-c" commit -q -m base
-  check "merge with a .gitignore conflict runs" eval 'ts merge "$TMP/ig-c" "$TMP/ig-c.soll" "$TMP/ig-co" > "$TMP/ig-c.tsv"'
+  check "merge with a .gitignore conflict runs" eval 'ts merge "$TMP/ig-c" "$TMP/ig-c.render" "$TMP/ig-co" > "$TMP/ig-c.tsv"'
   check ".gitignore conflict" line_in ig-c .gitignore conflict 1 none -
   check "conflict: the template side would expose the key" line_in ig-c k.pem unignored 0 none -
 
   # A project below the top level of its work tree: ignored works, unignored warns.
   put ig-sr/proj/.gitignore 'private/\n'
-  put ig-sr/proj.soll/.gitignore 'private/*\n!private/README.md\n'
+  put ig-sr/proj.render/.gitignore 'private/*\n!private/README.md\n'
   fixture ig-sr/proj private/README.md - 'my notes\n' 'template readme\n'
   tgit "$TMP/ig-sr" init -q
   tgit "$TMP/ig-sr" add -A
   tgit "$TMP/ig-sr" commit -q -m base
   check "merge below the top level runs" \
-    eval 'ts merge "$TMP/ig-sr/proj" "$TMP/ig-sr/proj.soll" "$TMP/ig-so" > "$TMP/ig-s.tsv" 2> "$TMP/ig-s.err"'
+    eval 'ts merge "$TMP/ig-sr/proj" "$TMP/ig-sr/proj.render" "$TMP/ig-so" > "$TMP/ig-s.tsv" 2> "$TMP/ig-s.err"'
   check "below the top level: ignored" line_in ig-s private/README.md ignored 0 none -
   refute "below the top level: no unignored lines" grep -q unignored "$TMP/ig-s.tsv"
   check "below the top level: warning" grep -q 'below the top level' "$TMP/ig-s.err"
 
   # privacy-allowlist.txt: project lines survive a change of the template's head.
   pal_tpl=$TEMPLATE/core/privacy-allowlist.txt
-  mkdir -p "$TMP/pal-p/.claude/template-base" "$TMP/pal-p.soll"
+  mkdir -p "$TMP/pal-p/.claude/template-base" "$TMP/pal-p.render"
   cp "$pal_tpl" "$TMP/pal-p/.claude/template-base/privacy-allowlist.txt.base"
   { cat "$pal_tpl"; printf 'allow 192.0.2.99 documented example host\n'; } \
     > "$TMP/pal-p/privacy-allowlist.txt"
   { printf '# A changed first line of the head.\n'; sed 1d "$pal_tpl"; } \
-    > "$TMP/pal-p.soll/privacy-allowlist.txt"
+    > "$TMP/pal-p.render/privacy-allowlist.txt"
   check "merge of privacy-allowlist.txt runs" \
-    eval 'ts merge "$TMP/pal-p" "$TMP/pal-p.soll" "$TMP/pal-o" > "$TMP/pal-m.tsv"'
+    eval 'ts merge "$TMP/pal-p" "$TMP/pal-p.render" "$TMP/pal-o" > "$TMP/pal-m.tsv"'
   check "privacy-allowlist.txt: template head and project line merge" \
     line_in pal-m privacy-allowlist.txt merged 0 none -
   check "privacy-allowlist.txt: the project line stays" \
@@ -292,7 +292,7 @@ run_sync_cases() {
   fixture un skip.txt - 'P\n' "$U\na\n"
   registry un '| `kept.txt` | keep | project wins | 2026-12-03 |' \
     '| `skip.txt` | skip | not here | 2026-12-03 |'
-  check "merge of lists runs" eval 'ts merge "$TMP/un" "$TMP/un.soll" "$TMP/uno" > "$TMP/un.tsv"'
+  check "merge of lists runs" eval 'ts merge "$TMP/un" "$TMP/un.render" "$TMP/uno" > "$TMP/un.tsv"'
   check "list without a base: two-way" line_in un .gitignore two-way 0 none -
   check "list without a base: the project's own lines follow as a block" \
     file_is uno/.gitignore "$U\n.DS_Store\n.env*\n*.pem\n\ndist/\n.env\n"
@@ -321,14 +321,14 @@ run_sync_cases() {
   # A list git ignores stays ignored; a .gitignore without a base keeps the project's
   # lines, so the files only they ignore stay ignored.
   put un-g/.gitignore '*.pem\nprivate/\n'
-  put un-g.soll/.gitignore "$U\nbuild/\n"
+  put un-g.render/.gitignore "$U\nbuild/\n"
   fixture un-g private/list.txt - 'mine\n' "$U\ntheirs\n"
   put un-g/k.pem 'k\n'
   tgit "$TMP/un-g" init -q
   tgit "$TMP/un-g" add -A
   tgit "$TMP/un-g" commit -q -m base
   check "merge of lists in a git project runs" \
-    eval 'ts merge "$TMP/un-g" "$TMP/un-g.soll" "$TMP/un-go" > "$TMP/un-g.tsv"'
+    eval 'ts merge "$TMP/un-g" "$TMP/un-g.render" "$TMP/un-go" > "$TMP/un-g.tsv"'
   check "a list git ignores: ignored" line_in un-g private/list.txt ignored 0 none -
   check "a .gitignore without a base keeps the project's lines" \
     file_is un-go/.gitignore "$U\nbuild/\n\n*.pem\nprivate/\n"
@@ -348,16 +348,16 @@ run_sync_cases() {
   rc_case both 'deploy:\n  steps:\n' 'check:\n  steps:\n' 'check:\n  steps:\ndeploy:\n  steps:\n'
   rc_case doubled 'name: CI\njobs:\n  deploy:\n' 'name: CI\njobs:\n  check:\n' \
     'name: CI\njobs:\n  check:\nname: CI\njobs:\n  deploy:\n'
-  put rc.soll/no-project.txt 'a\n'
+  put rc.render/no-project.txt 'a\n'
   put rco/no-project.txt 'a\n'
   put rc/no-render.txt 'a\n'
   put rco/no-render.txt 'a\n'
   put rc/no-result.txt 'a\n'
-  put rc.soll/no-result.txt 'a\n'
-  rc_before=$(tree_sum rc; tree_sum rc.soll; tree_sum rco)
+  put rc.render/no-result.txt 'a\n'
+  rc_before=$(tree_sum rc; tree_sum rc.render; tree_sum rco)
   for rc_n in lost union same declined foreign indent twice slot crlf order both doubled; do
     check "result-check runs: $rc_n" \
-      eval 'ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" "$rc_n.txt" > "$TMP/rc-$rc_n.out"'
+      eval 'ts result-check "$TMP/rc" "$TMP/rc.render" "$TMP/rco" "$rc_n.txt" > "$TMP/rc-$rc_n.out"'
   done
   check "result-check: a project line the result lacks is lost" \
     file_is rc-lost.out 'lost\tdist/\ntotal\t1\t0\t0\n'
@@ -379,20 +379,20 @@ run_sync_cases() {
   check "result-check: the template with the whole project file behind it doubles lines" \
     file_is rc-doubled.out 'foreign\tname: CI\nforeign\tjobs:\ntotal\t0\t0\t2\n'
   refute "result-check: no project copy refused" \
-    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-project.txt
+    ts result-check "$TMP/rc" "$TMP/rc.render" "$TMP/rco" no-project.txt
   refute "result-check: not rendered refused" \
-    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-render.txt
+    ts result-check "$TMP/rc" "$TMP/rc.render" "$TMP/rco" no-render.txt
   refute "result-check: no result refused" \
-    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" no-result.txt
+    ts result-check "$TMP/rc" "$TMP/rc.render" "$TMP/rco" no-result.txt
   refute "result-check: a target outside the project refused" \
-    ts result-check "$TMP/rc" "$TMP/rc.soll" "$TMP/rco" ../lost.txt
+    ts result-check "$TMP/rc" "$TMP/rc.render" "$TMP/rco" ../lost.txt
   check "result-check writes nothing" \
-    eval '[ "$(tree_sum rc; tree_sum rc.soll; tree_sum rco)" = "$rc_before" ]'
+    eval '[ "$(tree_sum rc; tree_sum rc.render; tree_sum rco)" = "$rc_before" ]'
 
   # A .git that git cannot read stops the merge instead of skipping the checks.
   put ig-b/.git 'gitdir: nowhere\n'
   fixture ig-b a.txt - 'a\n' 'b\n'
-  refute "unreadable .git: merge refused" ts merge "$TMP/ig-b" "$TMP/ig-b.soll" "$TMP/ig-bo"
+  refute "unreadable .git: merge refused" ts merge "$TMP/ig-b" "$TMP/ig-b.render" "$TMP/ig-bo"
 
   # --- status --------------------------------------------------------------------
   fixture sp same.txt 'a\nb\n' 'a\nb\n' -
@@ -444,11 +444,11 @@ run_sync_cases() {
 
   # --- --base: a rendered base instead of the snapshot ----------------------------
   put bp.base/a.txt 'a\nb\n'
-  put bp.soll/a.txt 'A\nb\n'
+  put bp.render/a.txt 'A\nb\n'
   put bp/a.txt 'a\nb\nP\n'
   check "status --base without snapshot" eval 'ts status --base "$TMP/bp.base" "$TMP/bp" > "$TMP/b.tsv"'
   check "status --base: lines only added" row_is b a.txt extends none "+1 -0"
-  check "merge --base" eval 'ts merge --base "$TMP/bp.base" "$TMP/bp" "$TMP/bp.soll" "$TMP/bo" > "$TMP/bm.tsv"'
+  check "merge --base" eval 'ts merge --base "$TMP/bp.base" "$TMP/bp" "$TMP/bp.render" "$TMP/bo" > "$TMP/bm.tsv"'
   check "merge --base: merged" row_is bm a.txt merged 0
   check "merge --base: result" file_is bo/a.txt 'A\nb\nP\n'
   refute "merge --base: snapshot left alone" test -e "$TMP/bp/.claude/template-base"
@@ -457,16 +457,16 @@ run_sync_cases() {
   # --- snapshot ------------------------------------------------------------------
   fixture np keep.txt 'old\n' 'x\n' 'new\n'
   fixture np drop.txt 'old\n' 'x\n' -
-  check "snapshot runs" eval 'ts snapshot "$TMP/np" "$TMP/np.soll" keep.txt drop.txt > "$TMP/n.tsv"'
+  check "snapshot runs" eval 'ts snapshot "$TMP/np" "$TMP/np.render" keep.txt drop.txt > "$TMP/n.tsv"'
   check "snapshot: base set to the rendered version" file_is np/.claude/template-base/keep.txt.base 'new\n'
   check "snapshot: target without rendered version loses its base" \
     test ! -e "$TMP/np/.claude/template-base/drop.txt.base"
   check "snapshot: listing" row_is n drop.txt removed
-  refute "snapshot: path outside the project refused" ts snapshot "$TMP/np" "$TMP/np.soll" ../x
+  refute "snapshot: path outside the project refused" ts snapshot "$TMP/np" "$TMP/np.render" ../x
   fixture nz keep.txt 'old\n' 'x\n' 'new\n'
-  refute "snapshot: targets in one argument refused" ts snapshot "$TMP/nz" "$TMP/nz.soll" "keep.txt drop.txt"
+  refute "snapshot: targets in one argument refused" ts snapshot "$TMP/nz" "$TMP/nz.render" "keep.txt drop.txt"
   refute "snapshot: target neither rendered nor with a base refused" \
-    ts snapshot "$TMP/nz" "$TMP/nz.soll" keep.txt nope.txt
+    ts snapshot "$TMP/nz" "$TMP/nz.render" keep.txt nope.txt
   check "snapshot: nothing written when one target is refused" \
     file_is nz/.claude/template-base/keep.txt.base 'old\n'
 
@@ -480,7 +480,7 @@ run_sync_cases() {
   fixture dp calm.txt 'c\n' 'c\n' 'c\n'
   put dp/.claude/template-base/other.txt.deferred '## 2026-01-01 — later\n@@ -1 +1 @@\n-o\n+O\n'
   put dp/.claude/template-base/calm.txt.deferred '## 2026-01-01 — later\n@@ -1 +1 @@\n-c\n+C\n'
-  check "defer: merge runs" eval 'ts merge "$TMP/dp" "$TMP/dp.soll" "$TMP/dpo" > "$TMP/dm.tsv"'
+  check "defer: merge runs" eval 'ts merge "$TMP/dp" "$TMP/dp.render" "$TMP/dpo" > "$TMP/dm.tsv"'
   check "merge: fifth field without deferred hunks" line_in dm x.txt merged 0 none -
   check "merge: fifth field counts the deferred hunks" line_in dm other.txt template-only 0 none 1
   check "hunks runs" eval 'ts hunks "$TMP/dp" "$TMP/dpo" x.txt > "$TMP/dh.out"'
@@ -491,7 +491,7 @@ run_sync_cases() {
   check "hunks: two changed neighbouring lines are one hunk" \
     eval '[ "$(ts hunks "$TMP/dq" "$TMP/dqo" y.txt | grep -c "^hunk")" -eq 1 ]'
   check "defer runs" \
-    eval 'ts defer "$TMP/dp" "$TMP/dp.soll" "$TMP/dpo" x.txt "wait for CI" 1 > "$TMP/dd.tsv"'
+    eval 'ts defer "$TMP/dp" "$TMP/dp.render" "$TMP/dpo" x.txt "wait for CI" 1 > "$TMP/dd.tsv"'
   check "defer: a line per hunk" line_in dd x.txt deferred 1 "$today"
   check "defer: the result without the hunk" file_is dpo/x.txt 'a\nB\nc\nX\n'
   check "defer: the prepared base is the render without the hunk" \
@@ -500,7 +500,7 @@ run_sync_cases() {
   check "defer: an entry with date, reason and hunk" \
     cmp -s "$TMP/dp.entries" "$TMP/dpo/.deferred/x.txt.deferred"
   check "snapshot --deferred runs" \
-    eval 'ts snapshot --deferred "$TMP/dpo" "$TMP/dp" "$TMP/dp.soll" x.txt other.txt > "$TMP/dn.tsv"'
+    eval 'ts snapshot --deferred "$TMP/dpo" "$TMP/dp" "$TMP/dp.render" x.txt other.txt > "$TMP/dn.tsv"'
   check "snapshot --deferred: listing" line_in dn x.txt deferred
   check "snapshot --deferred: the prepared base" file_is dp/.claude/template-base/x.txt.base 'a\nB\nc\n'
   check "snapshot --deferred: the entries" \
@@ -513,40 +513,40 @@ run_sync_cases() {
   # The skill takes the results; the next merge offers the deferred hunk again.
   cp "$TMP/dpo/x.txt" "$TMP/dp/x.txt"
   cp "$TMP/dpo/other.txt" "$TMP/dp/other.txt"
-  check "merge after the deferral runs" eval 'ts merge "$TMP/dp" "$TMP/dp.soll" "$TMP/dpo2" > "$TMP/dm2.tsv"'
+  check "merge after the deferral runs" eval 'ts merge "$TMP/dp" "$TMP/dp.render" "$TMP/dpo2" > "$TMP/dm2.tsv"'
   check "merge: the deferred hunk comes back, counted" line_in dm2 x.txt merged 0 none 1
   check "merge: the result has the deferred hunk again" file_is dpo2/x.txt 'z\na\nB\nc\nX\n'
   check "status after the deferral runs" eval 'ts status "$TMP/dp" > "$TMP/ds2.tsv"'
   check "status: only the project's own line counts" line_in ds2 x.txt extends none "+1 -0" 1
   printf "## 2020-01-01 $DASH earlier\n@@ -0,0 +1 @@\n+z\n" > "$TMP/dp/.claude/template-base/x.txt.deferred"
   check "defer again runs" \
-    eval 'ts defer "$TMP/dp" "$TMP/dp.soll" "$TMP/dpo2" x.txt "still waiting" 1 > "$TMP/dd2.tsv"'
+    eval 'ts defer "$TMP/dp" "$TMP/dp.render" "$TMP/dpo2" x.txt "still waiting" 1 > "$TMP/dd2.tsv"'
   check "defer again: the first date stays" line_in dd2 x.txt deferred 1 2020-01-01
   printf "## 2020-01-01 $DASH still waiting\n@@ -0,0 +1 @@\n+z\n" > "$TMP/dp.entries2"
   check "defer again: the new reason" cmp -s "$TMP/dp.entries2" "$TMP/dpo2/.deferred/x.txt.deferred"
   # The template takes the deferred change back: nothing is offered, and the next
   # snapshot drops the entries; a target no longer rendered loses base and entries.
-  put dp.soll2/x.txt 'a\nB\nc\n'
+  put dp.render2/x.txt 'a\nB\nc\n'
   check "merge with the change taken back runs" \
-    eval 'ts merge "$TMP/dp" "$TMP/dp.soll2" "$TMP/dpo3" > "$TMP/dm3.tsv"'
+    eval 'ts merge "$TMP/dp" "$TMP/dp.render2" "$TMP/dpo3" > "$TMP/dm3.tsv"'
   check "merge: nothing offered when the template takes the change back" \
     line_in dm3 x.txt project-only 0 none 1
   check "snapshot without --deferred runs" \
-    eval 'ts snapshot "$TMP/dp" "$TMP/dp.soll2" x.txt calm.txt > "$TMP/dn3.tsv"'
+    eval 'ts snapshot "$TMP/dp" "$TMP/dp.render2" x.txt calm.txt > "$TMP/dn3.tsv"'
   refute "snapshot: the entries of a target set to the render are gone" \
     test -e "$TMP/dp/.claude/template-base/x.txt.deferred"
   check "snapshot: a target no longer rendered" line_in dn3 calm.txt removed
   refute "snapshot: ... loses its base" test -e "$TMP/dp/.claude/template-base/calm.txt.base"
   refute "snapshot: ... and its entries" test -e "$TMP/dp/.claude/template-base/calm.txt.deferred"
   refute "snapshot: --deferred takes no --seeds" \
-    ts snapshot --seeds --deferred "$TMP/dpo" "$TMP/dp" "$TMP/dp.soll" x.txt
+    ts snapshot --seeds --deferred "$TMP/dpo" "$TMP/dp" "$TMP/dp.render" x.txt
   refute "snapshot: --deferred needs a directory" \
-    ts snapshot --deferred "$TMP/nope" "$TMP/dp" "$TMP/dp.soll" x.txt
+    ts snapshot --deferred "$TMP/nope" "$TMP/dp" "$TMP/dp.render" x.txt
 
   # All hunks deferred: the project stays as it is.
   fixture da x.txt 'a\nb\nc\n' 'a\nb\nc\nX\n' 'z\na\nB\nc\n'
-  check "all hunks: merge runs" eval 'ts merge "$TMP/da" "$TMP/da.soll" "$TMP/dao" > /dev/null'
-  check "all hunks: defer runs" eval 'ts defer "$TMP/da" "$TMP/da.soll" "$TMP/dao" x.txt later 1 2 > /dev/null'
+  check "all hunks: merge runs" eval 'ts merge "$TMP/da" "$TMP/da.render" "$TMP/dao" > /dev/null'
+  check "all hunks: defer runs" eval 'ts defer "$TMP/da" "$TMP/da.render" "$TMP/dao" x.txt later 1 2 > /dev/null'
   check "all hunks: the project stays" file_is dao/x.txt 'a\nb\nc\nX\n'
   check "all hunks: the base is the render without them" file_is dao/.deferred/x.txt.base 'a\nb\nc\n'
   check "all hunks: an entry per hunk" \
@@ -559,26 +559,26 @@ run_sync_cases() {
   fixture rp nobase.txt - 'x\n' 'y\n'
   fixture rp new.txt - - 'n\n'
   fixture rp adj.txt 'a\nb\nc\n' 'a\nP\nc\n' 'a\nT\nc\n'
-  check "refusals: merge runs" eval 'ts merge "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" > /dev/null'
+  check "refusals: merge runs" eval 'ts merge "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" > /dev/null'
   put rpo/adj.txt 'a\nP\nT\nc\n'
-  check "refusals: a first defer" eval 'ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" y.txt first 1 > /dev/null'
+  check "refusals: a first defer" eval 'ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" y.txt first 1 > /dev/null'
   tree_sum rpo > "$TMP/rp.before"
-  refute "defer: an unknown hunk number" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt r 3
-  refute "defer: hunk number 0" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt r 0
-  refute "defer: a hunk number that is no number" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt r one
-  refute "defer: no hunk number" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt r
-  refute "defer: an empty reason" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt '' 1
-  refute "defer: a reason of spaces" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt '  ' 1
+  refute "defer: an unknown hunk number" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt r 3
+  refute "defer: hunk number 0" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt r 0
+  refute "defer: a hunk number that is no number" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt r one
+  refute "defer: no hunk number" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt r
+  refute "defer: an empty reason" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt '' 1
+  refute "defer: a reason of spaces" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt '  ' 1
   refute "defer: a reason with a tab" \
-    ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt "$(printf 'a\tb')" 1
+    ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt "$(printf 'a\tb')" 1
   refute "defer: a reason with a line break" \
-    ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" x.txt "$(printf 'a\nb')" 1
-  refute "defer: no base (two-way)" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" nobase.txt r 1
-  refute "defer: no copy in the project (new)" ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" new.txt r 1
+    ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" x.txt "$(printf 'a\nb')" 1
+  refute "defer: no base (two-way)" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" nobase.txt r 1
+  refute "defer: no copy in the project (new)" ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" new.txt r 1
   refute "defer: a second time into the same directory" \
-    ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" y.txt again 1
+    ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" y.txt again 1
   refute "defer: a hunk next to a change of the project" \
-    eval 'ts defer "$TMP/rp" "$TMP/rp.soll" "$TMP/rpo" adj.txt r 1 2> "$TMP/adj.err"'
+    eval 'ts defer "$TMP/rp" "$TMP/rp.render" "$TMP/rpo" adj.txt r 1 2> "$TMP/adj.err"'
   check "defer: the refusal names the hunk" grep -q 'hunk 1 borders' "$TMP/adj.err"
   tree_sum rpo > "$TMP/rp.after"
   check "defer: refusals leave the merge directory as it was" cmp -s "$TMP/rp.before" "$TMP/rp.after"
@@ -587,10 +587,10 @@ run_sync_cases() {
   # gets the rendered slot.
   fixture sl STD.md "head\nx\n$S\nOLD\n$E\ny\ntail\n" "head\nx\n$S\nFRAG\n$E\ny\ntail\nproj\n" \
     "HEAD\nx\n$S\nNEW\n$E\ny\ntail\n"
-  check "slot: merge runs" eval 'ts merge "$TMP/sl" "$TMP/sl.soll" "$TMP/slo" > /dev/null'
+  check "slot: merge runs" eval 'ts merge "$TMP/sl" "$TMP/sl.render" "$TMP/slo" > /dev/null'
   check "slot: one hunk, outside the slot" \
     eval '[ "$(ts hunks "$TMP/sl" "$TMP/slo" STD.md | grep -c "^hunk")" -eq 1 ]'
-  check "slot: defer runs" eval 'ts defer "$TMP/sl" "$TMP/sl.soll" "$TMP/slo" STD.md r 1 > /dev/null'
+  check "slot: defer runs" eval 'ts defer "$TMP/sl" "$TMP/sl.render" "$TMP/slo" STD.md r 1 > /dev/null'
   check "slot: the result keeps the project's fragments" \
     file_is slo/STD.md "head\nx\n$S\nFRAG\n$E\ny\ntail\nproj\n"
   check "slot: the base gets the rendered slot" \
@@ -599,18 +599,18 @@ run_sync_cases() {
   # --base: the base of a migration, as merge takes it.
   put bb.base/x.txt 'a\nb\nc\n'
   put bb/x.txt 'a\nb\nc\nX\n'
-  put bb.soll/x.txt 'z\na\nB\nc\n'
+  put bb.render/x.txt 'z\na\nB\nc\n'
   check "defer --base: merge runs" \
-    eval 'ts merge --base "$TMP/bb.base" "$TMP/bb" "$TMP/bb.soll" "$TMP/bbo" > /dev/null'
-  refute "defer without the base of the migration" ts defer "$TMP/bb" "$TMP/bb.soll" "$TMP/bbo" x.txt r 1
+    eval 'ts merge --base "$TMP/bb.base" "$TMP/bb" "$TMP/bb.render" "$TMP/bbo" > /dev/null'
+  refute "defer without the base of the migration" ts defer "$TMP/bb" "$TMP/bb.render" "$TMP/bbo" x.txt r 1
   check "defer --base runs" \
-    eval 'ts defer --base "$TMP/bb.base" "$TMP/bb" "$TMP/bb.soll" "$TMP/bbo" x.txt r 1 > /dev/null'
+    eval 'ts defer --base "$TMP/bb.base" "$TMP/bb" "$TMP/bb.render" "$TMP/bbo" x.txt r 1 > /dev/null'
   check "defer --base: the prepared base" file_is bbo/.deferred/x.txt.base 'a\nB\nc\n'
 
   # A project with CRLF line ends: hunks and result as normalized as the merge.
   fixture cr x.txt 'a\nb\nc\n' 'a\r\nb\r\nc\r\nX\r\n' 'z\na\nB\nc\n'
-  check "CRLF: merge runs" eval 'ts merge "$TMP/cr" "$TMP/cr.soll" "$TMP/cro" > /dev/null'
-  check "CRLF: defer runs" eval 'ts defer "$TMP/cr" "$TMP/cr.soll" "$TMP/cro" x.txt r 1 > /dev/null'
+  check "CRLF: merge runs" eval 'ts merge "$TMP/cr" "$TMP/cr.render" "$TMP/cro" > /dev/null'
+  check "CRLF: defer runs" eval 'ts defer "$TMP/cr" "$TMP/cr.render" "$TMP/cro" x.txt r 1 > /dev/null'
   check "CRLF: the result has LF ends" file_is cro/x.txt 'a\nB\nc\nX\n'
 
   # The user's git setup cannot change the hunks: GIT_DIFF_OPTS asks for context lines,
@@ -621,12 +621,12 @@ run_sync_cases() {
   printf '* diff=twice\n' > "$TMP/gh/attrs"
   fixture gp x.txt 'p1\np2\np3\np4\np5\np6\np7\n' 'p1\np2\np3\np4\np5\np6\np7\nX\n' \
     'p1\np2\nP3\np4\np5\np6\np7\n'
-  check "git setup: merge runs" eval 'ts merge "$TMP/gp" "$TMP/gp.soll" "$TMP/gpo" > /dev/null'
+  check "git setup: merge runs" eval 'ts merge "$TMP/gp" "$TMP/gp.render" "$TMP/gpo" > /dev/null'
   check "git setup: hunks runs" \
     eval 'env HOME="$TMP/gh" GIT_DIFF_OPTS=--unified=1 $SH "$SCRIPT" hunks "$TMP/gp" "$TMP/gpo" x.txt > "$TMP/gh.out"'
   check "git setup: the hunk as without it" file_is gh.out 'hunk\t1\t+1 -1\n p1\n p2\n-p3\n+P3\n p4\n p5\n'
   check "git setup: defer runs" \
-    eval 'env HOME="$TMP/gh" GIT_DIFF_OPTS=--unified=1 $SH "$SCRIPT" defer "$TMP/gp" "$TMP/gp.soll" "$TMP/gpo" x.txt r 1 > /dev/null'
+    eval 'env HOME="$TMP/gh" GIT_DIFF_OPTS=--unified=1 $SH "$SCRIPT" defer "$TMP/gp" "$TMP/gp.render" "$TMP/gpo" x.txt r 1 > /dev/null'
   check "git setup: no line lost" file_is gpo/x.txt 'p1\np2\np3\np4\np5\np6\np7\nX\n'
   check "git setup: the base keeps every line" \
     file_is gpo/.deferred/x.txt.base 'p1\np2\np3\np4\np5\np6\np7\n'
@@ -636,8 +636,8 @@ run_sync_cases() {
   put op/k.txt 'a\nP\n'
   put op.snap/a.txt.base 'a\nb\nc\n'
   put op.snap/k.txt.base 'a\nb\n'
-  put op.soll/a.txt 'A\nb\nc\n'
-  put op.soll/k.txt 'a\nT\n'
+  put op.render/a.txt 'A\nb\nc\n'
+  put op.render/k.txt 'a\nT\n'
   put op.reg '## Files\n\n| Path | Kind | Reason | Since |\n|---|---|---|---|\n| `k.txt` | keep | project wins | 2026-10-25 |\n'
   check "status with stand-ins runs" \
     eval 'ts status --registry "$TMP/op.reg" --snapshot "$TMP/op.snap" "$TMP/op" > "$TMP/os.tsv"'
@@ -646,11 +646,11 @@ run_sync_cases() {
   ts status "$TMP/op" > /dev/null 2>&1
   check "status without stand-in: no snapshot, exit 3" test $? -eq 3
   check "merge with stand-ins runs" \
-    eval 'ts merge --registry "$TMP/op.reg" --snapshot "$TMP/op.snap" "$TMP/op" "$TMP/op.soll" "$TMP/oo" > "$TMP/om.tsv"'
+    eval 'ts merge --registry "$TMP/op.reg" --snapshot "$TMP/op.snap" "$TMP/op" "$TMP/op.render" "$TMP/oo" > "$TMP/om.tsv"'
   check "merge: stand-in base" row_is om a.txt merged 0
   check "merge: keep row of the stand-in registry" row_is om k.txt kept 1 keep
   check "snapshot into a stand-in folder" \
-    eval 'ts snapshot --snapshot "$TMP/op.snap2" "$TMP/op" "$TMP/op.soll" a.txt > /dev/null'
+    eval 'ts snapshot --snapshot "$TMP/op.snap2" "$TMP/op" "$TMP/op.render" a.txt > /dev/null'
   check "snapshot: base written to the stand-in" file_is op.snap2/a.txt.base 'A\nb\nc\n'
   refute "snapshot: project left alone" test -e "$TMP/op/.claude"
   tgit "$TMP/op" init -q
@@ -662,7 +662,7 @@ run_sync_cases() {
   check "changed: touched file against the stand-in base" row_is oc a.txt extends none
   refute "an option the command does not take is refused" \
     ts render --registry "$TMP/op.reg" "$TEMPLATE" "$TMP/op.reg" "$TMP/ox"
-  refute "snapshot takes no --base" ts snapshot --base "$TMP/op.snap" "$TMP/op" "$TMP/op.soll" a.txt
+  refute "snapshot takes no --base" ts snapshot --base "$TMP/op.snap" "$TMP/op" "$TMP/op.render" a.txt
   refute "unknown option refused" ts status --nope "$TMP/op"
   refute "--registry needs an existing file" ts status --registry "$TMP/none.md" "$TMP/op"
 
@@ -734,7 +734,7 @@ run_sync_cases() {
   tgit "$TMP/or" add -A
   tgit "$TMP/or" commit -q -m base
   check "old registry: merge runs" \
-    eval 'ts merge "$TMP/or" "$TMP/or.soll" "$TMP/or-m" > "$TMP/or-m.tsv" 2> "$TMP/or-m.err"'
+    eval 'ts merge "$TMP/or" "$TMP/or.render" "$TMP/or-m" > "$TMP/or-m.tsv" 2> "$TMP/or-m.err"'
   check "old registry: its keep row is not read" line_in or-m justfile conflict 1 none -
   check "old registry: merge warns" grep -q 'outside ## Files and ## Rules' "$TMP/or-m.err"
   check "old registry: status warns" \
@@ -747,7 +747,7 @@ run_sync_cases() {
   fixture ot justfile 'a\nb\n' 'a\nP\n' 'a\nT\n'
   registry ot '| `justfile` | keep | own recipes | 2026-01-01 |'
   check "transferred registry: merge runs" \
-    eval 'ts merge "$TMP/ot" "$TMP/ot.soll" "$TMP/ot-m" > "$TMP/ot-m.tsv" 2> "$TMP/ot-m.err"'
+    eval 'ts merge "$TMP/ot" "$TMP/ot.render" "$TMP/ot-m" > "$TMP/ot-m.tsv" 2> "$TMP/ot-m.err"'
   check "transferred registry: the keep row applies" line_in ot-m justfile kept 1 keep -
   refute "transferred registry: no warning" grep -q 'outside' "$TMP/ot-m.err"
   # The rest of the old table stands where it stood: under the title, before ## Files.
@@ -773,10 +773,10 @@ run_sync_cases() {
   tgit "$TMP/nh" commit -q -m two
   for nh_t in keep.txt gone.txt never.txt 'a*.txt'; do
     put "nh.base/$nh_t" 'n\n'
-    put "nh.soll/$nh_t" 'n\n'
+    put "nh.render/$nh_t" 'n\n'
   done
   check "merge --base in a git project runs" \
-    eval 'ts merge --base "$TMP/nh.base" "$TMP/nh" "$TMP/nh.soll" "$TMP/nh-m" > "$TMP/nh-m.tsv"'
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nh" "$TMP/nh.render" "$TMP/nh-m" > "$TMP/nh-m.tsv"'
   check "merge --base: never in the history: never-had" line_in nh-m never.txt never-had 0 none -
   check "never-had: the result is the template" file_is nh-m/never.txt 'n\n'
   check "merge --base: deleted in the history: missing" line_in nh-m gone.txt missing 0 none -
@@ -789,12 +789,12 @@ run_sync_cases() {
   # Without --base the snapshot proves that the project had the file.
   put nh/.claude/template-base/never.txt.base 'n\n'
   check "merge with a snapshot runs" \
-    eval 'ts merge "$TMP/nh" "$TMP/nh.soll" "$TMP/nh-w" > "$TMP/nh-w.tsv"'
+    eval 'ts merge "$TMP/nh" "$TMP/nh.render" "$TMP/nh-w" > "$TMP/nh-w.tsv"'
   check "merge with a snapshot: missing, not never-had" line_in nh-w never.txt missing 0 none -
   # Outside git there is no history to ask.
   put nn/keep.txt 'k\n'
   check "merge --base outside git runs" \
-    eval 'ts merge --base "$TMP/nh.base" "$TMP/nn" "$TMP/nh.soll" "$TMP/nn-m" > "$TMP/nn-m.tsv"'
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nn" "$TMP/nh.render" "$TMP/nn-m" > "$TMP/nn-m.tsv"'
   check "merge --base outside git: missing" line_in nn-m never.txt missing 0 none -
   # A project below the top level of its repository; a repository without a commit.
   put nhs/proj/keep.txt 'k\n'
@@ -804,13 +804,13 @@ run_sync_cases() {
   tgit "$TMP/nhs" commit -q -m one
   rm "$TMP/nhs/proj/gone.txt"
   check "merge --base below the top level runs" \
-    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhs/proj" "$TMP/nh.soll" "$TMP/nhs-m" > "$TMP/nhs-m.tsv" 2> /dev/null'
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhs/proj" "$TMP/nh.render" "$TMP/nhs-m" > "$TMP/nhs-m.tsv" 2> /dev/null'
   check "below the top level: the history of the project folder counts" \
     line_in nhs-m gone.txt missing 0 none -
   check "below the top level: never-had" line_in nhs-m never.txt never-had 0 none -
   put nhu/keep.txt 'k\n'
   tgit "$TMP/nhu" init -q
   check "merge --base without a commit runs" \
-    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhu" "$TMP/nh.soll" "$TMP/nhu-m" > "$TMP/nhu-m.tsv"'
+    eval 'ts merge --base "$TMP/nh.base" "$TMP/nhu" "$TMP/nh.render" "$TMP/nhu-m" > "$TMP/nhu-m.tsv"'
   check "without a commit: never-had" line_in nhu-m gone.txt never-had 0 none -
 }
