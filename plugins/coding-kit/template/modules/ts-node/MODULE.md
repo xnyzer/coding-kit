@@ -3,8 +3,9 @@
 TypeScript on Node — senior defaults: **pnpm** (pinned via `packageManager` + mise, no
 Corepack dependency), **strict tsconfig** (the `tsc --init` strict set + `nodenext` for
 bundler-free Node ESM), **Biome** as formatter + linter (warnings fail the gate),
-**vitest** for tests (colocated `*.test.ts`, excluded from builds via
-`tsconfig.build.json`). Node = current LTS via mise; `engines` enforces the floor.
+**vitest** for tests (colocated `*.test.ts`; projects `unit` and `integration`; tests and
+`src/test-support/` excluded from builds via `tsconfig.build.json`). Node = current LTS
+via mise; `engines` enforces the floor.
 
 `{{CODEQL_LANGUAGES}}` → `javascript-typescript`
 
@@ -14,15 +15,15 @@ bundler-free Node ESM), **Biome** as formatter + linter (warnings fail the gate)
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = Biome CI (format+lint) + `tsc --noEmit` + vitest, then the features index, the workflow lint and the license gate; `license-check` runs the gate alone (`pnpm licenses list --prod --json` → `scripts/license-check.sh`; devDependencies are not checked, so a bundled package belongs in `dependencies`); `features-index` regenerates the index table |
+| `justfile` | replaces core justfile; `check` = Biome CI (format+lint) + `tsc --noEmit` + vitest project `unit`, then the features index, the workflow lint and the license gate; `license-check` runs the gate alone (`pnpm licenses list --prod --json` → `scripts/license-check.sh`; devDependencies are not checked, so a bundled package belongs in `dependencies`); `features-index` regenerates the index table; `test-integration` runs the vitest project `integration` (outside `check`) |
 | `mise.part.toml` | node (LTS major) + pnpm |
 | `gitignore.part` | node_modules, dist, coverage |
 | `CODING-STANDARDS.part.md` | TypeScript toolchain rules for §13 (module fragment) |
 | `files/` | package.json, tsconfig(.build).json, biome.json, vitest.config.ts, src sample |
 
-**Standards fragments:** `typescript-lang` — the language fragment with the TypeScript
-rules that hold whatever toolchain runs the code; the module's own `fragment:ts-node`
-holds only the rules of this toolchain.
+**Standards fragments:** `typescript-lang`, `vitest` — the language fragment with the
+TypeScript rules that hold whatever toolchain runs the code, then the rules for the test
+runner; the module's own `fragment:ts-node` holds only the rules of this toolchain.
 
 **Signals:** `file:package.json`, `file:tsconfig.json`, `tool:node`
 — a project with one of them but another module gets this one proposed (MANIFEST
@@ -61,6 +62,20 @@ holds only the rules of this toolchain.
 - The seed sources carry no quote-style override, so they must match Biome's defaults
   (double quotes). Any change to `files/**/*.ts` runs through `biome check --write` before
   it lands, otherwise a fresh project starts with a red `just check`.
+- `tsconfig.json` names `"types": ["node"]`: since TypeScript 6 the option defaults to
+  `[]`, and without it `tsc` knows neither `process` nor `node:fs`. The sample code uses
+  no Node API, so only a project's first such import would show it.
+- `vitest.config.ts` splits the tests by name, the rules stand in the `vitest` fragment:
+  `unit` drops `**/*.integration.test.ts` through `exclude`, which replaces vitest's
+  default list and therefore starts with `configDefaults.exclude`. The template ships no
+  setup file for `integration`, because it does not know the services; a project adds
+  its own with a `setupFiles` line there — an added line, which the three-way merge
+  keeps. The scripts `test` and `test:integration` in the seed `package.json` mirror the
+  two recipes.
+- `tsconfig.build.json` excludes test files and `src/test-support/` for packaging:
+  whatever `tsc` writes into `dist/` ships with it, and the package lists (`files`,
+  `.npmignore`) filter only by path. A helper that application code imports is compiled
+  anyway — the exclusion covers only files nothing imports.
 - The `dev` recipe is a documented placeholder — projects wire their own entrypoint.
 - **Publishing to npm:** `package.json` starts as `private`. A `files` list names the
   license files exactly, e.g. `"files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"]` for

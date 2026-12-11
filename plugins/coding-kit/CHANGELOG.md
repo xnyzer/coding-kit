@@ -70,6 +70,29 @@ Dependencies (F-088) sowie für Tests (F-089).
   Build-Ergebnis, das sie nicht selbst erzeugen, und Testcode bleibt aus dem
   ausgelieferten Artefakt — nachgewiesen durch Bauen und einen Blick in die Ausgabe. Der
   Abgleich läuft wie bei §8.
+- **Fragment `vitest` (neu, Signal `npm:vitest`):** Unit-Tests heißen `*.test.ts`, Tests
+  gegen echte Dienste `*.integration.test.ts`; die Config trennt sie in die Projekte
+  `unit` und `integration`. Eine Setup-Datei prüft die Umgebung und wirft einen Fehler,
+  statt den Prozess zu beenden. Test-Helfer liegen in `src/test-support/`, der Build
+  schließt den Ordner aus, und Anwendungscode importiert nie daraus — sonst baut der
+  Compiler den Helfer doch mit. Das Modul ts-node zieht das Fragment nach
+  `typescript-lang`, ein Projekt mit vitest ohne das Modul bekommt es vorgeschlagen; der
+  Abgleich bietet es als neues Fragment an.
+- **Modul ts-node, Tests:** `vitest.config.ts` hat die Projekte `unit` und
+  `integration`, `just test` startet nur `unit`, das neue Rezept `just test-integration`
+  startet `integration`. **Nach dem Abgleich laufen `*.integration.test.ts` nicht mehr in
+  `just check`** — man startet sie mit `just test-integration`, sobald die Dienste
+  laufen. `tsconfig.build.json` hält zusätzlich `src/test-support/` aus `dist/`; das
+  Fragment des Moduls verweist auf das Fragment `vitest`. Ohne eigene Änderung kommen
+  `vitest.config.ts`, `justfile` und `tsconfig.build.json` als `template-only`, eigene
+  Änderungen an anderen Zeilen bleiben erhalten (`merged`). Die `vitest.config.ts`
+  ändert sich fast ganz: Eigene Zeilen im Block `test` ergeben einen Konflikt, den der
+  Abgleich zur Entscheidung vorlegt. Neue Projekte bekommen in der `package.json`
+  passend dazu die Skripte `test` und `test:integration`.
+- **Modul ts-node, `tsconfig.json`:** nennt `"types": ["node"]`. Seit TypeScript 6 ist
+  die Liste voreingestellt leer; ohne die Zeile kennt `tsc` weder `process` noch
+  `node:fs`, und `just check` scheitert am ersten Import einer Node-API. Ohne eigene
+  Änderung kommt die Datei als `template-only`.
 
 ## 3.14.2 — 2026-12-11
 

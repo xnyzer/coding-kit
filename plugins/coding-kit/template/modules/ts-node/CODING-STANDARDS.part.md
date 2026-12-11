@@ -12,8 +12,12 @@
   `noExplicitAny`, `noEnum` and `useConsistentTypeDefinitions` are errors, `noTsIgnore`
   comes with the recommended preset. Default exports stay unchecked — frameworks and
   config files need them.
-- **Tests: vitest**, colocated as `*.test.ts` next to the code; excluded from production
-  builds via `tsconfig.build.json`.
+- **Tests: vitest** with the projects `unit` and `integration` (`vitest.config.ts`):
+  `just test` runs the unit tests inside `just check`, `just test-integration` the
+  `*.integration.test.ts` against real services. `tsconfig.build.json` keeps test files
+  and `src/test-support/` out of `dist/` as long as application code imports nothing
+  from them; look into `dist/` after `just build` (§10). The rules are in the `vitest`
+  fragment.
 - **Lock file:** `pnpm-lock.yaml` (committed) pins exact versions; Renovate keeps the
   dependencies fresh.
 <!-- /fragment:ts-node -->

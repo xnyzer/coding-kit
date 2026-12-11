@@ -81,8 +81,18 @@ run_render_cases() {
   check "ts-node: tools follow the core tools" tools_follow ts ts-node
   check "ts-node: gitignore part below its marker" line_after ts/.gitignore "# module:gitignore" "$(first_line "$M/ts-node/gitignore.part")"
   check "ts-node: module fragment opens the slot" line_after ts/CODING-STANDARDS.md "<!-- module:coding-standards -->" "<!-- fragment:ts-node -->"
-  check "ts-node: language fragment closes the slot" line_before ts/CODING-STANDARDS.md "<!-- /module:coding-standards -->" "<!-- /fragment:typescript-lang -->"
-  check "ts-node: module fragment, then language fragment" slot_order ts/CODING-STANDARDS.md "ts-node typescript-lang"
+  check "ts-node: vitest fragment closes the slot" line_before ts/CODING-STANDARDS.md "<!-- /module:coding-standards -->" "<!-- /fragment:vitest -->"
+  check "ts-node: module fragment, language fragment, then vitest" slot_order ts/CODING-STANDARDS.md "ts-node typescript-lang vitest"
+  # Tests against real services stay out of the gate and out of the build (F-089).
+  check "ts-node: test runs only the unit project" whole_line ts/justfile "    pnpm exec vitest run --project unit"
+  check "ts-node: test-integration runs the integration project" \
+    line_after ts/justfile "test-integration:" "    pnpm exec vitest run --project integration"
+  check "ts-node: unit drops the integration tests" \
+    contains ts/vitest.config.ts 'exclude: [...configDefaults.exclude, "**/*.integration.test.ts"]'
+  check "ts-node: the build leaves out the test helpers" \
+    contains ts/tsconfig.build.json '"src/test-support/**"'
+  # Since TypeScript 6, types defaults to []: without it tsc knows neither process nor node:fs.
+  check "ts-node: tsc loads the Node types" contains ts/tsconfig.json '"types": ["node"]'
 
   # go, public: the license gate runs in just check, not as an extra CI job (F-057)
   check "go renders" render go go public

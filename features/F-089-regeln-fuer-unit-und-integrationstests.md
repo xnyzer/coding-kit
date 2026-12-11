@@ -197,15 +197,25 @@ Messungen im Scratchpad:
   entfernt); die Überschriften `## ` sind vor und nach dem Diff gleich; in §10 kein
   Treffer für „integration“ und für Werkzeugnamen, als Rezept nur das schon vorhandene
   `just check`; Zeilenbreiten mit python geprüft; `just check` grün.
-- [ ] AC-2 — Gegeben der Katalog, dann gibt es das Fragment `vitest` mit R6 bis R8 und
+- [x] AC-2 — Gegeben der Katalog, dann gibt es das Fragment `vitest` mit R6 bis R8 und
   eine Katalogzeile mit dem Signal `npm:vitest`; die `MODULE.md` von ts-node zieht es
   nach `typescript-lang`. Negativfall: Ein Projekt mit `npm:vitest` ohne Modul ts-node
   bekommt das Fragment von `detect` vorgeschlagen, ein Projekt ohne vitest nicht.
-- [ ] AC-3 — Gegeben ein frisch gerendertes ts-node-Projekt, wenn `just check` läuft,
+  — belegt: Fragment und Katalogzeile gelesen; Render-Test „module fragment, language
+  fragment, then vitest“ (Slot `ts-node typescript-lang vitest`), ein frischer Render im
+  Scratchpad zeigt dieselbe Reihenfolge; Tests der Gruppe `detect`: `npm:vitest` ohne
+  Modul ts-node meldet `vitest` als `missing`, mit Modul als `covered`, ohne vitest
+  keinen Treffer; die neuen Tests werden bei Sabotage rot.
+- [x] AC-3 — Gegeben ein frisch gerendertes ts-node-Projekt, wenn `just check` läuft,
   dann ist es grün und startet nur das Projekt `unit`; eine Datei `*.integration.test.ts`
   läuft nicht in `just check`, aber mit `just test-integration`; nach `just build` liegen
   in `dist/` weder Testdateien noch `src/test-support/`. Negativfall: Jede `*.test.ts`
-  unter `src/`, die kein Integrationstest ist, läuft weiter in `just check`.
+  unter `src/`, die kein Integrationstest ist, läuft weiter in `just check`. — belegt:
+  im Scratchpad ein ts-node-Projekt gerendert, `pnpm install`: `just check` grün und nur
+  mit `|unit|`; `src/user.integration.test.ts` läuft nicht in `just check`, aber mit
+  `just test-integration`; `src/deep/nested/thing.test.ts` läuft in `just check`; nach
+  `just build` liegen in `dist/` nur `index.*`; Render-Tests für `--project unit`,
+  `test-integration`, `exclude` und `src/test-support/**`.
 - [ ] AC-4 — Gegeben die Fragmente `react`, `prisma`, `docker` und `api-design`, dann
   enthalten sie R9 bis R12. Negativfall: keine Testbibliothek als Pflicht und kein Teil
   für Workspaces.
@@ -392,3 +402,56 @@ Erfüllt AC-4 und den Rest von AC-5; Randfälle EC-6 und EC-7.
   Dateinamen fest, `go test` kann Dateien aber nicht nach Namen ausschließen. Am Text
   bestätigt und behoben (siehe Abweichung), im CHANGELOG mitbehoben; R4 und R5 legen
   keinen Mechanismus fest.
+
+### F-089b — fertig 2026-12-11
+
+**Umgesetzt:**
+- Fragment `standards/vitest.md` (neu) mit R6 bis R8 und einem Punkt zum CI-Job für Tests
+  gegen echte Dienste, den das Projekt selbst anlegt; Katalogzeile `vitest` mit dem
+  Signal `npm:vitest`.
+- Modul ts-node: `vitest.config.ts` mit den Projekten `unit` (alle `*.test.ts` ohne
+  `**/*.integration.test.ts`, hinter `configDefaults.exclude`) und `integration`;
+  `just test` startet `--project unit`, das neue Rezept `just test-integration`
+  `--project integration`; `tsconfig.build.json` schließt `src/test-support/**` aus.
+  `MODULE.md` zieht `typescript-lang, vitest` und nennt in den Wartungshinweisen die
+  Gründe; das Modul-Fragment verweist auf das Fragment `vitest`.
+- Tests: fünf neue und zwei angepasste Render-Tests (Slot-Reihenfolge, beide Rezepte,
+  `exclude`, Build-Ausschluss, Node-Typen), fünf Prüfungen in der Gruppe `detect`; jeder
+  neue Wächter-Test wird bei Sabotage rot.
+- CHANGELOG 3.15.0: Punkte für das Fragment, das Modul mit dem Hinweis zu EC-1 und die
+  `tsconfig.json`.
+
+**Entscheidungen:**
+- Das Template liefert keine Setup-Datei für `integration`, die managed
+  `vitest.config.ts` nennt keine `setupFiles`: Neue Seed-Dateien ohne Zonen erreichen
+  Bestandsprojekte nicht, ein Verweis auf eine fehlende Datei ließe dort
+  `just test-integration` scheitern. Ein Projekt ergänzt die Zeile selbst; der
+  Drei-Wege-Merge behält sie (gemessen).
+- Das MANIFEST bleibt: Es nennt Katalog-Dateien nicht einzeln.
+
+**Abweichung vom Plan:**
+- Die Seed-`package.json` bekommt `test` mit `--project unit` und `test:integration`:
+  Sonst startete `pnpm test` in neuen Projekten auch die Tests gegen Dienste.
+- `tsconfig.json` des Moduls nennt `"types": ["node"]`, mit Render-Test,
+  Wartungshinweis und CHANGELOG-Punkt (siehe Funde).
+
+**Funde:**
+- Vorhandener Fehler, behoben: Seit TypeScript 6 ist `types` leer voreingestellt; die
+  managed `tsconfig.json` nannte keine Typen, `tsc` kannte weder `process` noch
+  `node:fs`. Jedes ts-node-Projekt scheiterte in `just check` am ersten Import einer
+  Node-API; der Beispielcode nutzt keine, deshalb fiel es erst mit der Setup-Datei aus
+  R7 auf. Gemessen: ohne die Zeile Exit 1, mit ihr 0.
+- Unabhängiges Review, ein Befund: Das Modul-Fragment sagte, `tsconfig.build.json` halte
+  Tests und Helfer „never“ aus dem Paket; ein importierter Helfer wird aber mitgebaut
+  (EC-5). Am Text bestätigt und behoben, jetzt mit Vorbehalt und dem Nachweis nach
+  `just build`; im CHANGELOG mitbehoben. Das Fragment `vitest` nennt den Vorbehalt schon.
+- Nachweis im Scratchpad (frischer Render, `pnpm install`): EC-3 — `just test-integration`
+  ohne Dateien meldet „No test files found“, Exit 1; EC-4 — wirft die Setup-Datei,
+  scheitert nur `integration` mit ihrer Meldung, `just check` bleibt grün; EC-5 —
+  importiert Anwendungscode einen Helfer, liegt `dist/test-support/factories.js` im Build.
+- Abgleich eines Projekts aus 3.14.2 nachgestellt: Ohne eigene Änderung kommen
+  `vitest.config.ts`, `justfile`, `tsconfig.build.json` und `tsconfig.json` als
+  `template-only`, das Fragment `vitest` als `new`; mit eigenen Zeilen an anderen Stellen
+  `merged` mit beiden Seiten; eine eigene Zeile im Block `test` der `vitest.config.ts`
+  gibt einen Konflikt (EC-2). Damit ist der Teil von AC-5 zu diesen Dateien belegt; der
+  Rest folgt mit F-089c.

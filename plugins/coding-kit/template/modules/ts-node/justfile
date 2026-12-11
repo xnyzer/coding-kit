@@ -12,9 +12,13 @@ setup:
 dev:
     @echo "ts-node module: wire your dev entrypoint here (e.g. node --watch dist/index.js after a build)."
 
-# Run the test suite
+# Run the unit tests (part of check, no services needed)
 test:
-    pnpm exec vitest run
+    pnpm exec vitest run --project unit
+
+# Run the tests against real services (*.integration.test.ts); start the services first
+test-integration:
+    pnpm exec vitest run --project integration
 
 # Static analysis: Biome (format + lint, zero warnings) and the type checker
 lint:
@@ -60,6 +64,6 @@ license-check:
     ' "$tmp/licenses.json" > "$tmp/licenses.tsv"
     sh scripts/license-check.sh "$tmp/licenses.tsv"
 
-# Production build (tests excluded via tsconfig.build.json)
+# Production build (tests and src/test-support/ excluded via tsconfig.build.json)
 build:
     pnpm exec tsc -p tsconfig.build.json

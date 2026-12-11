@@ -32,6 +32,7 @@ mapping.
 | `react` | React components, styling/theming, i18n, a11y, performance | `npm:react`, `npm:react-dom` |
 | `nextjs` | App Router boundaries, routing & caching, assets, build, configuration | `npm:next` |
 | `astro` | Static-first sites: islands, strict CSP, build & quality gate, images | `npm:astro` |
+| `vitest` | Vitest: projects for unit tests and tests against real services, environment check, test helpers, CI for tests against real services | `npm:vitest` |
 | `prisma` | Prisma data access, schema & migrations | `npm:prisma`, `npm:@prisma/client` |
 | `api-design` | REST API design, request/response validation, web security boundary | `npm:express`, `npm:fastify`, `npm:koa`, `npm:hono`, `npm:@nestjs/core`, `pypi:fastapi`, `pypi:flask`, `pypi:django`, `pypi:litestar`, `go:github.com/gin-gonic/gin`, `go:github.com/labstack/echo`, `go:github.com/go-chi/chi`, `go:github.com/gofiber/fiber` |
 | `docker` | Container images, compose, entrypoint & startup; CI part `docker.ci.yml` builds the image | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |

@@ -155,6 +155,11 @@ run_detect_cases() {
   mkdir -p "$TMP/plain"
   check "given: no git needed" dt p plain npm:react
   check "given: hit in a plain folder" hit_is p fragment react missing
+  check "given: no vitest, no vitest fragment" no_hit p fragment vitest
+  check "given: vitest without the module ts-node runs" dt pv plain npm:vitest
+  check "given: vitest without the module ts-node" line_is pv fragment vitest missing 'npm:vitest (given)'
+  check "given: vitest with the module ts-node runs" dt gv dp npm:vitest
+  check "given: vitest declared by the module ts-node" hit_is gv fragment vitest covered
   refute "unknown signal type refused" dt x dp nmp:next
   refute "signal without type refused" dt x dp react
   refute "signal without value refused" dt x dp npm:
