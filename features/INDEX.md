@@ -67,7 +67,8 @@ Stand 2026-12-11.
 17. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
 18. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
 19. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
-20. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+20. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
+21. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -100,6 +101,7 @@ Stand 2026-12-11.
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
+| [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 
 ### Closed
 
@@ -195,4 +197,4 @@ Stand 2026-12-11.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-113
+next-feature: F-114
