@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.15.0 — unveröffentlicht
+## 3.15.0 — 2026-12-11
 
 Neue Regeln aus der Projektpraxis für TypeScript, React, APIs, Docker und neue
 Dependencies (F-088) sowie für Tests (F-089).
