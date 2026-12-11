@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.16.0 — unveröffentlicht
+## 3.16.0 — 2026-12-12
 
 Regeln für quantensichere Kryptografie (F-105); der Abgleich fragt nach offenen
 Eigenschafts-Fragmenten (F-115).
