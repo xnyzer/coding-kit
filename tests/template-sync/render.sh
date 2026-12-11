@@ -176,6 +176,7 @@ run_render_cases() {
   check "python: characteristic fragment follows" line_before py/CODING-STANDARDS.md "<!-- fragment:audit-logging -->" ""
   check "python: characteristic fragment closes the slot" line_before py/CODING-STANDARDS.md "<!-- /module:coding-standards -->" "<!-- /fragment:audit-logging -->"
   check "python: module, language, then FRAGMENTS" slot_order py/CODING-STANDARDS.md "python python-lang audit-logging"
+  check "python: core §8 names the cryptography fragment" contains py/CODING-STANDARDS.md 'catalog fragment `cryptography` in §13'
 
   # a declared fragment in FRAGMENTS comes once; a tool language gets its language fragment
   check "declared fragment in FRAGMENTS renders" render pyd python private FRAGMENTS=python-lang

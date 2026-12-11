@@ -30,9 +30,27 @@ Regeln für quantensichere Kryptografie (F-105).
   Hashes ab SHA-256. Signaturen bleiben austauschbar, langlebige sind hybrid oder
   hash-basiert; kein Classic McEliece in neuen Entwicklungen; jede Ausnahme wird ein ADR.
   Grundlage sind BSI TR-02102-1 (Version 2026-01), der BSI-Hinweis zu Classic McEliece und
-  NIST IR 8547. Neue Projekte bekommen das Fragment über das Anforderungs-Interview, ein
-  Bestandsprojekt hängt es mit `/coding-kit:choose-stack` an — der Abgleich bietet
-  Eigenschafts-Fragmente noch nicht von sich aus an.
+  NIST IR 8547. Neue Projekte bekommen das Fragment über das Anforderungs-Interview. Einem
+  Bestandsprojekt schlägt `/coding-kit:prep-step` es vor, sobald eine geplante Aufgabe
+  Kryptografie berührt; `/coding-kit:choose-stack` fragt die Eigenschaft nur beim Einbau
+  oder Wechsel eines Moduls, und der Abgleich bietet Eigenschafts-Fragmente noch nicht an
+  (F-115).
+- **`CODING-STANDARDS.md`, §8:** Der Punkt „No hand-rolled crypto/auth“ nennt das Fragment
+  `cryptography` für Projekte, die selbst verschlüsseln, signieren oder Schlüssel
+  verwalten; fehlt es, schlägt `/coding-kit:prep-step` es bei der nächsten Aufgabe vor,
+  die Kryptografie berührt. Abschnittsnummern und Überschriften bleiben. Ohne eigene
+  Änderung kommt die Datei als `template-only`; eigene Änderungen an anderen Stellen
+  bleiben erhalten (`merged`).
+- **Fragment `api-design`:** Sensible Felder werden mit den Verfahren aus `cryptography`
+  verschlüsselt; die Regel zum Passwort-Hashing bleibt. Der Abgleich bietet das Fragment
+  einzeln an.
+- **Fragment `nginx`:** TLS endet mit nur TLS 1.3 (`ssl_protocols TLSv1.3;`) und der
+  hybriden Gruppe zuerst (`ssl_ecdh_curve X25519MLKEM768:X25519;`); `X25519` bleibt als
+  Rückfall. Fehlt der TLS-Bibliothek der Installation die hybride Gruppe, wechselt das
+  Projekt auf ein Image oder Paket, das sie hat; bis dahin ist die Lücke ein ADR, wie ein
+  Client, der TLS 1.2 braucht. Die Regel ersetzt „a modern cipher suite“. Der Abgleich
+  bietet das Fragment einzeln an; die eigene nginx-Konfiguration ändert er nicht, sie
+  zieht jedes Projekt selbst nach.
 
 ## 3.15.0 — 2026-12-11
 

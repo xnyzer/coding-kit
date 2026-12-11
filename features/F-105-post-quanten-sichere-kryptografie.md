@@ -2,10 +2,10 @@
 id: F-105
 title: Post-Quanten-sichere Kryptografie in den Projektregeln
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-08
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -100,17 +100,21 @@ Alternativen, Entscheidungen).
   der BSI-Empfehlung (ML-KEM-512, ML-DSA-44). — belegt: Durchsicht Regel für Regel gegen
   die Quellen und das unabhängige Review; grep ohne `ML-KEM-512`, `ML-DSA-44`,
   `FrodoKEM-640` und Versionsnummern.
-- [ ] AC-3 — Gegeben ein beliebiges Projekt, wenn es auf die neue Version abgleicht,
+- [x] AC-3 — Gegeben ein beliebiges Projekt, wenn es auf die neue Version abgleicht,
   dann nennt §8 der `CODING-STANDARDS.md` beim Punkt „No hand-rolled crypto“ das Fragment
   `cryptography` für Projekte, die selbst verschlüsseln, signieren oder Schlüssel
   verwalten. Negativfall: Die Abschnittsnummern bleiben, und kein Projekt bekommt das
-  Fragment ohne Zustimmung.
-- [ ] AC-4 — Gegeben das Fragment `api-design`, dann verweist sein Satz zum
+  Fragment ohne Zustimmung. — belegt: Test „python: core §8 names the cryptography
+  fragment“ in `tests/template-sync/render.sh`, per Sabotage bewiesen; keine Überschrift im
+  Diff geändert; ohne Eintrag in `FRAGMENTS` fehlt das Fragment (Test aus AC-6).
+- [x] AC-4 — Gegeben das Fragment `api-design`, dann verweist sein Satz zum
   Verschlüsseln sensibler Felder auf `cryptography`; die Regel zum Passwort-Hashing bleibt.
-- [ ] AC-5 — Gegeben das Fragment `nginx`, dann nennt seine TLS-Zeile TLS 1.3 und die
+  — belegt: Diff von `modules/standards/api-design.md`.
+- [x] AC-5 — Gegeben das Fragment `nginx`, dann nennt seine TLS-Zeile TLS 1.3 und die
   hybride Gruppe zuerst, mit einer klassischen Gruppe nur als Rückfall, soweit die
   TLS-Bibliothek der Installation sie kennt. Negativfall: keine Versionsangabe zu nginx
-  oder OpenSSL.
+  oder OpenSSL. — belegt: Diff von `modules/standards/nginx.md`, grep ohne Versionsnummer,
+  die Befehle in der nginx-Doku geprüft (Context7).
 - [x] AC-6 — Gegeben Antworten mit `FRAGMENTS=cryptography`, wenn das Template gerendert
   wird, dann steht `fragment:cryptography` im Slot der `CODING-STANDARDS.md`. Negativfall:
   ohne den Eintrag fehlt es. — belegt: Tests „cryptography in FRAGMENTS renders“,
@@ -121,9 +125,11 @@ Alternativen, Entscheidungen).
   Änderung an einem Skill. — belegt: Katalogzeile mit `*characteristic:*`; kein Diff unter
   `plugins/coding-kit/skills/`; define-requirements Schritt 5 liest die Zeilen zur
   Laufzeit.
-- [ ] AC-8 — Gegeben die Änderung, dann steht die Version in `plugin.json` über 3.15.0,
+- [x] AC-8 — Gegeben die Änderung, dann steht die Version in `plugin.json` über 3.15.0,
   und der CHANGELOG-Abschnitt hat `### Template` mit dem neuen Fragment und den
-  geänderten Stellen; `just version-rule` ist grün.
+  geänderten Stellen; `just version-rule` ist grün. — belegt: `plugin.json` 3.16.0,
+  CHANGELOG-Abschnitt 3.16.0 mit `### Template` und vier Punkten,
+  `just version-rule --since origin/main` OK, `just check` grün.
 
 **Randfälle:**
 
@@ -267,3 +273,35 @@ CHANGELOG mit `### Template`.
 Parametersatz, der TLS-Rückfall nicht als Ausnahme benannt, die Ausnahme ohne den Weg
 über eine andere Bibliothek; alle behoben. Keine neuen Aufgaben; die Lücke im Abgleich
 steht als F-115.
+
+### F-105b — fertig 2026-12-11
+
+**Umgesetzt:** Kernregel §8 (`plugins/coding-kit/template/core/CODING-STANDARDS.md`):
+Der Punkt „No hand-rolled crypto/auth“ nennt das Fragment `cryptography` für Projekte,
+die selbst verschlüsseln, signieren oder Schlüssel verwalten, und dass `/prep-step` es
+bei der nächsten passenden Aufgabe vorschlägt. `api-design` verschlüsselt sensible Felder
+mit den Verfahren aus `cryptography`. `nginx` hat eine eigene TLS-Regel: nur TLS 1.3
+(`ssl_protocols TLSv1.3;`), die hybride Gruppe zuerst
+(`ssl_ecdh_curve X25519MLKEM768:X25519;`), `X25519` nur als Rückfall; fehlt der
+TLS-Bibliothek die Gruppe, ein Image oder Paket mit ihr, bis dahin ein ADR. Test in
+`tests/template-sync/render.sh` auf den Satz in §8, per Sabotage bewiesen. CHANGELOG um
+die drei Stellen ergänzt.
+
+**Entscheidungen:**
+- Nur TLS 1.3 in `nginx` kann alte Clients aussperren; das ist gewollt, weil es hybride
+  Gruppen nur in TLS 1.3 gibt — ein Client mit TLS 1.2 wird ein ADR. Der Abgleich ändert
+  nur Regeltext, keine nginx-Konfiguration.
+- Die Befehle stammen aus der nginx-Doku (über Context7 geprüft); eine Mindestversion
+  von OpenSSL nennt die Regel nicht.
+
+**Abweichung vom Plan:** In `nginx` ist die TLS-Regel ein eigener Punkt; „proxy
+timeouts and buffer limits“ steht weiter für sich.
+
+**Funde:**
+- Das unabhängige Review fand zwei Befunde, beide behoben: §8 und CHANGELOG schickten
+  Bestandsprojekte zu `/choose-stack`, das bei gleichem Modul stoppt — jetzt nennen sie
+  `/prep-step`; die nginx-Regel band „nur TLS 1.3“ an die hybride Gruppe und schwieg zum
+  Fall ohne Gruppe — jetzt getrennt, mit einem Weg für diesen Fall.
+- Vorhandener Fehler mitbehoben: Die Katalog-README sagte, `/choose-stack` rüste
+  Eigenschafts-Fragmente nach; es fragt sie nur beim Einbau oder Wechsel eines Moduls.
+  Die Erfassung von F-115 nannte denselben Weg und ist entsprechend korrigiert.

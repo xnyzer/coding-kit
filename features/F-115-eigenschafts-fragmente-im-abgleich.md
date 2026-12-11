@@ -17,8 +17,9 @@ superseded-by:
 **Problem:** update-conventions schlägt Katalog-Fragmente nur über Signale vor
 (`detect`). Fragmente mit Eigenschafts-Trigger (`*characteristic:*`, heute
 `audit-logging`, mit F-105 `cryptography`) erreichen Bestandsprojekte deshalb nie über
-den Abgleich, sondern nur, wenn der Nutzer choose-stack startet oder prep-step bei einer
-passenden Aufgabe darauf stößt. F-017 hat update-conventions dabei nicht betrachtet.
+den Abgleich, sondern nur, wenn prep-step bei einer passenden Aufgabe darauf stößt oder
+choose-stack ein Modul einbaut oder wechselt — bei gleichem Modul stoppt choose-stack.
+F-017 hat update-conventions dabei nicht betrachtet.
 
 **Ziel:** Als Maintainer eines Bestandsprojekts möchte ich, dass der Abgleich mich nach
 den Eigenschaften noch nicht entschiedener Eigenschafts-Fragmente fragt, damit Regeln

@@ -45,7 +45,8 @@
 
 **Credentials & data protection**
 - Hash passwords with a modern, deliberately-slow KDF (never MD5/SHA); encrypt sensitive fields
-  at rest. Secrets come from validated env only (core §8) — never in logs, code, or git.
+  at rest with the methods of the `cryptography` fragment (core §8). Secrets come from
+  validated env only (core §8) — never in logs, code, or git.
 - Data minimisation: select only the fields you need, especially for personal data.
 - No personal data in URLs, error responses, or client-visible logs; truncate or hash IP
   addresses in logs.

@@ -19,9 +19,9 @@ Every fragment plus the trigger→fragment mapping. Most triggers are **signals*
 the plugin's `template-sync.sh detect` finds in a project. A fragment without any signal
 declares a **project characteristic** instead (marked *characteristic:*), which no file
 shows: `/prep-step` asks it for a planned task, the requirements interview
-(`/define-requirements`) asks it up front, and `/choose-stack` can retrofit it (confirmed
-before appending). Evaluating triggers is coding-kit logic; this catalog defines only the
-mapping.
+(`/define-requirements`) asks it up front, and `/choose-stack` asks it when it installs or
+switches a module (confirmed before appending). Evaluating triggers is coding-kit logic;
+this catalog defines only the mapping.
 
 | Fragment | Covers | Trigger — signals / project characteristic |
 |----------|--------|------------------------------------------------------|
