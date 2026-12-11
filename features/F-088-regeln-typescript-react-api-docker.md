@@ -175,12 +175,15 @@ Messungen im Scratchpad:
   Wartungshinweisen, warum `noDefaultExport` aus bleibt. Negativfall: Die Fragmente
   `nextjs` und `astro` bleiben unverändert. — belegt: Fragment und `MODULE.md` gelesen;
   `git diff --stat` nennt weder `nextjs.md` noch `astro.md`.
-- [ ] AC-4 — Gegeben das Fragment `react`, dann enthält es R5. Negativfall: keine
-  Lint-Regel und keine Bibliothek für Toasts als Pflicht.
-- [ ] AC-5 — Gegeben das Fragment `api-design`, dann schreibt es die Hülle aus R6 vor,
+- [x] AC-4 — Gegeben das Fragment `react`, dann enthält es R5. Negativfall: keine
+  Lint-Regel und keine Bibliothek für Toasts als Pflicht. — belegt: Fragment gelesen;
+  ein ts-node-Projekt mit den Fragmenten `react` und `api-design` gerendert, die neuen
+  Zeilen stehen in seiner `CODING-STANDARDS.md`.
+- [x] AC-5 — Gegeben das Fragment `api-design`, dann schreibt es die Hülle aus R6 vor,
   mit `code` als Pflicht und stabil und dem Satz, dass Clients nur nach `code`
   entscheiden. Negativfall: `error` bleibt Text, ein Client, der `error` liest, bleibt
-  gültig; die Regel bleibt sprachneutral.
+  gültig; die Regel bleibt sprachneutral. — belegt: Fragment gelesen; im selben Render
+  steht die Hülle `{ code: string, error: string, details?: object }`.
 - [ ] AC-6 — Gegeben das Fragment `docker`, dann enthält es R7 bis R9 mit dem gemessenen
   Grund und der Probe. Negativfall: `docker.ci.yml` bleibt unverändert; keine Regel zu
   `pnpm deploy`.
@@ -367,3 +370,25 @@ Erfüllt AC-6, AC-7 und den Rest von AC-8; Randfälle EC-5 und EC-6.
 - Im gerenderten Projekt verweigern die Shims von mise die nicht freigegebene
   `mise.toml`; Node, pnpm, shellcheck und actionlint liefen für den Nachweis deshalb
   direkt aus den Installationsordnern von mise, ohne `mise trust`.
+
+### F-088b — fertig 2026-12-11
+
+**Umgesetzt:**
+- `react`: zwei Regeln nach „Controlled inputs“ — Event-Handler heißen `handle…`,
+  Callback-Props `on…`; jeder asynchrone Handler fängt seine Fehler ab und zeigt sie als
+  Toast oder Feldfehler. Im Abschnitt Internationalisation: API-Fehler erreichen den
+  Nutzer über ihren `code` als Übersetzungsschlüssel, nie über den Text des Servers.
+- `api-design`: Die Fehlerhülle wird `{ code: string, error: string, details?: object }`;
+  `code` ist Pflicht und stabil, Clients entscheiden nur danach, ein unerwarteter Fehler
+  bekommt einen allgemeinen Code wie `internal`, nie die interne Meldung (EC-7).
+- CHANGELOG 3.15.0: Die Kopfzeile nennt React und APIs, je ein Punkt unter
+  `### Template`.
+
+**Entscheidungen:** keine neuen.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.
+- Abgleich eines Projekts aus 3.14.2 mit `react` und `api-design` nachgestellt: Beide
+  Fragmente kommen als `differs` (`react` +7, `api-design` +5 −1).

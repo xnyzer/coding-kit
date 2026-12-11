@@ -10,6 +10,11 @@
 - **No direct DOM manipulation** — go through state/refs.
 - **Stable list keys** — a domain id, never the array index.
 - **Controlled inputs** with a single source of truth.
+- **Event handlers are named `handle…`** (`handleSubmit`), **callback props `on…`**
+  (`onSubmit`) — the name shows which side defines the action and which side receives it.
+- **Every async handler catches its errors and shows them** — as a toast or a field
+  error. Never swallow one in an empty `catch` or leave it unhandled: the user must learn
+  that the action failed.
 
 **Component size**
 - Target under ~200 lines of JSX in the return block; beyond that, extract subcomponents.
@@ -30,6 +35,8 @@
 **Internationalisation**
 - All user-visible strings go through the translation layer — no hardcoded copy.
 - Semantic keys (`area.context.element`); add every new key to all language files at once.
+- API errors reach the user through their `code` as the translation key — never by
+  matching or showing the server's message text (`api-design`).
 
 **Performance**
 - Lazy-load routes and large components, wrapped in an error boundary.

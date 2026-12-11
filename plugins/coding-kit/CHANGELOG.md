@@ -17,7 +17,7 @@ hier.
 
 ## 3.15.0 — unveröffentlicht
 
-Neue Regeln aus der Projektpraxis für TypeScript (F-088).
+Neue Regeln aus der Projektpraxis für TypeScript, React und APIs (F-088).
 
 ### Template
 
@@ -38,6 +38,15 @@ Neue Regeln aus der Projektpraxis für TypeScript (F-088).
   Default-Exporte prüft das Gate nicht: Seiten, Layouts und Config-Dateien brauchen sie.
 - **Fragment des Moduls ts-node und `MODULE.md`:** nennen die Regeln des Gates und den
   Grund, warum Default-Exporte ungeprüft bleiben.
+- **Fragment `react`:** Event-Handler heißen `handle…`, Callback-Props `on…`; jeder
+  asynchrone Handler fängt seine Fehler ab und zeigt sie an, als Toast oder Feldfehler.
+  API-Fehler erreichen den Nutzer über ihren `code` als Übersetzungsschlüssel, nie über
+  den Text des Servers.
+- **Fragment `api-design`:** Die Fehlerhülle wird `{ code, error, details? }`. `code` ist
+  Pflicht und stabil, etwa `auth.token_expired`; `error` bleibt Text für Menschen.
+  Clients entscheiden nur nach `code`, ein unerwarteter Fehler bekommt einen allgemeinen
+  Code wie `internal`. Clients, die `error` lesen, laufen weiter; ein Server mit der
+  alten Hülle ergänzt `code` in seinen Fehlerantworten.
 
 ## 3.14.2 — 2026-12-11
 

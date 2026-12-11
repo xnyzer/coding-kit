@@ -22,7 +22,11 @@
   as an allowlist (core §8).
 - Define an explicit **response shape** so internal fields cannot leak by accident.
 - No sensitive data in URLs / query parameters.
-- Consistent error envelope: `{ error: string, details?: object }`.
+- Consistent error envelope: `{ code: string, error: string, details?: object }`.
+  `code` is required and stable — a machine-readable key such as `auth.token_expired`,
+  which a client can also use as its translation key; `error` is text for people and may
+  change. Clients branch on `code` only, never on `error`. An unexpected failure gets a
+  generic code (e.g. `internal`), never the internal message.
 - Paginate large collections (prefer cursor-based); never return an unbounded list.
 
 **Security boundary**
