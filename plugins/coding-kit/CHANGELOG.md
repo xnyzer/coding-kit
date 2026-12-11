@@ -15,6 +15,23 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.14.2 — unveröffentlicht
+
+CodeQL läuft in neuen Go-Projekten an (F-109).
+
+- **`template-sync.sh render`:** leitet neben der CodeQL-Sprache auch den Build-Modus aus
+  der `MODULE.md` des Moduls ab. Legt ein Modul eine Sprache fest, aber keinen Modus,
+  bricht der Render ab, statt einen Workflow ohne Modus zu schreiben.
+
+### Template
+
+- **`.github/workflows/codeql.yml`:** Der Build-Modus kommt aus dem Stack-Modul, statt
+  `none` für jede Sprache. Go bekommt `autobuild`: CodeQL kann Go nicht ohne Bau lesen,
+  und ein neues Go-Projekt scheiterte bisher schon beim ersten Lauf. python, ts-node und
+  rust bleiben bei `none`.
+- **MANIFEST:** neuer Platzhalter `{{CODEQL_BUILD_MODE}}`, abgeleitet aus der `MODULE.md`
+  wie `{{CODEQL_LANGUAGES}}` — kein Schlüssel in `.claude/template-answers`.
+
 ## 3.14.1 — 2026-12-11
 
 Fehler im Template-Vergleich behoben (F-108). Der Render des Templates heißt `render`

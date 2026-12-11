@@ -9,6 +9,9 @@ MPL allowed). Go version = current stable via mise + `go.mod` directive.
 
 `{{CODEQL_LANGUAGES}}` → `go`
 
+`{{CODEQL_BUILD_MODE}}` → `autobuild` — CodeQL has no `none` mode for Go; autobuild
+builds the code and fetches the Go version that the `go` line of `go.mod` names.
+
 ## Parts
 
 | Part | Notes |

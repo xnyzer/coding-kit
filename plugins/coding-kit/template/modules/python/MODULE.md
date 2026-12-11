@@ -7,6 +7,8 @@ enforces the floor. Build backend: `uv_build`.
 
 `{{CODEQL_LANGUAGES}}` → `python`
 
+`{{CODEQL_BUILD_MODE}}` → `none`
+
 ## Parts
 
 | Part | Notes |

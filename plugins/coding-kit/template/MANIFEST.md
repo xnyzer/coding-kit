@@ -28,7 +28,8 @@ lowercase and therefore never collide).
 | `{{LANG_README}}` | Language of README & public docs | `/new-project` language preset (default: English) |
 | `{{LICENSE_SPDX}}` | Chosen license SPDX id | `/choose-license` ("TBD" allowed) |
 | `{{GO_MODULE}}` | Go module path: `github.com/<OWNER>/<PROJECT_NAME>` on GitHub, the bare `<PROJECT_NAME>` on `azure` and `git` | derived from `HOST`, `OWNER`, `PROJECT_NAME` |
-| `{{CODEQL_LANGUAGES}}` | CodeQL language for the module | stack module (`javascript-typescript`, `python`, `go`, `rust`) |
+| `{{CODEQL_LANGUAGES}}` | CodeQL language for the module | stack module (`javascript-typescript`, `python`, `go`, `rust`; planned: `java-kotlin`, `swift`) |
+| `{{CODEQL_BUILD_MODE}}` | CodeQL build mode for that language — one CodeQL supports for it | stack module (`none` for `javascript-typescript`, `python`, `rust`; `autobuild` for `go`) |
 | `{{TEMPLATE_VERSION}}` | Plugin version at instantiation | `version` in the plugin's `.claude-plugin/plugin.json` |
 
 **Escaping:** in a target ending in `.toml`, `.json` or `.py` (without a `.tmpl` suffix),
@@ -58,9 +59,10 @@ it must not contain a tab or `{{`.
 | `FRAGMENTS` | standards fragments beyond the module's own and its declared ones (characteristic fragments the project chose, fragments from a detection proposal, the language fragment of a tool language), comma-separated, in slot order |
 
 Derived, never stored: `PROJECT_NAME_SNAKE` (from `PROJECT_NAME`), `GO_MODULE` (from
-`HOST`, `OWNER` and `PROJECT_NAME`), `CODEQL_LANGUAGES`
-(from the module's `MODULE.md`; a module without one gets no target that needs it, so a
-docs-only project has no CodeQL workflow), `TEMPLATE_VERSION` (the plugin version) and
+`HOST`, `OWNER` and `PROJECT_NAME`), `CODEQL_LANGUAGES` and `CODEQL_BUILD_MODE`
+(from the module's `MODULE.md`; a module without a language gets no target that needs
+it, so a docs-only project has no CodeQL workflow, and a module with a language but
+without a build mode stops the render), `TEMPLATE_VERSION` (the plugin version) and
 the license kind with its blocks. `LICENSE_SPDX` exactly `MIT OR Apache-2.0` or
 `Apache-2.0 OR MIT` is the dual license, `TBD` leaves the license open, any other value
 (also a missing one) is one license — other expressions, such as `MPL-2.0 OR MIT`, render
@@ -297,7 +299,7 @@ Each `modules/<name>/` may provide (all optional except `MODULE.md`):
 
 | Part | Target | Mechanics | Policy |
 |------|--------|-----------|--------|
-| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies, the signals that point to it (§ Detection) and, if it has any, its prerequisites (see below) | — |
+| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies, the signals that point to it (§ Detection), its CodeQL language and build mode (§ Placeholders; one line each, as in `modules/go/MODULE.md`) and, if it has any, its prerequisites (see below) | — |
 | `justfile` | `justfile` | **replaces** the core justfile; must implement the standard recipe set | managed |
 | `mise.part.toml` | `mise.toml` | `[tools]` entries merged into the core file | managed |
 | `gitignore.part` | `.gitignore` | appended below the `# module:gitignore` marker | managed |

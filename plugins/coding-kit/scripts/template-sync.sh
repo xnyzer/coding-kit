@@ -720,9 +720,10 @@ warn_unknown_keys() {
     END { close("cat 1>&2") }' "$TEMPLATE/MANIFEST.md" "$WORK/values.tsv"
 }
 
-# CODEQL_LANGUAGES as the module's MODULE.md declares it ("`<token>` → `<value>`").
-module_codeql() {
-  awk -v name="CODEQL_LANGUAGES" '
+# The value of placeholder NAME as the module's MODULE.md declares it
+# ("`<token>` → `<value>`"); nothing if it declares none.
+module_value() {  # NAME
+  awk -v name="$1" '
     BEGIN { tok = "`{{" name "}}`"; arrow = "→" }
     {
       i = index($0, tok)
@@ -1175,8 +1176,12 @@ render() {
         ;;
     esac
   fi
-  CODEQL=$(module_codeql)
+  CODEQL=$(module_value CODEQL_LANGUAGES)
   if [ -n "$CODEQL" ]; then add_value CODEQL_LANGUAGES "$CODEQL"; fi
+  # A module with a language but without a build mode leaves the token in codeql.yml
+  # unresolved, and the render stops there.
+  r_mode=$(module_value CODEQL_BUILD_MODE)
+  if [ -n "$r_mode" ]; then add_value CODEQL_BUILD_MODE "$r_mode"; fi
   if ! value_of TEMPLATE_VERSION > /dev/null; then
     r_version=$(template_version)
     if [ -n "$r_version" ]; then add_value TEMPLATE_VERSION "$r_version"; fi

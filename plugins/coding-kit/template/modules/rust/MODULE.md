@@ -14,6 +14,8 @@ for bans and sources. `Cargo.lock` is committed, and the recipes run Cargo with
 
 `{{CODEQL_LANGUAGES}}` → `rust`
 
+`{{CODEQL_BUILD_MODE}}` → `none`
+
 ## Prerequisites
 
 Rust needs a linker, which mise does not install:

@@ -2,7 +2,7 @@
 id: F-109
 title: CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-09
 done:
@@ -105,19 +105,25 @@ von CodeQL und codeql-action:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein öffentliches Projekt mit Modul go, wenn das Template gerendert
+- [x] AC-1 — Gegeben ein öffentliches Projekt mit Modul go, wenn das Template gerendert
   wird, dann steht in `.github/workflows/codeql.yml` `build-mode: 'autobuild'`; mit
   python, ts-node oder rust `build-mode: 'none'`. Negativfall: Kein gebautes Modul
-  rendert einen Modus, den CodeQL für seine Sprache nicht kann — go nie `none`.
-- [ ] AC-2 — Gegeben ein Modul, das `{{CODEQL_LANGUAGES}}` festlegt, aber kein
+  rendert einen Modus, den CodeQL für seine Sprache nicht kann — go nie `none`. — belegt:
+  Render-Tests „go: CodeQL builds the code, Go has no mode none“ und „… reads the code
+  without a build“ für ts-node, rust und python öffentlich; von Hand gerendert,
+  actionlint ohne Befund.
+- [x] AC-2 — Gegeben ein Modul, das `{{CODEQL_LANGUAGES}}` festlegt, aber kein
   `CODEQL_BUILD_MODE`, wenn es gerendert wird, dann bricht der Render ab und nennt
   `CODEQL_BUILD_MODE` als Platzhalter ohne Wert. Negativfall: docs-only, das weder das
-  eine noch das andere festlegt, rendert weiter, ohne CodeQL-Workflow.
-- [ ] AC-3 — Gegeben das MANIFEST, dann hat § Placeholders eine Zeile für
+  eine noch das andere festlegt, rendert weiter, ohne CodeQL-Workflow. — belegt: Test „go
+  without a CodeQL build mode renders“ scheitert, die Meldung nennt `codeql.yml` und
+  `CODEQL_BUILD_MODE`; Test „docs-only: no CodeQL workflow“.
+- [x] AC-3 — Gegeben das MANIFEST, dann hat § Placeholders eine Zeile für
   `CODEQL_BUILD_MODE` mit dem Stack-Modul als Quelle, der Absatz der abgeleiteten
   Werte nennt ihn, und die Zeile zu `{{CODEQL_LANGUAGES}}` nennt auch `java-kotlin` und
   `swift`. Negativfall: Kein neuer Schlüssel in `.claude/template-answers` — der Wert
-  wird abgeleitet, nie gespeichert; `just check` meldet keinen Platzhalter ohne Zeile.
+  wird abgeleitet, nie gespeichert; `just check` meldet keinen Platzhalter ohne Zeile. —
+  belegt: MANIFEST gelesen; § Answers im Diff unverändert; Validator in `just check` OK.
 - [ ] AC-4 — Gegeben die Stubs java und swift-ios, dann legt java `none` fest, mit dem
   Hinweis, dass Kotlin `autobuild` bräuchte, und swift-ios `autobuild`, mit einer offenen
   Frage zum macOS-Runner. Negativfall: „build-mode support to be verified“ steht nicht
@@ -259,3 +265,34 @@ Erfüllt AC-5; Randfälle EC-3 und EC-4.
 - Den Abschnitt `### Template` des CHANGELOG nach dem Ergebnis fassen; `just check-all`.
 - Danach 3.14.2 veröffentlichen, nach dem Ablauf in CLAUDE.md, jeder Schritt nach
   Freigabe.
+
+## Verlauf
+
+### F-109a — fertig 2026-12-11
+
+**Umgesetzt:**
+- `template-sync.sh`: Die Ableitung aus der `MODULE.md` heißt jetzt `module_value` und
+  bekommt den Namen des Platzhalters; der Render liest damit Sprache und Build-Modus.
+  Fehlt der Modus, bleibt der Platzhalter in `codeql.yml` offen, und der vorhandene
+  Abbruch greift.
+- Module: go legt `autobuild` fest, mit kurzer Begründung; python, ts-node und rust
+  legen `none` fest — je eine Zeile unter der CodeQL-Sprache.
+- `codeql.yml`: `build-mode:` mit dem Platzhalter in Anführungszeichen.
+- MANIFEST: eine Zeile für den neuen Platzhalter, die Zeile der Sprache mit den geplanten
+  `java-kotlin` und `swift`, die abgeleiteten Werte und der Modulvertrag.
+- Render-Tests: der Modus je gebautem Modul, ein öffentlicher python-Render und ein
+  Abbruchtest mit einer Template-Kopie, deren Go-Modul die Zeile fehlt.
+- Version 3.14.2 mit CHANGELOG-Eintrag samt `### Template`; die Wirkung auf
+  Bestandsprojekte kommt mit F-109c dazu.
+
+**Entscheidungen:**
+- Der Modulvertrag im MANIFEST verweist für die Form der Zeilen auf
+  `modules/go/MODULE.md`, statt sie auszuschreiben: In der Tabellenzelle stünden sonst
+  Backticks in Backticks.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.
+- Von Hand je ein öffentliches Go- und python-Projekt gerendert und `codeql.yml` mit
+  actionlint geprüft: ohne Befund.

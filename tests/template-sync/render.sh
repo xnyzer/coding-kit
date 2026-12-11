@@ -67,6 +67,8 @@ run_render_cases() {
   check "ts-node: markers paired" markers_paired ts
   check "ts-node: every managed core target" all_core_present ts public
   check "ts-node: CodeQL language" contains ts/.github/workflows/codeql.yml "'javascript-typescript'"
+  check "ts-node: CodeQL reads the code without a build" \
+    whole_line ts/.github/workflows/codeql.yml "            build-mode: 'none'"
   for t_f in biome.json tsconfig.json tsconfig.build.json vitest.config.ts; do
     check "ts-node: managed module file $t_f" has "ts/$t_f"
   done
@@ -91,6 +93,8 @@ run_render_cases() {
   check "go: build installs into bin/" contains go/justfile 'GOBIN="$PWD/bin" go install ./...'
   check "go: bin/ is ignored" contains go/.gitignore 'bin/'
   check "go: CodeQL language" contains go/.github/workflows/codeql.yml "'go'"
+  check "go: CodeQL builds the code, Go has no mode none" \
+    whole_line go/.github/workflows/codeql.yml "            build-mode: 'autobuild'"
   check "go: managed module file" has go/.golangci.yml
   refute "go: seed module file left out" has go/go.mod
   check "go: tools follow the core tools" tools_follow go go
@@ -116,6 +120,8 @@ run_render_cases() {
   check "rust: so does check" whole_line rs/justfile '    cargo fmt --check'
   check "rust: no extra CI job" cmp -s "$TMP/rs/.github/workflows/ci.yml" "$TMP/docs-pub/.github/workflows/ci.yml"
   check "rust: CodeQL language" contains rs/.github/workflows/codeql.yml "'rust'"
+  check "rust: CodeQL reads the code without a build" \
+    whole_line rs/.github/workflows/codeql.yml "            build-mode: 'none'"
   check "rust: Cargo.toml is a seed file" grep -qxF "$(printf 'Cargo.toml\tseed\tmodule')" "$TMP/rs.tsv"
   check "rust: deny.toml is managed" grep -qxF "$(printf 'deny.toml\tmanaged\tmodule')" "$TMP/rs.tsv"
   refute "rust: no second source of the toolchain version" has rs/rust-toolchain.toml
@@ -128,6 +134,12 @@ run_render_cases() {
   refute "rust on git: no .github" test -e "$TMP/rsg/.github"
   check "rust on git: same recipes" cmp -s "$TMP/rsg/justfile" "$TMP/rs/justfile"
   check "rust on git: no placeholder left" no_placeholders rsg
+
+  # python, public: the CodeQL workflow with its language and build mode
+  check "python public renders" render pypub python public
+  check "python public: CodeQL language" contains pypub/.github/workflows/codeql.yml "'python'"
+  check "python public: CodeQL reads the code without a build" \
+    whole_line pypub/.github/workflows/codeql.yml "            build-mode: 'none'"
 
   # python with seeds, graphiti kept, a characteristic fragment
   check "python with seeds renders" render py python private --seeds OPTIONAL=graphiti FRAGMENTS=audit-logging
@@ -243,6 +255,16 @@ run_render_cases() {
   refute "tmpl twin renders" render tdup go public --seeds
   TEMPLATE=$t_template
   check "tmpl twin: names the target" err_mentions tdup 'two sources render to go.mod'
+
+  # A module with a CodeQL language but without a build mode stops the render
+  cp -R "$TEMPLATE" "$TMP/tpl-nomode"
+  grep -v CODEQL_BUILD_MODE "$TEMPLATE/modules/go/MODULE.md" > "$TMP/tpl-nomode/modules/go/MODULE.md"
+  t_template=$TEMPLATE
+  TEMPLATE=$TMP/tpl-nomode
+  refute "go without a CodeQL build mode renders" render tnomode go public
+  TEMPLATE=$t_template
+  check "no build mode: names the workflow" err_mentions tnomode 'codeql.yml'
+  check "no build mode: names the placeholder" err_mentions tnomode 'CODEQL_BUILD_MODE'
 
   # ci.part.yml: no shipped module uses it now, a test module keeps the mechanism checked
   cp -R "$TEMPLATE" "$TMP/tpl-ci"

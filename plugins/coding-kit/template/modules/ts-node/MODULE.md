@@ -8,6 +8,8 @@ bundler-free Node ESM), **Biome** as formatter + linter (warnings fail the gate)
 
 `{{CODEQL_LANGUAGES}}` → `javascript-typescript`
 
+`{{CODEQL_BUILD_MODE}}` → `none`
+
 ## Parts
 
 | Part | Notes |
