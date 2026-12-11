@@ -96,7 +96,7 @@ Stand 2026-12-11.
 | [F-087](F-087-sicherheitsluecken-lokal-pruefen.md) | Sicherheitslücken ohne Git-Host lokal prüfen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
-| [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
+| [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | PLANNED |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
