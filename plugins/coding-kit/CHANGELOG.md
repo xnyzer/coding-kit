@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.14.1 — unveröffentlicht
+## 3.14.1 — 2026-12-11
 
 Fehler im Template-Vergleich behoben (F-108). Der Render des Templates heißt `render`
 statt `soll` (F-111).
