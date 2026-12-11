@@ -48,6 +48,13 @@ holds only the rules of this toolchain.
   Biome versions format both, but the template's docs, workflows and `pnpm-lock.yaml` are
   not written in Biome's style. An exclusion pattern works with every Biome 2 release; a
   `markdown` or `yaml` section would be refused by versions that predate them.
+- `biome.json` turns on the `typescript-lang` rules Biome can check: `noEnum` and
+  `useConsistentTypeDefinitions` (`noTsIgnore` is in the recommended preset). Their
+  reason stands in the fragment. `noDefaultExport` stays off: Next.js pages and layouts
+  and tool config files such as `vitest.config.ts` need a default export, Biome's `next`
+  domain does not exempt them, and a list of exceptions per framework would go stale.
+  The fix of `useConsistentTypeDefinitions` counts as unsafe, so `just format` does not
+  apply it; `pnpm exec biome check --write --unsafe` does.
 - `biome.json` resolves its `$schema` from `node_modules/@biomejs/biome` instead of a
   versioned biomejs.dev URL — the schema then always matches the installed CLI and cannot
   drift out of sync when Renovate bumps the dependency.

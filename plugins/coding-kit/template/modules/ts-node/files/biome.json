@@ -18,6 +18,10 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "style": {
+        "noEnum": "error",
+        "useConsistentTypeDefinitions": "error"
+      },
       "suspicious": {
         "noExplicitAny": "error"
       }

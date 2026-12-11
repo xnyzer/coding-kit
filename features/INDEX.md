@@ -92,7 +92,7 @@ Stand 2026-12-11.
 | [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md) | Format- und Lint-Gates in Bestandscodebasen einführen | BACKLOG |  |
 | [F-086](F-086-sprach-matrix-konsequent-anwenden.md) | Sprach-Matrix in Template-Texten und Doku-Struktur anwenden | BACKLOG |  |
 | [F-087](F-087-sicherheitsluecken-lokal-pruefen.md) | Sicherheitslücken ohne Git-Host lokal prüfen | BACKLOG |  |
-| [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | PLANNED |  |
+| [F-088](F-088-regeln-typescript-react-api-docker.md) | Regeln für TypeScript, React, API, Docker und Dependencies ergänzen | IN-PROGRESS |  |
 | [F-089](F-089-regeln-fuer-unit-und-integrationstests.md) | Regeln und Vorlagen für Unit- und Integrationstests aufnehmen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |

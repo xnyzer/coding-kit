@@ -15,6 +15,30 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.15.0 — unveröffentlicht
+
+Neue Regeln aus der Projektpraxis für TypeScript (F-088).
+
+### Template
+
+- **Fragment `typescript-lang`:** vier neue Regeln, jede mit ihrem Grund — kein eigenes
+  `enum` (Node führt eine `.ts`-Datei mit `enum` nicht direkt aus), `interface` für
+  Objektformen und `type` für Unions und Kompositionen, nie `@ts-ignore` und
+  `@ts-expect-error` nur mit Grund, keine Default-Exporte außer dort, wo ein Framework
+  oder Werkzeug einen verlangt. Der Abgleich bietet das Fragment einzeln an.
+- **Modul ts-node, `biome.json`:** schaltet `noEnum` und `useConsistentTypeDefinitions`
+  als Fehler ein. Nach dem Abgleich scheitert `just check` an jedem `enum` und jedem
+  `type X = { … }`; Unions, `A & { … }`, Mapped Types, `declare enum` und ein `enum` aus
+  einer fremden Bibliothek bleiben erlaubt. Beheben: `type X = { … }` schreibt
+  `pnpm exec biome check --write --unsafe` zu `interface X { … }` um — `just format`
+  tut es nicht, Biome hält die Korrektur für unsicher; ein `enum` wird von Hand zu einer
+  Union oder einem `as const`-Objekt. Wer erst später umstellt, behält die alte
+  `biome.json` als Abweichung mit Grund. Ohne eigene Änderung kommt die Datei als
+  `template-only`; eigene Änderungen an anderen Zeilen bleiben erhalten (`merged`).
+  Default-Exporte prüft das Gate nicht: Seiten, Layouts und Config-Dateien brauchen sie.
+- **Fragment des Moduls ts-node und `MODULE.md`:** nennen die Regeln des Gates und den
+  Grund, warum Default-Exporte ungeprüft bleiben.
+
 ## 3.14.2 — 2026-12-11
 
 CodeQL läuft in neuen Go-Projekten an (F-109).

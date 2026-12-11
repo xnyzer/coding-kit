@@ -26,7 +26,7 @@ mapping.
 | Fragment | Covers | Trigger — signals / project characteristic |
 |----------|--------|------------------------------------------------------|
 | `python-lang` | Python language rules, whatever the toolchain: type hints, safe calls, naming, dependencies | `tool:python`, `file:pyproject.toml`, `file:requirements*.txt` |
-| `typescript-lang` | TypeScript language rules, whatever the toolchain: strict types, no `any`, safe calls, naming, dependencies | `npm:typescript`, `file:tsconfig.json` |
+| `typescript-lang` | TypeScript language rules, whatever the toolchain: strict types, no `any`, no `enum`, type definitions, error suppression, exports, safe calls, naming, dependencies | `npm:typescript`, `file:tsconfig.json` |
 | `go-lang` | Go language rules, whatever the toolchain: formatting, vet, naming, errors, context, concurrency, safe calls, tests, dependencies | `tool:go`, `file:go.mod` |
 | `rust-lang` | Rust language rules, whatever the toolchain: naming, errors, panics, untrusted input, types, unsafe, public API docs, ownership, concurrency, output, safe calls, tests, dependencies | `tool:rust`, `file:Cargo.toml` |
 | `react` | React components, styling/theming, i18n, a11y, performance | `npm:react`, `npm:react-dom` |

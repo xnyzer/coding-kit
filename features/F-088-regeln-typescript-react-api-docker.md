@@ -2,7 +2,7 @@
 id: F-088
 title: Regeln für TypeScript, React, API, Docker und Dependencies ergänzen
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -155,20 +155,26 @@ Messungen im Scratchpad:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben das Fragment `typescript-lang`, dann enthält es R1 bis R4, jede mit
+- [x] AC-1 — Gegeben das Fragment `typescript-lang`, dann enthält es R1 bis R4, jede mit
   ihrem Grund; R1 nennt Node, das `enum` nicht direkt ausführt, R4 die Ausnahmen für
   Frameworks und Config-Dateien. Negativfall: Das Sprachfragment nennt kein Werkzeug
-  (Biome); das Gate beschreibt das Fragment des Moduls.
-- [ ] AC-2 — Gegeben ein frisch gerendertes ts-node-Projekt, wenn `just check` läuft,
+  (Biome); das Gate beschreibt das Fragment des Moduls. — belegt: Fragment gelesen; die
+  Suche nach „biome“ und „vitest“ darin bleibt ohne Treffer.
+- [x] AC-2 — Gegeben ein frisch gerendertes ts-node-Projekt, wenn `just check` läuft,
   dann ist es grün; mit einer Datei, die ein `enum` oder `type X = { … }` deklariert,
   scheitert es mit `noEnum` bzw. `useConsistentTypeDefinitions`. Negativfall: Unions,
   Schnittmengen, Mapped Types, `as const`-Objekte und die `vitest.config.ts` mit
-  Default-Export bleiben grün.
-- [ ] AC-3 — Gegeben das Fragment des Moduls ts-node, dann nennt es die Gate-Regeln
+  Default-Export bleiben grün. — belegt: im Scratchpad ein ts-node-Projekt gerendert,
+  `pnpm install`, `just check` grün (Exit 0); Probedateien mit `enum` und
+  `type X = { … }` scheitern an `noEnum` bzw. `useConsistentTypeDefinitions` (Exit 1),
+  Union, Schnittmenge, Mapped Type und `as const` bleiben grün; Render-Tests „ts-node:
+  Biome refuses enum“ und „… wants interfaces for object shapes“ in `just check`.
+- [x] AC-3 — Gegeben das Fragment des Moduls ts-node, dann nennt es die Gate-Regeln
   (`noExplicitAny`, `noEnum`, `useConsistentTypeDefinitions`, `noTsIgnore` aus dem
   Preset) und verweist für den Grund auf `typescript-lang`; die `MODULE.md` sagt in den
   Wartungshinweisen, warum `noDefaultExport` aus bleibt. Negativfall: Die Fragmente
-  `nextjs` und `astro` bleiben unverändert.
+  `nextjs` und `astro` bleiben unverändert. — belegt: Fragment und `MODULE.md` gelesen;
+  `git diff --stat` nennt weder `nextjs.md` noch `astro.md`.
 - [ ] AC-4 — Gegeben das Fragment `react`, dann enthält es R5. Negativfall: keine
   Lint-Regel und keine Bibliothek für Toasts als Pflicht.
 - [ ] AC-5 — Gegeben das Fragment `api-design`, dann schreibt es die Hülle aus R6 vor,
@@ -319,3 +325,45 @@ Erfüllt AC-6, AC-7 und den Rest von AC-8; Randfälle EC-5 und EC-6.
 - `core/CODING-STANDARDS.md`: in §8 ein Spiegelstrich mit den fünf Fragen aus R10.
 - Abgleich im Scratchpad mit allen Texten (Fragmente einzeln, §8 per Merge).
 - CHANGELOG 3.15.0 ergänzen.
+
+## Verlauf
+
+### F-088a — fertig 2026-12-11
+
+**Umgesetzt:**
+- `typescript-lang`: vier Regeln nach „No `any`“, jede mit ihrem Grund und ohne
+  Werkzeugnamen — kein eigenes `enum` (ein `enum` aus einer Bibliothek und
+  `declare enum` bleiben erlaubt), `interface` für Objektformen und `type` für Unions
+  und Kompositionen, nie `@ts-ignore` und `@ts-expect-error` nur mit Grund, nur benannte
+  Exporte außer dort, wo ein Framework oder Werkzeug einen Default-Export verlangt.
+- Modul ts-node: `biome.json` schaltet `style.noEnum` und
+  `style.useConsistentTypeDefinitions` als `error` ein. Das Fragment des Moduls nennt die
+  Regeln des Gates und verweist für den Grund auf `typescript-lang`; die `MODULE.md` sagt
+  in den Wartungshinweisen, warum `noDefaultExport` aus bleibt und dass `just format` die
+  Typ-Regel nicht korrigiert.
+- Katalog `standards/README.md`: Die Spalte Covers von `typescript-lang` nennt die neuen
+  Themen.
+- Render-Tests: Die gerenderte `biome.json` trägt beide Regeln als `error`.
+- Version 3.15.0 mit CHANGELOG-Eintrag samt `### Template` und dem Hinweis für
+  Bestandsprojekte, wie sie die neuen Befunde beheben.
+
+**Entscheidungen:**
+- Das Beispiel für Config-Dateien heißt im Sprachfragment `*.config.ts`, nicht
+  `vitest.config.ts`: Das Fragment nennt kein Werkzeug (AC-1).
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review, ein Befund: Die Regel lautete ohne Einschränkung „No `enum`“,
+  EC-4 erlaubt aber ein `enum` aus einer Bibliothek und `declare enum`. Am Code
+  bestätigt und behoben: Die Regel heißt jetzt „No `enum` of your own“ und nennt die
+  Ausnahme; im CHANGELOG mitbehoben („kein eigenes `enum`“). Fragment und `MODULE.md`
+  des Moduls nennen nur die Regel und behaupten nichts über ihren Umfang.
+- Abgleich eines Projekts aus 3.14.2 nachgestellt (`base-from-history`, `snapshot`,
+  `merge`, `zones`): `biome.json` kommt ohne eigene Änderung als `template-only`, mit
+  eigener `lineWidth` als `merged` mit beiden neuen Regeln; die Fragmente
+  `typescript-lang` und `ts-node` kommen als `differs`. Damit ist der Teil von AC-8 zu
+  `biome.json` und CHANGELOG belegt; der Rest folgt mit F-088c.
+- Im gerenderten Projekt verweigern die Shims von mise die nicht freigegebene
+  `mise.toml`; Node, pnpm, shellcheck und actionlint liefen für den Nachweis deshalb
+  direkt aus den Installationsordnern von mise, ohne `mise trust`.

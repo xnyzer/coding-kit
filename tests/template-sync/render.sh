@@ -72,6 +72,9 @@ run_render_cases() {
   for t_f in biome.json tsconfig.json tsconfig.build.json vitest.config.ts; do
     check "ts-node: managed module file $t_f" has "ts/$t_f"
   done
+  check "ts-node: Biome refuses enum" contains ts/biome.json '"noEnum": "error"'
+  check "ts-node: Biome wants interfaces for object shapes" \
+    contains ts/biome.json '"useConsistentTypeDefinitions": "error"'
   refute "ts-node: seed module file left out" has ts/package.json
   check "ts-node: module justfile replaces the core one" same_but_first_line ts/justfile "$M/ts-node/justfile"
   check "ts-node: project name in the justfile head" contains ts/justfile demo-app
