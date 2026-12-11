@@ -48,26 +48,25 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-11.
 
-1. **[F-109](F-109-codeql-build-modus-je-sprache.md)** — CodeQL scheitert in neuen Go-Projekten am Build-Modus.
-2. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
-3. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
-4. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
-5. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
-6. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
-7. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
-8. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
-9. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
-10. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
-11. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
-12. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-13. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
-14. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-15. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-16. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die kleinen Ergänzungen, dann die Test-Regeln.
-17. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-088](F-088-regeln-typescript-react-api-docker.md), das dasselbe Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
-18. **[F-105](F-105-post-quanten-sichere-kryptografie.md)** — Krypto-Regeln für Projekte; nach [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), die denselben Katalog und §8 ändern.
-19. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
-20. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+1. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
+2. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
+3. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
+4. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
+5. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
+6. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
+7. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
+8. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
+9. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
+10. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
+11. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+12. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
+13. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+14. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+15. **[F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md)** — Regeln aus der Projektpraxis für den Standards-Katalog: erst die kleinen Ergänzungen, dann die Test-Regeln.
+16. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-088](F-088-regeln-typescript-react-api-docker.md), das dasselbe Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
+17. **[F-105](F-105-post-quanten-sichere-kryptografie.md)** — Krypto-Regeln für Projekte; nach [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), die denselben Katalog und §8 ändern.
+18. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Vorlagen aus der Projektpraxis für Rust: Fuzzing und Release-Pakete; nach den Regeln aus [F-088](F-088-regeln-typescript-react-api-docker.md) → [F-089](F-089-regeln-fuer-unit-und-integrationstests.md); im Projekt einmal vollständig gelaufen (Fuzzing, CI unter macOS und Windows, Release).
+19. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -99,13 +98,13 @@ Stand 2026-12-11.
 | [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-105](F-105-post-quanten-sichere-kryptografie.md) | Post-Quanten-sichere Kryptografie in den Projektregeln | BACKLOG |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
-| [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | IN-PROGRESS |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 
 ### Closed
 
 | ID | Title | Status | Done |
 |----|-------|--------|------|
+| [F-109](F-109-codeql-build-modus-je-sprache.md) | CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen | DONE | 2026-12-11 |
 | [F-111](F-111-render-statt-soll-ueberall.md) | Den Render des Templates überall render statt soll nennen | DONE | 2026-12-11 |
 | [F-106](F-106-modell-und-effort-des-reviewers.md) | Modell und Effort des unabhängigen Reviewers festlegen | DONE | 2026-12-10 |
 | [F-108](F-108-fehler-compare-template-und-rust-modul.md) | Fehler in compare-template, im Rust-Modul und im Testkopf beheben | DONE | 2026-12-10 |

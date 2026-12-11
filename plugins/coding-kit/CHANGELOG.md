@@ -28,7 +28,13 @@ CodeQL läuft in neuen Go-Projekten an (F-109).
 - **`.github/workflows/codeql.yml`:** Der Build-Modus kommt aus dem Stack-Modul, statt
   `none` für jede Sprache. Go bekommt `autobuild`: CodeQL kann Go nicht ohne Bau lesen,
   und ein neues Go-Projekt scheiterte bisher schon beim ersten Lauf. python, ts-node und
-  rust bleiben bei `none`.
+  rust bleiben bei `none`. Beim nächsten Abgleich kommt die Datei als `template-only`:
+  Go-Projekte bekommen `'autobuild'`, die übrigen einmal `'none'` statt `none` — nur die
+  Anführungszeichen, ohne Wirkung auf CodeQL. Hat ein Projekt den Go-Modus schon von Hand
+  gesetzt, ist die Datei mit `'autobuild'` `caught-up`; ohne Anführungszeichen gibt es an
+  dieser Zeile einen Konflikt — die Fassung des Templates nehmen. Eine Registry-Zeile für
+  diese Abweichung kann danach entfallen. Private Projekte haben keinen CodeQL-Workflow,
+  bei ihnen ändert sich nichts.
 - **MANIFEST:** neuer Platzhalter `{{CODEQL_BUILD_MODE}}`, abgeleitet aus der `MODULE.md`
   wie `{{CODEQL_LANGUAGES}}` — kein Schlüssel in `.claude/template-answers`.
 - **Geplante Module java und swift-ios** (`MODULE.md`): nennen den Modus, den CodeQL für

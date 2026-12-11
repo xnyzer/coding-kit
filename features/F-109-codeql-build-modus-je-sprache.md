@@ -2,10 +2,10 @@
 id: F-109
 title: CodeQL-Build-Modus je Sprache des Stack-Moduls festlegen
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-09
-done:
+done: 2026-12-11
 depends-on:
 superseded-by:
 ---
@@ -129,12 +129,14 @@ von CodeQL und codeql-action:
   Frage zum macOS-Runner. Negativfall: „build-mode support to be verified“ steht nicht
   mehr da. — belegt: beide `MODULE.md` gelesen; `module_value` des Skripts liest aus
   ihnen Sprache und Modus; Suche nach „to be verified“ in `modules/` leer.
-- [ ] AC-5 — Gegeben die Änderung, dann beschreibt der CHANGELOG-Eintrag 3.14.2 unter
+- [x] AC-5 — Gegeben die Änderung, dann beschreibt der CHANGELOG-Eintrag 3.14.2 unter
   `### Template`, was Bestandsprojekte beim nächsten Abgleich bekommen (Go `'autobuild'`,
   sonst einmal `'none'` statt `none`) und dass eine Abweichung für den Go-Modus danach
   entfallen kann; `plugin.json` steht auf 3.14.2, `just version-rule` ist grün.
   Negativfall: Die Skills bleiben unverändert — sie geben den Modulnamen weiter, den Wert
-  leitet der Render ab.
+  leitet der Render ab. — belegt: Abgleich von Projekten aus 3.14.1 im Scratchpad
+  (Verlauf F-109c), CHANGELOG gelesen; `plugin.json` 3.14.2, `just version-rule` OK;
+  `git diff --name-only origin/main` nennt keine Skill-Datei.
 
 ### Randfälle
 
@@ -316,6 +318,27 @@ Erfüllt AC-5; Randfälle EC-3 und EC-4.
   angewandt, gibt Sprache und Modus richtig zurück.
 
 **Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.
+
+### F-109c — fertig 2026-12-11
+
+**Umgesetzt:**
+- Im Scratchpad mit `base-from-history` das Template von 3.14.1 geholt, damit Projekte
+  gerendert, ihren Snapshot gesetzt und sie per `merge` gegen das neue Template
+  abgeglichen. Ergebnis für `codeql.yml`: go und python öffentlich `template-only` mit
+  `'autobuild'` bzw. `'none'`; der Go-Modus von Hand mit Anführungszeichen `caught-up`,
+  ohne sie `conflict` — auch mit einer `adapt`-Zeile in der Registry; ein privates
+  Projekt ohne die Datei, alles `identical`.
+- CHANGELOG 3.14.2: Der Punkt zu `codeql.yml` unter `### Template` beschreibt diese Fälle
+  und dass eine Registry-Zeile für die Abweichung danach entfallen kann.
+
+**Entscheidungen:** keine über die Spezifikation hinaus.
+
+**Abweichung vom Plan:** Zusätzlich geprüft: der Go-Modus von Hand mit
+Anführungszeichen und eine `adapt`-Zeile in der Registry, damit der CHANGELOG jeden
+Weg eines Projekts mit Abweichung beschreibt.
 
 **Funde:**
 - Unabhängiges Review: keine Befunde.
