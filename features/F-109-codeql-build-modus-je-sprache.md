@@ -124,10 +124,11 @@ von CodeQL und codeql-action:
   `swift`. Negativfall: Kein neuer Schlüssel in `.claude/template-answers` — der Wert
   wird abgeleitet, nie gespeichert; `just check` meldet keinen Platzhalter ohne Zeile. —
   belegt: MANIFEST gelesen; § Answers im Diff unverändert; Validator in `just check` OK.
-- [ ] AC-4 — Gegeben die Stubs java und swift-ios, dann legt java `none` fest, mit dem
+- [x] AC-4 — Gegeben die Stubs java und swift-ios, dann legt java `none` fest, mit dem
   Hinweis, dass Kotlin `autobuild` bräuchte, und swift-ios `autobuild`, mit einer offenen
   Frage zum macOS-Runner. Negativfall: „build-mode support to be verified“ steht nicht
-  mehr da.
+  mehr da. — belegt: beide `MODULE.md` gelesen; `module_value` des Skripts liest aus
+  ihnen Sprache und Modus; Suche nach „to be verified“ in `modules/` leer.
 - [ ] AC-5 — Gegeben die Änderung, dann beschreibt der CHANGELOG-Eintrag 3.14.2 unter
   `### Template`, was Bestandsprojekte beim nächsten Abgleich bekommen (Go `'autobuild'`,
   sonst einmal `'none'` statt `none`) und dass eine Abweichung für den Go-Modus danach
@@ -296,3 +297,25 @@ Erfüllt AC-5; Randfälle EC-3 und EC-4.
 - Unabhängiges Review: keine Befunde.
 - Von Hand je ein öffentliches Go- und python-Projekt gerendert und `codeql.yml` mit
   actionlint geprüft: ohne Befund.
+
+### F-109b — fertig 2026-12-11
+
+**Umgesetzt:**
+- java: In der CodeQL-Zeile steht `CODEQL_BUILD_MODE` → `none`, mit dem Hinweis, dass
+  CodeQL Kotlin-Code damit überspringt; neue offene Frage, ob Kotlin dazugehört — dann
+  wird der Modus `autobuild`.
+- swift-ios: `CODEQL_BUILD_MODE` → `autobuild`, weil CodeQL Swift nur mit Xcode auf macOS
+  baut; neue offene Frage zum Runner, weil `codeql.yml` auf ubuntu läuft.
+- CHANGELOG 3.14.2: ein Punkt unter `### Template`, mit dem Hinweis, dass sich in
+  Projekten keine Datei ändert.
+
+**Entscheidungen:**
+- In den Stubs stehen Sprache und Modus in einer gemeinsamen Zeile ihrer Aufzählung,
+  nicht in zwei Absätzen wie bei den gebauten Modulen: Die Stubs führen CodeQL schon als
+  Punkt der Liste, und das Skript liest auch diese Form — `module_value` auf beide Stubs
+  angewandt, gibt Sprache und Modus richtig zurück.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.

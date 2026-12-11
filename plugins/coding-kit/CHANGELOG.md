@@ -31,6 +31,10 @@ CodeQL läuft in neuen Go-Projekten an (F-109).
   rust bleiben bei `none`.
 - **MANIFEST:** neuer Platzhalter `{{CODEQL_BUILD_MODE}}`, abgeleitet aus der `MODULE.md`
   wie `{{CODEQL_LANGUAGES}}` — kein Schlüssel in `.claude/template-answers`.
+- **Geplante Module java und swift-ios** (`MODULE.md`): nennen den Modus, den CodeQL für
+  ihre Sprache kann: java `none` (Kotlin bräuchte `autobuild`), swift-ios `autobuild`.
+  Dass CodeQL für Swift einen macOS-Runner braucht, steht als offene Frage für den Bau
+  des Moduls. In Projekten ändert sich dadurch keine Datei.
 
 ## 3.14.1 — 2026-12-11
 
