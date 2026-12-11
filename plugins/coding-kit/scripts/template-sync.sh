@@ -203,7 +203,8 @@
 #       part detect, state no-git (it needs a work tree), else per line part
 #       detect:<module|fragment|tool>:<name> with its state; per line of host part host
 #       (state <host>/<source>) or host:<line kind> (its values, joined by /). The ci
-#       lines of lock-check and the signals of detect stand in contract/ only.
+#       lines of lock-check, the signals and the characteristic lines of detect stand
+#       in contract/ only.
 #       registry — per path of a Files row part -: deviates (one of its targets — the
 #       file lines of managed, seed and legacy — is not unchanged), no-deviation (all
 #       are) or no-target (none matches), registry the row's kind; per row of ## Rules
@@ -268,9 +269,12 @@
 #       only those. Line per hit: <module|fragment> <name> <covered|declined|missing>
 #       <signal (first path[ +more])>, … — modules first. A fragment is covered by its
 #       marker in the slot or because the module of the answers declares it. Without
-#       .claude/template-answers the module check is skipped (note on stderr). Then a
-#       line per tool the template has no convention for: tool <name>
-#       <unknown|declined> <tool:name (first path[ +more])>.
+#       .claude/template-answers the module check is skipped (note on stderr). Without
+#       --changed and SIGNAL, then a line per characteristic fragment of the catalog:
+#       characteristic <name> <covered|declined|open> <characteristic> — covered and
+#       declined as for a fragment, open otherwise. Then a line per tool the template
+#       has no convention for: tool <name> <unknown|declined> <tool:name (first
+#       path[ +more])>.
 #   migrate [--index FILE] [--sections INTAKE,PLAN,HISTORY] PROJECT OUT
 #       Moves the document model before coding-kit 2.0.0 — PROGRESS.md with its
 #       FEATURE-INDEX block and PROGRESS-ARCHIVE.md of PROJECT — into one feature file per
@@ -2906,7 +2910,9 @@ contract_lines() {  # COMMAND
     }
     cmd == "lock-check" && $1 == "lockfile" { emit(cmd ":lockfile", $2) }
     cmd == "lock-check" && $1 == "tool" { emit(cmd ":tool:" $2, $4) }
-    cmd == "detect" { emit(cmd ":" $1 ":" $2, $3) }
+    # A characteristic line is a question to the project, not a deviation from the
+    # template: it stays in contract/ only.
+    cmd == "detect" && $1 != "characteristic" { emit(cmd ":" $1 ":" $2, $3) }
     cmd == "host" && $1 == "host" { emit(cmd, $2 "/" $3) }
     cmd == "host" && $1 != "host" { emit(cmd ":" $1, (NF > 2) ? $2 "/" $3 : $2) }
   ' "$co_out/contract/$1.tsv"
@@ -4051,6 +4057,30 @@ report_tools() {
     }' "$WORK/known" "$WORK/declined" "$WORK/project.lst" | LC_ALL=C sort -t "$TAB" -k2,2
 }
 
+# Characteristic fragments of the catalog — no file shows them — with their state:
+# covered by the slot or the module ($WORK/covered), declined by a Rules row
+# ($WORK/declined), else open; then the characteristic as the catalog words it.
+report_characteristics() {
+  awk -v cov="$WORK/covered" -v dec="$WORK/declined" '
+    FILENAME == cov { c[$1] = 1; next }
+    FILENAME == dec { d[$1] = 1; next }
+    /^## / { insec = ($0 ~ /^## Catalog[ \t]*$/); next }
+    insec && /^\|[ \t]*`[a-z0-9-]+`[ \t]*\|/ {
+      n = split($0, cell, "|")
+      trig = cell[n - 1]
+      at = index(trig, "*characteristic:*")
+      if (!at) next
+      name = cell[2]; gsub(/[ \t`]/, "", name)
+      text = substr(trig, at + length("*characteristic:*"))
+      gsub(/^[ \t]+|[ \t]+$/, "", text)
+      if (name in c) state = "covered"
+      else if (("fragment:" name) in d) state = "declined"
+      else state = "open"
+      print "characteristic\t" name "\t" state "\t" text
+    }' "$WORK/covered" "$WORK/declined" "$TEMPLATE/modules/standards/README.md" \
+    | LC_ALL=C sort -t "$TAB" -k2,2
+}
+
 # Hits of $WORK/project.tsv against $WORK/declared.tsv with their state; MODULE empty =
 # no module check. Evidence per declared signal: first path (sorted) and how many more.
 report_hits() {  # MODULE
@@ -4105,6 +4135,9 @@ detect() {
   [ -f "$TEMPLATE/MANIFEST.md" ] || die "no MANIFEST.md in $TEMPLATE"
   [ -d "$P" ] || die "project not found: $P"
   [ "$CHANGED" -eq 0 ] || [ $# -eq 0 ] || die "--changed reads the project, it takes no signals"
+  # Only a full run reads the whole project: characteristics are listed there alone.
+  dt_full=0
+  if [ "$CHANGED" -eq 0 ] && [ $# -eq 0 ]; then dt_full=1; fi
   setup_work
   declared_signals | typed_declarations > "$WORK/declared.tsv" \
     || die "invalid signal declarations in $TEMPLATE"
@@ -4150,6 +4183,7 @@ detect() {
   esac
   declined_rows > "$WORK/declined"
   report_hits "$dt_module"
+  if [ "$dt_full" -eq 1 ]; then report_characteristics; fi
   report_tools
 }
 

@@ -17,7 +17,15 @@ hier.
 
 ## 3.16.0 — unveröffentlicht
 
-Regeln für quantensichere Kryptografie (F-105).
+Regeln für quantensichere Kryptografie (F-105); der Abgleich fragt nach offenen
+Eigenschafts-Fragmenten (F-115).
+
+- **`template-sync.sh detect`:** Ein voller Lauf — ohne `--changed` und ohne eigene
+  Signale — listet zusätzlich jedes Eigenschafts-Fragment des Katalogs in einer Zeile
+  `characteristic` mit Zustand und dem Wortlaut der Eigenschaft: `covered` (im Slot oder
+  vom Modul deklariert), `declined` (Rules-Zeile `fragment:NAME`), sonst `open`. Die
+  Zeilen stehen nach Modulen und Fragmenten, vor den Tools. `compare` übernimmt sie nicht
+  in seine Befunde: Eine offene Eigenschaft ist eine Frage, keine Abweichung.
 
 ### Template
 

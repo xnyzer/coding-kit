@@ -228,6 +228,10 @@ run_compare_cases() {
   for cp_c in lock-check detect host; do
     check "compare: the lines of $cp_c" test -s "$TMP/cpo/contract/$cp_c.tsv"
   done
+  check "compare: the characteristic lines stand in contract/" \
+    grep -q "$(printf '^characteristic\t')" "$TMP/cpo/contract/detect.tsv"
+  refute "compare: a characteristic is no finding" \
+    grep -q 'detect:characteristic:' "$TMP/cpo/findings.tsv"
   check "compare: a deviation without a row" \
     cp_finding cpo registry CONTRIBUTING.md - unregistered - none
   check "compare: a deleted target without a row" \

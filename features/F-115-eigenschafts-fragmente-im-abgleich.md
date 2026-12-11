@@ -2,7 +2,7 @@
 id: F-115
 title: Eigenschafts-Fragmente im Abgleich von update-conventions anbieten
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-11
 done:
@@ -44,14 +44,18 @@ Entscheidungen, Nicht-Ziele).
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein Projekt und das Template, wenn `template-sync.sh detect` ohne
+- [x] AC-1 — Gegeben ein Projekt und das Template, wenn `template-sync.sh detect` ohne
   `--changed` und ohne Signal-Argumente läuft, dann gibt es je Eigenschafts-Fragment des
   Katalogs eine Zeile `characteristic<TAB>NAME<TAB>ZUSTAND<TAB>EIGENSCHAFT`: `covered`,
   wenn sein Marker im Slot steht oder das Modul der Antworten es deklariert; `declined`,
   wenn die Rules-Tabelle `fragment:NAME` hat; sonst `open`. EIGENSCHAFT ist der Text
   hinter `*characteristic:*`. Negativfall: Mit `--changed` oder mit Signal-Argumenten
   gibt es keine solche Zeile, und für ein Eigenschafts-Fragment nie eine Zeile
-  `fragment`.
+  `fragment`. — belegt: Tests im Abschnitt „characteristic fragments“ von
+  `tests/template-sync/detect.sh` (`covered` mit Wortlaut, `declined`, zweimal `open`,
+  keine Zeile mit `--changed` und mit Signal-Argumenten) und „characteristics after the
+  hits, before the tools“, per Sabotage bewiesen; „characteristic triggers are never
+  detected“ grün; `just check`.
 - [ ] AC-2 — Gegeben eine Zeile `characteristic … open`, wenn update-conventions die
   Erkennung (A2 Schritt 2) durchläuft, dann stellt es die Eigenschaft als Ja/Nein-Frage
   (Default nein): Ja → das Fragment kommt in `FRAGMENTS` und wird angehängt wie ein
@@ -174,3 +178,32 @@ Skill-Text und die Frage nur für neue Katalogzeilen (siehe Spezifikation, Alter
 
 **Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder
 Toolchains. **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-115a — fertig 2026-12-11
+
+**Umgesetzt:** `template-sync.sh detect` gibt im vollen Lauf je Eigenschafts-Fragment
+eine Zeile `characteristic` aus — Name, Zustand (`covered` aus Slot oder Modul,
+`declined` aus der Rules-Tabelle, sonst `open`) und der Wortlaut der Eigenschaft aus dem
+Katalog; die neue Funktion nutzt die Listen, die `detect` schon hat. Die Zeilen stehen
+nach den Treffern und vor den Tools; mit `--changed` oder eigenen Signalen fehlen sie.
+`compare` übernimmt sie nicht in seine Befunde. MANIFEST § Detection beschreibt die
+Zeilenart, CHANGELOG 3.16.0 das Skript. Tests in `tests/template-sync/detect.sh` und
+`compare.sh`, je per Sabotage bewiesen.
+
+**Entscheidungen:**
+- Der MANIFEST nennt `/update-conventions` als den Skill, der bei `open` fragt, und hält
+  fest, dass `compare` die Zeilen nicht als Befund führt — eine offene Eigenschaft ist
+  eine Frage, keine Abweichung.
+
+**Abweichung vom Plan:**
+- Die bestehende Prüfung „fresh docs-only: no hit at all“ verlangt jetzt „keine Zeile
+  außer `characteristic`“: Ein frischer docs-only-Render hat die beiden
+  Eigenschafts-Zeilen.
+- `compare` ist dazugekommen: Es ruft `detect` im vollen Lauf auf und hätte die Zeilen
+  sonst als Befunde gemeldet.
+
+**Funde:** Das unabhängige Review fand zwei Befunde, beide behoben — `compare`
+übernahm die neuen Zeilen als Befunde, gegen das Nicht-Ziel; der MANIFEST nannte den
+fragenden Skill nicht. Keine neuen Aufgaben.

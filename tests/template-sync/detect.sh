@@ -117,6 +117,28 @@ run_detect_cases() {
   check "characteristic triggers are never detected" no_hit d fragment audit-logging
   check "characteristic triggers are never detected: cryptography" no_hit d fragment cryptography
 
+  # --- characteristic fragments: listed in a full run only ---------------------------
+  put dk/CODING-STANDARDS.md "# Standards\n$DS\n<!-- fragment:audit-logging -->\nx\n<!-- /fragment:audit-logging -->\n$DE\n"
+  put dk/.claude/convention-overrides.md '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `fragment:cryptography` | no own crypto | reason | 2026-12-11 |\n'
+  tgit "$TMP/dk" init -q
+  tgit "$TMP/dk" add -A
+  tgit "$TMP/dk" commit -q -m base
+  check "characteristics: detect runs" dt k dk
+  check "characteristic in the slot: covered, with its wording" \
+    line_is k characteristic audit-logging covered 'service with user/admin mutations'
+  check "characteristic with a Rules row: declined" \
+    line_is k characteristic cryptography declined 'project encrypts, signs or manages keys itself'
+  check "characteristics with --changed: detect runs" dt kc --changed dk
+  check "--changed lists no characteristic" no_hit kc characteristic audit-logging
+  check "characteristics with given signals: detect runs" dt ks dk npm:react
+  check "given signals list no characteristic" no_hit ks characteristic cryptography
+  put dk0/CODING-STANDARDS.md '# Standards\n'
+  tgit "$TMP/dk0" init -q
+  tgit "$TMP/dk0" add -A
+  check "characteristics without slot or rows: detect runs" dt k0 dk0
+  check "characteristic undecided: open" hit_is k0 characteristic cryptography open
+  check "every characteristic undecided: open" hit_is k0 characteristic audit-logging open
+
   # --- --changed: only signals HEAD does not have ----------------------------------
   put dc/package.json '{\n  "dependencies": { "react": "19" }\n}\n'
   put dc/Dockerfile 'FROM scratch\n'
@@ -194,6 +216,11 @@ run_detect_cases() {
   tgit "$TMP/du" add -A
   tgit "$TMP/du" commit -q -m base
   check "detect with unknown tools runs" dt u du
+  check "characteristics after the hits, before the tools" awk -F'\t' '
+    $1 == "module" || $1 == "fragment" { hits = NR }
+    $1 == "characteristic" { if (!first) first = NR; last = NR }
+    $1 == "tool" && !tools { tools = NR }
+    END { exit !(first && tools && hits < first && last < tools) }' "$TMP/u.tsv"
   check "unknown tool, every mise file counted" line_is u tool ruby unknown 'tool:ruby (mise.toml +1)'
   check "unknown tool from a [tools.NAME] table" line_is u tool zig unknown 'tool:zig (mise.toml)'
   check "tool declined by a Rules row, backticks optional" hit_is u tool terraform declined
@@ -252,7 +279,8 @@ run_detect_cases() {
     check "fresh $f_m: nothing missing" no_state "fr-$f_m.d" missing
     check "fresh $f_m: no unknown tool" no_state "fr-$f_m.d" unknown
     if [ "$f_m" = docs-only ]; then
-      check "fresh docs-only: no hit at all" test ! -s "$TMP/fr-docs-only.d.tsv"
+      check "fresh docs-only: no hit at all, only the characteristics" \
+        awk -F'\t' '$1 != "characteristic" { exit 1 }' "$TMP/fr-docs-only.d.tsv"
     else
       check "fresh $f_m: own module covered" hit_is "fr-$f_m.d" module "$f_m" covered
     fi

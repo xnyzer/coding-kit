@@ -442,12 +442,28 @@ and the hand-built toolchain is registered as `keep`. Its language fragment (§ 
 fragments) still applies: it carries the language's signals and is proposed like any other
 fragment.
 
+**Characteristics.** A fragment with a *characteristic:* trigger has no signal, so no
+file makes it a hit. A full run — no `--changed`, no signals given — lists each such
+fragment of the catalog in a line of its own, after the modules and fragments, with the
+characteristic as the catalog words it:
+
+| State | Characteristic fragment |
+|-------|-------------------------|
+| `covered` | as for a fragment: its marker is in the slot, or the module of the answers declares it |
+| `declined` | the Rules table of the registry has the row `fragment:NAME` |
+| `open` | otherwise — the project has not answered the characteristic yet |
+
+An `open` line is a question to the project, not a finding: `/update-conventions` asks
+the characteristic; "yes" appends the fragment like a missing one, a permanent "no" is
+the Rules row, "not this time" is not recorded. The comparison (`compare`) keeps these
+lines out of its findings.
+
 **Tools without a convention.** A tool in `[tools]` of a project's `mise.toml` is
 **known** when the template names it: in `[tools]` of the core `mise.toml` or of a
 module's `mise.part.toml`, or as a declared `tool:` signal. A tool name with a backend
 prefix (`npm:…`, `pipx:…`, `cargo:…`, `aqua:…` — any name with `:`) installs a package,
 not a language, and is never reported. Every other tool gets a line of its own, after the
-modules and fragments, in one of two states:
+modules, fragments and characteristics, in one of two states:
 
 | State | Tool |
 |-------|------|
