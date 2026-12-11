@@ -2,7 +2,7 @@
 id: F-105
 title: Post-Quanten-sichere Kryptografie in den Projektregeln
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-08
 done:
@@ -80,12 +80,13 @@ Alternativen, Entscheidungen).
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben das Template, wenn `just check` läuft, dann gibt es das
+- [x] AC-1 — Gegeben das Template, wenn `just check` läuft, dann gibt es das
   Katalog-Fragment `cryptography` (`modules/standards/cryptography.md`) im
   Fragment-Wrapper, mit einer Katalogzeile, deren Auslöser nur die Eigenschaft
   „project encrypts, signs or manages keys itself“ ist; `detect` schlägt es für keine
-  Datei vor.
-- [ ] AC-2 — Gegeben das Fragment, dann verlangt es: Schlüsselaustausch und
+  Datei vor. — belegt: `just check` (Validator), Test „characteristic triggers are never
+  detected: cryptography“ in `tests/template-sync/detect.sh`, per Sabotage bewiesen.
+- [x] AC-2 — Gegeben das Fragment, dann verlangt es: Schlüsselaustausch und
   Public-Key-Verschlüsselung hybrid (klassisch plus ML-KEM-768, ML-KEM-1024 oder
   FrodoKEM), nie ein Verfahren allein; die hybride Konstruktion aus Bibliothek oder
   Protokoll, nie selbst kombiniert; den klassischen Teil nur mit Standardkurven der
@@ -96,7 +97,9 @@ Alternativen, Entscheidungen).
   gebaut, bei langer Gültigkeit hybrid (ML-DSA-65/-87 plus klassisch) oder hash-basiert;
   kein Classic McEliece in neuen Entwicklungen; jede Ausnahme als ADR. Negativfall: Es
   nennt keine Bibliotheksversion, keine Bibliothek als Pflicht und keine Parameter unter
-  der BSI-Empfehlung (ML-KEM-512, ML-DSA-44).
+  der BSI-Empfehlung (ML-KEM-512, ML-DSA-44). — belegt: Durchsicht Regel für Regel gegen
+  die Quellen und das unabhängige Review; grep ohne `ML-KEM-512`, `ML-DSA-44`,
+  `FrodoKEM-640` und Versionsnummern.
 - [ ] AC-3 — Gegeben ein beliebiges Projekt, wenn es auf die neue Version abgleicht,
   dann nennt §8 der `CODING-STANDARDS.md` beim Punkt „No hand-rolled crypto“ das Fragment
   `cryptography` für Projekte, die selbst verschlüsseln, signieren oder Schlüssel
@@ -108,12 +111,16 @@ Alternativen, Entscheidungen).
   hybride Gruppe zuerst, mit einer klassischen Gruppe nur als Rückfall, soweit die
   TLS-Bibliothek der Installation sie kennt. Negativfall: keine Versionsangabe zu nginx
   oder OpenSSL.
-- [ ] AC-6 — Gegeben Antworten mit `FRAGMENTS=cryptography`, wenn das Template gerendert
+- [x] AC-6 — Gegeben Antworten mit `FRAGMENTS=cryptography`, wenn das Template gerendert
   wird, dann steht `fragment:cryptography` im Slot der `CODING-STANDARDS.md`. Negativfall:
-  ohne den Eintrag fehlt es.
-- [ ] AC-7 — Gegeben `/coding-kit:define-requirements` oder `/coding-kit:prep-step`, wenn
+  ohne den Eintrag fehlt es. — belegt: Tests „cryptography in FRAGMENTS renders“,
+  „cryptography: module, language, then the fragment“ und „cryptography: absent without
+  its FRAGMENTS entry“ in `tests/template-sync/render.sh`, per Sabotage bewiesen.
+- [x] AC-7 — Gegeben `/coding-kit:define-requirements` oder `/coding-kit:prep-step`, wenn
   sie die Eigenschafts-Trigger lesen, dann fragen sie die neue Eigenschaft ab — ohne
-  Änderung an einem Skill.
+  Änderung an einem Skill. — belegt: Katalogzeile mit `*characteristic:*`; kein Diff unter
+  `plugins/coding-kit/skills/`; define-requirements Schritt 5 liest die Zeilen zur
+  Laufzeit.
 - [ ] AC-8 — Gegeben die Änderung, dann steht die Version in `plugin.json` über 3.15.0,
   und der CHANGELOG-Abschnitt hat `### Template` mit dem neuen Fragment und den
   geänderten Stellen; `just version-rule` ist grün.
@@ -229,3 +236,34 @@ Auslöser (siehe Spezifikation, Alternativen).
 
 **Erkennung:** entfällt — das Feature führt keine Frameworks, Dependencies, Sprachen
 oder Toolchains ein. **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-105a — fertig 2026-12-11
+
+**Umgesetzt:** Das Katalog-Fragment `cryptography`
+(`plugins/coding-kit/template/modules/standards/cryptography.md`) mit elf Regeln, jede mit
+kurzem Grund: hybrider Schlüsselaustausch (ML-KEM-768/-1024, FrodoKEM-976/-1344 als
+Alternative) mit der Konstruktion aus Bibliothek oder Protokoll, Standardkurven für den
+klassischen Teil, nur TLS 1.3 mit hybrider Gruppe zuerst, 256-Bit-Schlüssel, Hashes ab
+SHA-256, austauschbare und langlebige Signaturen, kein Classic McEliece, Verfahren statt
+Bibliotheken, Ausnahmen als ADR. Die Katalogzeile löst es nur über die Eigenschaft
+„project encrypts, signs or manages keys itself“ aus. Tests in
+`tests/template-sync/detect.sh` und `render.sh`, je per Sabotage bewiesen (umbenannte
+Hülle, Signal als Auslöser, Fragment im Modul python deklariert). Version 3.16.0,
+CHANGELOG mit `### Template`.
+
+**Entscheidungen:**
+- Der klassische Rückfall in TLS ist die einzige Stelle, an der ein klassischer
+  Schlüsselaustausch allein stehen darf, ohne ADR — die Gegenstelle entscheidet, was sie
+  anbietet; TLS 1.2 bleibt aus und ist eine Ausnahme per ADR.
+- Passwörter: Das Fragment nennt nur eine bewusst langsame Passwort-Hash-Funktion und
+  verweist nicht auf `api-design`, weil ein Projekt mit `cryptography` dieses Fragment
+  nicht haben muss.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:** Das unabhängige Review fand drei Unschärfen im Fragment — FrodoKEM ohne
+Parametersatz, der TLS-Rückfall nicht als Ausnahme benannt, die Ausnahme ohne den Weg
+über eine andere Bibliothek; alle behoben. Keine neuen Aufgaben; die Lücke im Abgleich
+steht als F-115.

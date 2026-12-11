@@ -15,6 +15,25 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.16.0 — unveröffentlicht
+
+Regeln für quantensichere Kryptografie (F-105).
+
+### Template
+
+- **Fragment `cryptography` (neu, Eigenschaft „project encrypts, signs or manages keys
+  itself“):** Schlüsselaustausch und Public-Key-Verschlüsselung hybrid — ein klassisches
+  Verfahren und ML-KEM-768 oder ML-KEM-1024 zusammen, die Konstruktion aus der Bibliothek
+  oder dem Protokoll, nie selbst kombiniert. Der klassische Teil nutzt nur Standardkurven
+  der Bibliothek, kein RSA für neuen Schlüsselaustausch. Nur TLS 1.3 mit der hybriden
+  Gruppe zuerst, wo das Projekt TLS selbst konfiguriert; symmetrisch 256-Bit-Schlüssel;
+  Hashes ab SHA-256. Signaturen bleiben austauschbar, langlebige sind hybrid oder
+  hash-basiert; kein Classic McEliece in neuen Entwicklungen; jede Ausnahme wird ein ADR.
+  Grundlage sind BSI TR-02102-1 (Version 2026-01), der BSI-Hinweis zu Classic McEliece und
+  NIST IR 8547. Neue Projekte bekommen das Fragment über das Anforderungs-Interview, ein
+  Bestandsprojekt hängt es mit `/coding-kit:choose-stack` an — der Abgleich bietet
+  Eigenschafts-Fragmente noch nicht von sich aus an.
+
 ## 3.15.0 — 2026-12-11
 
 Neue Regeln aus der Projektpraxis für TypeScript, React, APIs, Docker und neue

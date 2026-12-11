@@ -1,6 +1,6 @@
 {
   "name": "coding-kit",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "description": "Der /new-project-Orchestrator samt Begleit-Skills (name-it, choose-license, choose-stack, define-requirements, refine-requirements), generischen Workflow-Skills (add-feature, prep-step, build-step, teach-step, step-done, audit-code), Pflege-Skills (update-conventions, check-upstreams, go-public) und Utility-Skills (refine-prompt, handoff, explain-level für Antwortsprache und Erklär-Niveau), den Hintergrund-Skills propose-to-template (Übernahme-Vorschlag fürs Template) und compare-template (vollständiger Vergleich eines Projekts mit dem Template), den nur lesenden Agenten reviewer (unabhängiges Review in step-done) und deviation-analyst (beschreibt die Abweichungen für compare-template) plus projekterkennender Stop-Hook, die globalen Kit-Regeln (~/.claude/rules/coding-kit.md) und das Projekt-Template (Core, Stack-Module, Standards-Fragmente), aus dem /new-project Repos baut und das /update-conventions verteilt. Stack-agnostisch über just-Rezepte; Projektspezifika kommen aus der Projekt-CLAUDE.md.",
   "author": {
     "name": "xnyzer"

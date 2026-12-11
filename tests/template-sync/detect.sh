@@ -115,6 +115,7 @@ run_detect_cases() {
   check "file glob with a slash matches the path" line_is d fragment nginx missing 'file:*nginx/* (deploy/nginx/site.conf)'
   check "no signal, no hit" no_hit d fragment astro
   check "characteristic triggers are never detected" no_hit d fragment audit-logging
+  check "characteristic triggers are never detected: cryptography" no_hit d fragment cryptography
 
   # --- --changed: only signals HEAD does not have ----------------------------------
   put dc/package.json '{\n  "dependencies": { "react": "19" }\n}\n'

@@ -184,6 +184,11 @@ run_render_cases() {
   check "tool language: language fragment alone" slot_order tl/CODING-STANDARDS.md "python-lang"
   refute "tool language: placeholder text replaced" contains tl/CODING-STANDARDS.md "No stack module instantiated"
 
+  # a characteristic fragment comes only when FRAGMENTS names it
+  check "cryptography in FRAGMENTS renders" render pyc python private FRAGMENTS=cryptography
+  check "cryptography: module, language, then the fragment" slot_order pyc/CODING-STANDARDS.md "python python-lang cryptography"
+  refute "cryptography: absent without its FRAGMENTS entry" contains py/CODING-STANDARDS.md "<!-- fragment:cryptography -->"
+
   # determinism
   check "same answers render again" render py2 python private --seeds OPTIONAL=graphiti FRAGMENTS=audit-logging
   check "rendering is deterministic (files)" diff -r "$TMP/py" "$TMP/py2"

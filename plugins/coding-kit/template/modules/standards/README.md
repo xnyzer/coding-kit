@@ -38,6 +38,7 @@ mapping.
 | `docker` | Container images, compose, entrypoint & startup; CI part `docker.ci.yml` builds the image | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |
 | `nginx` | Reverse proxy: headers, caching, SPA serving, WebSocket | `file:nginx*.conf`, `file:*nginx/*` |
 | `audit-logging` | Accountability trail for mutating/admin actions: scope, entry contents, properties, retention | *characteristic:* service with user/admin mutations |
+| `cryptography` | Quantum-safe cryptography: hybrid key exchange, TLS, symmetric keys, hashes, signatures, exceptions | *characteristic:* project encrypts, signs or manages keys itself |
 
 ## How a module pulls fragments
 
