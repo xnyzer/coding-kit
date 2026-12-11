@@ -65,13 +65,13 @@ in ein Temp-Verzeichnis `<tmp>`, ins Projekt kommt nur Bestätigtes.
 2. **Rendern:** `.claude/template-answers` nach `<tmp>/answers` kopieren, dort
    `LICENSE_SPDX` setzen und `sh <skript> render --seeds <template> <tmp>/answers
    <tmp>/seeds`. Ohne Antworten-Datei (Projekt vor dem Snapshot-Vertrag) gibt es keinen
-   Render: die Soll-Dateien nach MANIFEST § Policies, die Texte aus
+   Render: die vorgesehenen Lizenzdateien nach MANIFEST § Policies, die Texte aus
    `${CLAUDE_PLUGIN_ROOT}/template/core/` (`LICENSE`, `LICENSE-MIT`) und den
    README-Abschnitt nach dem Block der Lizenzart in
    `${CLAUDE_PLUGIN_ROOT}/template/core/README.md`. Darin `{{PROJECT_NAME}}` durch den
    Projektnamen und `{{LICENSE_SPDX}}` durch die Lizenz ersetzen; danach darf kein
    `{{` mehr darin stehen.
-3. **Lizenzdateien** — die Soll-Dateien sind die Lizenzdateien in `<tmp>/seeds`:
+3. **Lizenzdateien** — vorgesehen sind die Lizenzdateien in `<tmp>/seeds`:
    `LICENSE` bei einer Lizenz, `LICENSE-MIT` und `LICENSE-APACHE` bei der Doppellizenz,
    keine bei „TBD" (MANIFEST § Policies).
    - **Text einer einzelnen Lizenz:** Die gerenderte `LICENSE` trägt den Apache-Text.
@@ -81,11 +81,11 @@ in ein Temp-Verzeichnis `<tmp>`, ins Projekt kommt nur Bestätigtes.
      Gedächtnis. Hat dieser Text selbst eine Urheberzeile mit Platzhaltern (etwa bei BSD
      oder ISC), dort dieselbe Angabe wie bei MIT einsetzen: `The <Projektname>
      contributors`, ohne Jahr und ohne Personennamen, auch nicht aus der Git-Config.
-   - **Fehlt** eine Soll-Datei im Projekt → anlegen.
+   - **Fehlt** eine vorgesehene Lizenzdatei im Projekt → anlegen.
    - **Gibt es** sie schon mit anderem Text (etwa einer eigenen Urheberzeile) → den
      Unterschied zeigen und nur nach Zustimmung überschreiben; sonst bleibt sie.
    - **Übrige** Lizenzdateien (`LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE`, die nicht
-     zum Soll gehören, etwa nach einem Wechsel oder bei „TBD") → je Datei fragen, ob sie
+     vorgesehen sind, etwa nach einem Wechsel oder bei „TBD") → je Datei fragen, ob sie
      gelöscht wird. Bleibt `LICENSE` neben den beiden Dateien der Doppellizenz, sagen,
      dass drei Lizenzdateien Nutzer verwirren und auch ins Python-Paket kommen
      (`license-files = ["LICENSE*"]`).
@@ -112,9 +112,9 @@ in ein Temp-Verzeichnis `<tmp>`, ins Projekt kommt nur Bestätigtes.
      `pyproject.toml` auch `license-files`: Ohne passende Datei bricht `uv build` damit
      ab.
    - **Dateilisten:** Hat die `Cargo.toml` eine `include`- oder die `package.json` eine
-     `files`-Liste, prüfen, ob sie die Soll-Dateien aus Schritt 3 enthält; sonst die
-     Einträge aus der `MODULE.md` des Moduls vorschlagen (rust: `/LICENSE*`, ts-node: die
-     genauen Dateinamen).
+     `files`-Liste, prüfen, ob sie die vorgesehenen Lizenzdateien aus Schritt 3 enthält;
+     sonst die Einträge aus der `MODULE.md` des Moduls vorschlagen (rust: `/LICENSE*`,
+     ts-node: die genauen Dateinamen).
 6. **Antworten und managed Dateien** — hat das Projekt eine `.claude/template-answers`:
    Die Lizenz steckt auch in managed Dateien (z. B. `CONTRIBUTING.md`).
    1. mit den bisherigen Antworten rendern: `sh <skript> render <template>

@@ -232,7 +232,7 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
      (`/choose-stack` § Begleithandlungen), gehört sie in denselben Schritt — hier ist
      sie am billigsten, weil sie greift, bevor der Stack das erste Mal läuft.
 4. **Snapshot:** `sh <skript> render <template> <projekt>/.claude/template-answers
-   <tmp>/soll` (nur managed Ziele), dann `sh <skript> snapshot <projekt> <tmp>/soll
+   <tmp>/render` (nur managed Ziele), dann `sh <skript> snapshot <projekt> <tmp>/render
    <alle Ziele dieser Liste>`. Der Snapshot ist die reine Fassung — die Konkretisierungen
    aus Schritt 3 sind ab jetzt Projektabweichungen mit Registry-Zeile. **Seed-Basen:**
    `sh <skript> snapshot --seeds <projekt> <tmp>/neu <seed-Ziele>` für jede seed-Datei

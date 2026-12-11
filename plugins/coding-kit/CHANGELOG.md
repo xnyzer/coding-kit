@@ -44,6 +44,10 @@ statt `soll` (F-111).
 - **`template-sync.sh`:** `merge`, `result-check`, `defer` und `snapshot` nennen das
   Argument für den Render in Usage und Kopfkommentar `RENDER` statt `SOLL`. Aufruf und
   Ausgaben bleiben gleich.
+- **update-conventions, choose-stack, new-project:** Der Arbeitsordner des Renders heißt
+  `<tmp>/render` statt `<tmp>/soll`; update-conventions sagt auch im Text „Render“ statt
+  „Soll“.
+- **choose-license:** spricht von vorgesehenen Lizenzdateien statt von Soll-Dateien.
 
 ### Template
 

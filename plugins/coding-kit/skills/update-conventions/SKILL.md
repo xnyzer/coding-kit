@@ -289,9 +289,9 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    im Dateimodus, Protokoll des Laufs Punkt 3);
    **dauerhaft ablehnen** (das Tool braucht keine Konvention) → Rules-Zeile `tool:NAME`
    mit Grund; **diesmal nicht** → nichts speichern. Ins Projekt kommt dadurch nichts.
-3. **Soll rendern:** `sh <skript> render <template> <projekt>/.claude/template-answers
-   <tmp>/soll`.
-4. **Mergen:** `sh <skript> merge <projekt> <tmp>/soll <tmp>/out` — die Tabelle zeigen
+3. **Template rendern:** `sh <skript> render <template>
+   <projekt>/.claude/template-answers <tmp>/render`.
+4. **Mergen:** `sh <skript> merge <projekt> <tmp>/render <tmp>/out` — die Tabelle zeigen
    (nur Zeilen, die nicht `identical` sind, dazu deren Anzahl), eine Warnung des Skripts
    mit ihr (etwa: Projekt unterhalb der Wurzel seines Repos, dann fehlen die
    `unignored`-Zeilen aus Schritt 5). Das fünfte Feld zählt die Hunks, die ein früherer
@@ -321,7 +321,7 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    nach der Auflösung, nicht bei `two-way` (ohne Basis verweigert `defer`).
    `sh <skript> hunks <projekt> <tmp>/out <Ziel>` zeigt die Hunks des Diffs Projekt →
    Ergebnis nummeriert. Der Nutzer nennt die Nummern, die warten sollen, und einen Grund
-   in einer Zeile; dann `sh <skript> defer <projekt> <tmp>/soll <tmp>/out <Ziel>
+   in einer Zeile; dann `sh <skript> defer <projekt> <tmp>/render <tmp>/out <Ziel>
    '<Grund>' <Nummern…>` (in der Migration mit
    `--base <tmp>/base`, Stellvertreter wie § 0; ein Apostroph im Grund wird `'\''`). Es
    schreibt das Ergebnis ohne diese Hunks nach `<tmp>/out/<Ziel>` und bereitet die Basis
@@ -351,7 +351,7 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      Diff dann daraufhin zeigen, ob eine überholte Projektzeile neben ihrem Ersatz steht.
    - `two-way` (keine Basis: Migration A3 (b), oder das Template bringt eine Datei neu,
      die das Projekt schon hat): Vor jeder Wahl `sh <skript> result-check <projekt>
-     <tmp>/soll <tmp>/out <Ziel>` laufen lassen und mit dem Diff Projekt → Ergebnis
+     <tmp>/render <tmp>/out <Ziel>` laufen lassen und mit dem Diff Projekt → Ergebnis
      zeigen. Der Check zählt, was das Ergebnis gegenüber Projekt und Template ändert:
      `lost` (nur im Projekt, ginge verloren), `declined` (vom Template, fehlt im
      Ergebnis), `foreign` (öfter als im Projekt und öfter als im Template — auch die
@@ -371,7 +371,7 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
          der die Datei gültig bleibt — ein Job unter `jobs:`, ein Abschnitt in Markdown,
          ein Schlüssel in seiner Tabelle. Setzen beide Seiten dieselbe Sache verschieden
          (eine Version, eine Option), nimmt der Vorschlag eine Seite und sagt, warum.
-         Dann `result-check <projekt> <tmp>/soll <tmp>/umzug <Ziel>` und den Diff
+         Dann `result-check <projekt> <tmp>/render <tmp>/umzug <Ziel>` und den Diff
          Projekt → Vorschlag zeigen: Jede `lost`- und `foreign`-Zeile mit Grund nennen
          und ausdrücklich bestätigen lassen, sonst den Vorschlag anpassen und erneut
          prüfen; `declined`-Zeilen nennen — sie werden zur Abweichung (Schritt 10).
@@ -507,7 +507,7 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    **seed-Dateien** nie löschen oder verschieben — nur melden; Ausnahme sind
    `PROGRESS.md`, `PROGRESS-ARCHIVE.md` und `REQUIREMENTS.md`, die A4 nach der Migration
    löscht. Die Klasse `removed` aus Schritt 4 meint dasselbe aus Sicht des Snapshots.
-9. **Snapshot setzen:** `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/soll
+9. **Snapshot setzen:** `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/render
    <Ziele…>` für jedes Ziel dieses Laufs **außer** „diesmal nicht", `skipped`, `ignored`,
    nicht angelegten `new`- und `never-had`- und nicht wiederhergestellten
    `missing`-Zielen. Damit ist die neue Template-Fassung die Basis; „dauerhaft
@@ -641,7 +641,7 @@ A2 Schritt 2, dann A2 ab Schritt 3.
      --stat` auf `git log -1 -- .claude/template-version`), die Fassung der
      Stempel-Version nehmen, für alle übrigen die ältere.
    - **(b) Zweiwegig:** ohne Stempel oder ohne Historie — der erste Merge vergleicht
-     Projekt und Soll direkt (`two-way`): Listen wie die `.gitignore` behalten die
+     Projekt und Render direkt (`two-way`): Listen wie die `.gitignore` behalten die
      eigenen Zeilen des Projekts, jede andere abweichende Datei entscheidet A2 Schritt 5
      (Umzug auf das Template, übernehmen, diesmal nicht oder dauerhaft ablehnen).
      **Folgen:** Jede abweichende Datei kommt einzeln als `two-way`, Hunks lassen sich

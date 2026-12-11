@@ -63,8 +63,8 @@ Kandidaten.
    Shell-Befehlen der aufgelöste Pfad, Aufruf über `sh`) wendet den Modul-Kontrakt an
    (MANIFEST § Module contract) — nie Teile selbst einsetzen. Eine Kopie der Antworten
    mit `MODULE=<neu>` in ein Temp-Verzeichnis `<tmp>` legen, dann
-   `sh <skript> render <template> <tmp>/answers <tmp>/soll` und
-   `sh <skript> merge <projekt> <tmp>/soll <tmp>/out`. Die Klassen zeigen den Plan:
+   `sh <skript> render <template> <tmp>/answers <tmp>/render` und
+   `sh <skript> merge <projekt> <tmp>/render <tmp>/out`. Die Klassen zeigen den Plan:
    justfile, `mise.toml`, `.gitignore`, CI und CodeQL ändern sich (`template-only`,
    `merged`, bei Projektzusätzen auch `conflict`), managed Dateien des neuen Moduls kommen
    dazu (`new`), die des Alt-Moduls entfallen (`removed`). Die seed-Dateien des Moduls
@@ -115,7 +115,7 @@ Kandidaten.
    § Begleithandlungen nachführen, in beide Richtungen: Was das neue Modul selbst
    deklariert, kommt heraus (z. B. sein Sprachfragment, das dort als Werkzeugsprache
    stand); ein stehen gebliebenes Katalog-Fragment, das nur das Alt-Modul deklarierte,
-   kommt hinein. Dann `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/soll
+   kommt hinein. Dann `sh <skript> snapshot --deferred <tmp>/out <projekt> <tmp>/render
    <Ziele>` für jedes übernommene oder entfernte Ziel — sonst meldet der nächste Abgleich
    den Modulwechsel als Abweichung; Ziele mit zurückgestellten Hunks (Schritt 3,
    `/update-conventions` A2 Schritt 5) bekommen dabei die vorbereitete Basis. Lehnt die

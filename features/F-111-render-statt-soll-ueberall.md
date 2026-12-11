@@ -2,10 +2,10 @@
 id: F-111
 title: Den Render des Templates überall render statt soll nennen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-10
-done:
+done: 2026-12-11
 depends-on: F-108
 superseded-by:
 ---
@@ -56,10 +56,12 @@ Grundlage, geprüft am 2026-12-11 am Code:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben update-conventions, choose-stack und new-project, wenn sie das
+- [x] AC-1 — Gegeben update-conventions, choose-stack und new-project, wenn sie das
   Template für den Merge rendern, dann heißt der Ordner des Renders an jeder Stelle
   `<tmp>/render` (Render, `merge`, `result-check`, `defer`, `snapshot`). Negativfall: In
-  `plugins/coding-kit/skills/` steht kein `<tmp>/soll` mehr.
+  `plugins/coding-kit/skills/` steht kein `<tmp>/soll` mehr. — belegt: Suche nach
+  `<tmp>/soll` in `plugins/coding-kit/skills/` leer; die zehn Stellen gelesen, jeder
+  Befehl bekommt `<tmp>/render`.
 - [x] AC-2 — Gegeben `template-sync.sh`, dann heißt das Argument von `merge`,
   `result-check`, `defer` und `snapshot` in Kopfkommentar und Usage `RENDER` und die
   Variable im Code `RENDER`; die Sätze des Kopfkommentars lesen sich mit dem neuen
@@ -74,16 +76,22 @@ Grundlage, geprüft am 2026-12-11 am Code:
   `soll` nur noch im Test von `compare.sh`, der prüft, dass `soll/` nicht wiederkommt.
   — belegt: `just check-all` grün unter dash und bash, mit System-awk und mawk; Suche
   nach `soll` in `tests/` trifft nur diesen Test.
-- [ ] AC-4 — Gegeben update-conventions, dann heißt Schritt 3 „Template rendern“ und die
+- [x] AC-4 — Gegeben update-conventions, dann heißt Schritt 3 „Template rendern“ und die
   zweiwegige Stelle „Projekt und Render direkt“; in choose-license heißen die
   „Soll-Dateien“ „vorgesehene Lizenzdateien“, und „zum Soll gehören“ sagt dasselbe ohne
   „Soll“. Negativfall: In Skills, Agenten, Skript, Tests, README und `docs/` steht „Soll“
   nicht mehr als Hauptwort für den Render oder für Dateien; das Verb „soll“ und „Ist,
-  Soll“ in add-feature (Gliederung eines Fehlerberichts) bleiben.
-- [ ] AC-5 — Gegeben die Änderung, dann steht sie im CHANGELOG-Eintrag von 3.14.1, ohne
+  Soll“ in add-feature (Gliederung eines Fehlerberichts) bleiben. — belegt: Schritt 3
+  und die Stelle in Migration A3 (b) gelesen; die Suche nach „Soll“ in Skills, Agenten,
+  Skript, Tests, README, `docs/` und den repo-lokalen Skills trifft nur das Verb
+  (go-public, prep-step) und „Ist, Soll“ in add-feature.
+- [x] AC-5 — Gegeben die Änderung, dann steht sie im CHANGELOG-Eintrag von 3.14.1, ohne
   Abschnitt `### Template`, und `just version-rule` ist grün. Negativfall: Abgeschlossene
   Feature-Dateien, `docs/project-template-history.md` und die CHANGELOG-Einträge bis
-  3.14.0 bleiben unverändert.
+  3.14.0 bleiben unverändert. — belegt: drei Punkte im Eintrag 3.14.1, alle vor dessen
+  `### Template`; `just version-rule --since origin/main` OK; `git diff --stat` seit dem
+  Plan-Commit zeigt keine andere Feature-Datei, nichts in `docs/` und im CHANGELOG nur
+  Zeilen von 3.14.1.
 
 ### Randfälle
 
@@ -212,3 +220,22 @@ kommt; das hatte bisher das Wort „rendered SOLL“ getragen.
 - Unabhängiges Review: keine Befunde.
 - EC-3 bestätigt: Alle Testgruppen laufen grün, `cp.render` aus `compare.sh` und der
   Fall `cp` aus `sync.sh` kommen sich nicht in die Quere.
+
+### F-111b — fertig 2026-12-11
+
+**Umgesetzt:**
+- update-conventions, choose-stack und new-project: Der Arbeitsordner des Renders heißt
+  an allen zehn Stellen `<tmp>/render`. update-conventions sagt „Template rendern“
+  (Schritt 3) und „Projekt und Render direkt“ (Migration A3 (b)).
+- choose-license: „vorgesehene Lizenzdateien“ statt „Soll-Dateien“ an vier Stellen,
+  „nicht vorgesehen sind“ statt „nicht zum Soll gehören“.
+- CHANGELOG 3.14.1: je ein Punkt für die drei Skills und für choose-license.
+
+**Entscheidungen:** keine über die Spezifikation hinaus.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review: keine Befunde.
+- Keine Probe mit `--plugin-dir`: Die Skills geben den Ordner nur als Pfad an das
+  Skript, das jeden Namen nimmt (EC-2).
