@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.14.2 — unveröffentlicht
+## 3.14.2 — 2026-12-11
 
 CodeQL läuft in neuen Go-Projekten an (F-109).
 
