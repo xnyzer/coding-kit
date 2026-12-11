@@ -108,8 +108,7 @@ apply; **stack-specific rules are in the final section** (provided by the stack 
 
 - **No hand-rolled crypto/auth.** Vetted libraries only. A project that encrypts, signs or
   manages keys itself also needs the catalog fragment `cryptography` in §13 (quantum-safe
-  methods); where it is missing, `/prep-step` proposes it for the next task that touches
-  cryptography.
+  methods); where it is missing, `/update-conventions` asks for it.
 - **Validate input at every trust boundary.** Anything from outside the process (requests,
   files, messages, upstream APIs) is parsed into typed values against an allowlist —
   accept only what is explicitly allowed, never filter with a blocklist.

@@ -2,10 +2,10 @@
 id: F-115
 title: Eigenschafts-Fragmente im Abgleich von update-conventions anbieten
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-11
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -56,24 +56,30 @@ Entscheidungen, Nicht-Ziele).
   keine Zeile mit `--changed` und mit Signal-Argumenten) und „characteristics after the
   hits, before the tools“, per Sabotage bewiesen; „characteristic triggers are never
   detected“ grün; `just check`.
-- [ ] AC-2 — Gegeben eine Zeile `characteristic … open`, wenn update-conventions die
+- [x] AC-2 — Gegeben eine Zeile `characteristic … open`, wenn update-conventions die
   Erkennung (A2 Schritt 2) durchläuft, dann stellt es die Eigenschaft als Ja/Nein-Frage
   (Default nein): Ja → das Fragment kommt in `FRAGMENTS` und wird angehängt wie ein
   Signal-Fragment, samt Begleithandlung; dauerhaft nein → Rules-Zeile `fragment:NAME`
   mit Grund; diesmal nicht → nichts gespeichert, der nächste Lauf fragt wieder. Jede
   Entscheidung steht als Zeile im Protokoll des Laufs. Negativfall: Zu `covered` und
-  `declined` kommt keine Frage.
-- [ ] AC-3 — Gegeben eine Rules-Zeile `fragment:NAME` für ein Eigenschafts-Fragment, wenn
+  `declined` kommt keine Frage. — belegt: Absatz in A2 Schritt 2 von
+  `update-conventions/SKILL.md`; nachgestellter Abgleich im Scratchpad (Ja → `FRAGMENTS`,
+  Merge, `zones` hängt das Fragment an, danach `covered`).
+- [x] AC-3 — Gegeben eine Rules-Zeile `fragment:NAME` für ein Eigenschafts-Fragment, wenn
   die Registry-Revision (A2 Schritt 10) läuft, dann bietet sie die Zeile nicht zum
   Austragen an, solange `detect` das Fragment als `declined` meldet; sie listet sie nur
-  („noch gültig?“).
-- [ ] AC-4 — Gegeben der Modus `status`, wenn offene Eigenschafts-Fragmente da sind, dann
-  nennt der Bericht sie mit ihrer Eigenschaft und schreibt nichts.
-- [ ] AC-5 — Gegeben die Doku, dann beschreibt MANIFEST § Detection die neue Zeilenart,
+  („noch gültig?“). — belegt: Wortlaut von A2 Schritt 10; Test „characteristic with a
+  Rules row: declined“ aus F-115a; nachgestellter Abgleich (Rules-Zeile → `declined`).
+- [x] AC-4 — Gegeben der Modus `status`, wenn offene Eigenschafts-Fragmente da sind, dann
+  nennt der Bericht sie mit ihrer Eigenschaft und schreibt nichts. — belegt: Wortlaut
+  des Modus `status`; Ausgabe der Erkennung im nachgestellten Abgleich.
+- [x] AC-5 — Gegeben die Doku, dann beschreibt MANIFEST § Detection die neue Zeilenart,
   der Katalog sagt, dass update-conventions die Eigenschaft fragt, Kernregel §8 nennt
   `/update-conventions` als Weg zum Fragment, und der Abschnitt 3.16.0 im CHANGELOG
   widerspricht dem nicht mehr. Negativfall: Die Version bleibt 3.16.0, `just version-rule`
-  ist grün.
+  ist grün. — belegt: Diff von MANIFEST (§ Detection, § Standards fragments), Katalog,
+  §8 und CHANGELOG; grep ohne alten Wortlaut; `just version-rule --since origin/main` OK;
+  `just check` grün.
 
 **Randfälle:**
 
@@ -207,3 +213,34 @@ Zeilenart, CHANGELOG 3.16.0 das Skript. Tests in `tests/template-sync/detect.sh`
 **Funde:** Das unabhängige Review fand zwei Befunde, beide behoben — `compare`
 übernahm die neuen Zeilen als Befunde, gegen das Nicht-Ziel; der MANIFEST nannte den
 fragenden Skill nicht. Keine neuen Aufgaben.
+
+### F-115b — fertig 2026-12-12
+
+**Umgesetzt:** update-conventions fragt in der Erkennung (A2 Schritt 2) je Zeile
+`characteristic … open` die Eigenschaft ab, mit drei Antworten: Ja hängt das Fragment an
+wie ein fehlendes Signal-Fragment (`FRAGMENTS`, Schritt 6, Begleithandlung), dauerhaft
+nein wird eine Rules-Zeile, diesmal nicht speichert nichts; jede Antwort steht im
+Protokoll. Der Modus `status` nennt offene Eigenschaften mit ihrem Wortlaut, ohne zu
+fragen; die Registry-Revision behält ein abgelehntes Eigenschafts-Fragment. Katalog,
+MANIFEST § Standards fragments, Kernregel §8, HOW-TO, README und CHANGELOG nennen den
+Abgleich als Weg zum Fragment. Ein nachgestellter Abgleich im Scratchpad (python-Projekt
+im Stand 3.15.0, Skript und Template aus dem Arbeitsstand) zeigte: beide Eigenschaften
+`open`; nach „Ja“ zu `cryptography` kommt `CODING-STANDARDS.md` als `template-only` mit
+dem neuen Satz in §8, und `zones` hängt das Fragment hinter `python-lang` an; nach einer
+Rules-Zeile für `audit-logging` meldet `detect` `covered` und `declined`.
+
+**Entscheidungen:**
+- Default der Frage ist „diesmal nicht“: Es speichert nichts; „dauerhaft nein“ beendet
+  die Frage für immer und braucht deshalb eine bewusste Antwort.
+- Einen echten Lauf des Skills mit dem Arbeitsstand (`claude --plugin-dir
+  plugins/coding-kit`) gab es nicht; der nachgestellte Abgleich prüft die Mechanik, nicht
+  die Formulierung der Frage.
+
+**Abweichung vom Plan:** Die `description` von update-conventions ist um „auch per“
+gekürzt, damit die neue Fähigkeit unter die Grenze von 1536 Zeichen passt.
+
+**Funde:** Das unabhängige Review fand zwei Befunde, beide behoben — der Default der
+Frage war bei drei Antworten unklar; als vorhandener Fehler fehlte dem Modus `revise`
+die Erkennung, nach der er Ablehnungen austrägt (alle Arten), und er setzte auf
+`caught-up` aus Schritt 5. `revise` ruft die Erkennung jetzt als Bericht auf. Keine
+neuen Aufgaben.

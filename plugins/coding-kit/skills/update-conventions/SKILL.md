@@ -1,6 +1,6 @@
 ---
 name: update-conventions
-description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; Dateien ohne Basis zieht er verlustfrei um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (auch per Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein; `host` wechselt ihn. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/` und bietet danach den vollständigen Vergleich mit dem Template an (compare-template). Nichts wird ungefragt überschrieben.
+description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; Dateien ohne Basis zieht er verlustfrei um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt, und fragt offene Eigenschaften ab; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein; `host` wechselt ihn. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/` und bietet danach den vollständigen Vergleich mit dem Template an (compare-template). Nichts wird ungefragt überschrieben.
 argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
 disable-model-invocation: true
 user-invocable: true
@@ -283,6 +283,16 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      `keep`-Zeilen für die managed Dateien der handgebauten Toolchain; **diesmal nicht**
      → nichts speichern.
 
+   Je `characteristic`-Zeile `open` (ein Eigenschafts-Fragment, über das das Projekt noch
+   nicht entschieden hat — kein Fund, sondern eine Frage): die Eigenschaft aus der Zeile
+   fragen, mit dem Namen des Fragments, und drei Antworten anbieten _(Default: diesmal
+   nicht — es speichert nichts)_. **Ja** → wie ein fehlendes Fragment oben: in
+   `FRAGMENTS`, Schritt 6 hängt es an, samt Begleithandlung. **Dauerhaft nein** →
+   Rules-Zeile `fragment:NAME` mit Grund; danach meldet die Erkennung es als `declined`.
+   **Diesmal nicht** → nichts speichern, der nächste Lauf fragt wieder. Ohne Fragment-Slot
+   in der `CODING-STANDARDS.md` nur melden. Jede Antwort ist eine Zeile im Protokoll des
+   Laufs.
+
    Je `tool`-Zeile `unknown` (das Template hat für das Tool weder Modul noch Fragment):
    melden und anbieten — **dem Template vorschlagen** → den Hintergrund-Skill
    `propose-to-template` mit dem Fund starten (Art Tool, Name, mise-Datei; mit Protokoll
@@ -526,7 +536,9 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    ohnehin wieder an.
 10. **Registry-Revision** (jeder Lauf; Modus `revise` macht nur diesen Schritt):
     `sh <skript> status <projekt>` und die Files-Tabelle der
-    `.claude/convention-overrides.md` nebeneinanderlegen —
+    `.claude/convention-overrides.md` nebeneinanderlegen. Im Modus `revise` läuft vorher
+    die Erkennung aus Schritt 2 als reiner Bericht, ohne Fragen — der letzte Punkt unten
+    braucht sie; `caught-up` gibt es dort nicht, weil Schritt 5 nicht läuft —
     - Zeile, deren Ziele alle `unchanged` sind (Abweichung verschwunden) oder die in
       Schritt 5 `caught-up` waren → **austragen** anbieten;
     - `deviates` ohne Zeile (das Projekt hat Zeilen geändert oder gelöscht) → Zeile mit
@@ -537,8 +549,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
       nicht als unregistrierte Abweichung führen;
     - `skip`-Zeilen und die Rules-Tabelle nur auflisten („noch gültig?"); eine Ablehnung
       `module:NAME`, `fragment:NAME` oder `tool:NAME`, für die die Erkennung (Schritt 2)
-      keine Zeile mehr meldet — das Projekt hat die Signale nicht mehr, oder das Template
-      kennt das Tool inzwischen —, zum Austragen anbieten.
+      keine Zeile mehr meldet — das Projekt hat die Signale nicht mehr, das Template
+      kennt das Tool inzwischen oder hat das Fragment nicht mehr —, zum Austragen
+      anbieten. Ein abgelehntes Eigenschafts-Fragment meldet die Erkennung als
+      `characteristic … declined`: Die Zeile gilt weiter.
 
     Jede Änderung einzeln bestätigen. Sinngleiche Zeilen eines Alt-Formats übernimmt A3
     Schritt 2. Danach A5 (Auto-Memory übertragen); mit `revise` endet der Lauf hier —
@@ -570,7 +584,8 @@ Dateien, die das Projekt nie hatte (`never-had`, nur mit `--base`), getrennt von
 gelöschten (`missing`), und
 je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
 `.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
-(fehlende Module und Fragmente, Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones`
+(fehlende Module und Fragmente, offene Eigenschaften mit ihrem Wortlaut — ohne zu
+fragen —, Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones`
 (Schritt 6, nichts kopieren) und `lock-check` (Schritt 11), ob `private/blocklist.txt`
 fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner
 und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das

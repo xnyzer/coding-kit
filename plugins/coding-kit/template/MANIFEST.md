@@ -362,7 +362,8 @@ a self-contained file `modules/standards/<name>.md` whose body is wrapped in
 
 - **Catalog** — `modules/standards/README.md` lists every fragment and its triggers: typed
   signals (§ Detection) or a project characteristic. Signals are found by script;
-  characteristics no file shows, so `/prep-step` and `/define-requirements` ask for them.
+  characteristics no file shows, so `/prep-step` and `/define-requirements` ask for them,
+  and `/update-conventions` asks for each one the project has not decided (§ Detection).
 - **Declaration** — a stack module contributes its own module fragment (its
   `CODING-STANDARDS.part.md`, wrapped as `fragment:<module>`, with the rules that hold only
   with its toolchain) implicitly, and declares any additional catalog fragments — in order —

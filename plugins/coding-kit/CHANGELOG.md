@@ -26,6 +26,14 @@ Eigenschafts-Fragmenten (F-115).
   vom Modul deklariert), `declined` (Rules-Zeile `fragment:NAME`), sonst `open`. Die
   Zeilen stehen nach Modulen und Fragmenten, vor den Tools. `compare` übernimmt sie nicht
   in seine Befunde: Eine offene Eigenschaft ist eine Frage, keine Abweichung.
+- **`/coding-kit:update-conventions`:** Die Erkennung fragt je offenem
+  Eigenschafts-Fragment, ob die Eigenschaft auf das Projekt zutrifft (Default: diesmal
+  nicht): Ja hängt das Fragment an wie ein fehlendes, dauerhaft nein wird eine Rules-Zeile
+  `fragment:NAME`, diesmal nicht fragt beim nächsten Lauf wieder. Der Modus `status` nennt
+  offene Eigenschaften nur. Eine abgelehnte Eigenschaft bietet die Registry-Revision nicht
+  mehr zum Austragen an, weil `detect` sie als `declined` meldet. Der Modus `revise` ruft
+  dafür jetzt die Erkennung auf; vorher fehlte ihm die Grundlage, um eine Ablehnung
+  auszutragen.
 
 ### Template
 
@@ -38,17 +46,13 @@ Eigenschafts-Fragmenten (F-115).
   Hashes ab SHA-256. Signaturen bleiben austauschbar, langlebige sind hybrid oder
   hash-basiert; kein Classic McEliece in neuen Entwicklungen; jede Ausnahme wird ein ADR.
   Grundlage sind BSI TR-02102-1 (Version 2026-01), der BSI-Hinweis zu Classic McEliece und
-  NIST IR 8547. Neue Projekte bekommen das Fragment über das Anforderungs-Interview. Einem
-  Bestandsprojekt schlägt `/coding-kit:prep-step` es vor, sobald eine geplante Aufgabe
-  Kryptografie berührt; `/coding-kit:choose-stack` fragt die Eigenschaft nur beim Einbau
-  oder Wechsel eines Moduls, und der Abgleich bietet Eigenschafts-Fragmente noch nicht an
-  (F-115).
+  NIST IR 8547. Neue Projekte bekommen das Fragment über das Anforderungs-Interview,
+  Bestandsprojekte fragt der Abgleich danach (`/coding-kit:update-conventions`, oben).
 - **`CODING-STANDARDS.md`, §8:** Der Punkt „No hand-rolled crypto/auth“ nennt das Fragment
   `cryptography` für Projekte, die selbst verschlüsseln, signieren oder Schlüssel
-  verwalten; fehlt es, schlägt `/coding-kit:prep-step` es bei der nächsten Aufgabe vor,
-  die Kryptografie berührt. Abschnittsnummern und Überschriften bleiben. Ohne eigene
-  Änderung kommt die Datei als `template-only`; eigene Änderungen an anderen Stellen
-  bleiben erhalten (`merged`).
+  verwalten; fehlt es, fragt `/coding-kit:update-conventions` danach. Abschnittsnummern
+  und Überschriften bleiben. Ohne eigene Änderung kommt die Datei als `template-only`;
+  eigene Änderungen an anderen Stellen bleiben erhalten (`merged`).
 - **Fragment `api-design`:** Sensible Felder werden mit den Verfahren aus `cryptography`
   verschlüsselt; die Regel zum Passwort-Hashing bleibt. Der Abgleich bietet das Fragment
   einzeln an.
@@ -59,6 +63,9 @@ Eigenschafts-Fragmenten (F-115).
   Client, der TLS 1.2 braucht. Die Regel ersetzt „a modern cipher suite“. Der Abgleich
   bietet das Fragment einzeln an; die eigene nginx-Konfiguration ändert er nicht, sie
   zieht jedes Projekt selbst nach.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`:** Die Beschreibung von `/update-conventions` nennt die
+  Frage nach Eigenschafts-Fragmenten. Ohne eigene Änderung kommt die Datei als
+  `template-only`; eigene Änderungen an anderen Stellen bleiben erhalten (`merged`).
 
 ## 3.15.0 — 2026-12-11
 
