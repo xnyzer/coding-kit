@@ -2,8 +2,8 @@
 id: F-114
 title: Rulesets und unveränderliche Releases für GitHub-Repos einrichten
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-12-11
 done:
 depends-on:
@@ -32,17 +32,16 @@ noch ein fremder Token die Historie oder ein veröffentlichtes Release unbemerkt
   Anlegen bleibt erlaubt. Dazu unveränderliche Releases
   (`PUT repos/{owner}/{repo}/immutable-releases`). So in einem Downstream-Projekt
   eingerichtet und mit Gegenproben belegt.
-- Ort: new-project § 4c und go-public, das auf § 4c verweist. Auf GitHub Free bekommen
-  nur öffentliche Repos Rulesets, ein privat angelegtes Projekt also erst mit go-public.
-  Feature-Detection wie bei Secret Scanning: Was Plan oder Sichtbarkeit nicht hergeben,
-  wird gemeldet, nicht als Fehler. Vorher den Ist-Stand lesen, danach zurücklesen
-  (`enforcement: active`, `current_user_can_bypass: never`, `enabled: true`).
+- Ort: new-project direkt nach dem Anlegen des Repos (§ 4a), go-public nach dem
+  Übergang, update-conventions für Bestandsprojekte. Auf GitHub Free bekommen nur
+  öffentliche Repos Rulesets; ein privat angelegtes Projekt bekommt den Schutz — als
+  Paket — erst mit go-public. Vorher den Ist-Stand lesen, danach zurücklesen.
 - MANIFEST § Hosts: Die `github`-Zeile nennt in „Repository settings“ die Rulesets und
   die unveränderlichen Releases.
 - Template-`CONTRIBUTING.md`: kurzer, projektneutraler Abschnitt zum Schutz mit dem
   Notfallweg — Ruleset abschalten, handeln, wieder einschalten und prüfen; ein kaputtes
-  Release mit der nächsten Patch-Version beheben. Option: ein eigener optionaler Block,
-  der nur bleibt, wenn der Schutz eingerichtet ist.
+  Release mit der nächsten Patch-Version beheben. Ein optionaler Block
+  `repo-protection`, gesteuert über `OPTIONAL`.
 - update-conventions: Bestandsprojekten auf `github` dasselbe als bestätigten Schritt
   anbieten, nach Abgleich mit den vorhandenen Rulesets.
 - Dogfooding im Kit-Repo: Rulesets und unveränderliche Releases einschalten, den
@@ -57,17 +56,258 @@ noch ein fremder Token die Historie oder ein veröffentlichtes Release unbemerkt
 veröffentlichen — passt zu unveränderlichen Releases), F-063 (Fork-Projekte) sowie
 F-053 und F-054 (GitLab und Forgejo haben eigene Schutzmechanismen).
 
-**Noch zu analysieren:**
-- Wie update-conventions ein „Nein“ festhält, damit es nicht in jedem Lauf fragt.
-- Name des optionalen Blocks in der `CONTRIBUTING.md` und wer ihn setzt, wenn go-public
-  den Schutz nachträglich möglich macht.
-- Organisations-Repos, deren Besitzer die Einstellung erzwingt (`enforced_by_owner`), und
-  Forks.
-- Die genaue Antwort von GitHub bei einem privaten Repo ohne passenden Plan — für die
-  Feature-Detection; am öffentlichen Kit-Repo nicht testbar.
-- Der Release-Workflow des Kits startet bei jedem `v*`-Tag. Ein Probe-Tag ließe ihn rot
-  laufen, ohne etwas zu veröffentlichen (das Skript lehnt alles außer `vX.Y.Z` ab):
-  Auslöser vorher auf `v*.*.*` einengen oder die Probe anders wählen.
-- Eigenheiten aus dem Projekt und der Recherche: Ein zurückgelesenes Tag-Ruleset nennt
-  den Parameter der `update`-Regel nicht; die Abfrage der unveränderlichen Releases
-  antwortet am Kit-Repo mit 200 und `"enabled": false`, nicht mit 404 wie in der Doku.
+**Noch zu analysieren:** In der Spezifikation geklärt (Entscheidungen, EC-1, EC-2, EC-5).
+
+## Spezifikation
+
+**Begriffe:** *Schutz* ist das Paket aus zwei Rulesets ohne Ausnahmen
+(`coding-kit-default-branch`: `~DEFAULT_BRANCH` mit `deletion` und `non_fast_forward`;
+`coding-kit-release-tags`: `refs/tags/v*` mit `deletion` und `update`, Anlegen erlaubt)
+und den unveränderlichen Releases. *Verfügbar* ist er, wenn GitHub die Rulesets des Repos
+lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
+
+**Regeln und Beispiele:**
+
+- R1 — Schutz nur als Paket. Beispiel: öffentliches Repo im Free-Plan → beide Teile;
+  privates Repo mit Pro → beide Teile. Gegenbeispiel: privates Repo im Free-Plan → keiner,
+  auch keine unveränderlichen Releases; er kommt mit go-public.
+- R2 — Der Block `repo-protection` in der `CONTRIBUTING.md` steht nur bei eingerichtetem
+  Schutz. Beispiel: Zurücklesen ergibt aktiv → Block. Gegenbeispiel: Einrichten scheitert →
+  kein Block. Bewusste Ausnahme: go-public nimmt den Block schon in den Nachzug, vor dem
+  Übergang.
+- R3 — Gefragt wird bis zur Entscheidung. Beispiel: Schutz verfügbar, fehlt, keine
+  Ablehnung → Frage in jedem Lauf. Gegenbeispiele: Rules-Zeile `setting:repo-protection`
+  → keine Frage; nicht verfügbar → nur ein Hinweis.
+- R4 — Das Kit ändert nur seine eigenen Rulesets, erkannt am Namen. Beispiel: eigenes
+  Ruleset abgeschaltet → Wiederherstellen anbieten. Gegenbeispiel: ein Ruleset mit
+  anderem Namen → nur aufgelistet, nie geändert.
+
+**Abnahmekriterien:**
+
+- [ ] AC-1 — Gegeben ein GitHub-Repo, wenn `repo-protection.sh check` läuft, dann meldet
+  es je Ruleset `active`, `missing` oder `differs` (mit dem, was abweicht: Durchsetzung,
+  Ausnahmen, Regeln, Muster), die unveränderlichen Releases als `enabled`, `enforced`
+  (vom Besitzer erzwungen) oder `disabled`, je fremdes Ruleset seinen Namen und als
+  Summe `active`, `missing`, `partial` oder `unavailable` (403 beim Lesen der Rulesets,
+  mit der Meldung von GitHub). Negativfall: `check` schreibt nie — der nachgebaute `gh`
+  sieht keinen schreibenden Aufruf; eine 404 bei den unveränderlichen Releases zählt wie
+  `enabled: false`; andere Fehler von `gh` enden mit Exit 1, ohne zu raten.
+- [ ] AC-2 — Gegeben die Summe `missing` oder `partial`, wenn `repo-protection.sh apply`
+  läuft, dann legt es fehlende eigene Rulesets an, bringt abweichende auf den Sollstand,
+  schaltet die unveränderlichen Releases ein (nicht bei `enforced`), liest zurück und
+  endet nur bei Summe `active` mit Exit 0. Negativfall: Bei `unavailable` schreibt es
+  nichts und endet mit Exit 1; fremde Rulesets fasst es nie an; ein zweiter Lauf bei
+  `active` schreibt nichts.
+- [ ] AC-3 — Gegeben ein neues Projekt auf `github`, wenn new-project das Repo angelegt
+  hat, dann richtet es den Schutz direkt danach ein, sofern er verfügbar ist und der Plan
+  ihn nicht abwählt, und nimmt `repo-protection` nur bei Summe `active` in `OPTIONAL`.
+  Negativfall: nicht verfügbar → übersprungen, der Abschlussbericht nennt go-public;
+  im Plan abgewählt → Rules-Zeile `setting:repo-protection` mit Grund, kein Block;
+  `azure` und `git` → übersprungen wie die anderen Repo-Settings.
+- [ ] AC-4 — Gegeben go-public (Fall A oder B), wenn der Nachzug läuft, dann fragt der
+  Abgleich mit der Prämisse `public` nach dem Schutz (Default ja); bei Ja steht
+  `repo-protection` im Nachzug-Commit, nach dem Übergang richtet go-public den Schutz
+  ein und liest zurück, der Abschluss-Check prüft ihn. Negativfall: Scheitert das
+  Einrichten, meldet go-public das; der nächste Abgleich bietet Wiederherstellen oder
+  Entfernen des Blocks an. Die Anleitung zum Umschreiben der Historie nennt den
+  Notfallweg.
+- [ ] AC-5 — Gegeben ein Bestandsprojekt auf `github` mit angemeldetem `gh`, wenn
+  update-conventions die Antworten prüft (A2 Schritt 2), dann gilt: verfügbar, fehlt,
+  kein Block, keine Ablehnung → Frage mit Ja / dauerhaft nein / diesmal nicht (Default);
+  Ja → `apply`, bei `active` `repo-protection` in `OPTIONAL`; dauerhaft nein →
+  Rules-Zeile; Block gesetzt, Schutz `missing` oder `partial` → zeigen, was fehlt, und
+  Wiederherstellen anbieten; Block gesetzt, `unavailable` → Entfernen des Blocks
+  anbieten; `active` ohne Block → den Block anbieten. Jede Entscheidung steht im
+  Protokoll des Laufs. Negativfall: Modus `status` meldet nur; `unavailable` ohne Block →
+  nur ein Hinweis; mit Rules-Zeile keine Frage.
+- [ ] AC-6 — Gegeben die Vorlage, wenn `OPTIONAL` `repo-protection` enthält, dann
+  enthält die gerenderte `CONTRIBUTING.md` einen englischen, projektneutralen Abschnitt:
+  was geschützt ist, der Notfallweg (Ruleset abschalten, die eine Handlung, wieder
+  einschalten, prüfen), ein kaputtes Release wird mit der nächsten Patch-Version
+  behoben, beim Umschreiben der Historie erst das Secret rotieren. Negativfall: ohne
+  `repo-protection` fehlt der Abschnitt; MANIFEST nennt den Block in § Markers, den
+  Schutz in § Hosts, `repo-protection` in § Answers und die Rules-Zeile in § Deviation
+  registry, der Validator ist grün.
+- [ ] AC-7 — Gegeben das Kit-Repo, wenn F-114 fertig ist, dann ist der Schutz aktiv
+  (Zurücklesen, dazu die wirksamen Regeln von `main`), der Release-Workflow startet nur
+  bei `vX.Y.Z`, und `CONTRIBUTING.md` sowie der Release-Ablauf der `CLAUDE.md` nennen den
+  Notfallweg. Gegenprobe durch den Nutzer: `v0.0.0-probe` anlegen gelingt, verschieben
+  und löschen werden abgelehnt, kein Release-Lauf startet; das Aufräumen über den
+  Notfallweg endet wieder mit `active`. Negativfall: das nächste echte Release
+  (`v3.17.0`) erscheint wie bisher.
+- [ ] AC-8 — Gegeben die Versionsregel, dann steht die Arbeit unter 3.17.0
+  („— unveröffentlicht“) mit `### Template`, `just version-rule --since origin/main` und
+  `just check` sind grün.
+
+**Randfälle:**
+
+- EC-1 — Privates Repo im Free-Plan → `unavailable`; keine Frage, ein Hinweis auf
+  go-public oder Pro.
+- EC-2 — Ein öffentliches Repo wird in den GitHub-Settings privat gestellt (Free) → die
+  Rulesets wirken nicht mehr; der nächste Abgleich meldet die Sichtbarkeit wie heute und
+  `unavailable` und bietet an, den Block zu entfernen. Bis dahin stimmt die Datei nicht —
+  das Umschalten läuft am Kit vorbei. Wird das Repo wieder öffentlich, prüft der nächste
+  Lauf neu.
+- EC-3 — Ein eigenes Ruleset ist nach einem Notfall abgeschaltet geblieben → `differs`
+  mit Durchsetzung; der Abgleich bietet Wiederherstellen an.
+- EC-4 — Das Projekt hat eigene Rulesets → aufgelistet, nie geändert; die des Kits
+  kommen dazu (Rulesets wirken zusammen, die strengste Regel gilt).
+- EC-5 — Die Organisation erzwingt unveränderliche Releases (`enforced_by_owner`) →
+  `enforced`, zählt als eingeschaltet, kein Schreibversuch.
+- EC-6 — `gh` nicht angemeldet oder Host nicht `github` → Schritt übersprungen mit Grund;
+  kein Lauf scheitert daran.
+- EC-7 — Releases von vor dem Einschalten bleiben änderbar (GitHub schützt nur künftige)
+  → der Bericht sagt das einmal.
+- EC-8 — `apply` bricht mittendrin ab (etwa Netz) → Summe `partial`, kein Block; ein
+  neuer Lauf setzt fort, ohne Doppeltes anzulegen.
+
+**Nicht-Ziele:**
+
+- Gegenproben in jedem Projekt — Zurücklesen genügt; die Probe läuft einmal im Kit-Repo.
+- Ein Platzhalter für das Tag-Muster `v*`.
+- Changelog-Prüfung im Release-Workflow und ein Abschnitt „Releases“ (→ F-104).
+- Container-Images per Digest pinnen (anderes Thema).
+- Forks (→ F-063); Schutz auf GitLab und Forgejo (→ F-053, F-054); Azure bekommt nie
+  eine Branch-Policy.
+- Regeln für Pull-Requests oder Pflicht-Checks — direkte Pushes auf `main` bleiben der
+  Arbeitsweg.
+- Rulesets der Organisation anlegen oder auswerten — sie werden nur aufgelistet.
+- Unveränderliche Releases ohne Rulesets (Paket-Entscheidung).
+
+**Tests:**
+
+- AC-1, AC-2: Tests mit nachgebautem `gh` (wie `publish-release`) in einer neuen Gruppe:
+  je Zustand, 403, 404, Fehler von `gh`, kein Schreibaufruf bei `check`, fremde Rulesets
+  unberührt, zweiter `apply` ohne Schreibaufruf; per Sabotage bewiesen. Die echten
+  GitHub-Abfragen belegt AC-7.
+- AC-3, AC-4, AC-5: manuell — der Diff der drei Skills gegen die Kriterien; AC-5
+  zusätzlich ein nachgestellter Abgleich (Antworten mit und ohne Block, Rules-Zeile).
+- AC-6: Render-Test (Block mit und ohne `repo-protection`), Validator (`just check`).
+- AC-7: Ausgabe von `check` am Kit-Repo, Abfrage der wirksamen Regeln von `main`,
+  Protokoll der Gegenprobe durch den Nutzer, Workflow-Lint; das Release 3.17.0.
+- AC-8: `just version-rule --since origin/main`, `just check`.
+
+**Einbettung:**
+
+- Berührt: neues Skript `plugins/coding-kit/scripts/repo-protection.sh` mit Tests;
+  new-project (Plan, § 4a, Abschlussbericht), go-public (§ 2 Anleitung zum Umschreiben,
+  § 3, § 4, § 5), update-conventions (A2 Schritt 2, Schritt 10, Modus `status`); MANIFEST
+  (§ Hosts, § Markers, § Answers, § Deviation registry); Template-`CONTRIBUTING.md`;
+  im Kit-Repo `release.yml`, `CONTRIBUTING.md`, `CLAUDE.md`; CHANGELOG, `plugin.json`,
+  ggf. README und `HOW-TO-CODE-WITH-CLAUDE.md`, wo sie die Repo-Settings beschreiben.
+  Skill-Änderungen über `/add-skill`.
+- Die Beschreibung von update-conventions hat 1530 von 1536 Zeichen — sie bleibt
+  unverändert; der Schutz gehört zur Prüfung der Antworten.
+- F-104: Mit unveränderlichen Releases muss ein Release mit Dateien erst als Entwurf
+  entstehen, dann die Dateien bekommen, dann veröffentlicht werden. Das Release-Skript
+  des Kits lädt keine Dateien hoch und bleibt, wie es ist.
+- F-082 (Bedienung von update-conventions): höchstens eine Frage mehr, und nur bis zur
+  Entscheidung.
+- Der Absatz zur Commit-E-Mail in der Template-`CONTRIBUTING.md` (Umschreiben mit
+  Force-Push) verweist auf den Notfallweg, wenn der Block da ist.
+
+**Alternativen (verworfen):**
+
+- Aufrufe als Text in den Skills statt Skript — kein Test, dreifach wiederholt.
+- Teile einzeln statt Paket — Teilzustände, zwei Blöcke, mehr Fragen.
+- update-conventions meldet nur — Bestandsprojekte bekämen den Schutz nur von Hand.
+- Block bei go-public erst nach dem Übergang in eigenem Commit — das Repo ginge kurz
+  unvollständig online.
+- Release-Auslöser lassen (ein roter Lauf je Probe) oder keine Probe (Tag-Wirkung und
+  Notfallweg nie echt erprobt).
+
+**Offene Fragen:** keine blockierende. Ob GitHub die Rulesets beim Umschalten auf privat
+aufbewahrt und beim Zurückschalten wieder anwendet, sagt die Doku nicht; EC-2 trägt
+beides.
+
+**Entscheidungen:**
+
+- 2026-12-12 — Eigenes Skript `repo-protection.sh` mit `check` und `apply` für alle vier
+  Stellen.
+- 2026-12-12 — Der Schutz ist ein Paket: beide Teile oder keiner.
+- 2026-12-12 — update-conventions fragt bis zur Entscheidung (Default diesmal nicht);
+  dauerhaft nein ist die Rules-Zeile `setting:repo-protection`.
+- 2026-12-12 — Block `repo-protection` über `OPTIONAL`; go-public nimmt ihn in den
+  Nachzug und richtet den Schutz nach dem Übergang ein.
+- 2026-12-12 — Release-Auslöser des Kits auf `vX.Y.Z` eingeengt; die Probe mit
+  `v0.0.0-probe` räumt über den Notfallweg auf; `main` wird ohne Force-Push über die
+  wirksamen Regeln geprüft.
+- 2026-12-12 — Eigene Rulesets heißen `coding-kit-default-branch` und
+  `coding-kit-release-tags`; das Kit erkennt sie am Namen.
+- 2026-12-12 — In new-project kommt der Schutz direkt nach dem Anlegen des Repos (§ 4a),
+  damit der Render in § 4b den Block nur bei aktivem Schutz enthält.
+
+## Plan
+
+**Größe:** L — rund 15 Dateien und über 500 Zeilen; ein neues Skript mit GitHub-Aufrufen
+und eigener Testgruppe, drei Skills, die Vorlage und das Kit-Repo selbst; es berührt den
+Schutz jedes GitHub-Repos, das das Kit anlegt oder abgleicht.
+
+**Ansatz:** Ein Skript `plugins/coding-kit/scripts/repo-protection.sh` kennt den Sollstand
+des Schutzes und ist die einzige Stelle, die GitHub dazu befragt oder ändert: `check`
+liest nur, `apply` richtet ein und liest zurück. Es nimmt das Projekt als Ordner, holt
+das Repo über `gh repo view`, liest Antworten über `gh api --jq` (das jq in `gh`, kein
+weiteres Werkzeug) und hält die beiden Rulesets als festen Text in sich. new-project,
+go-public und update-conventions rufen es auf und entscheiden nur, wann gefragt und was
+in `OPTIONAL` und in die Registry geschrieben wird. Zuerst entsteht das Skript, dann
+wird es am Kit-Repo echt erprobt, erst danach bauen die Skills darauf. Verworfen: die
+Aufrufe als Text in den Skills (Spezifikation, Alternativen).
+
+### F-114a — Skript `repo-protection.sh` mit Tests
+
+- Neues Skript, POSIX-Shell: `check PROJECT` und `apply PROJECT`, Ausgabe zeilenweise mit
+  Tabs wie die übrigen Skripte (je Ruleset, unveränderliche Releases, fremde Rulesets,
+  Summe); Exit 0, 1 (Fehler von `gh`, `apply` ohne Endstand `active`), 2 (Aufruf). Kopf-
+  kommentar mit Zweck, Aufruf, Zeilen und Exit-Codes.
+- Neue Testgruppe `tests/template-sync/protection.sh` mit nachgebautem `gh`, der Aufrufe
+  protokolliert; Eintrag in `run.sh` und, falls nötig, in `scripts/script-tests.sh`.
+  Fälle: jeder Zustand, 403, 404, `enforced`, Fehler von `gh`, kein Schreibaufruf bei
+  `check`, fremde Rulesets unberührt, `apply` legt an und stellt wieder her, zweiter
+  `apply` ohne Schreibaufruf, `apply` bei `unavailable`. Per Sabotage bewiesen.
+- `plugin.json` 3.17.0, CHANGELOG-Abschnitt 3.17.0 „— unveröffentlicht“.
+- Erfüllt AC-1, AC-2, Teil von AC-8.
+
+### F-114b — Schutz im Kit-Repo einschalten und erproben
+
+- `.github/workflows/release.yml`: Auslöser nur noch für `vX.Y.Z` (Syntax der
+  Tag-Filter vorher per Context7 prüfen), Kommentar nachziehen; Workflow-Lint grün.
+- Nach deinem ausdrücklichen OK: `apply` am Kit-Repo, danach `check` und die wirksamen
+  Regeln von `main` zeigen.
+- Gegenprobe durch dich, Schritt für Schritt vorgegeben: `v0.0.0-probe` pushen,
+  verschieben, löschen; kein Release-Lauf; Aufräumen über den Notfallweg; zum Schluss
+  `check` mit `active`.
+- `CONTRIBUTING.md` des Kits: Abschnitt zum Schutz mit dem Notfallweg (englisch);
+  Release-Ablauf der `CLAUDE.md`: Tags und Releases sind unveränderlich, ein Fehler wird
+  mit der nächsten Patch-Version behoben, Verweis auf den Notfallweg.
+- Erfüllt AC-7 bis auf das Release 3.17.0, das beim Release belegt wird.
+
+### F-114c — Vorlage und update-conventions
+
+- Template-`CONTRIBUTING.md`: Block `repo-protection` (englisch, projektneutral) und der
+  Verweis im Absatz zur Commit-E-Mail; MANIFEST § Hosts, § Markers, § Answers,
+  § Deviation registry (Rules-Zeile `setting:repo-protection`).
+- Render-Test: Block mit und ohne `repo-protection` in `OPTIONAL`.
+- update-conventions über `/add-skill`: A2 Schritt 2 (Prüfung mit `check`, Entscheidungs-
+  tabelle aus AC-5, Prämisse `public` für go-public), Schritt 10 (Rules-Zeile nur
+  auflisten; eine Ablehnung bei aktivem Schutz zum Austragen anbieten), Modus `status`;
+  Beschreibung bleibt unverändert. Ein nachgestellter Abgleich wie bei F-115.
+- CHANGELOG 3.17.0 mit `### Template`.
+- Erfüllt AC-5, AC-6, Teil von AC-8.
+
+### F-114d — new-project und go-public
+
+- new-project über `/add-skill`: der Schutz im Plan (abwählbar), Einrichten in § 4a
+  direkt nach dem Anlegen, `OPTIONAL` nur bei `active`, abgewählt → Rules-Zeile;
+  Abschlussbericht mit übersprungenem Schutz und Verweis auf go-public.
+- go-public über `/add-skill`: § 2 Anleitung zum Umschreiben der Historie mit dem
+  Notfallweg; § 3 Nachzug mit der Frage (über update-conventions mit Prämisse); § 4
+  `apply` nach dem Übergang; § 5 Abschluss-Check mit `check`.
+- README und `HOW-TO-CODE-WITH-CLAUDE.md`, wo sie die Repo-Settings beschreiben;
+  CHANGELOG 3.17.0.
+- Erfüllt AC-3, AC-4, Rest von AC-8.
+
+**Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder
+Toolchains; `gh` nutzen die Skills schon. **Neue Endpunkte, Config, Dependencies:**
+keine im Projekt. Das Skript nutzt die GitHub-API für Rulesets (lesen, anlegen, ändern)
+und unveränderliche Releases (lesen, einschalten); im Kit-Repo zusätzlich die Abfrage der
+wirksamen Regeln eines Branches.
