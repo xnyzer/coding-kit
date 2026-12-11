@@ -2,8 +2,8 @@
 id: F-088
 title: Regeln für TypeScript, React, API, Docker und Dependencies ergänzen
 type: change
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-11-22
 done:
 depends-on:
@@ -29,13 +29,14 @@ Abschnittsnummern der `CODING-STANDARDS.md` (vgl. F-083).
 - `typescript-lang` (Sprachregeln, nicht das Toolchain-Fragment von ts-node):
   - kein `enum`, stattdessen ein Union-Typ oder ein `as const`-Objekt;
   - `type` für Unions und Kompositionen, `interface` für Objektformen;
-  - `@ts-ignore` und `@ts-expect-error` nur mit einem Kommentar, der den Grund nennt;
-  - keine Default-Exporte, außer wo ein Framework einen verlangt (Routen, Seiten).
+  - nie `@ts-ignore`; `@ts-expect-error` nur mit einem Kommentar, der den Grund nennt;
+  - keine Default-Exporte, außer wo ein Framework oder Werkzeug einen verlangt (Seiten,
+    Layouts, Config-Dateien).
 - `react`: Event-Handler heißen `handle…`, Callback-Props `on…`. Jeder asynchrone Handler
   fängt Fehler ab und zeigt sie an (Toast oder Feldfehler), nie still verschluckt.
 - `api-design`: Die Fehlerhülle trägt einen stabilen, maschinenlesbaren Code, etwa einen
   Übersetzungsschlüssel. Der Text ist für Menschen und darf sich ändern. Heute schreibt
-  das Fragment nur die Hülle `{ error, details? }` vor.
+  das Fragment nur die Hülle `{ error, details? }` vor. Neu: `{ code, error, details? }`.
 - `docker`:
   - In der `.dockerignore` steht vor einem Muster, das einen Datei- oder Ordnernamen
     nennt, `**/`. Ein bloßer Name greift nur auf oberster Ebene, `dist` schließt also
@@ -46,8 +47,10 @@ Abschnittsnummern der `CODING-STANDARDS.md` (vgl. F-083).
     kein `curl`).
 - Kernregeln §8: eine kurze Prüfung vor jeder neuen Dependency — gepflegt, wie tief die
   Kette, Lizenz, bekannte Advisories, und ob ein paar eigene Zeilen reichen.
-- Wo Biome eine der TypeScript-Regeln prüft, schaltet die `biome.json` des Moduls ts-node
-  sie ein; das Fragment nennt dann den Grund.
+- Die `biome.json` des Moduls ts-node schaltet `noEnum` und
+  `useConsistentTypeDefinitions` ein; `@ts-ignore` meldet das Preset schon,
+  `noDefaultExport` bleibt aus. Das Fragment des Moduls nennt das Gate, `typescript-lang`
+  den Grund.
 - Verworfen:
   - Ein eigenes Fragment `quality-process` (Dependency-Aufnahme, Review, Änderungsklassen,
     Bugfixes, Tests). Es doppelt die Kernregeln §1, §8 und §10 und das Review in
@@ -61,9 +64,258 @@ Abschnittsnummern der `CODING-STANDARDS.md` (vgl. F-083).
 
 **Abhängigkeiten:** keine.
 
-**Noch zu analysieren:**
-- Ob `**/name` in der `.dockerignore` auch auf oberster Ebene greift (Docker-Doku und
-  Messung). Davon hängt die Regel ab.
-- Ob das eingebaute Type-Stripping von Node `enum` weiterhin nicht ausführt. Das wäre der
-  technische Grund für die Regel.
-- Welche der TypeScript-Regeln Biome prüft.
+**Noch zu analysieren:** geklärt, siehe Spezifikation (Grundlage, Entscheidungen).
+
+## Spezifikation
+
+Grundlage, geprüft am 2026-12-11 am Code, in der Doku von Docker, Node und Biome und mit
+Messungen im Scratchpad:
+- `.dockerignore`, gemessen mit Docker 29.7.2 (ein Wegwerf-Image kopiert den Kontext):
+  `dist` schließt nur `./dist` aus, `backend/dist` und `a/b/dist` bleiben im Image;
+  `**/dist` schließt alle drei aus, auch auf oberster Ebene; ein Muster mit Pfad
+  (`backend/dist`) trifft nur diesen Pfad. Die Docker-Doku: `**` steht für beliebig viele
+  Ordner, auch für null.
+- Node: Type-Stripping ist stabil und an, Node 26 hat `--experimental-transform-types`
+  entfernt. Eine Datei mit `enum` (ebenso Namespaces mit Code, Parameter-Properties,
+  Import-Aliase) bricht mit `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` ab. Das Modul ts-node
+  verlangt Node ab 26 (`engines`). Build (`tsc`) und Tests (vitest) übersetzen `enum`
+  weiterhin; der Grund trifft Dateien, die Node direkt startet.
+- Biome 2.6.8 mit der `biome.json` des Moduls (Preset `recommended`):
+  - `noTsIgnore` ist an: `@ts-ignore` scheitert schon heute am Gate. Eine Regel, die für
+    `@ts-expect-error` einen Grund verlangt, hat Biome nicht.
+  - `noConstEnum` ist an und meldet `const enum`.
+  - `style/noEnum`, `style/useConsistentTypeDefinitions` und `style/noDefaultExport` gibt
+    es, keine ist im Preset. `noEnum` meldet `enum`, nicht `declare enum` (beschreibt
+    fremden Code) und nicht die Nutzung eines importierten `enum`.
+    `useConsistentTypeDefinitions` (Standard `interface`) meldet nur `type X = { … }`;
+    Unions, Schnittmengen (`A & { … }`), Mapped Types und `{}` bleiben erlaubt. Ihre
+    Korrektur gilt als unsicher: `biome check --write` (`just format`) wendet sie nicht
+    an, erst mit `--unsafe`.
+  - Die Domain `next` schaltet nur zusätzliche Regeln ein; eine Ausnahme für
+    Default-Exporte kennt sie nicht.
+  - Für die React-Regeln gibt es keine stabile Regel; `noFloatingPromises` ist nursery.
+- TypeScript 7.0.2 kennt `erasableSyntaxOnly` und meldet `enum` damit als Fehler.
+- `alpine` hat `wget` (busybox), kein `curl` (gemessen).
+- Die Seed-Dateien des Moduls haben weder `enum` noch `type X = { … }`; die managed
+  `vitest.config.ts` hat einen Default-Export, den vitest verlangt.
+- `api-design` gilt auch für Python- und Go-Dienste (Signale `pypi:`, `go:`); seine
+  Regeln bleiben sprachneutral.
+- §8 der Kernregeln besteht aus Spiegelstrichen; ein neuer verschiebt keine Nummer.
+
+**Stories**, nach Priorität:
+1. Wer ein Projekt mit Modul ts-node hat, bekommt `enum` und Objektformen als `type` vom
+   Gate gemeldet, mit dem Grund im Fragment, statt es erst bei einem Umbau zu bemerken.
+2. Wer eine API baut, gibt jedem Fehler einen stabilen Code, und der Client entscheidet
+   danach; eine Übersetzung oder ein neuer Text bricht nichts.
+3. Wer ein Image baut, schließt Build-, Abhängigkeits- und Secret-Dateien in jeder Tiefe
+   aus und weist es am Kontext nach.
+4. Wer eine Dependency aufnehmen will, prüft sie vorher mit fünf Fragen.
+5. Wer ein React-Frontend baut, erkennt Handler an ihrem Namen und sieht jeden Fehler
+   eines asynchronen Handlers.
+
+**Regeln mit Beispielen:**
+- R1 — Kein `enum` (`typescript-lang`; Gate `noEnum`). Beispiele: `type Status = "open" |
+  "closed"`; ein `as const`-Objekt mit abgeleitetem Typ. Gegenbeispiel: `enum Status {
+  Open = "open" }` → Gate rot.
+- R2 — `interface` für Objektformen, `type` für Unions und Kompositionen (Gate
+  `useConsistentTypeDefinitions`). Beispiele: `interface User { id: string }`, `type Id =
+  string | number`, `type Admin = User & { role: "admin" }`. Gegenbeispiel: `type User =
+  { id: string }` → Gate rot.
+- R3 — Nie `@ts-ignore`; `@ts-expect-error` nur mit dem Grund im selben Kommentar (das
+  Gate prüft das Erste, das Zweite steht nur im Text). Beispiel: `// @ts-expect-error:
+  the library types lack the v2 option`. Gegenbeispiel: `// @ts-expect-error` allein.
+- R4 — Keine Default-Exporte, außer wo ein Framework oder Werkzeug einen verlangt
+  (Seiten und Layouts von Next.js, Config-Dateien wie `vitest.config.ts`); nur Text.
+  Beispiel: `export function greet()`. Gegenbeispiel: `export default function greet()`
+  in einem Modul der Anwendung.
+- R5 — React: Event-Handler heißen `handle…`, Callback-Props `on…`; ein asynchroner
+  Handler fängt Fehler ab und zeigt sie an (Toast oder Feldfehler). API-Fehler werden über
+  ihren Code übersetzt, nie über ihren Text. Beispiel: `<Form onSubmit={handleSubmit}>`
+  mit Fehlerpfad. Gegenbeispiel: `onClick={async () => { await save(); }}` ohne
+  Fehlerpfad; ein leerer `catch`.
+- R6 — Fehlerhülle `{ code: string, error: string, details?: object }`: `code` ist
+  Pflicht und stabil (etwa ein Übersetzungsschlüssel), `error` ist Text für Menschen und
+  darf sich ändern; Clients entscheiden nur nach `code`. Beispiel: `{ "code":
+  "auth.token_expired", "error": "Session expired" }`. Gegenbeispiele: eine Antwort ohne
+  `code`; `if (body.error === "Session expired")` im Client.
+- R7 — `.dockerignore`: Ein Muster, das nur einen Datei- oder Ordnernamen nennt, beginnt
+  mit `**/`; ein Muster mit Pfad bleibt. Beispiele: `**/dist`, `**/node_modules`,
+  `**/.env`. Gegenbeispiel: `dist` schließt `backend/dist` nicht aus.
+- R8 — Eine `.dockerignore` wird gemessen, nicht gelesen: ein Wegwerf-Image kopiert den
+  Kontext (`FROM busybox`, `COPY . /ctx`), dann die Dateien darin auflisten. Ein Wächter
+  im Dockerfile, der ein Build-Ergebnis prüft, beweist nur etwas, wenn der Kontext das
+  Build-Ergebnis des Hosts ausschließt. Gegenbeispiel: die Datei nur lesen.
+- R9 — Der Healthcheck nutzt ein Werkzeug, das das Runtime-Image hat. Beispiel: Alpine
+  → `wget`. Gegenbeispiele: `curl` in einem Alpine-Image; ein Image ohne Shell
+  (distroless) mit einem Healthcheck über ein Shell-Werkzeug.
+- R10 — §8: Vor jeder neuen Dependency fünf Fragen: gepflegt? Wie tief die Kette?
+  Lizenz erlaubt? Bekannte Advisories? Reichen ein paar eigene Zeilen? Beispiel: eine
+  geprüfte Bibliothek für Datumsrechnung. Gegenbeispiel: ein Paket mit eigener Kette für
+  eine Zeile Formatierung.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben das Fragment `typescript-lang`, dann enthält es R1 bis R4, jede mit
+  ihrem Grund; R1 nennt Node, das `enum` nicht direkt ausführt, R4 die Ausnahmen für
+  Frameworks und Config-Dateien. Negativfall: Das Sprachfragment nennt kein Werkzeug
+  (Biome); das Gate beschreibt das Fragment des Moduls.
+- [ ] AC-2 — Gegeben ein frisch gerendertes ts-node-Projekt, wenn `just check` läuft,
+  dann ist es grün; mit einer Datei, die ein `enum` oder `type X = { … }` deklariert,
+  scheitert es mit `noEnum` bzw. `useConsistentTypeDefinitions`. Negativfall: Unions,
+  Schnittmengen, Mapped Types, `as const`-Objekte und die `vitest.config.ts` mit
+  Default-Export bleiben grün.
+- [ ] AC-3 — Gegeben das Fragment des Moduls ts-node, dann nennt es die Gate-Regeln
+  (`noExplicitAny`, `noEnum`, `useConsistentTypeDefinitions`, `noTsIgnore` aus dem
+  Preset) und verweist für den Grund auf `typescript-lang`; die `MODULE.md` sagt in den
+  Wartungshinweisen, warum `noDefaultExport` aus bleibt. Negativfall: Die Fragmente
+  `nextjs` und `astro` bleiben unverändert.
+- [ ] AC-4 — Gegeben das Fragment `react`, dann enthält es R5. Negativfall: keine
+  Lint-Regel und keine Bibliothek für Toasts als Pflicht.
+- [ ] AC-5 — Gegeben das Fragment `api-design`, dann schreibt es die Hülle aus R6 vor,
+  mit `code` als Pflicht und stabil und dem Satz, dass Clients nur nach `code`
+  entscheiden. Negativfall: `error` bleibt Text, ein Client, der `error` liest, bleibt
+  gültig; die Regel bleibt sprachneutral.
+- [ ] AC-6 — Gegeben das Fragment `docker`, dann enthält es R7 bis R9 mit dem gemessenen
+  Grund und der Probe. Negativfall: `docker.ci.yml` bleibt unverändert; keine Regel zu
+  `pnpm deploy`.
+- [ ] AC-7 — Gegeben die Kernregeln, dann hat §8 einen Spiegelstrich mit den fünf Fragen
+  aus R10. Negativfall: Nummern und Überschriften der Abschnitte bleiben; kein Fragment
+  `quality-process`.
+- [ ] AC-8 — Gegeben ein ts-node-Projekt aus dem gepushten Stand, wenn es abgeglichen
+  wird, dann bekommt es die neue `biome.json` und die Fragment-Texte, und der
+  CHANGELOG-Eintrag unter `### Template` sagt, dass `enum` und `type X = { … }` danach am
+  Gate scheitern und wie man sie behebt (`biome check --write --unsafe` für die
+  Typ-Regel, `enum` von Hand) oder die alte `biome.json` als Abweichung behält. Die
+  Version liegt über dem gepushten Stand. Negativfall: Eine eigene Änderung an anderen
+  Zeilen der `biome.json` bleibt nach dem Abgleich erhalten.
+
+### Randfälle
+
+- EC-1 — Bestandsprojekt mit `enum` → nach dem Abgleich rot; der Abgleich zeigt den Diff
+  der `biome.json`, der Nutzer passt den Code an oder behält die alte Fassung mit einer
+  `keep`-Zeile und Grund.
+- EC-2 — Projekt mit eigener `biome.json` → Drei-Wege-Merge: die neuen Regeln kommen
+  dazu, eigene Zeilen bleiben; bei einem Konflikt entscheidet der Nutzer.
+- EC-3 — Seiten, Layouts und Config-Dateien mit Default-Export → kein Befund, weil
+  `noDefaultExport` aus bleibt; die Textregel nennt die Ausnahme.
+- EC-4 — Ein `enum` aus einer fremden Bibliothek oder ein `declare enum` → erlaubt; die
+  Regel gilt für eigene Deklarationen. `const enum` meldet schon heute `noConstEnum`.
+- EC-5 — Eine `.env` in einem Unterordner → mit `**/.env` ausgeschlossen; mit einem
+  bloßen `.env` landete sie samt Secrets im Image.
+- EC-6 — Ein Image ohne Shell (distroless, scratch) → kein `wget` oder `curl`; der
+  Healthcheck läuft über das Programm selbst oder im Orchestrator.
+- EC-7 — Ein unerwarteter Serverfehler → ein allgemeiner Code (etwa `internal`), nie die
+  interne Meldung (§7 bleibt).
+
+### Nicht-Ziele
+
+- Kein `noDefaultExport` im Gate und keine Ausnahmelisten je Framework; kein
+  `erasableSyntaxOnly` in der tsconfig.
+- Keine Lint-Regeln für React (nursery) und keine Bibliothek für Toasts.
+- Keine automatische Prüfung der `.dockerignore` in der CI und kein Rezept dafür;
+  Fragmente bringen keine Rezepte (vgl. F-104).
+- `pnpm deploy --prod` und alles zu Workspaces → F-076; Test-Regeln → F-089; ein
+  Werkzeug für bekannte Lücken → F-087.
+- Keine verschachtelte Hülle und kein Problem Details (RFC 9457).
+
+### Tests
+
+- AC-1, AC-4 bis AC-7: Texte gelesen; Überschriften `## ` der `CODING-STANDARDS.md` vor
+  und nach dem Diff gleich; Zeilenbreiten mit python; `just check` (Marker, Validator).
+- AC-2: im Scratchpad ein ts-node-Projekt rendern, `pnpm install`, `just check` grün;
+  Probedateien mit `enum` und `type X = { … }` rot, mit Union, Schnittmenge, Mapped Type
+  und `as const` grün. Dazu ein Render-Test in `tests/template-sync/render.sh`: Die
+  gerenderte `biome.json` trägt beide Regeln als `error`.
+- AC-3: gelesen; `git diff --stat` ohne `nextjs.md` und `astro.md`.
+- AC-8: Abgleich im Scratchpad (`base-from-history` mit dem gepushten Stand, `snapshot`,
+  `merge` gegen den neuen Render), einmal mit unveränderter und einmal mit eigener
+  `biome.json`; CHANGELOG gelesen; `just version-rule --since origin/main`.
+- Alle: `just check-all` unter dash und bash, mit System-awk und mawk.
+
+### Einbettung
+
+Berührt: `template/modules/standards/` (`typescript-lang.md`, `react.md`,
+`api-design.md`, `docker.md`, in `README.md` die Spalte Covers von `typescript-lang`),
+`template/core/CODING-STANDARDS.md` (§8), im Modul ts-node `files/biome.json` (managed),
+`CODING-STANDARDS.part.md` und `MODULE.md`, `tests/template-sync/render.sh`, CHANGELOG
+mit `### Template` und `plugin.json`. Das MANIFEST bleibt: keine Datei kommt dazu oder
+fällt weg. Die Skills bleiben: prep-step und step-done lesen die `CODING-STANDARDS.md` als
+Maßstab, so greift die Prüfung aus §8 beim Planen und im Review. Bestandsprojekte holen
+alles über update-conventions (Fragmente einzeln, managed Dateien per Merge). Nach F-088
+ändern F-089 (`react`, `api-design`, `docker`, §10), F-110 (`docker`) und F-105 (§8)
+dieselben Stellen; F-083 bleibt erfüllt, weil keine Nummer sich verschiebt. Kein ADR,
+kein Widerspruch zu Zielen oder Nicht-Zielen. Folge-Nummern: keine.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-11 — Größe L (Nutzer, Empfehlung): `biome.json` ist managed, neue Regeln gelten
+  nach dem Abgleich im Gate jedes ts-node-Projekts.
+- 2026-12-11 — Das Gate prüft `noEnum` und `useConsistentTypeDefinitions` als Fehler
+  (Nutzer, Empfehlung). Verworfen: nur Text (niemand prüft die Regeln),
+  zusätzlich `noDefaultExport` (Ausnahmelisten je Framework veralten),
+  `erasableSyntaxOnly` (verbietet mehr als die Regel, etwa Parameter-Properties).
+- 2026-12-11 — Die Fehlerhülle bekommt das Feld `code`, `error` bleibt Text (Nutzer,
+  Empfehlung). Verworfen: eine verschachtelte Hülle (bricht Clients, die `error` lesen)
+  und Problem Details nach RFC 9457 (Umbau von Server und Client).
+- 2026-12-11 — `@ts-ignore` ganz verbieten statt mit Kommentar erlauben: Das Preset
+  lehnt es schon ab, die Regel beschreibt das Gate.
+- 2026-12-11 — Werkzeugnamen stehen im Fragment des Moduls, nicht in `typescript-lang`
+  (Trennung aus F-043): `typescript-lang` nennt das Warum, `ts-node` das Gate.
+- 2026-12-11 — Die Prüfung neuer Dependencies steht in §8, nicht als Frage in einem
+  Skill: prep-step und step-done lesen die Kernregeln ohnehin.
+
+## Plan
+
+**Größe:** L — rund 11 Dateien und 120 Zeilen; die Unsicherheit ist durch die Messungen
+klein, aber `biome.json` ist managed und schaltet nach dem Abgleich in jedem
+ts-node-Projekt neue Gate-Regeln scharf.
+
+**Ansatz:** Jede Regel kommt als kurzer Text mit ihrem Grund in das Fragment, das ihr
+Thema schon führt; wo ein Spiegelstrich das Thema hat (Fehlerhülle, `.dockerignore`,
+Healthcheck), wird er ergänzt, statt einen neuen Abschnitt anzulegen. Ins Gate kommen nur
+`noEnum` und `useConsistentTypeDefinitions`, als zwei Zeilen in der `biome.json` des
+Moduls. Das Sprachfragment nennt das Warum, das Fragment des Moduls das Gate. Verworfen:
+nur Text, zusätzlich `noDefaultExport`, `erasableSyntaxOnly`, eine verschachtelte Hülle
+und RFC 9457 (Spezifikation, Entscheidungen). Erkennung: entfällt, F-088 bringt dem Kit
+keine neuen Werkzeuge; keine neuen Dependencies, Endpunkte oder Config, das MANIFEST
+bleibt. Version 3.15.0 für alle drei Substeps: neue Regeln, keine Fehlerkorrektur.
+
+### F-088a — TypeScript-Regeln und Gate
+
+Erfüllt AC-1, AC-2, AC-3 und von AC-8 den Teil zu `biome.json` und CHANGELOG; Randfälle
+EC-1 bis EC-4. Zuerst, weil er die größte Reichweite hat.
+- `standards/typescript-lang.md`: R1 bis R4 mit Grund, ohne Werkzeugnamen.
+- `ts-node/files/biome.json`: `style.noEnum` und `style.useConsistentTypeDefinitions`
+  als `error`.
+- `ts-node/CODING-STANDARDS.part.md`: der Satz zu Biome nennt die Gate-Regeln und
+  verweist für den Grund auf `typescript-lang`.
+- `ts-node/MODULE.md`: Wartungshinweis, warum `noDefaultExport` aus bleibt.
+- `standards/README.md`: Spalte Covers von `typescript-lang`.
+- `tests/template-sync/render.sh`: Die gerenderte `biome.json` trägt beide Regeln als
+  `error`.
+- Nachweis im Scratchpad: Render, `pnpm install`, `just check`, Probedateien; Abgleich
+  aus dem gepushten Stand mit unveränderter und mit eigener `biome.json`.
+- Version 3.15.0 in `plugin.json`, CHANGELOG-Eintrag mit `### Template` und dem Hinweis
+  für Bestandsprojekte.
+
+### F-088b — React und API
+
+Erfüllt AC-4 und AC-5; Randfall EC-7.
+- `standards/react.md`: R5 — Namen der Handler und Callback-Props, der Fehlerpfad
+  asynchroner Handler; im Abschnitt Internationalisation API-Fehler über ihren Code.
+- `standards/api-design.md`: die Hülle aus R6 statt `{ error, details? }`, Clients
+  entscheiden nach `code`.
+- CHANGELOG 3.15.0 ergänzen.
+
+### F-088c — Docker und Kernregeln §8
+
+Erfüllt AC-6, AC-7 und den Rest von AC-8; Randfälle EC-5 und EC-6.
+- `standards/docker.md`: R7 und R8 im Abschnitt `.dockerignore`, R9 am Spiegelstrich
+  Healthcheck.
+- `core/CODING-STANDARDS.md`: in §8 ein Spiegelstrich mit den fünf Fragen aus R10.
+- Abgleich im Scratchpad mit allen Texten (Fragmente einzeln, §8 per Merge).
+- CHANGELOG 3.15.0 ergänzen.
