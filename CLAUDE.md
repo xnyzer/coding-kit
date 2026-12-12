@@ -124,17 +124,21 @@ Details: `README.md`.
 - **Release:** Jede Version ab 1.0.0 erscheint als annotierter Git-Tag `vX.Y.Z` und als
   GitHub-Release mit ihrem CHANGELOG-Abschnitt; die eingefrorenen Reihen bekommen keine
   Tags. Ablauf — Commit und Push je erst nach Freigabe:
-  1. Die Überschrift im CHANGELOG datieren („— unveröffentlicht“ → „— JJJJ-MM-TT“),
+  1. `just check-all` muss grün sein, mit installiertem mawk und gawk: So prüft es
+     denselben Umfang wie die CI. Das muss vor dem Push sein, denn der Marketplace
+     installiert aus `main` — gepusht ist ausgeliefert. Fehlt eins der beiden, nennt die
+     Zusammenfassung es unter „not installed“: anhalten und es installieren.
+  2. Die Überschrift im CHANGELOG datieren („— unveröffentlicht“ → „— JJJJ-MM-TT“),
      `just check`, Commit „chore: release X.Y.Z“.
-  2. `git tag -a vX.Y.Z -m "coding-kit X.Y.Z"` auf diesen Commit — der Tagger ist
+  3. `git tag -a vX.Y.Z -m "coding-kit X.Y.Z"` auf diesen Commit — der Tagger ist
      `git config user.email`, also dieselbe Adresse wie beim Commit.
-  3. Personendaten-Scan wie vor jedem Push, dann `git push origin main vX.Y.Z`.
-  4. Das Release legt der Workflow `.github/workflows/release.yml` nach dem Push des Tags
+  4. Personendaten-Scan wie vor jedem Push, dann `git push origin main vX.Y.Z`.
+  5. Das Release legt der Workflow `.github/workflows/release.yml` nach dem Push des Tags
      an (`scripts/publish-release.sh`): ohne eigenen Titel, GitHub zeigt den Tag-Namen;
      Text aus dem CHANGELOG des getaggten Commits; „Latest“ nur für die höchste Version.
-     Danach prüfen, ob der Lauf grün ist. Scheitert er, nach Freigabe
-     `gh workflow run release.yml -f tag=vX.Y.Z` oder `just publish-release vX.Y.Z` —
-     beide überspringen ein Release, das es schon gibt.
+     Danach prüfen, ob der Lauf und die CI auf `main` grün sind. Scheitert der Lauf, nach
+     Freigabe `gh workflow run release.yml -f tag=vX.Y.Z` oder
+     `just publish-release vX.Y.Z` — beide überspringen ein Release, das es schon gibt.
 
   **Schutz:** Zwei Rulesets ohne Ausnahmen schützen `main` und die Tags `v*` (Stand:
   `sh plugins/coding-kit/scripts/repo-protection.sh check .`): Ein Tag lässt sich weder

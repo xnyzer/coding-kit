@@ -759,10 +759,11 @@ private/                          Gitignoriert — private Notizen/Quellen
   wie der Rechner Kerne hat, minus einen. Je fertigem Job erscheint eine Zeile mit Stand,
   Fehler stehen gesammelt am Ende. `TEST_JOBS=1` lässt sie nacheinander laufen,
   `sh tests/template-sync/run.sh --plan` zeigt die Jobs, ohne zu testen.
-- Für Arbeit an `template-sync.sh` mawk installieren (`brew install mawk`), optional
-  gawk: Die Skript-Tests laufen dann zusätzlich mit ihnen. mawk ist das Standard-awk auf
-  Debian und Ubuntu, gawk auf Fedora und Arch, und das macOS-awk nimmt mehr hin als beide.
-  Beide bleiben optionale lokale Werkzeuge (GPL), nicht Teil der Toolchain.
+- Für Arbeit an den Skripten mawk und gawk installieren (`brew install mawk gawk`): Die
+  Skript-Tests laufen dann zusätzlich mit ihnen. mawk ist das Standard-awk auf Debian und
+  Ubuntu, gawk auf Fedora und Arch, und das macOS-awk nimmt mehr hin als beide. Für ein
+  Release sind beide Pflicht (Release-Ablauf der [CLAUDE.md](CLAUDE.md)); sonst bleiben
+  sie lokale Werkzeuge (GPL), nicht Teil der Toolchain.
 - Aufgaben laufen als F-Nummern in `features/` — das Kit nutzt seine eigenen Skills
   (Dogfooding). `just features-index` erzeugt die Tabelle in `features/INDEX.md`; das
   Skript kommt aus dem Template (`plugins/coding-kit/template/core/scripts/`).

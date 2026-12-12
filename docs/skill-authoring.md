@@ -225,9 +225,10 @@ braucht, gibt ihm der Skill im Auftrag mit.
   Sind mawk oder gawk installiert und nicht das Standard-awk, hängt der Testlauf je
   einen Durchgang mit ihnen an; die Zusammenfassung nennt die geprüften awks. mawk ist
   Standard auf Debian und Ubuntu, gawk auf Fedora und Arch, und das macOS-awk nimmt mehr
-  hin als beide (z. B. ein Array namens `NF`) — wer am Skript arbeitet, installiert
-  deshalb mawk. Der Validator prüft `sh -n` und das Ausführungsrecht; die Versionsregel
-  zählt `plugins/coding-kit/scripts/` zum Plugin-Inhalt.
+  hin als beide (z. B. ein Array namens `NF`), gawk reserviert mehr Namen als die anderen
+  (z. B. `include`) — wer an einem Skript arbeitet, installiert deshalb mawk und gawk.
+  Der Validator prüft `sh -n` und das Ausführungsrecht; die Versionsregel zählt
+  `plugins/coding-kit/scripts/` zum Plugin-Inhalt.
 
 ## Versionierung & Test
 

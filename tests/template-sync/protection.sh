@@ -78,6 +78,31 @@ rp_has() {
   grep -qxF -- "$rh_line" "$rh_file"
 }
 
+# rp_ends_failing_awk TEXT NAME CODE ARG… — like rp_ends, but with an awk in front of
+# PATH that fails whenever its arguments contain TEXT and runs the awk of this pass
+# otherwise, so one awk program of the script can be made to fail. TEXT goes into a
+# shell `case` pattern as it is: plain letters, digits and `=` only.
+rp_ends_failing_awk() {
+  ra_text=$1
+  shift
+  ra_real=$(command -v awk)
+  mkdir -p "$TMP/rp-awk"
+  {
+    printf '#!/bin/sh\n'
+    printf 'case "$*" in\n'
+    printf '  *%s*) echo "awk: failure for the test" >&2; exit 2 ;;\n' "$ra_text"
+    printf 'esac\n'
+    printf 'exec "%s" "$@"\n' "$ra_real"
+  } > "$TMP/rp-awk/awk"
+  chmod +x "$TMP/rp-awk/awk"
+  ra_path=$PATH
+  PATH=$TMP/rp-awk:$PATH
+  rp_ends "$@"
+  ra_status=$?
+  PATH=$ra_path
+  return "$ra_status"
+}
+
 # rp_wrote NAME — gh got a writing call (a method other than GET) in run NAME.
 rp_wrote() { grep -q -- '--method' "$TMP/$1.gh"; }
 
@@ -358,4 +383,22 @@ run_protection_cases() {
   check "protection: apply not ending active ends with 1" rp_ends rp-stuck 1 apply "$TMP/rp-project"
   check "protection: apply not ending active reads back partial" rp_has rp-stuck protection partial
   check "protection: apply not ending active says so" err_mentions rp-stuck "partial after apply"
+
+  # awk fails while comparing a ruleset or building one: exit 1, never active, nothing
+  # written. The compare program is the one with `pattern=`, the body the one with `type`.
+  rp_reset
+  rp_ruleset 1 coding-kit-default-branch Repository \
+    "$(rp_fields branch disabled 0 never '~DEFAULT_BRANCH' '' deletion,non_fast_forward)"
+  check "protection: check ends with 1 when comparing fails" \
+    rp_ends_failing_awk pattern= rp-awkcmp 1 check "$TMP/rp-project"
+  check "protection: failed comparison is named" err_mentions rp-awkcmp "comparing ruleset"
+  refute "protection: failed comparison reports nothing as active" contains rp-awkcmp.out active
+  check "protection: apply ends with 1 when comparing fails" \
+    rp_ends_failing_awk pattern= rp-awkcmp-apply 1 apply "$TMP/rp-project"
+  refute "protection: apply with a failed comparison writes nothing" rp_wrote rp-awkcmp-apply
+  rp_reset
+  check "protection: apply ends with 1 when building a ruleset fails" \
+    rp_ends_failing_awk type rp-awkbody 1 apply "$TMP/rp-project"
+  check "protection: failed build is named" err_mentions rp-awkbody "cannot build the rules"
+  refute "protection: apply with a failed build writes nothing" rp_wrote rp-awkbody
 }

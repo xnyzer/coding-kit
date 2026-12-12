@@ -15,6 +15,18 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.17.1 — unveröffentlicht
+
+Korrektur für `repo-protection.sh` unter gawk (F-116).
+
+- **`repo-protection.sh`:** Der Vergleich der Rulesets nutzte eine awk-Variable namens
+  `include`, die gawk reserviert. Unter gawk brach er deshalb ab, `check` meldete ein
+  abgeschaltetes oder verändertes Ruleset als `active`, und `apply` stellte es nicht
+  wieder her. Die Variable heißt jetzt `pattern`. Scheitert awk beim Vergleich oder beim
+  Erzeugen eines Rulesets, endet das Skript mit Exit 1, statt eine fehlende Abweichung
+  anzunehmen. Betroffen waren Rechner, auf denen awk gawk ist, etwa Fedora und Arch;
+  unter macOS und mawk arbeitete 3.17.0 richtig.
+
 ## 3.17.0 — 2026-12-12
 
 Schutz für GitHub-Repos: Rulesets und unveränderliche Releases (F-114).

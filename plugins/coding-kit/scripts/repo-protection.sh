@@ -34,8 +34,8 @@
 # failure gh prints "gh: MESSAGE (HTTP NNN)" on stderr, from which the status is read.
 #
 # Exit code: 0 when check could tell the state (unavailable included) and when apply ends
-# with protection active; 1 when gh fails, GitHub answers what the script does not
-# expect, or apply does not end active (unavailable: nothing changed); 2 for wrong
+# with protection active; 1 when gh or awk fails, GitHub answers what the script does
+# not expect, or apply does not end active (unavailable: nothing changed); 2 for wrong
 # arguments.
 
 set -u
@@ -114,7 +114,8 @@ expect() {
 ruleset_body() {
   expect "$1"
   rb_rules=$(printf '%s\n' "$want_rules" | tr ',' '\n' |
-    awk '{ printf "%s{ \"type\": \"%s\" }", (NR > 1 ? ", " : ""), $0 }')
+    awk '{ printf "%s{ \"type\": \"%s\" }", (NR > 1 ? ", " : ""), $0 }') ||
+    fail "cannot build the rules of ruleset $1"
   cat << EOF
 {
   "name": "$1",
@@ -131,14 +132,14 @@ EOF
 # (RULESET_FIELDS), differs from its target state, comma-separated; empty when none.
 compare() {
   expect "$1"
-  printf '%s\n' "$2" | awk -F '\t' -v target="$want_target" -v include="$want_include" \
+  printf '%s\n' "$2" | awk -F '\t' -v target="$want_target" -v pattern="$want_include" \
     -v rules="$want_rules" '
     function add(aspect) { out = out (out == "" ? "" : ",") aspect }
     {
       if ($1 != target) add("target")
       if ($2 != "active") add("enforcement=" $2)
       if ($3 != "0" || $4 != "never") add("bypass")
-      if ($5 != include || $6 != "") add("conditions")
+      if ($5 != pattern || $6 != "") add("conditions")
       if ($7 != rules) add("rules")
       print out
     }'
@@ -157,7 +158,8 @@ ruleset_state() {
   esac
   api "repos/$repo/rulesets/$2" --jq "$RULESET_FIELDS" ||
     fail "reading ruleset $1 of $repo failed: $api_error"
-  rs_aspects=$(compare "$1" "$api_out")
+  rs_aspects=$(compare "$1" "$api_out") ||
+    fail "comparing ruleset $1 failed"
   if [ -z "$rs_aspects" ]; then
     rs_state=active
     printf 'ruleset\t%s\tactive\n' "$1" >> "$tmp/lines"
