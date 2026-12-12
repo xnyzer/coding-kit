@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.17.1 — unveröffentlicht
+## 3.17.1 — 2026-12-12
 
 Korrektur für `repo-protection.sh` unter gawk (F-116).
 
