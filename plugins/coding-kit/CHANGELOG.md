@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.18.0 — unveröffentlicht
+## 3.18.0 — 2026-12-12
 
 Fuzzing für Rust-Projekte (F-104); geprüfte Importgruppen in Go-Projekten (F-119); lesbare
 Rezeptliste in `just --list` (F-118).
