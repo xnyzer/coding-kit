@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-12.
 
-1. **[F-118](F-118-satzreste-in-der-rezeptliste.md)** — klein: Satzreste in `just --list` bei Core, go, python und ts-node; am besten noch in 3.18.0.
+1. **[F-118](F-118-satzreste-in-der-rezeptliste.md)** — klein: Satzreste in `just --list` bei Core, go, python, ts-node und im Kit selbst; spezifiziert und geplant, am besten noch in 3.18.0.
 2. **[F-119](F-119-importgruppen-in-go-vom-gate-pruefen.md)** — klein: das Gate prüft die Importgruppen in Go; ändert wie [F-118](F-118-satzreste-in-der-rezeptliste.md) das justfile des Moduls go, am besten noch in 3.18.0.
 3. **[F-117](F-117-release-pakete-fuer-rust.md)** — Release-Pakete für Rust, abgespalten aus [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md); der Weg ist in einem Projekt einmal vollständig gelaufen; entsteht gegen geschützte Tags und unveränderliche Releases ([F-114](F-114-rulesets-und-unveraenderliche-releases.md): erst Entwurf, dann Dateien, dann veröffentlichen).
 4. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
@@ -100,7 +100,7 @@ Stand 2026-12-12.
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 | [F-117](F-117-release-pakete-fuer-rust.md) | Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
-| [F-118](F-118-satzreste-in-der-rezeptliste.md) | Satzreste in der Rezeptliste von Core und Modulen beheben | BACKLOG |  |
+| [F-118](F-118-satzreste-in-der-rezeptliste.md) | Satzreste in der Ausgabe von just --list beheben | PLANNED |  |
 | [F-119](F-119-importgruppen-in-go-vom-gate-pruefen.md) | Importgruppen in Go-Projekten vom Gate prüfen lassen | BACKLOG |  |
 
 ### Closed
