@@ -112,6 +112,11 @@ run_render_cases() {
   check "go: CodeQL builds the code, Go has no mode none" \
     whole_line go/.github/workflows/codeql.yml "            build-mode: 'autobuild'"
   check "go: managed module file" has go/.golangci.yml
+  # gofmt and goimports accept an import of the project itself among the third-party ones;
+  # only gci with these sections reports it (F-119).
+  check "go: gci enforces the import groups" lines_in_order go/.golangci.yml 'formatters:' \
+    '  enable:' '    - goimports' '    - gci' '  settings:' '    gci:' '      sections:' \
+    '        - standard' '        - default' '        - localmodule'
   refute "go: seed module file left out" has go/go.mod
   check "go: tools follow the core tools" tools_follow go go
   check "go: module fragment, then language fragment" slot_order go/CODING-STANDARDS.md "go go-lang"

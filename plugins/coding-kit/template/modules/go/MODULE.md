@@ -1,6 +1,6 @@
 # Module: go
 
-Go — distilled from a production Go service gold standard: **gofmt/goimports** mandatory
+Go — distilled from a production Go service gold standard: **gofmt/goimports/gci** mandatory
 (via `golangci-lint fmt`), **go vet + golangci-lint** (v2 config, `standard` linter set),
 **tests with `-race`**, and a **license gate** inside `just check`, so every host and
 every machine runs it: `go-licenses report` lists the libraries, and the core script
@@ -42,5 +42,10 @@ this toolchain.
 
 - The `go` directive in `go.mod` and the mise pin move together — bump deliberately on new
   Go releases (Renovate proposes both).
+- `.golangci.yml` runs goimports and gci side by side: goimports adds missing imports and
+  removes unused ones, gci enforces the three import groups. gci reads the module path from
+  `go.mod`, so golangci-lint stops with an error when it starts outside of the Go module.
+  The recipes start in the project root; a project with `go.mod` only in a subfolder runs
+  golangci-lint there, for `just format` too.
 - Library projects: replace `main.go` with a package; the recipes are path-agnostic
   (`./...`).

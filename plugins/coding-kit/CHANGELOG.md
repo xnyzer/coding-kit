@@ -17,7 +17,8 @@ hier.
 
 ## 3.18.0 — unveröffentlicht
 
-Fuzzing für Rust-Projekte (F-104); lesbare Rezeptliste in `just --list` (F-118).
+Fuzzing für Rust-Projekte (F-104); geprüfte Importgruppen in Go-Projekten (F-119); lesbare
+Rezeptliste in `just --list` (F-118).
 
 ### Template
 
@@ -51,6 +52,20 @@ Fuzzing für Rust-Projekte (F-104); lesbare Rezeptliste in `just --list` (F-118)
 - **Hat ein Projekt schon ein Fuzz-Crate,** prüft `just check` es ab jetzt mit. Seine
   `fuzz/Cargo.lock` muss committet und aktuell sein, sonst ist das Gate rot
   (`cargo update --workspace --manifest-path fuzz/Cargo.toml`).
+- **Modul go, `.golangci.yml`:** schaltet den Formatierer gci ein, der die Importgruppen
+  prüft: Standardbibliothek, fremde, eigene Pakete. Bisher fiel ein eigener Import zwischen
+  den fremden nicht auf. goimports bleibt an, es ergänzt fehlende Importe. Den Modulpfad
+  liest gci aus der `go.mod`, in der Config gibt es nichts anzupassen. Liegt die `go.mod`
+  nur in einem Unterordner, muss golangci-lint dort starten, auch in `just format`: Im Root
+  bricht es mit der neuen Config ab, und mit ihm der Pre-Commit-Hook.
+- **Go-Projekte nach dem Abgleich:** `just check` ist rot, wenn Importe falsch gruppiert
+  sind, bis `just format` einmal lief. Es ändert nur Importzeilen und Leerzeilen, und das
+  Ergebnis besteht auch die alte Config. Deshalb das Umformatieren am besten als eigenen
+  Commit sichern, vor dem Commit des Abgleichs. Wer ihn aus `git blame` heraushalten will,
+  trägt den Hash des Umformatierungs-Commits in eine Datei `.git-blame-ignore-revs` im Root
+  ein: Die Blame-Ansicht von GitHub liest sie von selbst, lokal geht es mit
+  `git blame --ignore-revs-file .git-blame-ignore-revs <Datei>`. Die Datei nicht fest in die
+  Git-Config eintragen: `git blame` bricht sonst in jedem Checkout ohne sie ab.
 - **Core und alle Module, `just --list`:** zeigt je Rezept eine Zusammenfassung. Bisher
   stand bei einigen Rezepten nur der letzte Satzrest des Kommentars, weil just nur die
   letzte Zeile darüber anzeigt: überall bei `bump-tools`, in den Modulen bei

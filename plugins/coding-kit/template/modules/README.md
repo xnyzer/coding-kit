@@ -10,7 +10,7 @@ modules are handled by `/update-conventions`, not by `/choose-stack`.
 | `docs-only` | full (default) | none — core defaults |
 | `ts-node` | full | Node LTS + pnpm + TypeScript strict + Biome + vitest |
 | `python` | full | current Python + uv + ruff + pyright + pytest |
-| `go` | full | current Go + gofmt/goimports + golangci-lint + go-licenses |
+| `go` | full | current Go + gofmt/goimports/gci + golangci-lint + go-licenses |
 | `rust` | full | current Rust + Cargo + rustfmt + clippy + cargo-deny |
 | `swift-ios` | stub — documented, not implemented | — |
 | `java` | stub — documented, not implemented | — |

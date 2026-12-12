@@ -2,10 +2,10 @@
 id: F-119
 title: Importgruppen in Go-Projekten vom Gate prüfen lassen
 type: feature
-status: PLANNED
+status: DONE
 size: S
 created: 2026-12-12
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -61,25 +61,34 @@ Durchgang ändert nichts.
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein Projekt mit dem Modul go und einem eigenen Import in der Gruppe der
+- [x] AC-1 — Gegeben ein Projekt mit dem Modul go und einem eigenen Import in der Gruppe der
   fremden oder der Standardbibliothek, wenn `just check` läuft, dann ist es rot und nennt
   Datei und Zeile; nach `just format` ist es grün, und ein zweites `just format` ändert
   nichts. Negativfall: Richtig gruppierter Code, die Startdateien des Moduls und erzeugte
   Dateien sind kein Fund.
-- [ ] AC-2 — Gegeben Code, der mit der bisherigen Config grün ist, wenn `just format` mit der
+  — belegt: echte Läufe in gerenderten Projekten (Host github und git): eigener Import
+  zwischen den fremden und in der Standardbibliothek wird mit Datei und Zeile gemeldet,
+  `just format` behebt ihn, ein zweiter Lauf ändert nichts; Startdateien und erzeugte Datei
+  unberührt. Testgruppe `render`, per Sabotage bewiesen.
+- [x] AC-2 — Gegeben Code, der mit der bisherigen Config grün ist, wenn `just format` mit der
   neuen läuft, dann ändern sich nur Importzeilen und Leerzeilen, jeder Kommentar bleibt bei
   seinem Import, und das Ergebnis besteht auch die bisherige Config. Das gilt für einen
   Modulpfad mit Domain (GitHub) und für den bloßen Projektnamen (Azure, ohne Git-Host).
-- [ ] AC-3 — Gegeben ein Go-Projekt vor dem Abgleich auf 3.18.0, dann sagt der CHANGELOG unter
+  — belegt: dieselben Projekte, vorher grün: nur Importzeilen und Leerzeilen geändert,
+  drei Kommentare an ihrem Platz, der Commit allein besteht mit der alten Config.
+- [x] AC-3 — Gegeben ein Go-Projekt vor dem Abgleich auf 3.18.0, dann sagt der CHANGELOG unter
   `### Template`, dass `just check` rot sein kann, bis `just format` einmal lief, dass das
   Umformatieren ein eigener Commit vor der neuen Config sein soll und wie
   `.git-blame-ignore-revs` ihn aus `git blame` heraushält; `just version-rule --since
   origin/main` und `just check-all` sind grün.
+  — belegt: CHANGELOG 3.18.0 gelesen, `git blame` mit und ohne die Datei nachgestellt;
+  `just version-rule --since origin/main` und `just check-all` grün.
 
 **Randfälle:**
 
-- EC-1 — golangci-lint startet in einem Ordner ohne `go.mod` → es bricht mit einer Meldung
-  ab. Die Rezepte laufen im Ordner der `go.mod`; `MODULE.md` nennt die Bedingung.
+- EC-1 — golangci-lint startet außerhalb des Go-Moduls, etwa im Root, wenn die `go.mod` nur
+  in einem Unterordner liegt → es bricht mit einer Meldung ab, auch beim Formatieren. Die
+  Rezepte laufen im Root; `MODULE.md` und der CHANGELOG nennen die Bedingung.
 - EC-2 — Neuer, unsortierter Code mit Kommentaren an den Importen → goimports kann einen
   Kommentar an eine andere Importzeile schieben. Das tut es schon heute; gci ändert daran
   nichts.
@@ -127,3 +136,23 @@ Go-Projekten rot werden, ein `just format` behebt es.
 
 **Erkennung:** entfällt — gci steckt in golangci-lint, das Modul go hat es schon.
 **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-119 — fertig 2026-12-12
+
+**Umgesetzt:** Die `.golangci.yml` des Moduls go schaltet gci mit den Abschnitten
+`standard`, `default` und `localmodule` ein. `just check` meldet damit falsch gruppierte
+Importe, `just format` behebt sie. Das Fragment des Moduls, `MODULE.md`, `modules/README.md`
+und das justfile nennen gci. Der CHANGELOG 3.18.0 beschreibt, was nach dem Abgleich zu tun
+ist. Ein Test in der Gruppe `render` hält die Config fest.
+
+**Entscheidungen:** keine neuen.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:** Bei einem Modulnamen ohne Domain (Azure, ohne Git-Host) ließ die alte Config einen
+eigenen Import auch in der Gruppe der Standardbibliothek durchgehen. Das unabhängige Review
+fand drei Punkte, alle bestätigt und behoben: ein missverständlicher Satz im CHANGELOG, eine
+falsche Angabe, wo golangci-lint starten muss, und der fehlende Hinweis für Projekte mit der
+`go.mod` in einem Unterordner.
