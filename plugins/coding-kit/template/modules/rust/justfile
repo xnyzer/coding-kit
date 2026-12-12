@@ -1,12 +1,25 @@
 # {{PROJECT_NAME}} — standard recipes (rust module)
+#
+# `just --list` shows only the last comment line above a recipe, so that line is its
+# summary and the details stand before it.
+
+# The fuzzer behind `just fuzz`, fetched when it runs. Not in mise.toml, where every
+# machine would install it; mise.lock does not pin it, so the exact version stands here.
+cargo_fuzz := "cargo:cargo-fuzz@0.13.2"
 
 default:
     @just --list
 
-# Fetch dependencies (creates a missing Cargo.lock, never changes an existing one)
-# + install git hooks
+# Creates a missing Cargo.lock, never changes an existing one; the fuzz crate, if there
+# is one, has its own.
+# Fetch dependencies + install git hooks
 setup:
     if [ -f Cargo.lock ]; then cargo fetch --locked; else cargo fetch; fi
+    if [ -f fuzz/Cargo.toml ] && [ -f fuzz/Cargo.lock ]; then \
+      cargo fetch --locked --manifest-path fuzz/Cargo.toml; \
+    elif [ -f fuzz/Cargo.toml ]; then \
+      cargo fetch --manifest-path fuzz/Cargo.toml; \
+    fi
     lefthook install
 
 # Run the program locally
@@ -17,38 +30,112 @@ dev:
 test:
     cargo test --workspace --locked
 
-# Static analysis: Cargo.toml, clippy (lint levels in Cargo.toml) and rustdoc.
+# Each target gets random input until SECONDS are over. A crash, or an input that takes
+# longer than 10 seconds, ends the recipe with an error; the output names the input, as a
+# file and as Base64. Runs on the Rust of mise.toml and therefore without a sanitizer,
+# which needs nightly. The first run needs the network to fetch cargo-fuzz.
+# Fuzz every target in fuzz/, SECONDS each; says how to start when there is none
+[positional-arguments]
+fuzz seconds='20':
+    #!/bin/sh
+    set -eu
+    seconds=$1
+    case $seconds in
+      '' | *[!0-9]* | 0*)
+        echo "fuzz: SECONDS must be a whole number from 1, without leading zeros" >&2
+        exit 1 ;;
+    esac
+    if [ ! -f fuzz/Cargo.toml ]; then
+      echo "fuzz: there is no fuzz crate yet. Create it with its first target, then run just setup:" >&2
+      echo "  mise exec '{{cargo_fuzz}}' -- cargo fuzz init --fuzzing-workspace=true --target NAME" >&2
+      exit 1
+    fi
+    # cargo fuzz has no --locked: a stale fuzz/Cargo.lock stops here instead of changing.
+    cargo fetch --locked --manifest-path fuzz/Cargo.toml
+    targets=$(mise exec '{{cargo_fuzz}}' -- cargo fuzz list)
+    if [ -z "$targets" ]; then
+      echo "fuzz: fuzz/Cargo.toml names no target" >&2
+      exit 1
+    fi
+    started=$(mktemp)
+    trap 'rm -f "$started"' EXIT
+    for target in $targets; do
+      mkdir -p "fuzz/corpus/$target" "fuzz/artifacts/$target"
+      # New inputs go into the first folder (ignored by git); the seeds are only read.
+      set -- "fuzz/corpus/$target"
+      if [ -d "fuzz/seeds/$target" ]; then
+        set -- "$@" "fuzz/seeds/$target"
+      fi
+      failed=no
+      mise exec '{{cargo_fuzz}}' -- cargo fuzz run --sanitizer none "$target" "$@" -- \
+        -max_total_time="$seconds" -timeout=10 || failed=yes
+      # The fuzzer looks at the clock only every few seconds: an input that hangs fails
+      # the run, one that ends soon after the limit is only saved. Both count here.
+      found=$(find "fuzz/artifacts/$target" -type f -newer "$started")
+      for input in $found; do
+        # The fuzzer prints only short inputs as Base64, and a CI job keeps no files.
+        echo "fuzz: $input as Base64:" >&2
+        base64 < "$input" >&2
+      done
+      if [ "$failed" = yes ] || [ -n "$found" ]; then
+        exit 1
+      fi
+    done
+
+# The fuzz crate is a workspace of its own, so cargo fmt and clippy leave it out when they
+# check the project; its Cargo.toml is up to manifest-check. Without a fuzz crate, there
+# is nothing to do.
+# Format check and clippy for the fuzz crate (part of check); does not fuzz
+fuzz-check:
+    #!/bin/sh
+    set -eu
+    [ -f fuzz/Cargo.toml ] || exit 0
+    cargo fmt --check --manifest-path fuzz/Cargo.toml
+    CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets --locked \
+      --manifest-path fuzz/Cargo.toml
+
 # CARGO_BUILD_WARNINGS=deny turns every lint warning into an error, also from rustdoc and
 # from Cargo itself (such as an unused dependency, which -D warnings would let pass).
+# Static analysis: Cargo.toml, clippy (lint levels in Cargo.toml) and rustdoc
 lint:
     just manifest-check
     CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --locked
     CARGO_BUILD_WARNINGS=deny cargo doc --workspace --no-deps --locked
 
-# Warnings about Cargo.toml (part of lint). They are not lints, so CARGO_BUILD_WARNINGS
-# ignores them, but a typo such as [lint.clippy] for [lints.clippy] switches checks off.
-# cargo fetch reports them; it needs the network only for crates not downloaded yet.
+# These warnings are not lints, so CARGO_BUILD_WARNINGS ignores them, but a typo such as
+# [lint.clippy] for [lints.clippy] switches checks off, and one such as [[bins]] hides a
+# fuzz target. cargo fetch reports them; it needs the network only for crates not
+# downloaded yet.
+# Fail on warnings about Cargo.toml, also that of the fuzz crate (part of lint)
 manifest-check:
     #!/bin/sh
     set -eu
     messages=$(mktemp)
     trap 'rm -f "$messages"' EXIT
-    if ! cargo fetch --locked --color never 2> "$messages" || grep -q '^warning' "$messages"; then
-      cat "$messages" >&2
-      exit 1
+    set -- Cargo.toml
+    if [ -f fuzz/Cargo.toml ]; then
+      set -- "$@" fuzz/Cargo.toml
     fi
+    for manifest in "$@"; do
+      if ! cargo fetch --locked --color never --manifest-path "$manifest" 2> "$messages" ||
+        grep -q '^warning' "$messages"; then
+        cat "$messages" >&2
+        exit 1
+      fi
+    done
 
-# Auto-format (rustfmt): the packages of this project. --all would also format
-# libraries in folders outside of it.
+# Not --all, which would also format libraries in folders outside of the project.
+# Auto-format (rustfmt): the packages of this project and the fuzz crate
 format:
     cargo fmt
+    if [ -f fuzz/Cargo.toml ]; then cargo fmt --manifest-path fuzz/Cargo.toml; fi
 
 # Regenerate the tables in features/INDEX.md and align the H1 of the feature files
 features-index:
     sh scripts/features-index.sh write
 
-# Raise each tool in mise.lock to the newest version of its major; Renovate does the
-# same weekly where it runs and may execute mise.
+# Renovate does the same weekly where it runs and may execute mise.
+# Raise each tool in mise.lock to the newest version of its major
 bump-tools:
     mise lock --bump
 
@@ -58,6 +145,7 @@ check:
     sh scripts/workflow-lint.sh
     cargo fmt --check
     just lint
+    just fuzz-check
     just test
     just license-check
     cargo deny --workspace --locked check bans sources
@@ -66,19 +154,19 @@ check:
 build:
     cargo build --workspace --release --locked
 
-# Known vulnerabilities, yanked and unmaintained crates (RustSec database). Needs the
-# network, so it is not part of check.
+# Needs the network, so it is not part of check.
+# Find known vulnerabilities, yanked and unmaintained crates (RustSec database)
 audit:
     cargo deny --workspace --locked check advisories
 
-# License gate (part of check): every runtime dependency's license must be allowed in
-# license-policy.txt, for all targets and Cargo features. Dev, build and proc-macro
-# dependencies do not ship, so they are left out. cargo tree lists the project's own
-# packages (depth 0) and all packages in the same format; only lines that are in both
-# lists are left out, so a library in a folder outside the project is checked. If a
-# list fails or is empty, the gate fails. Each line of the full list ends with a mark; a
-# line without it comes from a line break in a license text and fails the gate, too. In
-# license texts, the old separator "/" means OR.
+# Checks all targets and Cargo features. Dev, build and proc-macro dependencies do not
+# ship, so they are left out. cargo tree lists the project's own packages (depth 0) and
+# all packages in the same format; only lines that are in both lists are left out, so a
+# library in a folder outside the project is checked. If a list fails or is empty, the
+# gate fails. Each line of the full list ends with a mark; a line without it comes from a
+# line break in a license text and fails the gate, too. In license texts, the old
+# separator "/" means OR.
+# License gate (part of check): license-policy.txt must allow every runtime dependency
 license-check:
     #!/bin/sh
     set -eu

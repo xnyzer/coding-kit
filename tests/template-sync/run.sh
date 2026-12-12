@@ -2,8 +2,8 @@
 # Tests for plugins/coding-kit/scripts/template-sync.sh against the bundled template and
 # the kit's global rules (plugins/coding-kit/global/), plus the session-start hook that
 # reads them and the template's own scripts/features-index.sh, scripts/license-check.sh,
-# scripts/privacy-lint.sh and scripts/workflow-lint.sh, the recipes license-check and
-# manifest-check of its rust module, the kit's scripts/release-notes.sh and
+# scripts/privacy-lint.sh and scripts/workflow-lint.sh, the recipes of its rust module for
+# the license gate, Cargo.toml and fuzzing, the kit's scripts/release-notes.sh and
 # scripts/publish-release.sh, and the kit's install.sh (run with bash, whatever the shell
 # of the pass), and plugins/coding-kit/scripts/repo-protection.sh with a fake gh.
 # Every case runs under dash and bash (the shells skills meet on Linux and macOS); the
@@ -33,7 +33,7 @@ set -u
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
-workflow-lint protection'
+workflow-lint protection fuzz'
 
 plan=no
 if [ "${1:-}" = --plan ]; then

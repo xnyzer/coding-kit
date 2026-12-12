@@ -2,7 +2,7 @@
 id: F-104
 title: Fuzzing für Rust-Projekte als Vorlage anbieten
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-12-05
 done:
@@ -363,23 +363,35 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein Projekt mit dem Modul rust und mindestens einem Fuzz-Ziel in
+- [x] AC-1 — Gegeben ein Projekt mit dem Modul rust und mindestens einem Fuzz-Ziel in
   `fuzz/`, wenn `just fuzz` läuft, dann fuzzt es jedes Ziel 20 Sekunden mit dem Rust aus
   `mise.toml`, ohne Nightly, und endet ohne Fund mit 0; `just fuzz 60` setzt die Zeit je
   Ziel. `mise.toml` und `mise.lock` bleiben unverändert. Negativfall: Ein Argument, das
   keine ganze Zahl ab 1 ist, wird mit einer Meldung abgelehnt und nie als Befehl
   ausgeführt.
-- [ ] AC-2 — Gegeben ein Parser, der bei einer bestimmten Eingabe abstürzt oder nicht
+  — belegt: Testgruppe `fuzz` (Aufrufe, Zeit, zehn ungültige Argumente); echte Läufe
+  unter macOS (ARM) und in Ubuntu 24.04 (x86-64) mit zwei gesunden Zielen bzw. einem, nur
+  stabiles Rust installiert; unter macOS `mise.toml`, `mise.lock` und beide `Cargo.lock`
+  per Prüfsumme unverändert.
+- [x] AC-2 — Gegeben ein Parser, der bei einer bestimmten Eingabe abstürzt oder nicht
   endet, wenn `just fuzz` diese Eingabe findet, dann endet es mit einem Fehler, und die
   Ausgabe nennt die gespeicherte Datei und die Eingabe als Base64, sodass ein Fund aus
   der CI lokal nachstellbar ist.
-- [ ] AC-3 — Gegeben ein Projekt ohne `fuzz/Cargo.toml`, wenn `just setup`, `just format`
+  — belegt: echte Läufe auf beiden Systemen mit eingebautem Absturz (Eingabe ab 300
+  Byte) und eingebauter Endlosschleife: Exit 1, Datei genannt, das Base64 der Ausgabe
+  ergibt byte-genau die gespeicherte Datei.
+- [x] AC-3 — Gegeben ein Projekt ohne `fuzz/Cargo.toml`, wenn `just setup`, `just format`
   oder `just check` läuft, dann verhalten sie sich wie bisher; `just fuzz` endet mit einem
   Fehler und nennt den Befehl, der das Fuzz-Crate anlegt.
-- [ ] AC-4 — Gegeben ein Fuzz-Crate, wenn `just check` läuft, dann prüft es auch dessen
+  — belegt: Testgruppe `fuzz` (nur die bisherigen Aufrufe); `just setup`,
+  `just format` und `just check` in einem gerenderten Projekt ohne `fuzz/` grün, `just fuzz`
+  nennt den Befehl, und der Befehl legt das Crate an.
+- [x] AC-4 — Gegeben ein Fuzz-Crate, wenn `just check` läuft, dann prüft es auch dessen
   Format und lässt clippy darüber laufen, nach `just setup` ohne Netz. Negativfall: Passt
   ein Fuzz-Ziel nicht mehr zum Parser, ist es nicht formatiert, oder meldet clippy eine
   Warnung, ist `just check` rot. `just format` formatiert das Fuzz-Crate mit.
+  — belegt: `just check` in einem gerenderten Projekt mit Fuzz-Crate bei gesperrtem
+  Netz grün; rot bei umbenannter Parser-Funktion, falschem Format und clippy-Warnung.
 - [ ] AC-5 — Gegeben das Katalog-Fragment `rust-fuzz` mit dem Signal
   `file:fuzz/Cargo.toml`, wenn `detect` ein Projekt mit dieser Datei prüft, dann meldet es
   das Fragment als `missing`, mit dem Fragment im Slot als `covered`; ein Projekt ohne die
@@ -393,12 +405,18 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
   wird, dann hat `ci.yml` einen Job `fuzz`, der `just fuzz` bei Push und Handstart
   ausführt, nicht bei Pull Requests; actionlint ist grün. Negativfall: Ein Projekt ohne
   das Fragment bekommt keinen Job.
-- [ ] AC-7 — Gegeben ein Rust-Projekt ohne Fuzzing, dann erfährt es davon: Das Fragment
+- [x] AC-7 — Gegeben ein Rust-Projekt ohne Fuzzing, dann erfährt es davon: Das Fragment
   des Moduls nennt `just fuzz` für Parser fremder Eingaben, `just --list` zeigt das Rezept,
   und `MODULE.md` nennt cargo-fuzz nicht mehr als Werkzeug, das Nightly braucht.
-- [ ] AC-8 — Gegeben die feste Version von cargo-fuzz im justfile des Moduls, wenn eine
+  — belegt: `just --list` zeigt `fuzz` mit Zusammenfassung; Diff von `MODULE.md` und
+  `CODING-STANDARDS.part.md`.
+- [x] AC-8 — Gegeben die feste Version von cargo-fuzz im justfile des Moduls, wenn eine
   neue erscheint, dann listet das Renovate des Kits sie wie die anderen Startwerte des
   Templates. Negativfall: Projekte bekommen dafür keinen eigenen Update-PR.
+  — belegt: Renovate über eine Kopie des Repos: mit 0.13.1 im justfile schlägt es
+  0.13.2 vor, Branch `renovate/template-cargo-fuzz-0.x`, nur nach Freigabe im Dashboard;
+  die Regel steht nur in der `renovate.json` des Kits. Das Dashboard zeigt sie nach dem
+  Push.
 - [ ] AC-9 — Gegeben die Versionsregel, dann stehen Version 3.18.0 und ein
   CHANGELOG-Abschnitt mit `### Template`, der auch EC-4 erklärt; `just version-rule
   --since origin/main` und `just check-all` sind grün.
@@ -544,3 +562,43 @@ selbst ausgibt. Verworfen: feste Nightly, alles ins Modul, Fuzz-Crate im Haupt-W
 **Neue Dependencies in Projekten mit Fuzzing:** cargo-fuzz (MIT OR Apache-2.0) als
 Werkzeug, libfuzzer-sys ((MIT OR Apache-2.0) AND NCSA) nur im Fuzz-Crate, nicht
 ausgeliefert. **Neue Endpunkte, Config:** keine.
+
+## Verlauf
+
+### F-104a — fertig 2026-12-12
+
+**Umgesetzt:** Das Modul rust hat die Rezepte `fuzz` und `fuzz-check`
+(`modules/rust/justfile`). `just fuzz` holt cargo-fuzz in fester Version über `mise exec`
+und lässt jedes Ziel 20 Sekunden oder die angegebene Zeit laufen, mit dem Rust des Projekts
+und ohne Speicherprüfung. Ein Fund beendet den Lauf mit einem Fehler, und die Eingabe steht
+als Datei und als Base64 in der Ausgabe. `just check` ruft `fuzz-check` auf (Format und
+clippy für das Fuzz-Crate); `setup`, `format` und `manifest-check` nehmen das Crate mit,
+ohne `fuzz/Cargo.toml` tun alle dasselbe wie vorher. `MODULE.md` und das Fragment des Moduls
+beschreiben es. Eine Regel in der `renovate.json` des Kits liest die Version aus dem
+justfile. Neue Testgruppe `fuzz` mit Stellvertretern für cargo, mise und lefthook. Version
+3.18.0, CHANGELOG mit dem Hinweis für Projekte mit eigenem Rezept `fuzz`.
+
+**Entscheidungen:**
+- Das Rezept gibt die Eingabe eines Funds selbst aus. Der Fuzzer zeigt nur kurze Eingaben
+  als Base64; bei einer mit 301 Byte fehlte sie, und die CI hebt keine Dateien auf.
+- Auch eine Eingabe, die nur langsam war, beendet den Lauf mit einem Fehler (EC-1). Der
+  Fuzzer sieht nur alle paar Sekunden auf die Uhr und lässt eine Eingabe von 12 Sekunden
+  durchgehen; er speichert sie aber, und daran erkennt das Rezept sie.
+- `fuzz/Cargo.lock` wird wie die andere Lock-Datei nie von einem Rezept geändert. Nach einer
+  Änderung an Version oder Abhängigkeiten ist `just check` rot, bis sie nachgezogen ist;
+  `MODULE.md` nennt den Befehl.
+- Die Renovate-Regel vergleicht nach `semver`: Nach den Regeln von Cargo wäre `0.13.2` ein
+  Bereich, der 0.13.3 schon einschließt.
+
+**Abweichung vom Plan:** `manifest-check` liest auch `fuzz/Cargo.toml`: Ein Tippfehler wie
+`[[bins]]` ließe sonst ein Ziel unbemerkt verschwinden. Im justfile des Moduls steht bei
+jedem Rezept die Zusammenfassung jetzt in der letzten Kommentarzeile, weil `just --list` nur
+diese zeigt.
+
+**Funde:** Das unabhängige Review fand vier Punkte, alle am Code oder im echten Lauf
+bestätigt und behoben: langsame Eingaben ohne Fehler, Satzreste in `just --list`, ein
+falscher Kommentar zu `fuzz-check` und `just setup`, das an einer übrig gebliebenen
+`fuzz/Cargo.lock` ohne Crate scheiterte. Die Satzreste gibt es auch im justfile des Core und
+der Module go, python und ts-node (`bump-tools`, `license-check`); das wird eine eigene
+Aufgabe. Der Lauf unter x86-64 lag vor diesen Korrekturen; sie ändern nur die Auswertung im
+Rezept, die die Tests unter dash und bash und der Lauf unter macOS belegen.

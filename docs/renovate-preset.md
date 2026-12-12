@@ -72,7 +72,10 @@ Projekt mit seinem eigenen Renovate, ob es eine neuere Version übernimmt. Das K
 diese Werte nur bewusst an, etwa wenn ein Modul überarbeitet und mit der neuen Version
 geprüft wird. Deshalb öffnet Renovate dafür keine PRs: Eine Regel in `renovate.json`
 führt die Updates im Dependency Dashboard unter „Pending Approval“, auf Branches mit dem
-Präfix `template-`. Die Liste zeigt jederzeit, welche Startwerte veraltet sind.
+Präfix `template-`. Die Liste zeigt jederzeit, welche Startwerte veraltet sind. Die Version
+von cargo-fuzz steht im justfile des Moduls rust, das kein Manager von Renovate liest; eine
+Regel (`customManagers`) in derselben `renovate.json` holt sie dazu. Im Preset steht sie
+nicht: Projekte bekommen die Version mit dem Template, ohne eigenen PR.
 
 So hebt das Kit einen Startwert an:
 

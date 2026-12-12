@@ -48,7 +48,7 @@ with its reasons. A `done` date never lies before `created`.
 
 Stand 2026-12-12.
 
-1. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Fuzzing für Rust-Projekte; spezifiziert und geplant; passt in den heutigen Vertrag für Fragmente.
+1. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Fuzzing für Rust-Projekte; F-104a (Rezepte und Gate) ist fertig, offen ist F-104b (Fragment mit CI-Job).
 2. **[F-117](F-117-release-pakete-fuer-rust.md)** — Release-Pakete für Rust, abgespalten aus [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md); der Weg ist in einem Projekt einmal vollständig gelaufen; entsteht gegen geschützte Tags und unveränderliche Releases ([F-114](F-114-rulesets-und-unveraenderliche-releases.md): erst Entwurf, dann Dateien, dann veröffentlichen).
 3. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 4. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
@@ -94,7 +94,7 @@ Stand 2026-12-12.
 | [F-086](F-086-sprach-matrix-konsequent-anwenden.md) | Sprach-Matrix in Template-Texten und Doku-Struktur anwenden | BACKLOG |  |
 | [F-087](F-087-sicherheitsluecken-lokal-pruefen.md) | Sicherheitslücken ohne Git-Host lokal prüfen | BACKLOG |  |
 | [F-090](F-090-ci-lauf-nach-dem-push-melden.md) | Nach jedem Push den CI-Lauf abwarten und das Ergebnis melden | BACKLOG |  |
-| [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing für Rust-Projekte als Vorlage anbieten | PLANNED |  |
+| [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md) | Fuzzing für Rust-Projekte als Vorlage anbieten | IN-PROGRESS |  |
 | [F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md) | Projekt anhand des Template-Vergleichs gezielt angleichen | BACKLOG |  |
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |

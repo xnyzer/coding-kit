@@ -26,6 +26,11 @@
   table of `.claude/convention-overrides.md`.
 - **Tests:** `cargo test --workspace` runs unit tests (`#[cfg(test)] mod tests` beside the
   code), integration tests (`tests/`) and doc examples.
+- **Fuzzing:** a parser that reads untrusted input (files, network) gets a fuzz target in
+  `fuzz/`: random input finds the panics nobody wrote a test for. `just fuzz` runs the
+  targets on the project's stable Rust; without a fuzz crate it names the command that
+  creates one. `just check` checks the format and the lints of the fuzz crate, but does not
+  fuzz.
 - **Supply chain:** `just check` runs the license gate (§8; also alone:
   `just license-check`) and `cargo deny check bans sources` (crates.io only, no wildcard
   versions, the project's banned crates). `just audit` checks the RustSec advisories; it

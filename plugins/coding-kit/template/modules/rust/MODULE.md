@@ -32,7 +32,7 @@ Crates that build C code may need more; their documentation says what.
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = features index + workflow lint + `cargo fmt --check` (the project's own packages only) + `lint` (`manifest-check` + clippy + rustdoc) + `cargo test` + license gate + `cargo deny check bans sources`, offline once `setup` ran; `license-check` runs the license gate alone (two `cargo tree` lists: the project's own packages, and all runtime dependencies for every target and Cargo feature; the own packages are left out → `scripts/license-check.sh`; a failed or empty list, or a line break in a license text, fails the gate; an exception names the crate); extra recipes: `manifest-check` (part of `lint`: fails on warnings that `cargo fetch` reports about `Cargo.toml`) and `audit` (RustSec advisories, needs the network); `features-index` regenerates the index table |
+| `justfile` | replaces core justfile; `check` = features index + workflow lint + `cargo fmt --check` (the project's own packages only) + `lint` (`manifest-check` + clippy + rustdoc) + `fuzz-check` + `cargo test` + license gate + `cargo deny check bans sources`, offline once `setup` ran; `license-check` runs the license gate alone (two `cargo tree` lists: the project's own packages, and all runtime dependencies for every target and Cargo feature; the own packages are left out → `scripts/license-check.sh`; a failed or empty list, or a line break in a license text, fails the gate; an exception names the crate); extra recipes: `manifest-check` (part of `lint`: fails on warnings that `cargo fetch` reports about `Cargo.toml` and, if there is one, `fuzz/Cargo.toml`), `fuzz` (cargo-fuzz on every target in `fuzz/`, 20 seconds each or `just fuzz SECONDS`; without a fuzz crate it names the command that creates one), `fuzz-check` (part of `check`: format and clippy of the fuzz crate, nothing without one) and `audit` (RustSec advisories, needs the network); `features-index` regenerates the index table |
 | `mise.part.toml` | rust (current stable major.minor with clippy + rustfmt: without `components`, mise uses the rustup profile of the machine, which may lack them) + cargo-deny (0.x, so pinned to its minor; the exact version is in `mise.lock`) |
 | `gitignore.part` | target/, coverage output |
 | `CODING-STANDARDS.part.md` | Rust toolchain rules for §13 (module fragment), including the build tools |
@@ -72,8 +72,8 @@ rules of this toolchain.
 
 ## Limits
 
-- **Windows:** not tested yet. The kit tests the license gate with Windows paths, but
-  not on Windows itself.
+- **Windows:** not tested yet, fuzzing included. The kit tests the license gate with
+  Windows paths, but not on Windows itself.
 - **Intel Macs:** cargo-deny publishes no binary for them, and mise installs it only as
   one, so `mise.lock` has no entry for `macos-x64` and `lock-check` reports a gap there.
   Without cargo-deny, `just check` and `just audit` stop at `cargo deny`. Install it
@@ -103,6 +103,17 @@ rules of this toolchain.
   shows the content. Every entry starts with `/`, so it matches only at the package root
   (`README.md` alone also packs `private/README.md`), and `/LICENSE*` takes the license
   files of every license kind.
+- **Fuzz crate:** `cargo fuzz init` creates it, the template ships none. It is a workspace
+  of its own, so a fuzz target never ends up in a release build, and the license gate,
+  `cargo deny` and `just audit` leave it out: nothing of it ships. Its `fuzz/Cargo.lock` is
+  committed and, like the other one, never changed by a recipe: after a change of the
+  dependencies or the version in `Cargo.toml`, `just check` fails until
+  `cargo update --workspace --manifest-path fuzz/Cargo.toml` ran.
+- **cargo-fuzz** stands with its exact version in the `justfile` (`cargo_fuzz`), not in
+  `mise.toml`: `mise exec` fetches it for `just fuzz` alone. A new version comes with the
+  template. `just fuzz` passes `--sanitizer none`, because the sanitizers of cargo-fuzz
+  need nightly. It finds panics, overflows, failed assertions and inputs that hang, but no
+  memory errors in `unsafe` code.
 - **Cargo features:** the license gate covers all features; clippy, rustdoc and the tests
   use the default features. A crate with features adds `--all-features` there, unless
   its features exclude each other.
@@ -114,5 +125,5 @@ rules of this toolchain.
     only on GitHub and can cost minutes in private repositories. Check the license of
     every third-party action first.
   - Tools: `cargo-nextest` (faster, but skips doc tests: keep `cargo test --doc`),
-    `cargo-insta` (snapshots), `proptest` (property tests), `cargo-fuzz` (fuzzing, needs
-    nightly) and `cargo-llvm-cov` (coverage).
+    `cargo-insta` (snapshots), `proptest` (property tests) and `cargo-llvm-cov`
+    (coverage).

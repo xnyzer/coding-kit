@@ -15,6 +15,42 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.18.0 — unveröffentlicht
+
+Fuzzing für Rust-Projekte (F-104).
+
+### Template
+
+- **Modul rust, `just fuzz` (neu):** füttert jedes Ziel in `fuzz/` mit zufälligen Eingaben,
+  20 Sekunden lang oder so lange, wie das Argument sagt (`just fuzz 300`). Ein Absturz oder
+  eine Eingabe, die länger als 10 Sekunden braucht, beendet das Rezept mit einem Fehler;
+  die Ausgabe nennt die Eingabe als Datei und als Base64, sodass ein Fund aus der CI lokal
+  nachstellbar ist. Es läuft mit dem Rust des Projekts, ohne Nightly, deshalb ohne
+  Speicherprüfung: Fehler in `unsafe`-Code findet es nicht. cargo-fuzz holt mise nur für
+  dieses Rezept, `mise.toml` und `mise.lock` bleiben, wie sie sind. Ohne Fuzz-Crate nennt
+  das Rezept den Befehl, der eines anlegt.
+- **Modul rust, `just check`:** prüft ein vorhandenes Fuzz-Crate mit — Format und clippy
+  (neues Rezept `fuzz-check`) und Warnungen zu `fuzz/Cargo.toml` (`manifest-check`). So
+  fällt auf, wenn eine Änderung am Parser ein Fuzz-Ziel bricht; gefuzzt wird dabei nicht.
+  `just setup` und `just format` nehmen das Crate mit. Projekte ohne `fuzz/Cargo.toml`
+  merken davon nichts.
+- **Hat ein Projekt schon ein eigenes Rezept `fuzz` oder `fuzz-check` oder eine Variable
+  `cargo_fuzz`,** steht sie nach dem Abgleich doppelt im justfile, ohne dass der Merge
+  einen Konflikt meldet, und just lehnt dann jedes Rezept ab, auch `just check`. Vor dem
+  Übernehmen eine der beiden Fassungen streichen. Soll die eigene bleiben, etwa mit Nightly
+  und Speicherprüfung, die des Templates streichen und das justfile mit dem Grund in
+  `.claude/convention-overrides.md` eintragen.
+- **Hat ein Projekt schon ein Fuzz-Crate,** prüft `just check` es ab jetzt mit. Seine
+  `fuzz/Cargo.lock` muss committet und aktuell sein, sonst ist das Gate rot
+  (`cargo update --workspace --manifest-path fuzz/Cargo.toml`).
+- **Modul rust, `just --list`:** zeigt je Rezept eine Zusammenfassung. Bisher stand bei
+  `lint`, `audit`, `license-check`, `manifest-check`, `bump-tools` und `format` nur der
+  letzte Satzrest des Kommentars, weil just nur die letzte Zeile darüber anzeigt. Es
+  ändern sich nur Kommentare.
+- **Fragment des Moduls rust und `MODULE.md`:** Ein Parser für fremde Eingaben bekommt ein
+  Fuzz-Ziel. cargo-fuzz steht nicht mehr unter den optionalen Werkzeugen, die Nightly
+  brauchen.
+
 ## 3.17.1 — 2026-12-12
 
 Korrektur für `repo-protection.sh` unter gawk (F-116).

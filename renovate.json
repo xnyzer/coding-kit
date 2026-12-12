@@ -3,6 +3,7 @@
   "description": [
     "Renovate config for the coding-kit repo itself — dogfoods the shareable preset from default.json.",
     "Versions under plugins/coding-kit/template/ are start values for new projects: Renovate lists their updates on the Dependency Dashboard for approval, on their own branch prefix, instead of opening PRs.",
+    "cargo-fuzz of the rust module stands in its justfile, which no manager reads: a regex manager does. It is here and not in the preset, so projects get no PR for a version that comes with the template.",
     "The CI parts of modules (ci.part.yml) and standards fragments (<name>.ci.yml) pin actions like the core workflows, but lie outside .github/workflows; the github-actions manager reads them too (patterns add to its defaults)."
   ],
   "extends": ["github>xnyzer/coding-kit"],
@@ -12,6 +13,17 @@
       "/^plugins/coding-kit/template/modules/standards/[^/]+\\.ci\\.ya?ml$/"
     ]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "cargo-fuzz, fetched by just fuzz (justfile of the rust module)",
+      "managerFilePatterns": ["/^plugins/coding-kit/template/modules/rust/justfile$/"],
+      "matchStrings": ["\"cargo:cargo-fuzz@(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "cargo-fuzz",
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "description": "Template start values: raised deliberately, PR only after approval on the dashboard",
