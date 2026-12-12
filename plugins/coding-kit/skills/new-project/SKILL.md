@@ -94,9 +94,13 @@ Bereits Bekanntes (aus Argument/Verlauf) nicht erneut abfragen.
 Kompakt: alle geklärten Werte + die Ausführungsschritte aus Schritt 4 (inkl. der exakten
 Zeile zum Anlegen — `gh repo create` bzw. `git init`, auf `azure` die Web-Schritte und
 `git init` mit `origin`) und die Host-Schritte, die der gewählte Host nicht kann, als
-übersprungen. Hat das `MODULE.md` des gewählten Moduls einen Abschnitt
-`## Prerequisites`, gehört er auch in den Plan (Regeln: `/choose-stack`
-§ Voraussetzungen der Toolchain). **Explizit bestätigen lassen** („Ausführen? j/N"). Im
+übersprungen. Auf `github` nennt der Plan den **Repo-Schutz** (§ 4a) mit einem Satz zur
+Wirkung — niemand kann den Standard-Branch löschen oder per Force-Push überschreiben und
+keinen Tag `v*` verschieben oder löschen; ein veröffentlichtes Release lässt sich nicht
+austauschen — und dass GitHub ihn privaten Repos nur mit bezahltem Plan gibt, sonst kommt
+er mit `/coding-kit:go-public`. Er ist vorgewählt; der Nutzer kann ihn hier abwählen.
+Hat das `MODULE.md` des gewählten Moduls einen Abschnitt `## Prerequisites`, gehört er
+auch in den Plan (Regeln: `/choose-stack` § Voraussetzungen der Toolchain). **Explizit bestätigen lassen** („Ausführen? j/N"). Im
 **Trockenlauf** hier enden: zusätzlich die Ziel-Dateiliste zeigen — die Zeilen von
 `render --seeds` (§ 4b) mit Antworten in einem Temp-Verzeichnis —, sonst nichts
 ausführen.
@@ -125,6 +129,22 @@ Das Repo entsteht **leer**; die Dateien schreibt erst 4b. **Kein separates `git 
 der Klon des leeren Repos übernimmt den Default-Branch des Remotes; `git branch
 --show-current` muss `main` zeigen (die CI-Vorlage triggert auf `main`), sonst vor dem
 ersten Commit `git symbolic-ref HEAD refs/heads/main`.
+
+**Repo-Schutz** (nicht abgewählt, Schritt 3): gleich nach dem Anlegen, damit der Render
+in 4b weiß, ob der Block `repo-protection` in die `CONTRIBUTING.md` gehört.
+`sh <schutz> apply <projekt>` — `<schutz>` ist
+`${CLAUDE_PLUGIN_ROOT}/scripts/repo-protection.sh`, in Shell-Befehlen der aufgelöste Pfad.
+Die Rulesets lassen sich am leeren Repo anlegen; der erste Push legt `main` an, und
+das bleibt erlaubt. Danach:
+
+- Exit 0 (`protection active`) → `repo-protection` kommt in `OPTIONAL` (4b, Schritt 1).
+- Zeile `protection unavailable` (ein privates Repo ohne bezahlten Plan) → übersprungen,
+  nichts in `OPTIONAL`; der Abschlussbericht nennt `/coding-kit:go-public`.
+- Sonst — ein Fehler von `gh`, oder das Zurücklesen ergibt nicht `active` — die Ausgabe
+  zeigen, als übersprungen melden, nichts in `OPTIONAL`; der nächste
+  `/coding-kit:update-conventions` fragt wieder. Das Anlegen läuft weiter.
+
+Abgewählt → nichts einrichten; die Ablehnung kommt in 4b, Schritt 3, in die Registry.
 
 **Host `git`** — lokal anlegen, ohne Remote und ohne `gh`:
 
@@ -199,7 +219,8 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
 1. **Antworten schreiben:** `.claude/template-answers` nach MANIFEST § Answers mit den
    Werten aus Schritt 2 — `PROJECT_NAME`, `PROJECT_DESCRIPTION`, `OWNER` (nur auf
    `github`), `YEAR`, `GROUP_ID` (nur mit Graphiti), die fünf `LANG_*`, `LICENSE_SPDX`,
-   `MODULE`, `VISIBILITY`, `HOST`, `OPTIONAL` (`graphiti`, wenn gewählt) und
+   `MODULE`, `VISIBILITY`, `HOST`, `OPTIONAL` (`graphiti`, wenn gewählt;
+   `repo-protection`, wenn 4a den Schutz aktiv eingerichtet hat) und
    `FRAGMENTS` (schon bekannte Eigenschafts-Fragmente; die Lizenz- und Host-Blöcke
    leitet der Renderer selbst ab).
 2. **Rendern:** `sh <skript> render --seeds <template> <projekt>/.claude/template-answers
@@ -228,6 +249,9 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
      MIT `The <Projektname> contributors` einsetzen, ohne Jahr und ohne Personennamen.
      Bei Apache-2.0, `MIT OR Apache-2.0` und „TBD" bleibt alles, wie der Renderer es
      angelegt hat.
+   - **Repo-Schutz abgewählt** (Schritt 3): eine Zeile `setting:repo-protection` mit dem
+     Grund des Nutzers in die Rules-Tabelle der `.claude/convention-overrides.md` — so
+     fragt `/coding-kit:update-conventions` nicht danach.
    - **Begleithandlungen:** Verlangt ein Fragment eine Handlung beim Einbau
      (`/choose-stack` § Begleithandlungen), gehört sie in denselben Schritt — hier ist
      sie am billigsten, weil sie greift, bevor der Stack das erste Mal läuft.
@@ -325,9 +349,11 @@ melden, mit dem Text der Episode zum Nachtragen.
 Kurz zusammenfassen: Repo-URL (bei `git` der Ordner), Host, Modul, Lizenz,
 Template-Version, Verifikationsstatus, die übersprungenen Host-Schritte (bei `git`: Repo
 anlegen, Settings, Topics, Push; bei `azure`: Repo anlegen — im Web —, Beschreibung und
-Topics, Repo-Einstellungen, Sichtbarkeit — immer privat), was aufgeschoben wurde
-(TBD-Lizenz? Anforderungen später? Blocklist?) — und der Hinweis, dass es
-jetzt mit `/add-feature` → `/prep-step` → `/step-done` weitergeht.
+Topics, Repo-Einstellungen, Sichtbarkeit — immer privat), auf `github` der Repo-Schutz
+(eingerichtet, abgewählt oder übersprungen mit Grund — bei einem privaten Repo ohne
+bezahlten Plan mit dem Hinweis, dass er mit `/coding-kit:go-public` kommt), was
+aufgeschoben wurde (TBD-Lizenz? Anforderungen später? Blocklist?) — und der Hinweis, dass
+es jetzt mit `/add-feature` → `/prep-step` → `/step-done` weitergeht.
 
 Auf `azure` zusätzlich, was nur im Web oder in der Organisation geht:
 

@@ -38,19 +38,32 @@ Schutz für GitHub-Repos: Rulesets und unveränderliche Releases (F-114).
   `public` von go-public gilt die Frage dem Schutz nach dem Übergang. `status` meldet
   nur; `revise` bietet eine Ablehnung zum Austragen an, wenn der Schutz inzwischen aktiv
   ist.
+- **`/coding-kit:new-project`:** Auf GitHub richtet der Skill den Repo-Schutz gleich nach
+  dem Anlegen des Repos ein (§ 4a), damit der Render weiß, ob der Block
+  `repo-protection` in die `CONTRIBUTING.md` gehört — er kommt nur in `OPTIONAL`, wenn
+  das Zurücklesen `active` ergibt. Der Plan nennt den Schutz und lässt ihn abwählen;
+  abgewählt wird er die Rules-Zeile `setting:repo-protection`. Bei einem privaten Repo
+  ohne bezahlten Plan bleibt er übersprungen, und der Abschlussbericht verweist auf
+  go-public.
+- **`/coding-kit:go-public`:** Der Nachzug fragt über die Prämisse `public` nach dem
+  Repo-Schutz und nimmt den Abschnitt dazu in den Nachzug-Commit; eingerichtet wird er
+  nach dem Übergang (in Fall C nach dem Nachzug-Commit), der Abschluss-Check prüft ihn.
+  Die Anleitung zum Umschreiben der Historie nennt für ein geschütztes Repo den
+  Notfallweg: Secret rotieren, beide Rulesets kurz abschalten, und dass Tags
+  unveränderlicher Releases dem Umschreiben nicht folgen.
 
 ### Template
 
 - **`CONTRIBUTING.md`:** neuer optionaler Block `repo-protection` — ein Abschnitt
-  „Repository protection“ mit dem Notfallweg (Secret rotieren, ein Ruleset kurz
-  abschalten, die eine Handlung, wieder einschalten) und ein Satz beim Umschreiben der
+  „Repository protection“ mit dem Notfallweg (Secret rotieren, die blockierenden Rulesets
+  kurz abschalten, die Handlung, wieder einschalten) und ein Satz beim Umschreiben der
   Historie, der auf ihn verweist. Er steht nur da, wenn `OPTIONAL` `repo-protection`
   enthält; `/coding-kit:update-conventions` (oben) bietet ihn an, sobald der Schutz
   eingerichtet ist. Ohne den Block ändert sich an der Datei nichts.
 - **`.claude/convention-overrides.md`** (Zone `overrides-head`): erklärt die Rules-Zeile
   `setting:repo-protection`.
-- **`HOW-TO-CODE-WITH-CLAUDE.md`:** Die Beschreibung von `/update-conventions` nennt die
-  Prüfung des Repo-Schutzes.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`:** Die Beschreibungen von `/update-conventions` und
+  `/go-public` nennen den Repo-Schutz.
 - **MANIFEST:** § Hosts beschreibt den Repo-Schutz, § Markers und § Answers den Block
   `repo-protection`, § Deviation registry die Rules-Zeile `setting:repo-protection`.
 

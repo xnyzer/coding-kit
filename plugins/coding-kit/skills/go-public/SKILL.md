@@ -65,7 +65,7 @@ Sonst `gh repo view --json visibility` auswerten (Fehler = kein Repo/Remote):
 - **Fall C — Repo ist schon public:** kein Übergang nötig — aber **Preflight
   trotzdem vollständig ausführen** (nachträgliche Funde sind hier am kritischsten:
   sie sind bereits öffentlich → sofort melden und Optionen nennen), danach nur
-  Nachzug-Check und Abschluss-Check.
+  Nachzug-Check, der Repo-Schutz aus § 4 und Abschluss-Check.
 
 Erkannten Fall mit Begründung nennen und vom Nutzer bestätigen lassen, bevor
 irgendetwas läuft.
@@ -121,7 +121,19 @@ geprüft werden (Werkzeug fehlt, Kommando schlägt fehl), gilt es als **rot**.
   konkreten Schritte dokumentieren (`git filter-repo`-Aufruf für die betroffenen
   Pfade/Muster, anschließender Force-Push, Auswirkungen auf Clones) — **nie
   selbst ausführen**; das ist eine destruktive, bewusste Nutzeraktion. Danach
-  Preflight neu laufen lassen.
+  Preflight neu laufen lassen. Hat das Repo schon den Repo-Schutz (Fall C, oder ein
+  privates Repo mit bezahltem Plan — `sh <schutz> check <projekt>`; `<schutz>` ist
+  `${CLAUDE_PLUGIN_ROOT}/scripts/repo-protection.sh`, in Shell-Befehlen der aufgelöste
+  Pfad), gehört der Notfallweg aus dem Abschnitt „Repository protection“ der
+  `CONTRIBUTING.md` in die Anleitung: ein Secret zuerst rotieren; beide Rulesets
+  abschalten — das Umschreiben verschiebt auch die Tags umgeschriebener Commits —,
+  umschreiben, pushen, die Rulesets sofort wieder einschalten und mit `check` prüfen.
+  Tags unveränderlicher Releases folgen dem Umschreiben nicht, und jeder von ihnen hält
+  die alte Historie erreichbar, wenn sein Commit den betroffenen enthält — auch wenn der
+  Fund im Release-Stand schon fehlt oder nur in den Commit-Metadaten steht. Diese
+  Releases nennt die Anleitung (`git tag --contains <commit>`, davon die mit Release):
+  Jedes muss samt Tag gelöscht werden (der Name ist danach verbraucht), und eine neue
+  Patch-Version ersetzt sie.
 - **Begründete Einstufung als unkritisch:** Der Nutzer kann einen Befund als
   False Positive einstufen (z. B. dokumentierter Beispiel-Token) — Entscheidung
   **mit Begründung** im Lauf protokollieren. Das Gate bleibt für alles
@@ -142,6 +154,13 @@ Platzhalter (inkl. CODEQL_LANGUAGES) setzt der Renderer. Der Lauf setzt auch den
 Basis-Snapshot der neuen public-only-Dateien. Die Prämisse gilt nur für diesen Lauf:
 `VISIBILITY=public` in `.claude/template-answers` setzen (gehört in denselben
 Nachzug-Commit), sonst rendert der nächste Abgleich wieder privat.
+
+Mit der Prämisse fragt der Abgleich auch nach dem **Repo-Schutz** — zwei Rulesets ohne
+Ausnahmen und unveränderliche Releases (update-conventions A2 Schritt 2, Prämisse
+`public`; Default ja). Ja nimmt den Block `repo-protection` in `OPTIONAL` und damit den
+Abschnitt „Repository protection“ in die `CONTRIBUTING.md` des Nachzug-Commits — so geht
+das Repo vollständig online. Eingerichtet wird der Schutz erst in § 4: Rulesets gibt
+GitHub einem privaten Repo ohne bezahlten Plan nicht.
 
 Danach: `just check` muss grün sein; Secrets- und Privacy-Scan über die neu
 entstandenen Dateien (Preflight-Maßstab). Dann **Commit nach Freigabe**
@@ -174,6 +193,16 @@ Direkt danach **Repo-Settings** setzen/prüfen (wie `/coding-kit:new-project`
 Issues an, Wiki/Projects aus, Squash-Merge + delete-branch-on-merge,
 Push-Protection/Secret-Scanning via `gh api` mit Feature-Detection.
 
+**Repo-Schutz** — wenn `OPTIONAL` den Block `repo-protection` enthält, in Fall A und B
+direkt nach dem Übergang, in Fall C nach dem Nachzug-Commit:
+`sh <schutz> apply <projekt>` (`<schutz>` wie in § 2). Zeilen `other` (Rulesets, die
+nicht vom Kit sind) nur nennen. Endet es mit `protection active` (Exit 0), einmal sagen,
+dass Releases von vorher änderbar bleiben — GitHub schützt nur künftige. Sonst die
+Ausgabe zeigen und melden: Der Abschnitt steht dann schon in der `CONTRIBUTING.md`, der
+Schutz aber fehlt; der nächste `/coding-kit:update-conventions` bietet an, ihn
+wiederherzustellen oder den Block zu entfernen. Der Übergang selbst wird dadurch nicht
+zurückgenommen.
+
 Der Übergang stellt **keine Sprachen um**: der Languages-Block der
 Projekt-CLAUDE.md bleibt exakt wie er ist. Wünscht der Nutzer anlässlich des
 Public-Gehens eine andere Sprachaufteilung, ist das ein separater, bewusster
@@ -189,6 +218,9 @@ Schritt (Languages-Block editieren; prospektive Semantik wie bei
   `VISIBILITY=public` in `.claude/template-answers`.
 - **Settings:** Sichtbarkeit tatsächlich public, Topics/Beschreibung gesetzt,
   Push-Protection aktiv (soweit vom Plan unterstützt).
+- **Repo-Schutz:** Enthält `OPTIONAL` den Block `repo-protection`, zeigt
+  `sh <schutz> check <projekt>` `protection active`; sonst melden (§ 4). Ohne den Block
+  nennt die Zusammenfassung, dass das Projekt den Schutz abgelehnt oder aufgeschoben hat.
 - **Checks:** `just check` grün.
 - Ergebnis als kurze Zusammenfassung ausgeben (Fall, Gates, Befund-Entscheidungen,
   Commits, Settings). Graphiti mit der group_id des Projekts (nur mit Graphiti-Block):

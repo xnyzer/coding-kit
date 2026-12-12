@@ -55,7 +55,7 @@ it must not contain a tab or `{{`.
 | `MODULE` | the stack module (`docs-only` without a stack) — required |
 | `VISIBILITY` | `public` or `private`; decides the public-only targets — required. Always `private` on `azure`: Azure DevOps has no public projects, and the render refuses `public` there |
 | `HOST` | the project's git host, a name from § Hosts; decides the host targets (§ Policies) and the host blocks. Projects from before it lack the key and render as `github`; `template-sync.sh host` suggests a value from the remote |
-| `OPTIONAL` | the `template:optional` blocks the project keeps by choice, comma-separated (e.g. `graphiti`; `repo-protection` while the repository protection of § Hosts is set up); missing or empty = none; the license blocks are derived, never listed |
+| `OPTIONAL` | the `template:optional` blocks the project keeps by choice, comma-separated (e.g. `graphiti`; `repo-protection` for the repository protection of § Hosts, with its exception for `/go-public`); missing or empty = none; the license blocks are derived, never listed |
 | `FRAGMENTS` | standards fragments beyond the module's own and its declared ones (characteristic fragments the project chose, fragments from a detection proposal, the language fragment of a tool language), comma-separated, in slot order |
 
 Derived, never stored: `PROJECT_NAME_SNAKE` (from `PROJECT_NAME`), `GO_MODULE` (from
@@ -112,9 +112,13 @@ pipeline) the skill's report names as the user's step, with its clicks.
 (tags `v*`: no deletion, no update; creating stays allowed), both without bypass, and
 immutable releases. When GitHub refuses to read the rulesets — a private repository on
 GitHub Free —, the package is unavailable until the repository is public or on a paid
-plan. `/update-conventions` offers it to projects on `github`. While it is set up, the
-block `repo-protection` (§ Answers, `OPTIONAL`) describes it in `CONTRIBUTING.md`, with
-the emergency path.
+plan. `/new-project` sets it up right after creating the repository, `/go-public` after
+the transition, and `/update-conventions` offers it to existing projects on `github`.
+The block `repo-protection` (§ Answers, `OPTIONAL`) describes it in `CONTRIBUTING.md`,
+with the emergency path, while it is set up — with one deliberate exception:
+`/go-public` adds the block in its catch-up before the transition, so the repository goes
+public complete, and sets the protection up right after it. If that fails, the next
+`/update-conventions` offers to restore the protection or to drop the block.
 
 ## Markers
 

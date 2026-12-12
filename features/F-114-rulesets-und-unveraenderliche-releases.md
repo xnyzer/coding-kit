@@ -2,10 +2,10 @@
 id: F-114
 title: Rulesets und unveränderliche Releases für GitHub-Repos einrichten
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-11
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -104,19 +104,28 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   fremde Rulesets unberührt, `unavailable` ohne Schreiben, zweiter Lauf ohne Schreiben,
   Abbruch und Fortsetzen, `enforced`, Endstand nicht aktiv → Exit 1), per Sabotage
   bewiesen; die echten Abfragen belegt AC-7.
-- [ ] AC-3 — Gegeben ein neues Projekt auf `github`, wenn new-project das Repo angelegt
+- [x] AC-3 — Gegeben ein neues Projekt auf `github`, wenn new-project das Repo angelegt
   hat, dann richtet es den Schutz direkt danach ein, sofern er verfügbar ist und der Plan
   ihn nicht abwählt, und nimmt `repo-protection` nur bei Summe `active` in `OPTIONAL`.
   Negativfall: nicht verfügbar → übersprungen, der Abschlussbericht nennt go-public;
   im Plan abgewählt → Rules-Zeile `setting:repo-protection` mit Grund, kein Block;
-  `azure` und `git` → übersprungen wie die anderen Repo-Settings.
-- [ ] AC-4 — Gegeben go-public (Fall A oder B), wenn der Nachzug läuft, dann fragt der
+  `azure` und `git` → übersprungen wie die anderen Repo-Settings. — belegt: new-project
+  Schritt 3 (Plan nennt den Schutz, abwählbar), § 4a (`apply` direkt nach dem Anlegen;
+  `OPTIONAL` nur bei `protection active`; `unavailable` und Fehler übersprungen), § 4b
+  (abgewählt → Rules-Zeile), Abschlussbericht; Azure und Git ausgenommen (Absatz unter
+  Host `github`). Nicht mit `claude --plugin-dir` durchgespielt, weil der Skill nach
+  außen wirkt; Prüfung am Text laut Tests.
+- [x] AC-4 — Gegeben go-public (Fall A oder B), wenn der Nachzug läuft, dann fragt der
   Abgleich mit der Prämisse `public` nach dem Schutz (Default ja); bei Ja steht
   `repo-protection` im Nachzug-Commit, nach dem Übergang richtet go-public den Schutz
   ein und liest zurück, der Abschluss-Check prüft ihn. Negativfall: Scheitert das
   Einrichten, meldet go-public das; der nächste Abgleich bietet Wiederherstellen oder
   Entfernen des Blocks an. Die Anleitung zum Umschreiben der Historie nennt den
-  Notfallweg.
+  Notfallweg. — belegt: go-public § 1 (Fall C), § 2 (Anleitung mit Notfallweg und den
+  Tags unveränderlicher Releases), § 3 (Frage über die Prämisse `public`, Block im
+  Nachzug-Commit), § 4 (`apply` nach dem Übergang, in Fall C nach dem Nachzug-Commit,
+  Fehlerfall gemeldet), § 5 (Abschluss-Check); die Prämisse in update-conventions aus
+  F-114c. Nicht durchgespielt (wirkt nach außen); Prüfung am Text.
 - [x] AC-5 — Gegeben ein Bestandsprojekt auf `github` mit angemeldetem `gh`, wenn
   update-conventions die Antworten prüft (A2 Schritt 2), dann gilt: verfügbar, fehlt,
   kein Block, keine Ablehnung → Frage mit Ja / dauerhaft nein / diesmal nicht (Default);
@@ -156,9 +165,11 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   Nutzers (Anlegen gelang, Verschieben und Löschen mit GH013 abgelehnt, kein Lauf),
   Aufräumen über den Notfallweg endete mit `protection active`; Notfallweg in
   `CONTRIBUTING.md` und `CLAUDE.md`.
-- [ ] AC-8 — Gegeben die Versionsregel, dann steht die Arbeit unter 3.17.0
+- [x] AC-8 — Gegeben die Versionsregel, dann steht die Arbeit unter 3.17.0
   („— unveröffentlicht“) mit `### Template`, `just version-rule --since origin/main` und
-  `just check` sind grün.
+  `just check` sind grün. — belegt: Abschnitt 3.17.0 „— unveröffentlicht“ mit
+  `### Template` im CHANGELOG, `plugin.json` 3.17.0;
+  `just version-rule --since origin/main` OK; `just check` grün (8925 Prüfungen).
 
 **Randfälle:**
 
@@ -436,3 +447,36 @@ Fall B und private Repos mit Pro herausfielen; eine Ablehnung bei aktivem Schutz
 in Schritt 2 übergangen und in Schritt 10 zu spät behandelt; der Notfallweg sprach von
 einem Ruleset, obwohl ein Umschreiben beide braucht (mitbehoben in `CONTRIBUTING.md` und
 `CLAUDE.md` des Kits). Keine neuen Aufgaben.
+
+### F-114d — fertig 2026-12-12
+
+**Umgesetzt:** new-project nennt den Repo-Schutz im Plan, vorgewählt und abwählbar. Auf
+GitHub richtet es ihn in § 4a direkt nach dem Anlegen mit `repo-protection.sh apply` ein.
+`repo-protection` kommt nur bei `protection active` in `OPTIONAL`, sodass der Render in
+§ 4b den Abschnitt nur dann schreibt. Abgewählt wird der Schutz zur Rules-Zeile
+`setting:repo-protection`, und der Abschlussbericht nennt den Stand. go-public fragt im
+Nachzug über die Prämisse `public` nach dem Schutz und nimmt den Abschnitt in den
+Nachzug-Commit. Es richtet den Schutz nach dem Übergang ein (in Fall C nach dem
+Nachzug-Commit) und prüft ihn im Abschluss-Check. Die Anleitung zum Umschreiben der
+Historie nennt den Notfallweg und die Releases, deren Tags die alte Historie halten.
+MANIFEST § Hosts nennt alle drei Skills und die Ausnahme von go-public; README,
+Template-`HOW-TO-CODE-WITH-CLAUDE.md` und CHANGELOG 3.17.0 ziehen nach.
+
+**Entscheidungen:**
+- Der Schutz steht im Plan von new-project statt als eigene Frage in Schritt 2: Er ist
+  vorgewählt, und wer ihn nicht will, wählt ihn bei der Plan-Bestätigung ab.
+- Ein gescheitertes Einrichten bricht weder new-project ab noch nimmt es den Übergang in
+  go-public zurück. Der Schritt wird gemeldet, und der nächste Abgleich nimmt ihn wieder
+  auf.
+
+**Abweichung vom Plan:** keine. README und HOW-TO hatte F-114c schon teilweise
+angepasst; hier kamen new-project und go-public dazu.
+
+**Funde:** Aus F-114c fehlte in der README-Liste „teils“ der Repo-Schutz bei
+update-conventions, und der CHANGELOG-Punkt zur Template-`CONTRIBUTING.md` sprach noch
+von einem Ruleset; beides nachgezogen. Das unabhängige Review fand vier Befunde, alle
+behoben: Die Anleitung zum Umschreiben nannte nur Releases, die den Fund selbst
+enthalten, nicht alle unveränderlichen, deren Tags die alte Historie halten; § 4 von
+go-public sagte nach dem Einrichten nichts zu älteren Releases und fremden Rulesets; § 1
+schloss für Fall C den Repo-Schutz aus; das MANIFEST verschwieg die Ausnahme von
+go-public beim Block. Keine neuen Aufgaben.
