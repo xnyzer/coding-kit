@@ -2,8 +2,8 @@
 id: F-119
 title: Importgruppen in Go-Projekten vom Gate prüfen lassen
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: S
 created: 2026-12-12
 done:
 depends-on:
@@ -35,13 +35,6 @@ Importe meldet und `just format` sie behebt, damit die Regel ohne Reviewer gilt.
 **Abhängigkeiten:** keine. Nah an F-118 (ändert dieselben Kommentare im justfile), F-085
 (Gates in Bestandscodebasen) und F-076 (Go-Code in einem Unterordner).
 
-**Noch zu analysieren:**
-- Ohne `go.mod` im Startordner bricht golangci-lint mit `localmodule` ab. Vorschlag: eine
-  Zeile in `MODULE.md`.
-- Umformatieren und `git blame`. Vorschlag: nur ein Hinweis auf `.git-blame-ignore-revs` im
-  CHANGELOG. `blame.ignoreRevsFile` nicht empfehlen: `git blame` bricht dann in jedem
-  Checkout ohne diese Datei ab.
-
 **Material aus dem Vorschlag:** die Config, im Projekt im Einsatz.
 
 ```yaml
@@ -63,3 +56,74 @@ Ergebnis besteht auch unter der alten Config. Erzeugte Dateien werden übersprun
 Nachgestellt am 2026-12-12 mit golangci-lint 2.16.0 und der Config des Templates: Der
 falsche Import bleibt heute unbemerkt. Mit gci wird er gemeldet und behoben, und ein zweiter
 Durchgang ändert nichts.
+
+## Spezifikation
+
+**Abnahmekriterien:**
+
+- [ ] AC-1 — Gegeben ein Projekt mit dem Modul go und einem eigenen Import in der Gruppe der
+  fremden oder der Standardbibliothek, wenn `just check` läuft, dann ist es rot und nennt
+  Datei und Zeile; nach `just format` ist es grün, und ein zweites `just format` ändert
+  nichts. Negativfall: Richtig gruppierter Code, die Startdateien des Moduls und erzeugte
+  Dateien sind kein Fund.
+- [ ] AC-2 — Gegeben Code, der mit der bisherigen Config grün ist, wenn `just format` mit der
+  neuen läuft, dann ändern sich nur Importzeilen und Leerzeilen, jeder Kommentar bleibt bei
+  seinem Import, und das Ergebnis besteht auch die bisherige Config. Das gilt für einen
+  Modulpfad mit Domain (GitHub) und für den bloßen Projektnamen (Azure, ohne Git-Host).
+- [ ] AC-3 — Gegeben ein Go-Projekt vor dem Abgleich auf 3.18.0, dann sagt der CHANGELOG unter
+  `### Template`, dass `just check` rot sein kann, bis `just format` einmal lief, dass das
+  Umformatieren ein eigener Commit vor der neuen Config sein soll und wie
+  `.git-blame-ignore-revs` ihn aus `git blame` heraushält; `just version-rule --since
+  origin/main` und `just check-all` sind grün.
+
+**Randfälle:**
+
+- EC-1 — golangci-lint startet in einem Ordner ohne `go.mod` → es bricht mit einer Meldung
+  ab. Die Rezepte laufen im Ordner der `go.mod`; `MODULE.md` nennt die Bedingung.
+- EC-2 — Neuer, unsortierter Code mit Kommentaren an den Importen → goimports kann einen
+  Kommentar an eine andere Importzeile schieben. Das tut es schon heute; gci ändert daran
+  nichts.
+
+**Nicht-Ziele:**
+
+- goimports ersetzen: Es ergänzt fehlende und entfernt ungenutzte Importe, gci nicht.
+- Go-Code in Unterordnern oder mehrere Go-Module (→ F-076).
+- Eine `.git-blame-ignore-revs` im Template.
+
+**Tests:**
+
+- AC-1, AC-2: echter Lauf in zwei gerenderten Projekten (Host github und git); dazu in der
+  Gruppe `render` die Config: gci eingeschaltet, die drei Abschnitte in dieser Reihenfolge.
+- AC-3: CHANGELOG gelesen; `just version-rule --since origin/main`, `just check-all`.
+
+**Einbettung:** Berührt im Modul go `.golangci.yml`, `CODING-STANDARDS.part.md`, `MODULE.md`
+und einen Kommentar im justfile, dazu `modules/README.md`, die Tests und den CHANGELOG. Das
+Fragment `go-lang` bleibt: Es nennt die Regel für jede Toolchain. Der Pre-Commit-Hook und die
+CI lesen dieselbe Config.
+
+**Offene Fragen:** keine.
+
+**Entscheidungen:**
+
+- 2026-12-12 — gci läuft neben goimports, nicht statt dessen. Grund: Ohne goimports ergänzt
+  `just format` fehlende Importe nicht mehr (ausprobiert).
+- 2026-12-12 — Ein Hinweis zu `git blame` nur im CHANGELOG. Grund: Er betrifft einen einzigen
+  Commit je Projekt.
+
+## Plan
+
+**Größe:** S — wenige Zeilen Config, sonst Text; die Lösung ist erprobt. Das Gate kann in
+Go-Projekten rot werden, ein `just format` behebt es.
+
+**Ansatz:**
+
+- `modules/go/files/.golangci.yml`: gci einschalten, Abschnitte `standard`, `default`,
+  `localmodule`; ein Kommentar sagt, woher der Modulpfad kommt.
+- `CODING-STANDARDS.part.md`, `MODULE.md`, `modules/README.md` und der Kommentar über
+  `format` im justfile nennen gci; `MODULE.md` zusätzlich EC-1.
+- `tests/template-sync/render.sh`: die Config wie oben; per Sabotage bewiesen.
+- CHANGELOG 3.18.0: ein Punkt unter `### Template` nach AC-3.
+- Erfüllt AC-1 bis AC-3.
+
+**Erkennung:** entfällt — gci steckt in golangci-lint, das Modul go hat es schon.
+**Neue Endpunkte, Config, Dependencies:** keine.
