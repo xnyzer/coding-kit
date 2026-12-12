@@ -2,10 +2,10 @@
 id: F-104
 title: Fuzzing für Rust-Projekte als Vorlage anbieten
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-12-05
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -392,7 +392,7 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
   Warnung, ist `just check` rot. `just format` formatiert das Fuzz-Crate mit.
   — belegt: `just check` in einem gerenderten Projekt mit Fuzz-Crate bei gesperrtem
   Netz grün; rot bei umbenannter Parser-Funktion, falschem Format und clippy-Warnung.
-- [ ] AC-5 — Gegeben das Katalog-Fragment `rust-fuzz` mit dem Signal
+- [x] AC-5 — Gegeben das Katalog-Fragment `rust-fuzz` mit dem Signal
   `file:fuzz/Cargo.toml`, wenn `detect` ein Projekt mit dieser Datei prüft, dann meldet es
   das Fragment als `missing`, mit dem Fragment im Slot als `covered`; ein Projekt ohne die
   Datei bekommt keinen Vorschlag. Der Text regelt:
@@ -401,10 +401,18 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
   - Startbeispiele in `fuzz/seeds/<ziel>/` sind erfunden, nie echte Daten;
   - ein Fund wird zuerst ein Regressionstest, dann behoben;
   - wann sich ein Lauf mit Nightly und Speicherprüfung lohnt und wie er von Hand geht.
-- [ ] AC-6 — Gegeben ein Projekt auf GitHub mit dem Fragment, wenn das Template gerendert
-  wird, dann hat `ci.yml` einen Job `fuzz`, der `just fuzz` bei Push und Handstart
-  ausführt, nicht bei Pull Requests; actionlint ist grün. Negativfall: Ein Projekt ohne
-  das Fragment bekommt keinen Job.
+  — belegt: Testgruppe `detect` (kein Treffer ohne Fuzz-Crate und bei einem in einem
+  anderen Ordner, `missing`, `covered`, geplantes Signal), per Sabotage bewiesen; in einem
+  gerenderten Projekt `missing` nach `cargo fuzz init`, `covered` mit dem Fragment; Text
+  gegen die Liste gelesen, der Nightly-Befehl im echten Lauf geprüft.
+- [x] AC-6 — Gegeben ein Projekt auf GitHub mit dem Fragment, wenn das Template gerendert
+  wird, dann hat `ci.yml` einen Job `fuzz`, der `just fuzz` bei einem Push auf `main`
+  ausführt, nicht bei Pull Requests, und bei Handstart nur, wenn das Projekt ihn einschaltet
+  (`workflow_dispatch`); actionlint ist grün. Negativfall: Ein Projekt ohne das Fragment
+  bekommt keinen Job.
+  — belegt: Testgruppe `render` (Job mit und ohne Fragment, Bedingung, Action-Versionen
+  wie in `ci.yml`), per Sabotage bewiesen; `scripts/workflow-lint.sh` mit actionlint 1.7.12
+  über das gerenderte `ci.yml`; `just fuzz` in einem frischen Klon ohne `just setup`.
 - [x] AC-7 — Gegeben ein Rust-Projekt ohne Fuzzing, dann erfährt es davon: Das Fragment
   des Moduls nennt `just fuzz` für Parser fremder Eingaben, `just --list` zeigt das Rezept,
   und `MODULE.md` nennt cargo-fuzz nicht mehr als Werkzeug, das Nightly braucht.
@@ -417,9 +425,12 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
   0.13.2 vor, Branch `renovate/template-cargo-fuzz-0.x`, nur nach Freigabe im Dashboard;
   die Regel steht nur in der `renovate.json` des Kits. Das Dashboard zeigt sie nach dem
   Push.
-- [ ] AC-9 — Gegeben die Versionsregel, dann stehen Version 3.18.0 und ein
+- [x] AC-9 — Gegeben die Versionsregel, dann stehen Version 3.18.0 und ein
   CHANGELOG-Abschnitt mit `### Template`, der auch EC-4 erklärt; `just version-rule
   --since origin/main` und `just check-all` sind grün.
+  — belegt: `plugin.json` 3.18.0, CHANGELOG-Abschnitt mit `### Template` und dem
+  Hinweis zum doppelten Rezept; `just version-rule --since origin/main` und
+  `just check-all` grün (12312 Prüfungen).
 
 **Randfälle:**
 
@@ -503,6 +514,9 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
 - 2026-12-12 — cargo-fuzz steht mit genauer Version im justfile, nicht in `mise.toml`.
   Grund: Sonst installiert jedes Rust-Projekt es mit, auch ohne Fuzzing; und ohne Eintrag
   in `mise.lock` legt nur die genaue Version fest, was läuft.
+- 2026-12-12 — AC-6 angepasst: Handstart nur, wenn ein Projekt ihn selbst einschaltet. Grund:
+  Der CI-Workflow des Templates hat keinen Auslöser dafür; ihn zu ergänzen, änderte den
+  Workflow jedes GitHub-Projekts, auch ohne Rust. Empfehlung und Wahl des Nutzers.
 
 **Alternativen (verworfen):**
 
@@ -602,3 +616,27 @@ falscher Kommentar zu `fuzz-check` und `just setup`, das an einer übrig geblieb
 der Module go, python und ts-node (`bump-tools`, `license-check`); das wird eine eigene
 Aufgabe. Der Lauf unter x86-64 lag vor diesen Korrekturen; sie ändern nur die Auswertung im
 Rezept, die die Tests unter dash und bash und der Lauf unter macOS belegen.
+
+### F-104b — fertig 2026-12-12
+
+**Umgesetzt:** Das Katalog-Fragment `rust-fuzz` (`modules/standards/rust-fuzz.md`) regelt das
+Fuzzing: ein Ziel je Parser für fremde Eingaben, der Parser in einer Bibliothek, erfundene
+Seeds, ein Fund wird zuerst ein Test, der Lauf mit Nightly und Speicherprüfung von Hand. Sein
+CI-Teil `rust-fuzz.ci.yml` bringt den Job `fuzz`, der `just fuzz` nach jedem Push auf `main`
+ausführt. Das Signal `file:fuzz/Cargo.toml` schlägt es Projekten mit einem Fuzz-Crate im Root
+vor. `MODULE.md` verweist darauf, der CHANGELOG 3.18.0 beschreibt es.
+
+**Entscheidungen:**
+- AC-6 angepasst, siehe Spezifikation.
+- Das Signal trifft nur `fuzz/` im Root: Ein Fuzz-Crate in einem anderen Ordner benutzt
+  `just fuzz` nicht.
+
+**Abweichung vom Plan:** In einem Workspace ohne Paket im Root legt `cargo fuzz init` das
+Crate direkt im Root an; nur der Pfad zum Parser-Crate muss danach korrigiert werden (EC-3).
+Der Test für gleiche Action-Versionen gilt jetzt für jeden CI-Teil und jede Action, vorher nur
+für `actions/checkout` im Fragment `docker`.
+
+**Funde:** Das unabhängige Review fand drei Punkte. Zwei am echten Lauf bzw. an der
+EditorConfig-Spezifikation bestätigt und behoben: Der Nightly-Befehl überging die Seeds, und
+die genannten Editor-Einstellungen ließen Zeilenenden und Zeichensatz weiter ändern. Der
+dritte, der fehlende Handstart, war schon entschieden (AC-6).

@@ -139,6 +139,25 @@ run_detect_cases() {
   check "characteristic undecided: open" hit_is k0 characteristic cryptography open
   check "every characteristic undecided: open" hit_is k0 characteristic audit-logging open
 
+  # --- rust-fuzz: the fuzz crate in the root folder is the signal (F-104b) ------------
+  mkdir -p "$TMP/plain-rust"
+  put df/Cargo.toml '[package]\nname = "x"\n'
+  put df/crates/csv/fuzz/Cargo.toml '[package]\nname = "x-fuzz"\n'
+  project_answers df rust
+  tgit "$TMP/df" init -q
+  check "rust without a fuzz crate: detect runs" dt f0 df
+  check "a fuzz crate in another folder, which just fuzz does not use: no proposal" \
+    no_hit f0 fragment rust-fuzz
+  put df/fuzz/Cargo.toml '[package]\nname = "x-fuzz"\n'
+  check "rust with a fuzz crate: detect runs" dt f1 df
+  check "rust with a fuzz crate: the fragment is proposed" \
+    line_is f1 fragment rust-fuzz missing 'file:fuzz/Cargo.toml (fuzz/Cargo.toml)'
+  put df/CODING-STANDARDS.md "# Standards\n$DS\n<!-- fragment:rust-fuzz -->\nx\n<!-- /fragment:rust-fuzz -->\n$DE\n"
+  check "rust with the fragment: detect runs" dt f2 df
+  check "rust with the fragment: covered" hit_is f2 fragment rust-fuzz covered
+  check "a planned fuzz crate: detect runs" dt f3 plain-rust file:fuzz/Cargo.toml
+  check "a planned fuzz crate: the fragment is proposed" hit_is f3 fragment rust-fuzz missing
+
   # --- --changed: only signals HEAD does not have ----------------------------------
   put dc/package.json '{\n  "dependencies": { "react": "19" }\n}\n'
   put dc/Dockerfile 'FROM scratch\n'

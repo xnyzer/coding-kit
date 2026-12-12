@@ -30,12 +30,13 @@ job_count() {
   [ "$(grep -cxF -- "$2" "$TMP/$1")" = "$3" ]
 }
 
-# same_checkout_pin — the docker fragment's CI part pins actions/checkout to the same
-# commit as the core CI, so the two never drift apart.
-same_checkout_pin() {
-  scp_core=$(grep -o 'actions/checkout@[0-9a-f]*' "$TEMPLATE/core/.github/workflows/ci.yml")
-  scp_docker=$(grep -o 'actions/checkout@[0-9a-f]*' "$TEMPLATE/modules/standards/docker.ci.yml")
-  [ -n "$scp_core" ] && [ "$scp_core" = "$scp_docker" ]
+# same_action_pins FRAGMENT — the CI part of the fragment pins each of its actions like the
+# core CI, commit and version comment, so the two never drift apart.
+same_action_pins() {
+  sap_uses=$(grep 'uses: ' "$TEMPLATE/modules/standards/$1.ci.yml") || return 1
+  printf '%s\n' "$sap_uses" | while IFS= read -r sap_line; do
+    grep -qxF -- "$sap_line" "$TEMPLATE/core/.github/workflows/ci.yml" || exit 1
+  done
 }
 
 run_render_cases() {
@@ -348,7 +349,24 @@ run_render_cases() {
   refute "without the docker fragment: no docker job" contains go/.github/workflows/ci.yml 'docker-build'
   check "docker fragment on azure renders" render tdka go private HOST=azure -OWNER FRAGMENTS=docker
   refute "docker fragment on azure: no ci.yml" test -e "$TMP/tdka/.github/workflows/ci.yml"
-  check "docker job pins checkout like the core CI" same_checkout_pin
+  check "docker job pins its actions like the core CI" same_action_pins docker
+
+  # The rust-fuzz fragment brings a job that fuzzes after a push (F-104b).
+  check "rust-fuzz fragment renders" render trf rust public FRAGMENTS=rust-fuzz
+  check "rust-fuzz fragment: after the language fragment" \
+    slot_order trf/CODING-STANDARDS.md "rust rust-lang rust-fuzz"
+  check "rust-fuzz fragment: its job follows the marker" line_after trf/.github/workflows/ci.yml \
+    "# module:ci-jobs" '  # From the standards fragment rust-fuzz: fuzzes every target for a few seconds. Not for'
+  check "rust-fuzz fragment: one job" job_count trf/.github/workflows/ci.yml '  fuzz:' 1
+  check "rust-fuzz fragment: not for pull requests" \
+    line_after trf/.github/workflows/ci.yml '  fuzz:' "    if: github.event_name != 'pull_request'"
+  check "rust-fuzz fragment: the job runs the recipe" \
+    whole_line trf/.github/workflows/ci.yml '      - run: just fuzz'
+  check "rust-fuzz fragment: the module has the recipe" grep -q '^fuzz ' "$TMP/trf/justfile"
+  refute "without the rust-fuzz fragment: no fuzz job" contains rs/.github/workflows/ci.yml 'just fuzz'
+  check "rust-fuzz fragment on git renders" render trfg rust public HOST=git -OWNER FRAGMENTS=rust-fuzz
+  refute "rust-fuzz fragment on git: no ci.yml" test -e "$TMP/trfg/.github/workflows/ci.yml"
+  check "rust-fuzz job pins its actions like the core CI" same_action_pins rust-fuzz
 
   check "host git renders without OWNER" render hgit go public --seeds HOST=git -OWNER
   check "host git: listing matches the files" listing_matches hgit

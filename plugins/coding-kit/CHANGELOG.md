@@ -29,6 +29,14 @@ Fuzzing für Rust-Projekte (F-104).
   Speicherprüfung: Fehler in `unsafe`-Code findet es nicht. cargo-fuzz holt mise nur für
   dieses Rezept, `mise.toml` und `mise.lock` bleiben, wie sie sind. Ohne Fuzz-Crate nennt
   das Rezept den Befehl, der eines anlegt.
+- **Fragment `rust-fuzz` (neu, Signal `file:fuzz/Cargo.toml`):** Regeln fürs Fuzzing — ein
+  Ziel je Parser für fremde Eingaben, der Parser in einer Bibliothek, erfundene Seeds statt
+  echter Daten, ein Fund wird zuerst ein Regressionstest. Es nennt auch den Lauf von Hand
+  mit Nightly und Speicherprüfung, der sich bei `unsafe`-Code lohnt. Auf GitHub bringt es
+  den Job `fuzz` mit, der `just fuzz` nach jedem Push auf `main` ausführt, nicht bei Pull
+  Requests: Ein Zufallsfund soll keine fremde Änderung aufhalten. Ein Projekt mit `fuzz/`
+  im Root bekommt das Fragment vorgeschlagen. Ohne das Modul rust fehlt dem Job das Rezept `fuzz`; das
+  Projekt legt es selbst an oder lehnt das Fragment ab.
 - **Modul rust, `just check`:** prüft ein vorhandenes Fuzz-Crate mit — Format und clippy
   (neues Rezept `fuzz-check`) und Warnungen zu `fuzz/Cargo.toml` (`manifest-check`). So
   fällt auf, wenn eine Änderung am Parser ein Fuzz-Ziel bricht; gefuzzt wird dabei nicht.

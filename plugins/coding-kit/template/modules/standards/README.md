@@ -30,6 +30,7 @@ catalog defines only the mapping.
 | `typescript-lang` | TypeScript language rules, whatever the toolchain: strict types, no `any`, no `enum`, type definitions, error suppression, exports, safe calls, naming, dependencies | `npm:typescript`, `file:tsconfig.json` |
 | `go-lang` | Go language rules, whatever the toolchain: formatting, vet, naming, errors, context, concurrency, safe calls, tests, dependencies | `tool:go`, `file:go.mod` |
 | `rust-lang` | Rust language rules, whatever the toolchain: naming, errors, panics, untrusted input, types, unsafe, public API docs, ownership, concurrency, output, safe calls, tests, dependencies | `tool:rust`, `file:Cargo.toml` |
+| `rust-fuzz` | Fuzzing of Rust parsers with cargo-fuzz: targets, seeds, findings, memory errors; CI part `rust-fuzz.ci.yml` fuzzes after every push to `main` | `file:fuzz/Cargo.toml` |
 | `react` | React components, styling/theming, i18n, a11y, performance | `npm:react`, `npm:react-dom` |
 | `nextjs` | App Router boundaries, routing & caching, assets, build, configuration | `npm:next` |
 | `astro` | Static-first sites: islands, strict CSP, build & quality gate, images | `npm:astro` |

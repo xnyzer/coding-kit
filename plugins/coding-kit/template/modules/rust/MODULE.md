@@ -103,11 +103,12 @@ rules of this toolchain.
   shows the content. Every entry starts with `/`, so it matches only at the package root
   (`README.md` alone also packs `private/README.md`), and `/LICENSE*` takes the license
   files of every license kind.
-- **Fuzz crate:** `cargo fuzz init` creates it, the template ships none. It is a workspace
-  of its own, so a fuzz target never ends up in a release build, and the license gate,
-  `cargo deny` and `just audit` leave it out: nothing of it ships. Its `fuzz/Cargo.lock` is
-  committed and, like the other one, never changed by a recipe: after a change of the
-  dependencies or the version in `Cargo.toml`, `just check` fails until
+- **Fuzz crate:** `cargo fuzz init` creates it, the template ships none. Once it is there,
+  detection proposes the catalog fragment `rust-fuzz` with the rules and a CI job. The
+  crate is a workspace of its own, so a fuzz target never ends up in a release build, and
+  the license gate, `cargo deny` and `just audit` leave it out: nothing of it ships. Its
+  `fuzz/Cargo.lock` is committed and, like the other one, never changed by a recipe: after
+  a change of the dependencies or the version in `Cargo.toml`, `just check` fails until
   `cargo update --workspace --manifest-path fuzz/Cargo.toml` ran.
 - **cargo-fuzz** stands with its exact version in the `justfile` (`cargo_fuzz`), not in
   `mise.toml`: `mise exec` fetches it for `just fuzz` alone. A new version comes with the
