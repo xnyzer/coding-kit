@@ -2,10 +2,10 @@
 id: F-118
 title: Satzreste in der Ausgabe von just --list beheben
 type: fix
-status: PLANNED
+status: DONE
 size: S
 created: 2026-12-12
-done:
+done: 2026-12-12
 depends-on:
 superseded-by:
 ---
@@ -35,18 +35,24 @@ nichts.
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein Projekt mit dem justfile des Core oder eines der Module go,
+- [x] AC-1 — Gegeben ein Projekt mit dem justfile des Core oder eines der Module go,
   python, ts-node und rust, wenn `just --list` läuft, dann sagt jede Zeile mit Kommentar in
   einem eigenständigen Text, was das Rezept tut; dasselbe gilt im Kit-Repo. Negativfall: An
   den Rezepten selbst ändert sich keine Zeile.
-- [ ] AC-2 — Gegeben ein justfile des Templates oder das des Kits, in dem die letzte
+  — belegt: `just --list` für Core, go, python, ts-node, rust und das Kit gelesen; im
+  Diff der justfiles stehen nur Kommentarzeilen.
+- [x] AC-2 — Gegeben ein justfile des Templates oder das des Kits, in dem die letzte
   Kommentarzeile über einem Rezept einen Satz fortsetzt, wenn `just check` im Kit läuft,
   dann meldet der Validator Datei und Rezept. Negativfall: Ein Rezept mit einer Zeile
   Kommentar, ohne Kommentar oder mit einem Attribut dazwischen (`[positional-arguments]`)
   ist kein Fund.
-- [ ] AC-3 — Gegeben die Versionsregel, dann nennt der CHANGELOG-Abschnitt 3.18.0 unter
+  — belegt: Die Prüfung meldet alle 18 alten Fassungen und keine der heutigen; 13
+  Grenzfälle (neun ohne, vier mit Fund) verhalten sich wie verlangt.
+- [x] AC-3 — Gegeben die Versionsregel, dann nennt der CHANGELOG-Abschnitt 3.18.0 unter
   `### Template` alle Module statt nur rust; `just version-rule --since origin/main` und
   `just check` sind grün.
+  — belegt: CHANGELOG 3.18.0; `just version-rule --since origin/main` und
+  `just check-all` grün.
 
 **Randfälle:**
 
@@ -96,3 +102,22 @@ ist im Modul rust erprobt.
 
 **Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder Toolchains.
 **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-118 — fertig 2026-12-12
+
+**Umgesetzt:** In den justfiles von Core, go, python und ts-node und in dem des Kits steht
+die Zusammenfassung eines Rezepts in der letzten Kommentarzeile, die Einzelheiten davor; ein
+Hinweis am Anfang jeder Datei erklärt es. `check_recipe_summaries` in `scripts/validate.py`
+meldet einen mehrzeiligen Kommentar, dessen letzte Zeile einen Satz fortsetzt.
+
+**Entscheidungen:** keine neuen.
+
+**Abweichung vom Plan:** Der Großbuchstabe ist keine Pflicht: Gemeldet wird nur ein
+Kleinbuchstabe am Anfang, und nur bei mehrzeiligen Kommentaren. Eine leere Trennzeile gilt
+als Satzende.
+
+**Funde:** Es waren 18 Stellen, nicht 17; `setup` im Modul rust fehlte in der Zählung. Das
+unabhängige Review fand zwei Punkte, beide am Code bestätigt und behoben: Die Prüfung war
+strenger als AC-2.

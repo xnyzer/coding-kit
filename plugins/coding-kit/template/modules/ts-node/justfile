@@ -1,4 +1,7 @@
 # {{PROJECT_NAME}} — standard recipes (ts-node module)
+#
+# `just --list` shows only the last comment line above a recipe, so that line is its
+# summary and the details stand before it.
 
 default:
     @just --list
@@ -33,8 +36,8 @@ format:
 features-index:
     sh scripts/features-index.sh write
 
-# Raise each tool in mise.lock to the newest version of its major; Renovate does the
-# same weekly where it runs and may execute mise.
+# Renovate does the same weekly where it runs and may execute mise.
+# Raise each tool in mise.lock to the newest version of its major
 bump-tools:
     mise lock --bump
 
@@ -44,10 +47,10 @@ check: lint test
     sh scripts/workflow-lint.sh
     just license-check
 
-# License gate (part of check): every runtime dependency's license must be allowed in
-# license-policy.txt. pnpm lists the `dependencies` with their licenses; devDependencies
-# and the project itself stay out. Without runtime dependencies pnpm 12 prints `{}`, while
-# pnpm 11 prints a sentence instead of JSON — both mean an empty list.
+# pnpm lists the `dependencies` with their licenses; devDependencies and the project
+# itself stay out. Without runtime dependencies pnpm 12 prints `{}`, while pnpm 11 prints a
+# sentence instead of JSON — both mean an empty list.
+# License gate (part of check): license-policy.txt must allow every runtime dependency
 license-check:
     #!/bin/sh
     set -eu

@@ -17,7 +17,7 @@ hier.
 
 ## 3.18.0 — unveröffentlicht
 
-Fuzzing für Rust-Projekte (F-104).
+Fuzzing für Rust-Projekte (F-104); lesbare Rezeptliste in `just --list` (F-118).
 
 ### Template
 
@@ -51,10 +51,12 @@ Fuzzing für Rust-Projekte (F-104).
 - **Hat ein Projekt schon ein Fuzz-Crate,** prüft `just check` es ab jetzt mit. Seine
   `fuzz/Cargo.lock` muss committet und aktuell sein, sonst ist das Gate rot
   (`cargo update --workspace --manifest-path fuzz/Cargo.toml`).
-- **Modul rust, `just --list`:** zeigt je Rezept eine Zusammenfassung. Bisher stand bei
-  `lint`, `audit`, `license-check`, `manifest-check`, `bump-tools` und `format` nur der
-  letzte Satzrest des Kommentars, weil just nur die letzte Zeile darüber anzeigt. Es
-  ändern sich nur Kommentare.
+- **Core und alle Module, `just --list`:** zeigt je Rezept eine Zusammenfassung. Bisher
+  stand bei einigen Rezepten nur der letzte Satzrest des Kommentars, weil just nur die
+  letzte Zeile darüber anzeigt: überall bei `bump-tools`, in den Modulen bei
+  `license-check`, im Modul rust auch bei `setup`, `lint`, `manifest-check`, `audit` und
+  `format` (F-118). Es ändern sich nur Kommentare. Wer einen davon selbst umgeschrieben hat,
+  sieht im Abgleich einen Konflikt, der nur Kommentarzeilen betrifft.
 - **Fragment des Moduls rust und `MODULE.md`:** Ein Parser für fremde Eingaben bekommt ein
   Fuzz-Ziel. cargo-fuzz steht nicht mehr unter den optionalen Werkzeugen, die Nightly
   brauchen.

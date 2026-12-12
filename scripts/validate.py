@@ -192,6 +192,13 @@ LICENSE_RECIPES = {
     "license-check": "sh scripts/license-check.sh",
 }
 LEFTHOOK_TEMPLATE = TEMPLATE_ROOT / "core" / "lefthook.yml"
+# A recipe name with the comment lines above it; attributes such as [positional-arguments]
+# may stand in between.
+COMMENTED_RECIPE_RE = re.compile(
+    r"((?:^#[^\n]*\n)+)(?:^\[[^\n]*\n)*^([a-z][a-z0-9-]*)(?:\s[^:\n]*)?:(?!=)", re.M
+)
+# The end of a sentence, also inside brackets or quotes: "… let pass.)"
+SENTENCE_END_RE = re.compile(r"[.!?:][)\"'`]*$")
 JUST_RECIPE_RE = re.compile(r"^([a-z][a-z0-9-]*)(?:\s[^:\n]*)?:(?!=)[^\n]*\n((?:[ \t]+\S[^\n]*\n?)*)", re.M)
 
 MUST_BE_EXECUTABLE = ("install.sh",)
@@ -1124,14 +1131,38 @@ def check_template_contract(findings: list[str]) -> None:
     check_detection(text, findings)
     check_hosts(text, findings)
     check_required_recipes(findings)
+    check_recipe_summaries(findings)
+
+
+def template_justfiles() -> list[Path]:
+    """The justfiles a project can get: that of the core and those of the modules."""
+    return [TEMPLATE_ROOT / "core" / "justfile", *sorted(TEMPLATE_ROOT.glob("modules/*/justfile"))]
+
+
+def check_recipe_summaries(findings: list[str]) -> None:
+    """`just --list` shows only the last comment line above a recipe, so in a comment of
+    several lines that one must not continue a sentence: it does not start in lower case,
+    and the line before it is blank or ends a sentence. Holds for the justfiles of the
+    template and for the kit's own."""
+    for justfile in [REPO_ROOT / "justfile", *template_justfiles()]:
+        text = justfile.read_text(encoding="utf-8")
+        for comment, recipe in COMMENTED_RECIPE_RE.findall(text):
+            *details, summary = [line.lstrip("#").strip() for line in comment.splitlines()]
+            if not details:
+                continue
+            starts_anew = details[-1] == "" or SENTENCE_END_RE.search(details[-1])
+            if summary[:1].islower() or not starts_anew:
+                findings.append(
+                    f"{display_path(justfile)}: the last comment line above recipe '{recipe}' "
+                    f"is no summary of its own, but just --list shows only that line: '{summary}'"
+                )
 
 
 def check_required_recipes(findings: list[str]) -> None:
     """The core justfile and every module justfile run the commands of REQUIRED_RECIPES
     in their recipes, the modules of LICENSE_MODULES also those of LICENSE_RECIPES; the
     pre-commit hook runs the features index check."""
-    justfiles = [TEMPLATE_ROOT / "core" / "justfile", *sorted(TEMPLATE_ROOT.glob("modules/*/justfile"))]
-    for justfile in justfiles:
+    for justfile in template_justfiles():
         recipes = {
             name: body for name, body in JUST_RECIPE_RE.findall(justfile.read_text(encoding="utf-8"))
         }
