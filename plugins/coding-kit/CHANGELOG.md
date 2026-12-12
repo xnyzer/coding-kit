@@ -27,6 +27,32 @@ Schutz für GitHub-Repos: Rulesets und unveränderliche Releases (F-114).
   Free-Plan), meldet `check` den Schutz als `unavailable`, und `apply` ändert nichts.
   Rulesets mit anderem Namen listet das Skript nur. `apply` liest nach dem Einrichten
   zurück und endet nur bei aktivem Schutz erfolgreich; ein zweiter Lauf schreibt nichts.
+- **`/coding-kit:update-conventions`:** Auf GitHub mit angemeldetem `gh` prüft der
+  Abgleich den Repo-Schutz (`repo-protection.sh check`). Fehlt er, fragt er bis zur
+  Entscheidung _(Default: diesmal nicht)_: Ja richtet ihn ein und nimmt den Block
+  `repo-protection` in `OPTIONAL` der Antworten, sobald das Zurücklesen `active` ergibt;
+  dauerhaft nein wird die Rules-Zeile `setting:repo-protection`. Ist der Schutz
+  eingerichtet, aber ein Ruleset abgeschaltet oder geändert, bietet der Lauf das
+  Wiederherstellen an; ist er nicht mehr verfügbar — etwa ein Repo im Free-Plan, das in
+  den Settings privat gestellt wurde —, das Entfernen des Blocks. Mit der Prämisse
+  `public` von go-public gilt die Frage dem Schutz nach dem Übergang. `status` meldet
+  nur; `revise` bietet eine Ablehnung zum Austragen an, wenn der Schutz inzwischen aktiv
+  ist.
+
+### Template
+
+- **`CONTRIBUTING.md`:** neuer optionaler Block `repo-protection` — ein Abschnitt
+  „Repository protection“ mit dem Notfallweg (Secret rotieren, ein Ruleset kurz
+  abschalten, die eine Handlung, wieder einschalten) und ein Satz beim Umschreiben der
+  Historie, der auf ihn verweist. Er steht nur da, wenn `OPTIONAL` `repo-protection`
+  enthält; `/coding-kit:update-conventions` (oben) bietet ihn an, sobald der Schutz
+  eingerichtet ist. Ohne den Block ändert sich an der Datei nichts.
+- **`.claude/convention-overrides.md`** (Zone `overrides-head`): erklärt die Rules-Zeile
+  `setting:repo-protection`.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`:** Die Beschreibung von `/update-conventions` nennt die
+  Prüfung des Repo-Schutzes.
+- **MANIFEST:** § Hosts beschreibt den Repo-Schutz, § Markers und § Answers den Block
+  `repo-protection`, § Deviation registry die Rules-Zeile `setting:repo-protection`.
 
 ## 3.16.0 — 2026-12-12
 

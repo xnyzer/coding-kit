@@ -63,6 +63,9 @@ Do not use a private email address. If a real email slips into history, it
 <!-- /template:optional:host-git -->
 has to be scrubbed with `git filter-repo` and force-pushed — preventing is far cheaper
 than cleaning.
+<!-- template:optional:repo-protection -->
+The repository protection below blocks that force-push; take its emergency path.
+<!-- /template:optional:repo-protection -->
 
 ## Commit messages
 
@@ -87,6 +90,24 @@ with a reason; ranges and prefix lengths are refused.
 
 Follow `CODING-STANDARDS.md` — it is the binding reference, including the stack-specific
 section at the end. Run `just check` before committing.
+<!-- template:optional:repo-protection -->
+
+## Repository protection
+
+Two rulesets without bypass protect the history: `coding-kit-default-branch` keeps the
+default branch from being deleted or force-pushed, `coding-kit-release-tags` keeps tags
+`v*` from being deleted or moved — creating one stays allowed. Releases published since
+the protection was set up are immutable: their tag and assets cannot change.
+
+- **A broken release** is never replaced: fix it and publish the next patch version.
+- **Emergency** (maintainers only, e.g. a secret in the history): rotate the secret
+  first. Then set the rulesets that block the fix to *Disabled* (Settings → Rules →
+  Rulesets) — a history rewrite needs both, since it also moves the tags of rewritten
+  commits —, do the fix, and set them back to *Active* right away; the next run of
+  `/coding-kit:update-conventions` checks that both rulesets are active again. The tag
+  of an immutable release stays fixed even then: only deleting the release frees it, and
+  its name can never be used again.
+<!-- /template:optional:repo-protection -->
 
 <!-- template:optional:host-github -->
 ## Pull requests

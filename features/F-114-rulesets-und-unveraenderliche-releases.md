@@ -117,7 +117,7 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   Einrichten, meldet go-public das; der nächste Abgleich bietet Wiederherstellen oder
   Entfernen des Blocks an. Die Anleitung zum Umschreiben der Historie nennt den
   Notfallweg.
-- [ ] AC-5 — Gegeben ein Bestandsprojekt auf `github` mit angemeldetem `gh`, wenn
+- [x] AC-5 — Gegeben ein Bestandsprojekt auf `github` mit angemeldetem `gh`, wenn
   update-conventions die Antworten prüft (A2 Schritt 2), dann gilt: verfügbar, fehlt,
   kein Block, keine Ablehnung → Frage mit Ja / dauerhaft nein / diesmal nicht (Default);
   Ja → `apply`, bei `active` `repo-protection` in `OPTIONAL`; dauerhaft nein →
@@ -125,15 +125,23 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   Wiederherstellen anbieten; Block gesetzt, `unavailable` → Entfernen des Blocks
   anbieten; `active` ohne Block → den Block anbieten. Jede Entscheidung steht im
   Protokoll des Laufs. Negativfall: Modus `status` meldet nur; `unavailable` ohne Block →
-  nur ein Hinweis; mit Rules-Zeile keine Frage.
-- [ ] AC-6 — Gegeben die Vorlage, wenn `OPTIONAL` `repo-protection` enthält, dann
+  nur ein Hinweis; mit Rules-Zeile keine Frage. — belegt: Abschnitt Repo-Schutz in A2
+  Schritt 2 von update-conventions (Entscheidungstabelle, Frage, Einrichten nur bei
+  `active`, Exit 1 übersprungen, Prämisse `public`), Schritt 10 und Modus `status`;
+  nachgestellter Abgleich eines 3.16.0-Projekts (ohne Block `identical`, mit Block
+  `template-only`, Zone `overrides-head` angeboten). Das Fragen selbst ist nicht mit
+  `claude --plugin-dir` durchgespielt.
+- [x] AC-6 — Gegeben die Vorlage, wenn `OPTIONAL` `repo-protection` enthält, dann
   enthält die gerenderte `CONTRIBUTING.md` einen englischen, projektneutralen Abschnitt:
   was geschützt ist, der Notfallweg (Ruleset abschalten, die eine Handlung, wieder
   einschalten, prüfen), ein kaputtes Release wird mit der nächsten Patch-Version
   behoben, beim Umschreiben der Historie erst das Secret rotieren. Negativfall: ohne
   `repo-protection` fehlt der Abschnitt; MANIFEST nennt den Block in § Markers, den
   Schutz in § Hosts, `repo-protection` in § Answers und die Rules-Zeile in § Deviation
-  registry, der Validator ist grün.
+  registry, der Validator ist grün. — belegt: Render-Tests in
+  `tests/template-sync/render.sh` (mit Block: Abschnitt und Verweis, keine Marker, keine
+  doppelte Leerzeile; ohne Block fehlt beides), per Sabotage bewiesen; Validator (Block
+  in § Markers); MANIFEST § Hosts, § Markers, § Answers, § Deviation registry.
 - [x] AC-7 — Gegeben das Kit-Repo, wenn F-114 fertig ist, dann ist der Schutz aktiv
   (Zurücklesen, dazu die wirksamen Regeln von `main`), der Release-Workflow startet nur
   bei `vX.Y.Z`, und `CONTRIBUTING.md` sowie der Release-Ablauf der `CLAUDE.md` nennen den
@@ -388,3 +396,43 @@ sich kein Plugin-Inhalt geändert hat.
 **Funde:** Das unabhängige Review fand zwei Befunde, beide behoben: Die Doku nannte an
 drei Stellen alle Releases unveränderlich, auch die von vor dem Einschalten; ein
 englischer Satz vertauschte Subjekt und Objekt. Keine neuen Aufgaben.
+
+### F-114c — fertig 2026-12-12
+
+**Umgesetzt:** Die Template-`CONTRIBUTING.md` hat einen optionalen Block
+`repo-protection`: den Abschnitt „Repository protection“ mit Notfallweg und einen Verweis
+beim Umschreiben der Historie. Ohne Block bleibt die Datei gleich. Das MANIFEST
+beschreibt den Repo-Schutz in § Hosts, den Block in § Markers und § Answers und die
+Rules-Zeile `setting:repo-protection` in § Deviation registry; die Zone `overrides-head`
+der Registry erklärt die Zeile ebenfalls. update-conventions prüft in A2 Schritt 2 auf
+GitHub den Schutz mit `repo-protection.sh check` und entscheidet nach einer Tabelle aus
+`protection` und Block: Block anbieten, wiederherstellen, Block entfernen, nur ein
+Hinweis, oder die Frage mit drei Antworten. Eingetragen wird der Block nur, wenn `apply`
+aktiv zurückliest. Endet `check` mit Exit 1, wird der Schritt übersprungen. Mit der
+Prämisse `public` gilt die Frage dem Schutz nach dem Übergang. Schritt 10, `status` und
+`revise` berichten. Dazu kommen die Render-Tests in `tests/template-sync/render.sh` und
+ein nachgestellter Abgleich eines 3.16.0-Projekts, außerdem README,
+`HOW-TO-CODE-WITH-CLAUDE.md` und der CHANGELOG mit `### Template`.
+
+**Entscheidungen:**
+- Eine Ablehnung bei aktivem Schutz behandelt Schritt 2 vor dem Render, nicht erst
+  Schritt 10; sonst käme der Block in diesem Lauf nicht mehr in die Datei.
+- Mit der Prämisse `public` hängt die Frage nicht an `check`: Der Schutz entsteht erst
+  nach dem Übergang, auch bei einem privaten Repo mit Pro oder ohne Repo (go-public
+  Fall B).
+- Der Notfallweg spricht von den blockierenden Rulesets in der Mehrzahl, denn ein
+  Umschreiben der Historie verschiebt auch Tags.
+- Der MANIFEST-Absatz nennt vorerst nur update-conventions; new-project und go-public
+  kommen mit F-114d.
+
+**Abweichung vom Plan:** README und `HOW-TO-CODE-WITH-CLAUDE.md` wurden schon hier
+angepasst statt in F-114d, weil die Checkliste von `/add-skill` sie im Commit der
+Skill-Änderung verlangt.
+
+**Funde:** Aus F-114a fehlte `repo-protection.sh` in der Repo-Struktur der README;
+nachgeholt. Das unabhängige Review fand vier Befunde, alle behoben: Exit 1 von `check`
+war ungeregelt; die Prämisse `public` griff nur bei `unavailable`, sodass go-public
+Fall B und private Repos mit Pro herausfielen; eine Ablehnung bei aktivem Schutz wurde
+in Schritt 2 übergangen und in Schritt 10 zu spät behandelt; der Notfallweg sprach von
+einem Ruleset, obwohl ein Umschreiben beide braucht (mitbehoben in `CONTRIBUTING.md` und
+`CLAUDE.md` des Kits). Keine neuen Aufgaben.

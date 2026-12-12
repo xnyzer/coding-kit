@@ -140,7 +140,8 @@ Details: `README.md`.
   `sh plugins/coding-kit/scripts/repo-protection.sh check .`): Ein Tag lässt sich weder
   verschieben noch löschen. Releases ab 3.17.0 sind zusätzlich unveränderlich und lassen
   sich nicht austauschen. Ein Fehler im Release wird mit der nächsten Patch-Version
-  behoben. Der Notfallweg (ein Ruleset kurz abschalten) steht in der `CONTRIBUTING.md`.
+  behoben. Der Notfallweg (die blockierenden Rulesets kurz abschalten) steht in der
+  `CONTRIBUTING.md`.
 
 ## Workflow & Skills
 

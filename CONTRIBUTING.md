@@ -121,8 +121,9 @@ are not. `sh plugins/coding-kit/scripts/repo-protection.sh check .` shows the st
 
 - **A broken release** is never replaced: fix it and publish the next patch version.
 - **Emergency** (maintainers only, e.g. a secret in the history): rotate the secret
-  first. Then set the one ruleset that blocks the fix to *Disabled* (Settings → Rules →
-  Rulesets), do that one fix, set it back to *Active*, and check that the script above
+  first. Then set the rulesets that block the fix to *Disabled* (Settings → Rules →
+  Rulesets) — a history rewrite needs both, since it also moves the tags of rewritten
+  commits —, do the fix, set them back to *Active*, and check that the script above
   reports `protection active` — `… apply .` restores the rulesets if not. The tag of an
   immutable release stays fixed even then: only deleting the release frees it, and its
   name can never be used again.

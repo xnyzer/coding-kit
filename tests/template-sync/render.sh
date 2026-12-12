@@ -203,6 +203,17 @@ run_render_cases() {
   check "without graphiti: project notes" contains nog/docs/notes.md "<!-- section:notes-head -->"
   check "without graphiti: CLAUDE.md imports the project notes" contains nog/CLAUDE.md "@docs/notes.md"
 
+  # repository protection: its section and its pointer come only with OPTIONAL repo-protection
+  check "repo-protection renders" render rprot docs-only public OPTIONAL=repo-protection
+  check "repo-protection: section kept" contains rprot/CONTRIBUTING.md "## Repository protection"
+  check "repo-protection: pointer at the force-push" \
+    contains rprot/CONTRIBUTING.md "blocks that force-push; take its emergency path"
+  refute "repo-protection: block markers removed" grep -rq "template:optional" "$TMP/rprot"
+  refute "repo-protection: no two blank lines in a row" two_blank_lines rprot/CONTRIBUTING.md
+  refute "without repo-protection: no section" contains py/CONTRIBUTING.md "Repository protection"
+  refute "without repo-protection: no pointer" contains py/CONTRIBUTING.md "emergency path"
+  refute "without repo-protection: no two blank lines in a row" two_blank_lines py/CONTRIBUTING.md
+
   # a stub module renders on docs-only level
   check "stub module renders" render java java private
   refute "stub module: no module files" has_module_rows java

@@ -55,7 +55,7 @@ it must not contain a tab or `{{`.
 | `MODULE` | the stack module (`docs-only` without a stack) — required |
 | `VISIBILITY` | `public` or `private`; decides the public-only targets — required. Always `private` on `azure`: Azure DevOps has no public projects, and the render refuses `public` there |
 | `HOST` | the project's git host, a name from § Hosts; decides the host targets (§ Policies) and the host blocks. Projects from before it lack the key and render as `github`; `template-sync.sh host` suggests a value from the remote |
-| `OPTIONAL` | the `template:optional` blocks the project keeps by choice, comma-separated (e.g. `graphiti`); missing or empty = none; the license blocks are derived, never listed |
+| `OPTIONAL` | the `template:optional` blocks the project keeps by choice, comma-separated (e.g. `graphiti`; `repo-protection` while the repository protection of § Hosts is set up); missing or empty = none; the license blocks are derived, never listed |
 | `FRAGMENTS` | standards fragments beyond the module's own and its declared ones (characteristic fragments the project chose, fragments from a detection proposal, the language fragment of a tool language), comma-separated, in slot order |
 
 Derived, never stored: `PROJECT_NAME_SNAKE` (from `PROJECT_NAME`), `GO_MODULE` (from
@@ -81,7 +81,7 @@ NAS, a server the kit does not know) — and always carries the whole workflow.
 
 | Host | CLI | Create repository | Repository settings | Description, topics | Visibility | Issues | Commit address | Renovate | CI |
 |------|-----|-------------------|---------------------|---------------------|------------|--------|----------------|----------|----|
-| `github` | `gh` | `gh repo create` | yes — merge method, branch cleanup, secret scanning (`gh repo edit`, `gh api`) | yes | per repository | yes | noreply `<id>+<login>@users.noreply.github.com` | platform `github` | `.github/workflows/` |
+| `github` | `gh` | `gh repo create` | yes — merge method, branch cleanup, secret scanning (`gh repo edit`, `gh api`); repository protection (`scripts/repo-protection.sh`, below) | yes | per repository | yes | noreply `<id>+<login>@users.noreply.github.com` | platform `github` | `.github/workflows/` |
 | `azure` | — (the kit never calls `az`) | no — the user creates an empty repository in the web; the skill checks its clone URL (`template-sync.sh remote-check`) and sets `origin` | no — never a branch policy | no | private only — Azure DevOps creates no public projects and makes none public | no — work items, the kit creates none | set by the user, never a private one | `renovate.json` in the project; the run is the organization's | `azure-pipelines.yml`, registered once in the web; needs an agent |
 | `git` | — | no — `git init`, a remote is any git URL | no | no | no | no | set by the user, never a private one | no | no |
 
@@ -106,12 +106,22 @@ the project. The skill never asks for a token, never logs in and never repeats a
 check refused for its credentials. What only the web can do afterwards (registering the
 pipeline) the skill's report names as the user's step, with its clicks.
 
+**Repository protection** (`github`). The plugin's `scripts/repo-protection.sh` checks
+(`check`) and sets up (`apply`) one package: the ruleset `coding-kit-default-branch`
+(the default branch: no deletion, no force push), the ruleset `coding-kit-release-tags`
+(tags `v*`: no deletion, no update; creating stays allowed), both without bypass, and
+immutable releases. When GitHub refuses to read the rulesets — a private repository on
+GitHub Free —, the package is unavailable until the repository is public or on a paid
+plan. `/update-conventions` offers it to projects on `github`. While it is set up, the
+block `repo-protection` (§ Answers, `OPTIONAL`) describes it in `CONTRIBUTING.md`, with
+the emergency path.
+
 ## Markers
 
 | Marker | Meaning |
 |--------|---------|
 | `<!-- template:adapt: hint -->` | Spot `/new-project` must concretise from the short-info — never raw-copy. |
-| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `license`, `license-single`, `license-dual`, `license-tbd`, `host-github`, `host-azure`, `host-git`). Blocks are flat: none opens inside another. |
+| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `repo-protection`, `license`, `license-single`, `license-dual`, `license-tbd`, `host-github`, `host-azure`, `host-git`). Blocks are flat: none opens inside another. |
 | `# template:optional:NAME` … `# /template:optional:NAME` | The same block as a `#` comment, for files without HTML comments such as TOML (`license` in `pyproject.toml` and `Cargo.toml`). |
 | `<!-- module:coding-standards -->` … `<!-- /module:coding-standards -->` | Slot in `CODING-STANDARDS.md` §13 where standards fragments are **appended** (each wrapped in `fragment:NAME`), not single-inserted. |
 | `<!-- fragment:NAME -->` … `<!-- /fragment:NAME -->` | Wraps one self-contained standards fragment inside the `module:coding-standards` slot. `NAME` = a catalog fragment (`modules/standards/`) or a stack module's own module fragment. See § Standards fragments. |
@@ -207,6 +217,8 @@ deviates, in two tables after the zone:
   whose Rule cell is `module:NAME`, `fragment:NAME` or `tool:NAME` (backticks allowed):
   it declines that detection proposal for good (§ Detection), and its Deviation cell says
   what the project does instead.
+  A row whose Rule cell is `setting:repo-protection` declines the repository
+  protection of § Hosts for good: `/update-conventions` no longer offers it.
 
 In both tables **Since** is the date the row was added, `YYYY-MM-DD`; a row that is
 changed later keeps it.

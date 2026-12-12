@@ -266,6 +266,52 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    auf Lizenzdateien, die fehlen. Lizenzdateien legt dieser Skill nie an und löscht sie
    nie.
 
+   **Repo-Schutz** — zwei Rulesets ohne Ausnahmen für den Standard-Branch und die Tags
+   `v*` und unveränderliche Releases (`MANIFEST.md` § Hosts, Absatz Repository
+   protection). Nur auf `github` mit angemeldetem `gh`; sonst als übersprungen ausweisen
+   (ohne Anmeldung mit dem Hinweis `gh auth login`). `sh <schutz> check <projekt>` liest
+   nur — `<schutz>` ist `${CLAUDE_PLUGIN_ROOT}/scripts/repo-protection.sh`, in
+   Shell-Befehlen der aufgelöste Pfad. Endet es mit Exit 1 — kein Repo oder Remote, ein
+   Fehler von `gh`, eine unerwartete Antwort —, die Meldung zeigen, den Repo-Schutz als
+   übersprungen ausweisen und weitermachen; der Lauf scheitert daran nie (Ausnahme: die
+   Prämisse `public`, unten). Sonst entscheiden die Zeile `protection` und der Block
+   `repo-protection` in `OPTIONAL`:
+
+   | `protection` | Block in `OPTIONAL` | Der Lauf |
+   |--------------|---------------------|----------|
+   | `active` | ja | nichts zu tun |
+   | `active` | nein | bietet den Block an _(Default: aufnehmen)_; steht eine Rules-Zeile `setting:repo-protection` da, sagt er, dass der Schutz trotz Ablehnung aktiv ist, und bietet an, die Zeile auszutragen und den Block aufzunehmen — hier, damit der Render ihn schon enthält |
+   | `missing`, `partial` | ja | zeigt, was fehlt oder abweicht (die Zeilen `ruleset` und `immutable-releases`, etwa ein nach einem Notfall abgeschaltetes Ruleset), und bietet an: **wiederherstellen** _(Default)_, **Block entfernen** oder **diesmal nicht** |
+   | `missing`, `partial` | nein | mit Rules-Zeile `setting:repo-protection` nichts; sonst die Frage unten |
+   | `unavailable` | ja | zeigt GitHubs Meldung — etwa ein Repo, das in den Settings privat gestellt wurde, im Free-Plan — und bietet an: **Block entfernen** _(Default)_ oder **diesmal nicht** |
+   | `unavailable` | nein | nur ein Hinweis: Der Schutz kommt mit go-public oder einem bezahlten Plan |
+
+   **Die Frage** (Schutz fehlt, kein Block, keine Ablehnung): in einfachen Worten sagen,
+   was der Schutz bewirkt — niemand kann den Standard-Branch löschen oder per Force-Push
+   überschreiben und keinen Tag `v*` verschieben oder löschen; ein veröffentlichtes
+   Release lässt sich nicht austauschen; die `CONTRIBUTING.md` bekommt den Notfallweg —
+   und drei Antworten anbieten _(Default: diesmal nicht — es speichert nichts)_. **Ja** →
+   einrichten (unten). **Dauerhaft nein** → Rules-Zeile `setting:repo-protection` mit
+   Grund; danach fragt kein Lauf mehr. **Diesmal nicht** → nichts speichern, der nächste
+   Lauf fragt wieder.
+
+   **Einrichten** (Ja oder wiederherstellen — ein Schritt nach außen, die Antwort ist
+   seine Freigabe): `sh <schutz> apply <projekt>`. Nur wenn es mit `protection active`
+   endet (Exit 0), kommt `repo-protection` in `OPTIONAL`; sonst die Ausgabe zeigen und
+   nichts eintragen. Beim ersten Einrichten einmal sagen, dass Releases von vorher
+   änderbar bleiben — GitHub schützt nur künftige. Zeilen `other` (Rulesets, die nicht
+   vom Kit sind) nur nennen: Das Skript ändert sie nie.
+
+   **Prämisse `public`** (go-public vor dem Übergang): Der Schutz entsteht erst nach dem
+   Übergang, deshalb gilt die Tabelle nur, wenn `check` `active` meldet. In jedem anderen
+   Fall — `unavailable`, `missing`, `partial`, oder Exit 1, weil es noch kein Repo gibt —
+   gilt: Steht der Block schon in `OPTIONAL`, bleibt er; mit Rules-Zeile nichts; sonst
+   die Frage nach dem Schutz nach dem Übergang _(Default: ja)_. Ja → `repo-protection` in
+   `OPTIONAL`, ohne `apply` — go-public richtet den Schutz nach dem Übergang ein;
+   dauerhaft nein → die Rules-Zeile; diesmal nicht → nichts.
+
+   Jede Entscheidung ist eine Zeile im Protokoll des Laufs. Mit `status` nur berichten.
+
    **Erkennung** (jeder Lauf, nach den Antworten, vor dem Rendern): `sh <skript> detect
    <template> <projekt>` gleicht die Signale des Projekts mit den Modulen und dem
    Fragment-Katalog des aktuellen Templates ab (`MANIFEST.md` § Detection) — so kommt
@@ -536,9 +582,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    ohnehin wieder an.
 10. **Registry-Revision** (jeder Lauf; Modus `revise` macht nur diesen Schritt):
     `sh <skript> status <projekt>` und die Files-Tabelle der
-    `.claude/convention-overrides.md` nebeneinanderlegen. Im Modus `revise` läuft vorher
-    die Erkennung aus Schritt 2 als reiner Bericht, ohne Fragen — der letzte Punkt unten
-    braucht sie; `caught-up` gibt es dort nicht, weil Schritt 5 nicht läuft —
+    `.claude/convention-overrides.md` nebeneinanderlegen. Im Modus `revise` laufen vorher
+    die Erkennung und der Repo-Schutz aus Schritt 2 als reiner Bericht, ohne Fragen — der
+    letzte Punkt unten braucht sie; `caught-up` gibt es dort nicht, weil Schritt 5 nicht
+    läuft —
     - Zeile, deren Ziele alle `unchanged` sind (Abweichung verschwunden) oder die in
       Schritt 5 `caught-up` waren → **austragen** anbieten;
     - `deviates` ohne Zeile (das Projekt hat Zeilen geändert oder gelöscht) → Zeile mit
@@ -552,7 +599,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
       keine Zeile mehr meldet — das Projekt hat die Signale nicht mehr, das Template
       kennt das Tool inzwischen oder hat das Fragment nicht mehr —, zum Austragen
       anbieten. Ein abgelehntes Eigenschafts-Fragment meldet die Erkennung als
-      `characteristic … declined`: Die Zeile gilt weiter.
+      `characteristic … declined`: Die Zeile gilt weiter. Eine Ablehnung
+      `setting:repo-protection` bei aktivem Repo-Schutz behandelt im vollen Lauf schon
+      Schritt 2; mit `revise` nur zum Austragen anbieten — den Block nimmt der nächste
+      volle Lauf auf, denn `revise` rendert nicht.
 
     Jede Änderung einzeln bestätigen. Sinngleiche Zeilen eines Alt-Formats übernimmt A3
     Schritt 2. Danach A5 (Auto-Memory übertragen); mit `revise` endet der Lauf hier —
@@ -585,7 +635,8 @@ gelöschten (`missing`), und
 je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
 `.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
 (fehlende Module und Fragmente, offene Eigenschaften mit ihrem Wortlaut — ohne zu
-fragen —, Tools ohne Vorlage, Ablehnungen), die Zeilen aus `zones`
+fragen —, Tools ohne Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen
+von `check` und was der Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones`
 (Schritt 6, nichts kopieren) und `lock-check` (Schritt 11), ob `private/blocklist.txt`
 fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner
 und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das
