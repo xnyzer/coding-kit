@@ -134,13 +134,20 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   `repo-protection` fehlt der Abschnitt; MANIFEST nennt den Block in § Markers, den
   Schutz in § Hosts, `repo-protection` in § Answers und die Rules-Zeile in § Deviation
   registry, der Validator ist grün.
-- [ ] AC-7 — Gegeben das Kit-Repo, wenn F-114 fertig ist, dann ist der Schutz aktiv
+- [x] AC-7 — Gegeben das Kit-Repo, wenn F-114 fertig ist, dann ist der Schutz aktiv
   (Zurücklesen, dazu die wirksamen Regeln von `main`), der Release-Workflow startet nur
   bei `vX.Y.Z`, und `CONTRIBUTING.md` sowie der Release-Ablauf der `CLAUDE.md` nennen den
   Notfallweg. Gegenprobe durch den Nutzer: `v0.0.0-probe` anlegen gelingt, verschieben
   und löschen werden abgelehnt, kein Release-Lauf startet; das Aufräumen über den
-  Notfallweg endet wieder mit `active`. Negativfall: das nächste echte Release
-  (`v3.17.0`) erscheint wie bisher.
+  Notfallweg endet wieder mit `active`. Negativfall: Der Auslöser passt laut GitHub-Doku
+  weiter auf jedes `vX.Y.Z` (Muster `v[0-9]+.[0-9]+.[0-9]+`, wie das Beispiel der Doku),
+  actionlint ist grün; das Release 3.17.0 bestätigt es danach. — belegt: `check` nach
+  `apply` und unabhängig zurückgelesen (beide Rulesets ohne Ausnahmen, wirksame Regeln
+  `deletion` und `non_fast_forward` auf `main`, unveränderliche Releases an); Filter nach
+  dem Muster der GitHub-Doku, actionlint mit shellcheck ohne Befund; Gegenprobe des
+  Nutzers (Anlegen gelang, Verschieben und Löschen mit GH013 abgelehnt, kein Lauf),
+  Aufräumen über den Notfallweg endete mit `protection active`; Notfallweg in
+  `CONTRIBUTING.md` und `CLAUDE.md`.
 - [ ] AC-8 — Gegeben die Versionsregel, dann steht die Arbeit unter 3.17.0
   („— unveröffentlicht“) mit `### Template`, `just version-rule --since origin/main` und
   `just check` sind grün.
@@ -190,7 +197,8 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
   zusätzlich ein nachgestellter Abgleich (Antworten mit und ohne Block, Rules-Zeile).
 - AC-6: Render-Test (Block mit und ohne `repo-protection`), Validator (`just check`).
 - AC-7: Ausgabe von `check` am Kit-Repo, Abfrage der wirksamen Regeln von `main`,
-  Protokoll der Gegenprobe durch den Nutzer, Workflow-Lint; das Release 3.17.0.
+  Protokoll der Gegenprobe durch den Nutzer, Workflow-Lint und das Muster der
+  GitHub-Doku; das Release 3.17.0 bestätigt danach.
 - AC-8: `just version-rule --since origin/main`, `just check`.
 
 **Einbettung:**
@@ -242,6 +250,10 @@ beides.
   `coding-kit-release-tags`; das Kit erkennt sie am Namen.
 - 2026-12-12 — In new-project kommt der Schutz direkt nach dem Anlegen des Repos (§ 4a),
   damit der Render in § 4b den Block nur bei aktivem Schutz enthält.
+- 2026-12-12 — Der Negativfall von AC-7 wird vor dem Abschluss belegt (Muster der
+  GitHub-Doku, actionlint); das Release 3.17.0 bestätigt ihn danach. Grund: Ein
+  Kriterium, das erst nach dem Release beobachtbar ist, ließe F-114 nie vor dem Release
+  auf DONE.
 
 ## Plan
 
@@ -285,7 +297,7 @@ Aufrufe als Text in den Skills (Spezifikation, Alternativen).
 - `CONTRIBUTING.md` des Kits: Abschnitt zum Schutz mit dem Notfallweg (englisch);
   Release-Ablauf der `CLAUDE.md`: Tags und Releases sind unveränderlich, ein Fehler wird
   mit der nächsten Patch-Version behoben, Verweis auf den Notfallweg.
-- Erfüllt AC-7 bis auf das Release 3.17.0, das beim Release belegt wird.
+- Erfüllt AC-7.
 
 ### F-114c — Vorlage und update-conventions
 
@@ -349,3 +361,30 @@ Testdatei schon über ihren Namen zuordnet.
 Antwort zu den unveränderlichen Releases galt still als „aus“ (jetzt Exit 1); kein Test
 deckte ab, dass `apply` ohne aktiven Endstand scheitert; der Test zu zwei Repo-Zeilen
 belegte die Prüfung nicht. Keine neuen Aufgaben.
+
+### F-114b — fertig 2026-12-12
+
+**Umgesetzt:** Der Release-Workflow des Kits startet nur noch bei `vX.Y.Z` mit Ziffern
+(`.github/workflows/release.yml`). Am Kit-Repo hat `repo-protection.sh apply` nach
+Freigabe beide Rulesets angelegt und die unveränderlichen Releases eingeschaltet. `check`
+und ein unabhängiges Zurücklesen bestätigen den Schutz; damit sind die `--jq`-Abfragen
+des Skripts an echten GitHub-Daten belegt. Der Nutzer hat die Gegenprobe gemacht:
+`v0.0.0-probe` anlegen gelang, Verschieben und Löschen lehnte GitHub mit GH013 ab, und
+kein Lauf startete. Aufgeräumt wurde über den Notfallweg, danach meldete `check` wieder
+`protection active`. Die `CONTRIBUTING.md` (Abschnitt „Repository protection“) und der
+Release-Ablauf der `CLAUDE.md` beschreiben Schutz und Notfallweg.
+
+**Entscheidungen:**
+- Das Probe-Tag zeigte auf einen alten Commit ohne Release-Workflow und ohne CI bei
+  Tags. So startete sicher kein Lauf, auch bevor der eingeengte Auslöser gepusht ist.
+- Unveränderlich sind die Releases ab 3.17.0, die älteren nicht; die Doku sagt das
+  ausdrücklich.
+- Der Negativfall von AC-7 wird vorab belegt (Entscheidungen der Spezifikation).
+
+**Abweichung vom Plan:** Das Probe-Tag zeigte auf einen alten Commit statt auf den
+aktuellen Stand (Grund unter Entscheidungen). Es gibt keinen CHANGELOG-Eintrag, weil
+sich kein Plugin-Inhalt geändert hat.
+
+**Funde:** Das unabhängige Review fand zwei Befunde, beide behoben: Die Doku nannte an
+drei Stellen alle Releases unveränderlich, auch die von vor dem Einschalten; ein
+englischer Satz vertauschte Subjekt und Objekt. Keine neuen Aufgaben.

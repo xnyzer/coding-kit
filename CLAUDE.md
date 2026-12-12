@@ -136,6 +136,12 @@ Details: `README.md`.
      `gh workflow run release.yml -f tag=vX.Y.Z` oder `just publish-release vX.Y.Z` —
      beide überspringen ein Release, das es schon gibt.
 
+  **Schutz:** Zwei Rulesets ohne Ausnahmen schützen `main` und die Tags `v*` (Stand:
+  `sh plugins/coding-kit/scripts/repo-protection.sh check .`): Ein Tag lässt sich weder
+  verschieben noch löschen. Releases ab 3.17.0 sind zusätzlich unveränderlich und lassen
+  sich nicht austauschen. Ein Fehler im Release wird mit der nächsten Patch-Version
+  behoben. Der Notfallweg (ein Ruleset kurz abschalten) steht in der `CONTRIBUTING.md`.
+
 ## Workflow & Skills
 
 Aufgaben sind F-Nummern in `features/` (Übersicht: `features/INDEX.md`). Das Kit nutzt seine

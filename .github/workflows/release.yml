@@ -3,10 +3,12 @@ name: Release
 # Publishes the GitHub release of a pushed tag vX.Y.Z with its CHANGELOG section. All
 # logic is in scripts/publish-release.sh, which also runs by hand; an existing release is
 # skipped. The manual start publishes a tag that exists already, e.g. after a failed run.
+# The filter takes only vX.Y.Z with digits — the names publish-release.sh accepts —, so
+# another tag v*, such as a probe of the tag ruleset, starts no run.
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
       tag:

@@ -110,3 +110,19 @@ commit, and the plugin script tests when a script, the template or the tests cha
 
 Target `main`; CI must be green; keep changes focused — one concern per PR. Squash-merge
 is the default.
+
+## Repository protection
+
+Two rulesets without bypass protect the history: `coding-kit-default-branch` keeps
+`main` from being deleted or force-pushed, `coding-kit-release-tags` keeps tags `v*`
+from being deleted or moved — creating one stays allowed. Releases from 3.17.0 on are
+immutable as well: once published, their tag and assets cannot change; older releases
+are not. `sh plugins/coding-kit/scripts/repo-protection.sh check .` shows the state.
+
+- **A broken release** is never replaced: fix it and publish the next patch version.
+- **Emergency** (maintainers only, e.g. a secret in the history): rotate the secret
+  first. Then set the one ruleset that blocks the fix to *Disabled* (Settings → Rules →
+  Rulesets), do that one fix, set it back to *Active*, and check that the script above
+  reports `protection active` — `… apply .` restores the rulesets if not. The tag of an
+  immutable release stays fixed even then: only deleting the release frees it, and its
+  name can never be used again.
