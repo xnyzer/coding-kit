@@ -15,6 +15,19 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.17.0 — unveröffentlicht
+
+Schutz für GitHub-Repos: Rulesets und unveränderliche Releases (F-114).
+
+- **`repo-protection.sh`** (neu): prüft (`check`) und richtet ein (`apply`) den Schutz
+  eines GitHub-Repos — zwei Rulesets ohne Ausnahmen, `coding-kit-default-branch`
+  (Standard-Branch: kein Löschen, kein Force-Push) und `coding-kit-release-tags` (Tags
+  `v*`: kein Löschen, kein Verschieben, Anlegen erlaubt), dazu unveränderliche Releases.
+  Die drei Teile sind ein Paket: Lässt GitHub die Rulesets nicht lesen (privates Repo im
+  Free-Plan), meldet `check` den Schutz als `unavailable`, und `apply` ändert nichts.
+  Rulesets mit anderem Namen listet das Skript nur. `apply` liest nach dem Einrichten
+  zurück und endet nur bei aktivem Schutz erfolgreich; ein zweiter Lauf schreibt nichts.
+
 ## 3.16.0 — 2026-12-12
 
 Regeln für quantensichere Kryptografie (F-105); der Abgleich fragt nach offenen

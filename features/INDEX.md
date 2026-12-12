@@ -99,7 +99,7 @@ Stand 2026-12-12.
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
-| [F-114](F-114-rulesets-und-unveraenderliche-releases.md) | Rulesets und unveränderliche Releases für GitHub-Repos einrichten | PLANNED |  |
+| [F-114](F-114-rulesets-und-unveraenderliche-releases.md) | Rulesets und unveränderliche Releases für GitHub-Repos einrichten | IN-PROGRESS |  |
 
 ### Closed
 

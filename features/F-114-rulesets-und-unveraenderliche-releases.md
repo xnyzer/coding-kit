@@ -2,7 +2,7 @@
 id: F-114
 title: Rulesets und unveränderliche Releases für GitHub-Repos einrichten
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-11
 done:
@@ -84,20 +84,26 @@ lesen lässt — ein privates Repo im Free-Plan antwortet mit 403.
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein GitHub-Repo, wenn `repo-protection.sh check` läuft, dann meldet
+- [x] AC-1 — Gegeben ein GitHub-Repo, wenn `repo-protection.sh check` läuft, dann meldet
   es je Ruleset `active`, `missing` oder `differs` (mit dem, was abweicht: Durchsetzung,
   Ausnahmen, Regeln, Muster), die unveränderlichen Releases als `enabled`, `enforced`
   (vom Besitzer erzwungen) oder `disabled`, je fremdes Ruleset seinen Namen und als
   Summe `active`, `missing`, `partial` oder `unavailable` (403 beim Lesen der Rulesets,
   mit der Meldung von GitHub). Negativfall: `check` schreibt nie — der nachgebaute `gh`
   sieht keinen schreibenden Aufruf; eine 404 bei den unveränderlichen Releases zählt wie
-  `enabled: false`; andere Fehler von `gh` enden mit Exit 1, ohne zu raten.
-- [ ] AC-2 — Gegeben die Summe `missing` oder `partial`, wenn `repo-protection.sh apply`
+  `enabled: false`; andere Fehler von `gh` enden mit Exit 1, ohne zu raten. — belegt:
+  Testgruppe `protection` (jeder Zustand, 403, 404, `enforced`, unerwartete Antwort,
+  Fehler von `gh`, kein Schreibaufruf bei `check`), per Sabotage bewiesen; die echten
+  Abfragen belegt AC-7.
+- [x] AC-2 — Gegeben die Summe `missing` oder `partial`, wenn `repo-protection.sh apply`
   läuft, dann legt es fehlende eigene Rulesets an, bringt abweichende auf den Sollstand,
   schaltet die unveränderlichen Releases ein (nicht bei `enforced`), liest zurück und
   endet nur bei Summe `active` mit Exit 0. Negativfall: Bei `unavailable` schreibt es
   nichts und endet mit Exit 1; fremde Rulesets fasst es nie an; ein zweiter Lauf bei
-  `active` schreibt nichts.
+  `active` schreibt nichts. — belegt: Testgruppe `protection` (anlegen, wiederherstellen,
+  fremde Rulesets unberührt, `unavailable` ohne Schreiben, zweiter Lauf ohne Schreiben,
+  Abbruch und Fortsetzen, `enforced`, Endstand nicht aktiv → Exit 1), per Sabotage
+  bewiesen; die echten Abfragen belegt AC-7.
 - [ ] AC-3 — Gegeben ein neues Projekt auf `github`, wenn new-project das Repo angelegt
   hat, dann richtet es den Schutz direkt danach ein, sofern er verfügbar ist und der Plan
   ihn nicht abwählt, und nimmt `repo-protection` nur bei Summe `active` in `OPTIONAL`.
@@ -311,3 +317,35 @@ Toolchains; `gh` nutzen die Skills schon. **Neue Endpunkte, Config, Dependencies
 keine im Projekt. Das Skript nutzt die GitHub-API für Rulesets (lesen, anlegen, ändern)
 und unveränderliche Releases (lesen, einschalten); im Kit-Repo zusätzlich die Abfrage der
 wirksamen Regeln eines Branches.
+
+## Verlauf
+
+### F-114a — fertig 2026-12-12
+
+**Umgesetzt:** Neues Skript `plugins/coding-kit/scripts/repo-protection.sh` mit `check`
+und `apply`. Es holt das Repo über `gh repo view` und prüft dessen Namen. Dann liest es
+die Rulesets: Die eigenen erkennt es an Name und Quelle `Repository`, die übrigen listet
+es als `other`. Die eigenen vergleicht es in Ziel, Durchsetzung, Ausnahmen, Muster und
+Regeltypen mit dem Sollstand. Die Antwort zu den unveränderlichen Releases nimmt es nur
+in einer der vier bekannten Formen an. Ein 403 beim Lesen der Rulesets ergibt
+`unavailable`. `apply` legt fehlende Rulesets an, bringt abweichende eigene an Ort und
+Stelle zurück, schaltet die unveränderlichen Releases ein und liest zurück. JSON liest
+das Skript über `gh api --jq`. Getestet wird es in der Testgruppe `protection`
+(`tests/template-sync/protection.sh`) mit einem nachgebauten `gh`, der den Zustand
+ändert wie GitHub; per Sabotage bewiesen an zwölf Stellen. Version 3.17.0, CHANGELOG.
+
+**Entscheidungen:**
+- Den HTTP-Status liest das Skript aus der Fehlermeldung von `gh` („(HTTP NNN)“),
+  nachgesehen am Kit-Repo und an einem privaten Repo. Bei einem Fehler gibt `gh api`
+  die rohe JSON-Antwort aus, ohne `--jq` anzuwenden.
+- Verglichen werden die Regeltypen, nicht ihre Parameter: Beim Zurücklesen nennt GitHub
+  den Parameter der `update`-Regel eines Tag-Rulesets nicht.
+- Ein Ruleset der Organisation mit dem Namen eines Kit-Rulesets zählt nicht als eigenes.
+
+**Abweichung vom Plan:** `scripts/script-tests.sh` blieb unverändert, weil es die neue
+Testdatei schon über ihren Namen zuordnet.
+
+**Funde:** Das unabhängige Review fand drei Befunde, alle behoben: Eine unbekannte
+Antwort zu den unveränderlichen Releases galt still als „aus“ (jetzt Exit 1); kein Test
+deckte ab, dass `apply` ohne aktiven Endstand scheitert; der Test zu zwei Repo-Zeilen
+belegte die Prüfung nicht. Keine neuen Aufgaben.
