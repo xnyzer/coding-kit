@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.17.0 — unveröffentlicht
+## 3.17.0 — 2026-12-12
 
 Schutz für GitHub-Repos: Rulesets und unveränderliche Releases (F-114).
 
