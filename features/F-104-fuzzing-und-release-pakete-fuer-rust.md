@@ -1,16 +1,16 @@
 ---
 id: F-104
-title: Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten
+title: Fuzzing für Rust-Projekte als Vorlage anbieten
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-12-05
 done:
 depends-on:
 superseded-by:
 ---
 
-# F-104 — Fuzzing und Release-Pakete für Rust-Projekte als Vorlage anbieten
+# F-104 — Fuzzing für Rust-Projekte als Vorlage anbieten
 
 ## Erfassung
 
@@ -24,22 +24,16 @@ stehen, meldet die Erkennung nichts, und das nächste Projekt fängt wieder bei 
 Template beziehen, sobald das Projekt sie braucht, damit ich sie nicht je Projekt von Hand
 baue und dafür keine managed Dateien abweichen lassen muss.
 
+**Zuschnitt (2026-12-12):** Dieses Feature liefert nur das Fuzzing. Die Release-Pakete
+sind F-117; das Material und die Rückmeldungen unten gelten für beide.
+
 **Lösungsskizze:**
-- Mitgebrachte Option: zwei Katalog-Fragmente mit CI-Teil. `rust-fuzz` (Signal
-  `file:fuzz/Cargo.toml`): cargo-fuzz mit einem gepinnten nightly über `mise exec`, ein
-  Fuzz-Crate außerhalb des Workspace, das Rezept `just fuzz`, ein kurzer Fuzz-Lauf in der
-  CI. `rust-release` (Signal `file:about.toml`): cargo-about für die Lizenzhinweise, die
-  Rezepte `notices`, `dist`, `pack` und `release-check`, ein Release-Workflow per Tag mit
-  Draft-Release über vier Targets.
-- Andere Richtung: Fuzzing als Rust-Fragment; der Release-Pfad (Form des Changelogs,
-  Prüfung von Tag, Version und Changelog, erst Draft, dann Veröffentlichen, Prüfsummen)
-  als modulübergreifender Baustein, aus dem Modul kommen nur der Build-Schritt und das
-  Werkzeug für die Lizenzhinweise. Vorbild für den Workflow ist F-066 im Kit selbst.
-- Kleinster Einstieg: `rust-fuzz` mit dem heutigen Vertrag — Fragment-Text und
-  `rust-fuzz.ci.yml`, das Rezept im Modul-justfile, ungenutzt, bis es `fuzz/` gibt.
-- Die Werkzeuge kommen per `mise exec <tool>@<version>` nur für ihr Rezept, nicht über
-  `mise.toml` (die `mise.lock` bleibt unverändert). Neue Abhängigkeiten nur permissiv
-  lizenziert; libfuzzer-sys trägt `(MIT OR Apache-2.0) AND NCSA`.
+- Ein Katalog-Fragment `rust-fuzz` (Signal `file:fuzz/Cargo.toml`) mit Regeltext und
+  CI-Job.
+- Das Rezept `just fuzz` im Modul rust. Es nutzt cargo-fuzz mit dem normalen Rust des
+  Projekts und ohne Speicherprüfung (`--sanitizer none`), ohne Nightly.
+- `just check` prüft das Fuzz-Crate mit, sobald es eines gibt.
+- Das Fuzz-Crate legt `cargo fuzz init` an; das Template liefert keine Startdateien.
 
 **Abhängigkeiten:** keine. Setzt auf F-099 (Rust-Modul) auf; F-066 ist Vorbild für den
 Release-Workflow. Berührt F-087 (Sicherheitsprüfung, `just audit` in der CI) und F-076
@@ -364,3 +358,189 @@ Was unterwegs sonst geändert wurde (aus dem unabhängigen Review):
   `#`-Kommentar in derselben Zeile eines Code-Blocks. Wer die Zeile ganz kopiert,
   übergibt den Kommentar je nach Shell als Argumente.
 ~~~~
+
+## Spezifikation
+
+**Abnahmekriterien:**
+
+- [ ] AC-1 — Gegeben ein Projekt mit dem Modul rust und mindestens einem Fuzz-Ziel in
+  `fuzz/`, wenn `just fuzz` läuft, dann fuzzt es jedes Ziel 20 Sekunden mit dem Rust aus
+  `mise.toml`, ohne Nightly, und endet ohne Fund mit 0; `just fuzz 60` setzt die Zeit je
+  Ziel. `mise.toml` und `mise.lock` bleiben unverändert. Negativfall: Ein Argument, das
+  keine ganze Zahl ab 1 ist, wird mit einer Meldung abgelehnt und nie als Befehl
+  ausgeführt.
+- [ ] AC-2 — Gegeben ein Parser, der bei einer bestimmten Eingabe abstürzt oder nicht
+  endet, wenn `just fuzz` diese Eingabe findet, dann endet es mit einem Fehler, und die
+  Ausgabe nennt die gespeicherte Datei und die Eingabe als Base64, sodass ein Fund aus
+  der CI lokal nachstellbar ist.
+- [ ] AC-3 — Gegeben ein Projekt ohne `fuzz/Cargo.toml`, wenn `just setup`, `just format`
+  oder `just check` läuft, dann verhalten sie sich wie bisher; `just fuzz` endet mit einem
+  Fehler und nennt den Befehl, der das Fuzz-Crate anlegt.
+- [ ] AC-4 — Gegeben ein Fuzz-Crate, wenn `just check` läuft, dann prüft es auch dessen
+  Format und lässt clippy darüber laufen, nach `just setup` ohne Netz. Negativfall: Passt
+  ein Fuzz-Ziel nicht mehr zum Parser, ist es nicht formatiert, oder meldet clippy eine
+  Warnung, ist `just check` rot. `just format` formatiert das Fuzz-Crate mit.
+- [ ] AC-5 — Gegeben das Katalog-Fragment `rust-fuzz` mit dem Signal
+  `file:fuzz/Cargo.toml`, wenn `detect` ein Projekt mit dieser Datei prüft, dann meldet es
+  das Fragment als `missing`, mit dem Fragment im Slot als `covered`; ein Projekt ohne die
+  Datei bekommt keinen Vorschlag. Der Text regelt:
+  - ein Ziel je Parser, der fremde Eingaben liest; der Parser liegt in einer Bibliothek;
+  - Anlegen mit `cargo fuzz init --fuzzing-workspace=true`;
+  - Startbeispiele in `fuzz/seeds/<ziel>/` sind erfunden, nie echte Daten;
+  - ein Fund wird zuerst ein Regressionstest, dann behoben;
+  - wann sich ein Lauf mit Nightly und Speicherprüfung lohnt und wie er von Hand geht.
+- [ ] AC-6 — Gegeben ein Projekt auf GitHub mit dem Fragment, wenn das Template gerendert
+  wird, dann hat `ci.yml` einen Job `fuzz`, der `just fuzz` bei Push und Handstart
+  ausführt, nicht bei Pull Requests; actionlint ist grün. Negativfall: Ein Projekt ohne
+  das Fragment bekommt keinen Job.
+- [ ] AC-7 — Gegeben ein Rust-Projekt ohne Fuzzing, dann erfährt es davon: Das Fragment
+  des Moduls nennt `just fuzz` für Parser fremder Eingaben, `just --list` zeigt das Rezept,
+  und `MODULE.md` nennt cargo-fuzz nicht mehr als Werkzeug, das Nightly braucht.
+- [ ] AC-8 — Gegeben die feste Version von cargo-fuzz im justfile des Moduls, wenn eine
+  neue erscheint, dann listet das Renovate des Kits sie wie die anderen Startwerte des
+  Templates. Negativfall: Projekte bekommen dafür keinen eigenen Update-PR.
+- [ ] AC-9 — Gegeben die Versionsregel, dann stehen Version 3.18.0 und ein
+  CHANGELOG-Abschnitt mit `### Template`, der auch EC-4 erklärt; `just version-rule
+  --since origin/main` und `just check-all` sind grün.
+
+**Randfälle:**
+
+- EC-1 — Eine Eingabe braucht länger als 10 Sekunden → gilt als Fund. Ohne diese Grenze
+  hinge der Lauf an einer Endlosschleife bis zu 20 Minuten (Vorgabe von libFuzzer).
+- EC-2 — Projekt nur mit `src/main.rs` → ein Fuzz-Ziel kann den Parser nicht einbinden,
+  Cargo meldet das nur als Warnung. Das Fragment verlangt den Parser in `src/lib.rs`.
+- EC-3 — Workspace ohne Paket im Root → `cargo fuzz init` trägt einen falschen Pfad zum
+  Parser-Crate ein. Das Fragment nennt die Korrektur; `fuzz/` liegt immer im Root.
+- EC-4 — Projekt hat schon ein eigenes Rezept `fuzz` → nach dem Abgleich stünde es doppelt
+  da, und just lehnt dann das ganze justfile ab. Der CHANGELOG sagt, dass eines der beiden
+  weichen muss, und wie eine eigene Fassung als Abweichung bleibt.
+- EC-5 — `fuzz/` ohne Ziel → `just fuzz` endet mit einem Fehler statt still grün.
+- EC-6 — `fuzz/seeds/<ziel>` fehlt → das Ziel läuft ohne Startbeispiele.
+- EC-7 — Rust ohne das Modul (Werkzeugsprache) → `detect` schlägt das Fragment vor, das
+  Rezept fehlt aber. Das Fragment sagt, dass `just fuzz` aus dem Modul rust kommt und ein
+  solches Projekt es selbst anlegt; ohne Rezept ist der CI-Job rot, nicht still grün.
+- EC-8 — Ein Fund steht im CI-Log, bei einem öffentlichen Repo für alle sichtbar → das
+  Fragment sagt es und rät, neue Ziele zuerst lokal länger laufen zu lassen.
+- EC-9 — Erster Lauf ohne Netz → cargo-fuzz lässt sich nicht holen, `just fuzz` scheitert
+  mit der Meldung von mise. `just check` braucht cargo-fuzz nicht.
+
+**Nicht-Ziele:**
+
+- Release-Pakete, Lizenzhinweise und Release-Workflow (→ F-117).
+- Ein Rezept mit Nightly und Speicherprüfung; das Fragment nennt nur den Weg von Hand.
+- Dauer-Fuzzing über Stunden, Zeitplan, Abdeckungsberichte, gespeicherter Korpus in der CI.
+- Fuzzing für go, python und ts-node.
+- Lizenz-Gate und cargo-deny für das Fuzz-Crate: Nichts daraus wird ausgeliefert.
+- Windows: ungetestet, steht so in `MODULE.md`.
+
+**Tests:**
+
+- AC-1 bis AC-4: Die Rezepte aus dem gerenderten justfile laufen in der Testsuite mit
+  Stellvertretern für `cargo` und `mise` (wie `license-check`): Aufrufe, Exit-Codes,
+  Meldungen, ungültige Argumente, fehlende Startbeispiele, kein Ziel; per Sabotage
+  bewiesen. Dazu einmal echt: ein gerendertes Projekt mit eingebautem Absturz und
+  eingebauter Endlosschleife, auf macOS und in einem Linux-Container mit x86-64.
+- AC-5: Gruppe `detect` (missing, covered, kein Treffer); der Text manuell gegen die Liste.
+- AC-6: Gruppe `render` (mit und ohne Fragment); actionlint über das gerenderte `ci.yml`.
+- AC-7: manuell — Diff der beiden Dateien, Ausgabe von `just --list`.
+- AC-8: Prüfprogramm von Renovate für die Config, das Muster gegen die echte Zeile; nach
+  dem Push das Dashboard.
+- AC-9: `just version-rule --since origin/main`, `just check-all`.
+
+**Einbettung:**
+
+- Berührt im Modul rust: justfile (`setup`, `format`, `check`, neu `fuzz` und
+  `fuzz-check`), `MODULE.md`, `CODING-STANDARDS.part.md`. Im Katalog: `rust-fuzz.md`,
+  `rust-fuzz.ci.yml`, `README.md`. Im Kit: `renovate.json`, `docs/renovate-preset.md`,
+  Tests, CHANGELOG, `plugin.json`.
+- Der Vertrag im MANIFEST reicht: Fragmente mit CI-Teil gibt es schon, das Rezept gehört
+  zum Modul. Keine neue Datei im Projekt, keine Skill-Änderung.
+- Bestehende Rust-Projekte bekommen das justfile über den Abgleich; ohne `fuzz/` ändert
+  sich für sie nichts.
+- `.gitignore` bleibt unberührt: `cargo fuzz init` legt eine eigene in `fuzz/` an. Auch
+  die Ausnahme für Startbeispiele (kein Zeilenende vom Editor) passt in eine
+  `.editorconfig` in `fuzz/`. Damit entfallen zwei der vier Abweichungen aus dem Material.
+- F-087 (Sicherheitsprüfung) und F-076 (Monorepos) finden das Fuzz-Crate als eigenen
+  Workspace mit eigener Lock-Datei vor.
+
+**Offene Fragen:** keine.
+
+**Entscheidungen:**
+
+- 2026-12-12 — Aufgeteilt: F-104 liefert das Fuzzing, F-117 die Release-Pakete. Grund:
+  Fuzzing passt in den heutigen Vertrag; der Release-Teil braucht eine neue Fähigkeit und
+  die Entscheidung zwischen eigenen Skripten und dem Werkzeug dist. Empfehlung und Wahl des
+  Nutzers.
+- 2026-12-12 — Normales Rust ohne Speicherprüfung statt fester Nightly. Grund: Eine
+  Nightly veraltet, sobald das Projekt sein Rust anhebt, und ist ein zweiter Compiler auf
+  jedem Rechner. Ausprobiert: cargo-fuzz 0.13.2 mit Rust 1.100 findet einen eingebauten
+  Absturz auf macOS und unter Linux (beide ARM) in rund 10 Sekunden samt Bauzeit. Preis:
+  Speicherfehler in `unsafe`-Code fremder Bibliotheken bleiben unentdeckt. Empfehlung und
+  Wahl des Nutzers.
+- 2026-12-12 — `just check` prüft das Fuzz-Crate mit (gemessen: 7 Sekunden beim ersten
+  Mal). Grund: Sonst bricht eine Umbenennung im Parser den Fuzzer unbemerkt. Empfehlung und
+  Wahl des Nutzers.
+- 2026-12-12 — Der CI-Job läuft nicht bei Pull Requests. Grund: Ein Zufallsfund soll keinen
+  fremden Pull Request aufhalten. Empfehlung und Wahl des Nutzers.
+- 2026-12-12 — cargo-fuzz steht mit genauer Version im justfile, nicht in `mise.toml`.
+  Grund: Sonst installiert jedes Rust-Projekt es mit, auch ohne Fuzzing; und ohne Eintrag
+  in `mise.lock` legt nur die genaue Version fest, was läuft.
+
+**Alternativen (verworfen):**
+
+- Feste Nightly mit Speicherprüfung, wie im Material — siehe Entscheidung.
+- Alles ins Modul, ohne Fragment — jedes Rust-Projekt bekäme einen CI-Job, der meist nichts
+  zu tun hat.
+- Fuzz-Crate als Mitglied des Haupt-Workspace — Lizenz-Gate und Release-Build nähmen es
+  mit, obwohl nichts davon ausgeliefert wird.
+
+## Plan
+
+**Größe:** M — rund 14 Dateien und 350 Zeilen, Tests eingeschlossen; die Lösung ist auf
+macOS und unter Linux ausprobiert. Das Gate ändert sich nur für Rust-Projekte, die schon
+ein Fuzz-Crate haben; deshalb nicht L wie F-088 und F-089, die es für alle änderten.
+
+**Ansatz:** Das Rezept gehört zum Modul rust, Regeln und CI-Job kommen als
+Katalog-Fragment. So passt alles in den heutigen Vertrag, und Projekte ohne Fuzzing
+bekommen weder Dateien noch CI-Jobs. Die Version von cargo-fuzz steht an genau einer
+Stelle, im justfile; das Fragment verweist auf `just fuzz`, das den Befehl zum Anlegen
+selbst ausgibt. Verworfen: feste Nightly, alles ins Modul, Fuzz-Crate im Haupt-Workspace
+(siehe Spezifikation, Alternativen).
+
+### F-104a — Rezepte und Gate im Modul rust
+
+- `modules/rust/justfile`: die Version von cargo-fuzz als Variable; neu `fuzz` (Zeit als
+  Positionsparameter, geprüft; jedes Ziel mit Zeitgrenze je Eingabe; Startbeispiele nur,
+  wenn es sie gibt) und `fuzz-check` (Format und clippy für das Fuzz-Crate, ohne das Crate
+  nichts). `check` ruft `fuzz-check` auf, `setup` lädt die Abhängigkeiten des Fuzz-Crates
+  mit, `format` formatiert es mit.
+- `modules/rust/MODULE.md`: neue Rezepte, cargo-fuzz nicht mehr unter „optional, needs
+  nightly“, Windows ungetestet. `modules/rust/CODING-STANDARDS.part.md`: Ein Parser für
+  fremde Eingaben bekommt ein Fuzz-Ziel, `just fuzz` sagt, wie.
+- `renovate.json` des Kits: eine Regel liest die Version aus dem justfile des Moduls; ein
+  Satz dazu in `docs/renovate-preset.md`.
+- Neue Testgruppe `tests/template-sync/fuzz.sh`, eingetragen in `run.sh`: die Rezepte mit
+  Stellvertretern für `cargo` und `mise`; per Sabotage bewiesen.
+- Echter Lauf: gerendertes Projekt mit eingebautem Absturz und eingebauter Endlosschleife,
+  auf macOS und in einem Linux-Container mit x86-64.
+- Version 3.18.0, CHANGELOG „— unveröffentlicht“ mit `### Template`, darin der Hinweis
+  zum doppelten Rezept (EC-4).
+- Erfüllt AC-1 bis AC-4, AC-7, AC-8 und AC-9 für diesen Teil.
+
+### F-104b — Fragment `rust-fuzz` mit CI-Job
+
+- `modules/standards/rust-fuzz.md`: die Regeln aus AC-5 und die Hinweise aus EC-2, EC-3,
+  EC-7 und EC-8, je mit Grund.
+- `modules/standards/rust-fuzz.ci.yml`: Job `fuzz`, nicht bei Pull Requests; die Actions
+  wie in `ci.yml` auf Commit-SHAs festgelegt.
+- Katalogzeile in `modules/standards/README.md` mit dem Signal `file:fuzz/Cargo.toml`.
+- Tests: `detect.sh` (missing, covered, kein Treffer), `render.sh` (Job mit und ohne
+  Fragment, gleiche Action-Versionen wie `ci.yml`); actionlint über das gerenderte
+  `ci.yml`.
+- CHANGELOG ergänzen.
+- Erfüllt AC-5, AC-6 und AC-9.
+
+**Erkennung:** entfällt für das Kit, das selbst kein neues Werkzeug bekommt.
+**Neue Dependencies in Projekten mit Fuzzing:** cargo-fuzz (MIT OR Apache-2.0) als
+Werkzeug, libfuzzer-sys ((MIT OR Apache-2.0) AND NCSA) nur im Fuzz-Crate, nicht
+ausgeliefert. **Neue Endpunkte, Config:** keine.
