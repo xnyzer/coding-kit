@@ -50,25 +50,26 @@ Stand 2026-12-12.
 
 1. **[F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md)** — Fuzzing für Rust-Projekte; F-104a (Rezepte und Gate) ist fertig, offen ist F-104b (Fragment mit CI-Job).
 2. **[F-118](F-118-satzreste-in-der-rezeptliste.md)** — klein: Satzreste in `just --list` bei Core, go, python und ts-node; am besten noch in 3.18.0.
-3. **[F-117](F-117-release-pakete-fuer-rust.md)** — Release-Pakete für Rust, abgespalten aus [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md); der Weg ist in einem Projekt einmal vollständig gelaufen; entsteht gegen geschützte Tags und unveränderliche Releases ([F-114](F-114-rulesets-und-unveraenderliche-releases.md): erst Entwurf, dann Dateien, dann veröffentlichen).
-4. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
-5. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
-6. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
-7. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
-8. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
-9. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
-10. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
-11. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
-12. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
-13. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
-14. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-15. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
-16. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-17. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-18. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
-19. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
-20. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
-21. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+3. **[F-119](F-119-importgruppen-in-go-vom-gate-pruefen.md)** — klein: das Gate prüft die Importgruppen in Go; ändert wie [F-118](F-118-satzreste-in-der-rezeptliste.md) das justfile des Moduls go, am besten noch in 3.18.0.
+4. **[F-117](F-117-release-pakete-fuer-rust.md)** — Release-Pakete für Rust, abgespalten aus [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md); der Weg ist in einem Projekt einmal vollständig gelaufen; entsteht gegen geschützte Tags und unveränderliche Releases ([F-114](F-114-rulesets-und-unveraenderliche-releases.md): erst Entwurf, dann Dateien, dann veröffentlichen).
+5. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
+6. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
+7. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
+8. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
+9. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
+10. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
+11. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
+12. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
+13. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
+14. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
+15. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+16. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
+17. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+18. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+19. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
+20. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
+21. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
+22. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -102,6 +103,7 @@ Stand 2026-12-12.
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 | [F-117](F-117-release-pakete-fuer-rust.md) | Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
 | [F-118](F-118-satzreste-in-der-rezeptliste.md) | Satzreste in der Rezeptliste von Core und Modulen beheben | BACKLOG |  |
+| [F-119](F-119-importgruppen-in-go-vom-gate-pruefen.md) | Importgruppen in Go-Projekten vom Gate prüfen lassen | BACKLOG |  |
 
 ### Closed
 
@@ -202,4 +204,4 @@ Stand 2026-12-12.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-119
+next-feature: F-120
