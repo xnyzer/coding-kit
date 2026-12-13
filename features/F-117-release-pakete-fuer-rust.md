@@ -27,6 +27,10 @@ veröffentlichen, ohne dass ich Skripte und Workflow selbst baue.
 alle Module: Ein Tag wird geprüft und mit dem Text aus dem Changelog veröffentlicht. Rust
 und Go hängen Archive je System an, die anderen Module veröffentlichen ohne Dateien.
 
+**Ergänzung (2026-12-13):** Ein auf dem eigenen Rechner gebautes Programm enthält Pfade mit
+dem Benutzernamen, in Go immer, in Rust über die Pakete. Der Regeltext warnt nur davor.
+`just dist` soll sie entfernen.
+
 **Lösungsskizze:**
 - Ein Katalog-Fragment `release` bringt Regeltext und, als neue Fähigkeit von Fragmenten,
   eine eigene Workflow-Datei mit.
@@ -156,6 +160,9 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
 - [ ] AC-13 — Gegeben die Versionsregel, dann stehen Version 3.19.0 und ein
   CHANGELOG-Abschnitt mit `### Template`, der auch EC-7 erklärt. cargo-about steht in fester
   Version da, und das Renovate des Kits listet neue Versionen. `just check-all` ist grün.
+- [ ] AC-14 — Gegeben ein Rust- oder Go-Projekt, wenn `just dist` auf macOS, Linux oder
+  Windows läuft, dann steht der Pfad des Home-Ordners in keinem Programm der Archive.
+  Ausgenommen sind Pfade aus mitgebautem C-Code; das Fragment nennt die Grenze.
 
 **Randfälle:**
 
@@ -182,6 +189,9 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   die Prüfungen grün sind; „Latest“ bestimmt GitHub.
 - EC-11 — Privates Repo → jeder Job kostet Minuten, macOS etwa das Zehnfache von Linux. Das
   Fragment sagt es.
+- EC-12 — Ein Rust-Projekt setzt Compiler-Schalter unter `[build]` in `.cargo/config.toml`
+  → Cargo übergeht sie in `just dist` jetzt auf jedem System, nicht nur für Windows.
+  `MODULE.md` und CHANGELOG nennen den Platz, an dem sie wirken (`[target.'cfg(all())']`).
 
 **Nicht-Ziele:**
 
@@ -213,6 +223,9 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
 - AC-11: Testgruppe `detect` (offen, vorhanden, abgelehnt); Regeltext manuell gegen die Liste.
 - AC-13: `just version-rule --since origin/main`, `just check-all`, Renovate lokal über eine
   Kopie des Repos.
+- AC-14: echte Läufe auf macOS und in einem Linux-Container, die Programme nach dem Pfad des
+  Home-Ordners durchsucht; Windows in der Echtprobe. Die Schalter prüft die Testgruppe
+  `dist`, per Sabotage bewiesen.
 
 **Einbettung:**
 
@@ -261,6 +274,9 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
 - 2026-12-13 — Ausgelöst wird das Fragment durch eine Eigenschaft („veröffentlicht
   Versionen“), nicht durch eine Datei. Grund: Ein Projekt soll vor dem ersten Release gefragt
   werden, wenn es noch keine `CHANGELOG.md` gibt.
+- 2026-12-13 — Lokale Pfade werden entfernt, statt nur davor zu warnen, und zwar in F-117d
+  statt in einer eigenen Aufgabe. Grund: Das Go-Rezept entsteht dort ohnehin, und 3.19.0
+  erscheint so nie mit der Lücke. Preis: EC-12. Empfehlung und Wahl des Nutzers.
 
 **Alternativen (verworfen):**
 
@@ -352,10 +368,14 @@ Verworfen:
 - Rezept `dist` im Modul go: ohne C-Compiler bauen (`CGO_ENABLED=0`, abschaltbar),
   Lizenzhinweise mit dem vorhandenen go-licenses je System, Lizenz von Go dazu, packen.
 - `MODULE.md`, Fragment des Moduls, Tests mit Stellvertretern.
-- Echtprobe im zweiten Wegwerf-Repo: guter Tag, Archive starten.
+- Lokale Pfade aus den Programmen entfernen (AC-14): go baut mit `-trimpath`, rust ersetzt
+  den Home-Ordner durch `~`. Die Warnung im Fragment `release` und der Absatz zu
+  Compiler-Schaltern in `MODULE.md` ziehen nach.
+- Echtprobe im zweiten Wegwerf-Repo: guter Tag, Archive starten. Im ersten Repo ein weiterer
+  Tag mit dem geänderten Rust-Rezept, wegen Windows.
 - README des Kits, CHANGELOG mit dem Hinweis zu eigenen Rezepten und Workflows (EC-7),
   `just check-all`.
-- Erfüllt AC-6, AC-7, AC-8, AC-12 für Go und AC-13.
+- Erfüllt AC-6, AC-7, AC-8, AC-12 für Go, AC-13 und AC-14.
 
 **Erkennung:** entfällt für das Kit, das selbst kein neues Werkzeug bekommt.
 **Neue Dependencies in Projekten:** cargo-about (MIT OR Apache-2.0) als Werkzeug, geholt nur
