@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.19.0 — unveröffentlicht
+## 3.19.0 — 2026-12-13
 
 Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für Rust und Go
 (F-117).
