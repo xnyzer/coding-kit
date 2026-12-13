@@ -4,13 +4,13 @@
     "Renovate config for the coding-kit repo itself — dogfoods the shareable preset from default.json.",
     "Versions under plugins/coding-kit/template/ are start values for new projects: Renovate lists their updates on the Dependency Dashboard for approval, on their own branch prefix, instead of opening PRs.",
     "cargo-fuzz of the rust module stands in its justfile, which no manager reads: a regex manager does. It is here and not in the preset, so projects get no PR for a version that comes with the template.",
-    "The CI parts of modules (ci.part.yml) and standards fragments (<name>.ci.yml) pin actions like the core workflows, but lie outside .github/workflows; the github-actions manager reads them too (patterns add to its defaults)."
+    "The CI parts of modules (ci.part.yml) and standards fragments (<name>.ci.yml, <name>.workflow.yml) pin actions like the core workflows, but lie outside .github/workflows; the github-actions manager reads them too (patterns add to its defaults)."
   ],
   "extends": ["github>xnyzer/coding-kit"],
   "github-actions": {
     "managerFilePatterns": [
       "/^plugins/coding-kit/template/modules/[^/]+/ci\\.part\\.ya?ml$/",
-      "/^plugins/coding-kit/template/modules/standards/[^/]+\\.ci\\.ya?ml$/"
+      "/^plugins/coding-kit/template/modules/standards/[^/]+\\.(?:ci|workflow)\\.ya?ml$/"
     ]
   },
   "customManagers": [

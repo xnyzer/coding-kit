@@ -138,6 +138,8 @@ run_detect_cases() {
   check "characteristics without slot or rows: detect runs" dt k0 dk0
   check "characteristic undecided: open" hit_is k0 characteristic cryptography open
   check "every characteristic undecided: open" hit_is k0 characteristic audit-logging open
+  check "characteristic release: asks whether the project publishes versions" \
+    line_is k0 characteristic release open 'project publishes numbered versions (releases)'
 
   # --- rust-fuzz: the fuzz crate in the root folder is the signal (F-104b) ------------
   mkdir -p "$TMP/plain-rust"

@@ -1,0 +1,140 @@
+name: Release
+
+# From the standards fragment release: publishes a pushed tag vX.Y.Z with its section of
+# CHANGELOG.md. Everything has to pass before anything is published, because with the
+# repository protection a published release never changes. The manual start is for a tag
+# whose run failed for a reason outside of the code.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag vX.Y.Z to publish
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # Commands get the tag from here, as data, never as a part of their text.
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # No cache in any job: a release contains only what its own run has fetched and built.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Stop when the release exists already
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The release $TAG exists already; nothing was changed." >&2
+            exit 1
+          fi
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache: false
+      - run: just setup
+      - run: just check
+      - run: just release-check "$TAG"
+      - run: sh scripts/release.sh notes "$TAG" > release-notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # template:optional:archives
+  # Runs code of the project and of its dependencies, so it may only read. An entry builds
+  # the archives of its systems; delete the systems the project does not support.
+  build:
+    needs: check
+    strategy:
+      fail-fast: false # show the problems of all systems in one run
+      matrix:
+        include:
+          - os: macos-latest
+            systems: macos-arm64 macos-x64
+          - os: ubuntu-latest
+            systems: linux-x64
+          - os: ubuntu-24.04-arm
+            systems: linux-arm64
+          - os: windows-latest
+            systems: windows-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache: false
+      - run: just setup
+      - run: just test
+      - run: just dist ${{ matrix.systems }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives-${{ matrix.os }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: ignore # a library has no program to ship
+          retention-days: 7
+
+  # /template:optional:archives
+  # The only job that may write. It checks out nothing and runs no code of the project.
+  publish:
+    # template:optional:archives
+    needs: [check, build]
+    # /template:optional:archives
+    # template:optional:no-archives
+    needs: check
+    # /template:optional:no-archives
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+      # template:optional:archives
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archives-*
+          path: archives
+          merge-multiple: true
+      # gh creates a draft, uploads the files and only then publishes the release.
+      - name: Publish the release
+        shell: bash
+        run: |
+          shopt -s nullglob # a library has no archives: then the list of files is empty
+          gh release create "$TAG" --verify-tag --notes-file release-notes.md archives/*
+      # /template:optional:archives
+      # template:optional:no-archives
+      - name: Publish the release
+        run: gh release create "$TAG" --verify-tag --notes-file release-notes.md
+      # /template:optional:no-archives

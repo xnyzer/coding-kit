@@ -251,7 +251,8 @@
 #   lock-check PROJECT
 #       Checks the mise.lock of PROJECT against lockfile_platforms in [settings] of its
 #       mise.toml and the platforms its CI installs on: runs-on of the workflows that
-#       use jdx/mise-action, and the pools of an azure-pipelines.yml that runs mise
+#       use jdx/mise-action (for ${{ matrix.KEY }} the values the file gives KEY, else
+#       unknown), and the pools of an azure-pipelines.yml that runs mise
 #       install (vmImage ubuntu-* or windows-* by name; a pool of own agents, any other
 #       image or no pool unknown). Lines: platforms <list|missing>; ci
 #       <platform|unknown> <runs-on|vmImage:IMAGE|pool:NAME|-> <file> per runner, or ci
@@ -1107,6 +1108,19 @@ compose_ci_jobs() {
   join_parts "$WORK/ci-parts" > "$WORK/ci-jobs"
 }
 
+# Workflow parts (MANIFEST § Standards fragments): <name>.workflow.yml next to a catalog
+# fragment of the slot becomes .github/workflows/<name>.yml. Only host github runs them.
+# Reads the list of compose_slot, in which a fragment may stand twice.
+emit_workflows() {
+  [ "$HOST" = github ] || return 0
+  awk -F "$TAB" '!seen[$1]++' "$WORK/frags" > "$WORK/workflow-frags"
+  while IFS="$TAB" read -r ew_name ew_md; do
+    ew_file=${ew_md%.md}.workflow.yml
+    [ -f "$ew_file" ] || continue
+    emit "$ew_file" ".github/workflows/$ew_name.yml" managed module
+  done < "$WORK/workflow-frags"
+}
+
 render() {
   seeds=$SEEDS
   [ $# -eq 3 ] || usage
@@ -1150,6 +1164,9 @@ render() {
     *" host-"*)
       die "answers OPTIONAL: the host blocks are derived from HOST, do not list them"
       ;;
+    *" archives "* | *" no-archives "*)
+      die "answers OPTIONAL: the archive blocks are derived from the module, do not list them"
+      ;;
   esac
   # The license kind (MANIFEST § Answers): exactly these two spellings are the dual
   # license, TBD leaves it open, any other value is one license — also a missing one,
@@ -1165,6 +1182,12 @@ render() {
     OPTIONAL="$OPTIONAL license license-$LICENSE_KIND"
   fi
   OPTIONAL="$OPTIONAL host-$HOST"
+  # A module whose justfile has the recipe dist ships programs as archives.
+  if grep -qE '^dist( |:)' "$MODDIR/justfile" 2> /dev/null; then
+    OPTIONAL="$OPTIONAL archives"
+  else
+    OPTIONAL="$OPTIONAL no-archives"
+  fi
 
   if ! value_of PROJECT_NAME_SNAKE > /dev/null && r_name=$(value_of PROJECT_NAME); then
     add_value PROJECT_NAME_SNAKE "$(printf '%s' "$r_name" | tr '-' '_')"
@@ -1233,6 +1256,8 @@ render() {
     if needs_absent_codeql "$r_from"; then continue; fi
     emit "$r_from" "$r_tgt" "$r_policy" core
   done < "$WORK/core.tsv"
+
+  emit_workflows
 
   if [ -d "$MODDIR/files" ]; then
     file_policies > "$WORK/policies.tsv"
@@ -3590,16 +3615,19 @@ ci_platforms() {  # PROJECT
   } | LC_ALL=C sort -u
 }
 
-# GitHub: the runs-on of each workflow that uses jdx/mise-action.
+# GitHub: the runs-on of each workflow that uses jdx/mise-action. For an expression such as
+# ${{ matrix.os }} these are the values the file gives the key: "os: NAME", alone or as a
+# list item, or "os: [NAME, NAME]". Without any the expression stays unknown.
 ci_github_platforms() {  # PROJECT
   for cp_wf in "$1"/.github/workflows/*.yml "$1"/.github/workflows/*.yaml; do
     [ -f "$cp_wf" ] || continue
     grep -q 'jdx/mise-action' "$cp_wf" || continue
     awk -v wf="${cp_wf#"$1"/}" -v tab="$TAB" '
-      { sub(/\r$/, "") }
-      /^[ \t]*runs-on:/ {
-        v = $0; sub(/^[ \t]*runs-on:[ \t]*/, "", v); sub(/[ \t]+#.*$/, "", v)
-        gsub(/^["\047]|["\047]$/, "", v)
+      function unquoted(s) {
+        gsub(/^[ \t]+|[ \t]+$/, "", s); gsub(/^["\047]|["\047]$/, "", s)
+        return s
+      }
+      function report(v,    p) {
         if (v == "") v = "-"
         p = "unknown"
         if (v ~ /^ubuntu-.*-arm$/) p = "linux-arm64"
@@ -3609,6 +3637,28 @@ ci_github_platforms() {  # PROJECT
         else if (v ~ /^windows-.*-arm$/) p = "windows-arm64"
         else if (v ~ /^windows-[a-z0-9.-]+$/) p = "windows-x64"
         print p tab v tab wf
+      }
+      { sub(/\r$/, "") }
+      match($0, /^[ \t]*(-[ \t]+)?[A-Za-z0-9_-]+:[ \t]+/) {
+        key = substr($0, 1, RLENGTH); value = substr($0, RLENGTH + 1)
+        gsub(/^[ \t]*(-[ \t]+)?|:[ \t]+$/, "", key); sub(/[ \t]+#.*$/, "", value)
+        if (key == "runs-on") { runners[++n] = unquoted(value); next }
+        if (value ~ /^\[.*\]$/) value = substr(value, 2, length(value) - 2)
+        if (value != "" && value !~ /^#/) values[key] = values[key] "," value
+        next
+      }
+      /^[ \t]*runs-on:/ { runners[++n] = "" }
+      END {
+        for (i = 1; i <= n; i++) {
+          key = runners[i]
+          if (key ~ /^[$][{][{] *matrix[.][A-Za-z0-9_-]+ *[}][}]$/) {
+            gsub(/^[$][{][{] *matrix[.]| *[}][}]$/, "", key)
+            count = split(substr(values[key], 2), names, ",")
+            for (j = 1; j <= count; j++) report(unquoted(names[j]))
+            if (count) continue
+          }
+          report(runners[i])
+        }
       }' "$cp_wf"
   done
 }

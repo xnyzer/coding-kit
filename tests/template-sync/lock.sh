@@ -161,4 +161,18 @@ run_lock_cases() {
     lock_line lr ci unknown '${{ matrix.os }}' .github/workflows/matrix.yaml
   check "runner: self-hosted is unknown" \
     lock_line lr ci unknown '[self-hosted, linux]' .github/workflows/matrix.yaml
+  # An expression counts as the values the file gives its key, each by its own rules.
+  put lw/mise.toml '[tools]\njust = "1"\n\n[settings]\nlockfile_platforms = ["linux-x64", "windows-x64"]\n'
+  cp "$TMP/lr/mise.lock" "$TMP/lw/mise.lock"
+  put lw/.github/workflows/values.yml "jobs:\r\n  a:\r\n    strategy:\r\n      matrix:\r\n        os: [ubuntu-latest, 'macos-15-intel'] # two\r\n        include:\r\n          - os: windows-latest # one more\r\n            systems: windows-x64\r\n          - runner: own-machine\r\n    runs-on: \${{matrix.os}} # each\r\n  b:\r\n    runs-on: \${{ matrix.runner }}\r\n  c:\r\n    runs-on: \${{ inputs.os }}\r\n    steps:\r\n      - uses: jdx/mise-action@0000\r\n"
+  check "lock-check with matrix values runs" eval 'ts lock-check "$TMP/lw" > "$TMP/lw.tsv"'
+  check "matrix: first value of a list" lock_line lw ci linux-x64 ubuntu-latest .github/workflows/values.yml
+  check "matrix: quoted value of a list" lock_line lw ci macos-x64 macos-15-intel .github/workflows/values.yml
+  check "matrix: value of an include entry" lock_line lw ci windows-x64 windows-latest .github/workflows/values.yml
+  check "matrix: a value that names no platform is unknown" \
+    lock_line lw ci unknown own-machine .github/workflows/values.yml
+  check "matrix: an expression that is no matrix stays unknown" \
+    lock_line lw ci unknown '${{ inputs.os }}' .github/workflows/values.yml
+  check "matrix: nothing else" test "$(grep -c '^ci' "$TMP/lw.tsv")" = 5
+  check "matrix: a gap on one of its platforms blocks" lock_line lw tool just 1 ci-gap windows-x64
 }

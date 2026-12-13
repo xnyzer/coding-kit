@@ -95,13 +95,14 @@ Kandidaten.
      Antworten-Kopie, dann gleiche Mechanik. **Ein Fragment anhängen** heißt überall so
      (auch für prep-step, step-done und update-conventions): Name in `FRAGMENTS` der
      Antworten bzw. ihrer Kopie in `<tmp>`, `render --seeds`, `zones` mit dem Namen,
-     Ergebnis kopieren. **CI-Teil:** Liegt neben dem Fragment eine `<name>.ci.yml`, bringt
-     der Render ihre Jobs in `.github/workflows/ci.yml` (nur bei Host `github`). Sie
-     kommen über den Merge dieser Datei, also hier und in update-conventions, die vor dem
-     Render `FRAGMENTS` setzen und den Snapshot nachziehen. Hängen prep-step oder
-     step-done ein Fragment allein an, sagen sie dazu, dass sein CI-Job mit dem nächsten
-     `/coding-kit:update-conventions` kommt — ein Merge ohne Snapshot ließe `ci.yml` als
-     unregistrierte Abweichung zurück.
+     Ergebnis kopieren. **CI-Teil und Workflow-Teil:** Liegt neben dem Fragment eine
+     `<name>.ci.yml`, bringt der Render ihre Jobs in `.github/workflows/ci.yml`; aus einer
+     `<name>.workflow.yml` macht er die eigene Datei `.github/workflows/<name>.yml` (beides
+     nur bei Host `github`). Sie kommen über den Merge dieser Dateien, also hier und in
+     update-conventions, die vor dem Render `FRAGMENTS` setzen und den Snapshot nachziehen.
+     Hängen prep-step oder step-done ein Fragment allein an, sagen sie dazu, dass sein
+     CI-Job bzw. sein Workflow mit dem nächsten `/coding-kit:update-conventions` kommt —
+     ein Merge ohne Snapshot ließe die Datei als unregistrierte Abweichung zurück.
 3. **Je Datei Diff zeigen und einzeln bestätigen lassen** — dieselben Entscheidungen wie
    `/update-conventions` A2 Schritt 5 (übernehmen heißt, das Ergebnis aus `<tmp>/out`
    kopieren). Beim **Wechsel** auch das Entfernen der `removed`-Dateien des Alt-Moduls
@@ -221,10 +222,10 @@ existiert, und braucht dafür je Tool eine Download-URL für die Plattform des R
   - `gaps` (**übrige Lücken**) → melden und gegen die „Known limitation"-Einträge im
     `${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md` abgleichen; dort dokumentierte Upstream-Lücken
     sind bekannt und blockieren nicht.
-  - `ci unknown` (ein Ausdruck wie `matrix.os`, ein self-hosted Runner oder auf Azure
-    ein Pool eigener Agenten wie `pool:Default`) → nach der Plattform des Runners bzw.
-    Agenten fragen und die `gaps` darauf prüfen; `ci none` → keine CI mit mise, Lücken
-    blockieren nicht.
+  - `ci unknown` (ein Ausdruck, dessen Werte nicht im Workflow stehen, ein self-hosted
+    Runner oder auf Azure ein Pool eigener Agenten wie `pool:Default`) → nach der
+    Plattform des Runners bzw. Agenten fragen und die `gaps` darauf prüfen; `ci none` →
+    keine CI mit mise, Lücken blockieren nicht.
   - `lockfile missing`, `unlocked` oder `stale` → die Lock-Datei passt nicht zur
     `mise.toml`: `mise lock` (nach `mise install`), dann erneut prüfen;
     `platforms missing` → wie unter **Erzeugen**.

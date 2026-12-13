@@ -17,10 +17,32 @@ hier.
 
 ## 3.19.0 — unveröffentlicht
 
-Prüfung vor einem Release für alle Module (F-117).
+Releases per Tag für alle Module, mit Prüfung vorab (F-117).
+
+- **choose-stack:** beschreibt, dass ein Fragment eine eigene Workflow-Datei mitbringen kann
+  und wann sie ins Projekt kommt.
+- **new-project:** Sagt der Nutzer erst im Interview Ja zu einem Fragment mit CI- oder
+  Workflow-Teil, kommt dieser Teil gleich mit, nicht erst beim nächsten Abgleich.
+- **`template-sync.sh lock-check`:** liest bei `runs-on: ${{ matrix.os }}` die Werte, die im
+  Workflow stehen. Bisher galt das System als unbekannt: Der Skill fragte nach, und eine
+  Lücke in der `mise.lock` für macOS oder Windows hielt den Commit nicht auf.
 
 ### Template
 
+- **Fragment `release` (neu, Eigenschaft „project publishes numbered versions“):** Regeln für
+  Releases — eine `CHANGELOG.md` für Nutzer, die Schritte bis zum Tag, was nach einem
+  gescheiterten Lauf zu tun ist. Auf GitHub bringt es den Workflow `release.yml` mit: Ein
+  gepushter Tag `vX.Y.Z` wird mit `just check` und `just release-check` geprüft und danach
+  mit seinem Abschnitt aus der `CHANGELOG.md` veröffentlicht. Scheitert etwas, erscheint
+  nichts. Schreiben darf nur der letzte Job, und der führt keinen Code des Projekts aus. Der
+  Abgleich fragt, ob das Projekt Versionen veröffentlicht, bis es sich entscheidet; ohne Ja
+  ändert sich nichts.
+- **Fragmente können einen eigenen Workflow mitbringen:** Aus `<name>.workflow.yml` neben dem
+  Fragment wird `.github/workflows/<name>.yml`, nur auf GitHub und nur, solange das Fragment
+  im Projekt ist.
+- **Hat ein Projekt schon eine eigene `.github/workflows/release.yml`,** zeigt der Abgleich sie
+  als Unterschied, sobald das Fragment dazukommt. Entweder die des Templates übernehmen oder
+  die eigene mit dem Grund in `.claude/convention-overrides.md` eintragen.
 - **`just release-check vX.Y.Z` (neu, alle Module):** sagt vor einem Release, ob alles
   zusammenpasst: Der Tag hat die Form `vX.Y.Z`, `CHANGELOG.md` hat einen Abschnitt
   `## [X.Y.Z] - JJJJ-MM-TT` mit Inhalt, und das Projekt nennt dieselbe Version. Gelesen wird

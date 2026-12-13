@@ -69,7 +69,9 @@ the license kind with its blocks. `LICENSE_SPDX` exactly `MIT OR Apache-2.0` or
 as before and are not refused. `license` is kept for one license and for the dual
 license, `license-single` and `license-dual` for their kind, `license-tbd` while the
 license is open. Likewise the host blocks: `host-<HOST>` is kept, the blocks of the other
-hosts are dropped.
+hosts are dropped. And the archive blocks: `archives` is kept when the justfile of the module
+has the recipe `dist`, which builds the archives of a release, `no-archives` otherwise; a
+recipe of that name the project itself adds does not count.
 
 ## Hosts
 
@@ -125,7 +127,7 @@ public complete, and sets the protection up right after it. If that fails, the n
 | Marker | Meaning |
 |--------|---------|
 | `<!-- template:adapt: hint -->` | Spot `/new-project` must concretise from the short-info — never raw-copy. |
-| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `repo-protection`, `license`, `license-single`, `license-dual`, `license-tbd`, `host-github`, `host-azure`, `host-git`). Blocks are flat: none opens inside another. |
+| `<!-- template:optional:NAME -->` … `<!-- /template:optional:NAME -->` | Block kept or removed at instantiation (used: `graphiti`, `repo-protection`, `license`, `license-single`, `license-dual`, `license-tbd`, `host-github`, `host-azure`, `host-git`, `archives`, `no-archives`). Blocks are flat: none opens inside another. |
 | `# template:optional:NAME` … `# /template:optional:NAME` | The same block as a `#` comment, for files without HTML comments such as TOML (`license` in `pyproject.toml` and `Cargo.toml`). |
 | `<!-- module:coding-standards -->` … `<!-- /module:coding-standards -->` | Slot in `CODING-STANDARDS.md` §13 where standards fragments are **appended** (each wrapped in `fragment:NAME`), not single-inserted. |
 | `<!-- fragment:NAME -->` … `<!-- /fragment:NAME -->` | Wraps one self-contained standards fragment inside the `module:coding-standards` slot. `NAME` = a catalog fragment (`modules/standards/`) or a stack module's own module fragment. See § Standards fragments. |
@@ -405,6 +407,12 @@ a self-contained file `modules/standards/<name>.md` whose body is wrapped in
   the render: with `/new-project`, `/choose-stack` and `/update-conventions`, which merge
   `ci.yml` and set its base. A fragment appended alone (text in the slot, name in
   `FRAGMENTS`) brings its CI part with the next `/update-conventions`.
+- **Workflow part** — a catalog fragment that needs a trigger of its own, such as a tag, may
+  bring a whole workflow as `modules/standards/<name>.workflow.yml`. While the fragment is in
+  the slot, the render of a project on host `github` writes it to
+  `.github/workflows/<name>.yml`, a managed file like any other; other hosts get nothing. It
+  reaches a project on the same ways as a CI part. When the fragment leaves the slot,
+  `/update-conventions` offers to remove the file.
 - **Policy** — managed. `/update-conventions` refreshes each fragment by its `fragment:NAME`
   marker — fragment-granular and downward only (template → project), respecting override
   lines (§ Markers). `scripts/template-sync.sh zones` in the plugin compares the fragments

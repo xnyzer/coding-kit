@@ -92,19 +92,24 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   — belegt: Testgruppe `release` (Skript und Rezepte aller Module, 13 ungültige Tags,
   feindliche Argumente, unveränderte Dateien), 33 eingebaute Fehler alle erkannt;
   `just release-check` im echten Lauf in gerenderten Projekten aller fünf Module.
-- [ ] AC-2 — Gegeben das Fragment `release` im Projekt und Host `github`, wenn das Template
+- [x] AC-2 — Gegeben das Fragment `release` im Projekt und Host `github`, wenn das Template
   gerendert wird, dann gibt es `.github/workflows/release.yml`, und actionlint ist grün.
   Negativfall: ohne das Fragment oder auf `azure` und `git` entsteht keine Datei; verlässt
   das Fragment das Projekt, bietet der Abgleich das Entfernen an. Der Validator meldet eine
   Workflow-Datei im Katalog ohne zugehöriges Fragment.
+  — belegt: Testgruppe `render` (mit und ohne Fragment, Hosts github, git, azure, Abgleich
+  beim Hinzukommen und Wegfallen); actionlint über beide gerenderten Fassungen; der
+  Validator meldet eine Datei ohne Fragment.
 - [ ] AC-3 — Gegeben ein gepushter Tag `vX.Y.Z`, wenn der Workflow läuft, dann prüft er den
   Stand des Tags mit `just check` und `just release-check` und legt danach das Release mit
   dem Text des Changelog-Abschnitts an. Negativfall: Ist das Gate rot, die Prüfung
   gescheitert oder ein Bau fehlgeschlagen, entsteht weder Release noch Entwurf.
-- [ ] AC-4 — Gegeben der Workflow, dann hat nur der Job zum Veröffentlichen
+- [x] AC-4 — Gegeben der Workflow, dann hat nur der Job zum Veröffentlichen
   `contents: write`; er checkt nichts aus und führt nur `gh` aus. Alle anderen Jobs lesen
   nur. Actions stehen mit Commit-SHA da wie in `ci.yml`, der Tag kommt als Umgebungsvariable
   an, nie als Text im Befehl, und der Workflow nutzt keinen Cache.
+  — belegt: Testgruppe `render` liest Rechte, Auslöser, Action-Versionen, Cache und die Wege
+  des Tags aus beiden Fassungen; 31 eingebaute Fehler alle erkannt.
 - [ ] AC-5 — Gegeben ein Rust-Projekt mit Programm, wenn `just dist` läuft, dann liegt in
   `dist/` ein Archiv für das System des Rechners mit Programm, README, Lizenzdateien,
   Changelog und Lizenzhinweisen sowie dessen SHA-256-Datei; mit Namen baut es die genannten
@@ -129,11 +134,13 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
 - [ ] AC-10 — Gegeben ein abgebrochener Lauf, wenn man den Workflow von Hand mit einem
   vorhandenen Tag startet, dann veröffentlicht er diesen Stand. Negativfall: Gibt es das
   Release schon, sagt er das und ändert nichts.
-- [ ] AC-11 — Gegeben ein neues oder bestehendes Projekt, dann fragen define-requirements,
+- [x] AC-11 — Gegeben ein neues oder bestehendes Projekt, dann fragen define-requirements,
   choose-stack und update-conventions, ob es Versionen veröffentlicht; Ja bringt das
   Fragment, ein dauerhaftes Nein wird wie bei den anderen Eigenschaften vermerkt. Der
   Regeltext beschreibt: Aufbau der `CHANGELOG.md`, den Ablauf vor dem Tag, was nach einem
   gescheiterten Lauf zu tun ist, und wie Nutzer ein Archiv prüfen.
+  — belegt: Testgruppe `detect` (Frage offen, mit Wortlaut), Katalogzeile; Regeltext gegen
+  die Liste gelesen.
 - [ ] AC-12 — Gegeben zwei öffentliche Wegwerf-Repos (Rust, Go) mit Repo-Schutz, wenn dort
   ein Tag gepusht wird, dann erscheint ein unveränderliches Release mit fünf Archiven,
   `gh release verify` bestätigt es, und die Archive starten auf macOS (ARM) und in einem
@@ -322,10 +329,14 @@ Verworfen:
   der Toolchain dazulegen, packen.
 - Vorlage für den Text der Lizenzhinweise als Datei des Moduls; `dist/` in `gitignore.part`;
   `MODULE.md`, `CODING-STANDARDS.part.md`; Renovate-Regel für cargo-about im Kit.
+- Abschnitt „Archive“ im Fragment `release`: C-Code und `musl-tools` (EC-4), Warnung bei
+  nicht signierten Programmen und was in die README gehört (EC-5), Pakete ohne Lizenzdatei
+  (EC-6).
 - Echte Läufe: macOS beide Systeme, Linux in Containern (ARM, x86-64), mit einem Paket, das
   C-Code enthält (EC-4).
 - Echtprobe im ersten Wegwerf-Repo: guter Tag, Tag mit falscher Version, roter Bau, Start von
-  Hand mit vorhandenem Release. Anlegen, Schutz und jeder Push einzeln freigegeben.
+  Hand mit vorhandenem Release, dazu ein Tag mit der Fassung ohne Archive (AC-9). Anlegen,
+  Schutz und jeder Push einzeln freigegeben.
 - Erfüllt AC-5, AC-7, AC-8 und AC-12 für Rust, dazu AC-3 und AC-10 im echten Lauf.
 
 ### F-117d — Archive für Go, mit Echtprobe und Abschluss
@@ -375,3 +386,27 @@ im MANIFEST, der Validator verlangt es in jedem justfile. Neue Testgruppe `relea
 abgeschnittener Text bei einer Überschrift im Codeblock, ein Kommentar als einziger Inhalt,
 eine unklare Meldung bei fehlender Version in ts-node. EC-3 ist an einem echten Workspace mit
 zwei Paketen geprüft.
+
+### F-117b — fertig 2026-12-13
+
+**Umgesetzt:** Das Katalog-Fragment `release` bringt Regeltext und auf GitHub den Workflow
+`release.yml`. Ein Tag `vX.Y.Z` durchläuft erst das Gate und `just release-check`, dann
+veröffentlicht ein eigener Job mit dem Text aus der `CHANGELOG.md`; nur dieser darf
+schreiben, und er checkt nichts aus. Neu im Vertrag: Aus `<name>.workflow.yml` neben einem
+Fragment wird `.github/workflows/<name>.yml`. Das Fragment hängt an der Eigenschaft „project
+publishes numbered versions“. Renovate liest die neue Datei mit (im lokalen Lauf belegt).
+
+**Entscheidungen:**
+- Ob ein Projekt Archive baut, entscheidet der Render am Rezept `dist` des Moduls (Blöcke
+  `archives` und `no-archives`), nicht der Workflow zur Laufzeit. Ein eigenes `dist` in einem
+  anderen Modul löst so keine Bau-Jobs aus, und kein Job braucht eine Bedingung.
+- Scheitert ein System, bauen die anderen weiter: Der Tag ist danach ohnehin verbraucht, und
+  so zeigt ein Lauf alle Probleme.
+
+**Abweichung vom Plan:** Der Bau-Job entfällt beim Rendern statt im Lauf. new-project und
+`lock-check` kamen dazu. AC-9 wartet auf die Echtprobe, EC-4 bis EC-6 kommen mit den Archiven
+in F-117c.
+
+**Funde:** Das unabhängige Review fand vier Punkte; drei behoben (fehlender Workflow nach dem
+Interview in new-project, Bau-Jobs durch ein eigenes `dist`, unbekannte Systeme in
+`lock-check`, eine vorhandene Schwäche), der vierte steht im Plan von F-117c.

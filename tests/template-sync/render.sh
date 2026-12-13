@@ -39,6 +39,170 @@ same_action_pins() {
   done
 }
 
+# job_of WORKFLOW JOB — the lines of one job, up to the next line indented like a job.
+job_of() {
+  awk -v job="  $2:" '$0 == job { f = 1; print; next } f && /^  [^ ]/ { exit } f' "$TMP/$1"
+}
+
+# job_has WORKFLOW JOB TEXT — some line of the job contains TEXT.
+job_has() { job_of "$1" "$2" | grep -qF -- "$3"; }
+
+# all_pinned FILE — FILE uses actions, and each by commit, with its version as a comment.
+all_pinned() {
+  grep -q 'uses: ' "$TMP/$1" &&
+    ! grep 'uses: ' "$TMP/$1" | grep -qvE 'uses: [a-z-]+/[a-z-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$'
+}
+
+# kept_blocks SOURCE KEEP DROP — SOURCE with the # block KEEP without its marker lines and
+# without the block DROP, worked out apart from the script.
+kept_blocks() {
+  awk -v keep="$2" -v drop="$3" '
+    { t = $0; gsub(/^ +| +$/, "", t) }
+    t == "# template:optional:" keep || t == "# /template:optional:" keep { next }
+    t == "# template:optional:" drop { out = 1; next }
+    t == "# /template:optional:" drop { out = 0; next }
+    !out' "$1"
+}
+
+# The workflow of the fragment release (F-117b): rw is the one of a module that builds
+# archives (a copy of go with the recipe dist), rwp the one of a module without.
+run_release_workflow_cases() {
+  rw=rw-archives/.github/workflows/release.yml
+  rwp=rw-python/.github/workflows/release.yml
+  rw_source=$M/standards/release.workflow.yml
+  cp -R "$TEMPLATE" "$TMP/tpl-archives"
+  printf '\n# Archives\ndist *systems:\n    true\n' >> "$TMP/tpl-archives/modules/go/justfile"
+  t_template=$TEMPLATE
+  TEMPLATE=$TMP/tpl-archives
+  check "release fragment, archives: renders" render rw-archives go public FRAGMENTS=release
+  check "release fragment, archives on git: renders" render rw-git go public HOST=git -OWNER FRAGMENTS=release
+  TEMPLATE=$t_template
+  check "release fragment, archives: exactly the parts for archives" \
+    eval 'kept_blocks "$rw_source" archives no-archives | cmp -s - "$TMP/$rw"'
+  for rw_module in docs-only python ts-node; do
+    check "release fragment, $rw_module: renders" render "rw-$rw_module" "$rw_module" public FRAGMENTS=release
+    check "release fragment, $rw_module: exactly the parts without archives" eval \
+      'kept_blocks "$rw_source" no-archives archives | cmp -s - "$TMP/rw-$rw_module/.github/workflows/release.yml"'
+    check "release fragment, $rw_module: ci.yml stays as it is" cmp -s \
+      "$TMP/rw-$rw_module/.github/workflows/ci.yml" "$TMP/docs-pub/.github/workflows/ci.yml"
+  done
+  check "release fragment: the workflow is managed" \
+    grep -qxF "$(printf '.github/workflows/release.yml\tmanaged\tmodule')" "$TMP/rw-python.tsv"
+  check "release fragment: listing matches the files" listing_matches rw-python
+  check "release fragment: after the language fragment" \
+    slot_order rw-python/CODING-STANDARDS.md "python python-lang release"
+  refute "without the release fragment: no workflow" has go/.github/workflows/release.yml
+  refute "release fragment on git: no workflow" test -e "$TMP/rw-git/.github"
+  check "release fragment on azure renders" render rw-azure go private HOST=azure -OWNER FRAGMENTS=release
+  refute "release fragment on azure: no workflow" test -e "$TMP/rw-azure/.github"
+  for rw_block in archives no-archives; do
+    refute "OPTIONAL names $rw_block: refused" render "rw-$rw_block-listed" python public "OPTIONAL=$rw_block"
+    check "OPTIONAL names $rw_block: explained" err_mentions "rw-$rw_block-listed" 'derived from the module'
+  done
+
+  for rw_file in "$rw" "$rwp"; do
+    # It starts for a tag vX.Y.Z or by hand, for nothing else.
+    check "release workflow: starts for a tag vX.Y.Z" whole_line "$rw_file" '    tags: ["v[0-9]+.[0-9]+.[0-9]+"]'
+    check "release workflow: and by hand" whole_line "$rw_file" '  workflow_dispatch:'
+    refute "release workflow: not for branches" contains "$rw_file" 'branches:'
+    refute "release workflow: not for pull requests" contains "$rw_file" 'pull_request'
+
+    # Rights: none by default, reading for the jobs that run code, writing only for
+    # publish, which runs none.
+    check "release workflow: no right by default" whole_line "$rw_file" 'permissions: {}'
+    check "release workflow: publish may write" job_has "$rw_file" publish '      contents: write'
+    check "release workflow: one right to write in all" job_count "$rw_file" '      contents: write' 1
+    for rw_text in actions/checkout mise-action 'just ' 'sh scripts/'; do
+      refute "release workflow: publish runs no code of the project ($rw_text)" \
+        job_has "$rw_file" publish "$rw_text"
+    done
+    refute "release workflow: no cache action" contains "$rw_file" 'actions/cache'
+
+    # The tag reaches commands only through the environment.
+    check "release workflow: the tag stands in the environment" \
+      whole_line "$rw_file" '  TAG: ${{ inputs.tag || github.ref_name }}'
+    check "release workflow: and else only in the concurrency group" \
+      test "$(grep -cE 'inputs\.tag|github\.ref_name' "$TMP/$rw_file")" = 2
+    refute "release workflow: no command has the tag in its text" \
+      eval 'grep -F "env.TAG" "$TMP/$rw_file" | grep -qv "^          ref: "'
+
+    # Nothing is published unless everything before has passed: no job has a condition
+    # that would let it run after a failure.
+    check "release workflow: the gate, then the release check, then the notes" lines_in_order "$rw_file" \
+      '      - run: just setup' '      - run: just check' '      - run: just release-check "$TAG"' \
+      '      - run: sh scripts/release.sh notes "$TAG" > release-notes.md'
+    check "release workflow: an existing release stops the run before that" \
+      line_after "$rw_file" '          if gh release view "$TAG"' \
+      '            echo "The release $TAG exists already; nothing was changed." >&2'
+    refute "release workflow: no job runs under a condition" grep -qE '^ +if:' "$TMP/$rw_file"
+    refute "release workflow: no failure is passed over" contains "$rw_file" 'continue-on-error'
+    check "release workflow: publish has one needs" \
+      test "$(job_of "$rw_file" publish | grep -c '^    needs: ')" = 1
+    check "release workflow: every action is pinned" all_pinned "$rw_file"
+  done
+  check "release workflow: publish waits for both jobs" job_has $rw publish '    needs: [check, build]'
+  check "release workflow: without archives for the one" job_has $rwp publish '    needs: check'
+
+  for rw_job in check build; do
+    check "release workflow: $rw_job may read" job_has $rw $rw_job '      contents: read'
+    refute "release workflow: $rw_job may not write" job_has $rw $rw_job ': write'
+    check "release workflow: $rw_job takes the state of the tag" \
+      job_has $rw $rw_job '          ref: refs/tags/${{ env.TAG }}'
+    check "release workflow: $rw_job leaves no token behind" \
+      job_has $rw $rw_job '          persist-credentials: false'
+    check "release workflow: $rw_job uses no cache" job_has $rw $rw_job '          cache: false'
+  done
+  for rw_action in actions/checkout jdx/mise-action; do
+    check "release workflow: $rw_action like in ci.yml" eval \
+      'test "$(grep -hF "uses: $rw_action@" "$TMP/$rw" "$TEMPLATE/core/.github/workflows/ci.yml" | sort -u | wc -l)" -eq 1'
+  done
+
+  # Archives: tested, then built, on a runner for each system.
+  check "release workflow: build waits for check" job_has $rw build '    needs: check'
+  check "release workflow: tests before the archives" lines_in_order $rw \
+    '      - run: just test' '      - run: just dist ${{ matrix.systems }}'
+  for rw_system in macos-arm64 macos-x64 linux-x64 linux-arm64 windows-x64; do
+    check "release workflow: an archive for $rw_system" \
+      test "$(job_of $rw build | grep '  systems: ' | grep -cw -- "$rw_system")" = 1
+  done
+  check "release workflow: the archives go to the release" \
+    contains $rw 'gh release create "$TAG" --verify-tag --notes-file release-notes.md archives/*'
+  check "release workflow: without archives only the notes" \
+    whole_line $rwp '        run: gh release create "$TAG" --verify-tag --notes-file release-notes.md'
+  refute "release workflow: without archives no runner but Linux" \
+    grep -qiE 'macos|windows|matrix|just dist' "$TMP/$rwp"
+
+  # The platforms the lock file must serve are known, without a question to the user.
+  check "release workflow: lock-check runs" eval '$SH "$SCRIPT" lock-check "$TMP/rw-archives" > "$TMP/rwl.tsv"'
+  for rw_ci in linux-x64:ubuntu-latest linux-arm64:ubuntu-24.04-arm macos-arm64:macos-latest windows-x64:windows-latest; do
+    check "release workflow: lock-check knows ${rw_ci#*:}" grep -qxF \
+      "$(printf 'ci\t%s\t%s\t.github/workflows/release.yml' "${rw_ci%%:*}" "${rw_ci#*:}")" "$TMP/rwl.tsv"
+  done
+  refute "release workflow: lock-check leaves nothing unknown" grep -q unknown "$TMP/rwl.tsv"
+
+  # The update brings the file with the fragment and takes it along when the fragment goes.
+  # A project that deletes a system keeps that when the template changes elsewhere.
+  mkdir -p "$TMP/rw-new" "$TMP/rw-gone/.github/workflows" "$TMP/rw-gone/.claude/template-base/.github/workflows"
+  check "release workflow: merge with the new fragment" \
+    eval '$SH "$SCRIPT" merge "$TMP/rw-new" "$TMP/rw-python" "$TMP/rw-new.out" > "$TMP/rwn.tsv"'
+  check "release workflow: comes as a new file" row_is rwn .github/workflows/release.yml new
+  cp "$TMP/$rw" "$TMP/rw-gone/.github/workflows/release.yml"
+  cp "$TMP/$rw" "$TMP/rw-gone/.claude/template-base/.github/workflows/release.yml.base"
+  check "release workflow: merge without the fragment" \
+    eval '$SH "$SCRIPT" merge "$TMP/rw-gone" "$TMP/pypub" "$TMP/rw-gone.out" > "$TMP/rwg.tsv"'
+  check "release workflow: is offered for removal" row_is rwg .github/workflows/release.yml removed
+  grep -v 'windows' "$TMP/$rw" > "$TMP/rw-gone/.github/workflows/release.yml"
+  mkdir -p "$TMP/rw-next/.github/workflows"
+  sed 's/retention-days: 7/retention-days: 5/' "$TMP/$rw" > "$TMP/rw-next/.github/workflows/release.yml"
+  check "release workflow: merge with a changed template" \
+    eval '$SH "$SCRIPT" merge "$TMP/rw-gone" "$TMP/rw-next" "$TMP/rw-next.out" > "$TMP/rwc.tsv"'
+  check "release workflow: without a conflict" row_is rwc .github/workflows/release.yml merged 0
+  refute "release workflow: the deleted system stays away" \
+    contains rw-next.out/.github/workflows/release.yml 'windows'
+  check "release workflow: the change arrives" \
+    contains rw-next.out/.github/workflows/release.yml 'retention-days: 5'
+}
+
 run_render_cases() {
   M=$TEMPLATE/modules
 
@@ -317,18 +481,20 @@ run_render_cases() {
   # bring a job, zz-gamma none; go declares zz-alpha, docs-only declares nothing. The CI
   # part of zz-alpha starts and ends with a blank line; it stands between two jobs, where
   # either would make two blank lines in a row.
-  for t_frag in zz-alpha zz-beta zz-gamma; do
+  for t_frag in zz-alpha zz-beta zz-gamma zz-flow; do
     printf '%s\n' "<!-- fragment:$t_frag -->" "Rules of $t_frag." "<!-- /fragment:$t_frag -->" \
       > "$TMP/tpl-ci/modules/standards/$t_frag.md"
   done
   printf '%s\n' '' '  alpha-job:' '    runs-on: ubuntu-latest' '' > "$TMP/tpl-ci/modules/standards/zz-alpha.ci.yml"
   printf '%s\n' '  beta-job:' '    runs-on: ubuntu-latest' > "$TMP/tpl-ci/modules/standards/zz-beta.ci.yml"
-  awk '{ sub(/Standards fragments:\*\* `go-lang`/, "Standards fragments:** `go-lang`, `zz-alpha`"); print }' \
+  printf '%s\n' "name: Flow of {{""PROJECT_NAME}}" 'run: ${{ github.ref_name }}' \
+    > "$TMP/tpl-ci/modules/standards/zz-flow.workflow.yml"
+  awk '{ sub(/Standards fragments:\*\* `go-lang`/, "Standards fragments:** `go-lang`, `zz-alpha`, `zz-flow`"); print }' \
     "$TEMPLATE/modules/go/MODULE.md" > "$TMP/tpl-ci/modules/go/MODULE.md"
   TEMPLATE=$TMP/tpl-ci
   check "fragment ci parts render" render tcf docs-only public FRAGMENTS=zz-alpha,zz-gamma,zz-beta
   check "fragment ci parts: declared fragment renders" render tcd go public
-  check "fragment ci parts: declared fragment in FRAGMENTS renders" render tcdd go public FRAGMENTS=zz-alpha
+  check "fragment ci parts: declared fragment in FRAGMENTS renders" render tcdd go public FRAGMENTS=zz-alpha,zz-flow
   check "fragment ci parts: host azure renders" render tcaz docs-only private HOST=azure -OWNER FRAGMENTS=zz-alpha
   check "fragment ci parts: host git renders" render tcgit docs-only public HOST=git -OWNER FRAGMENTS=zz-alpha
   TEMPLATE=$t_template
@@ -345,6 +511,11 @@ run_render_cases() {
   check "fragment ci parts: declared twice, one job" job_count tcdd/.github/workflows/ci.yml '  alpha-job:' 1
   refute "fragment ci parts: host azure has no ci.yml" test -e "$TMP/tcaz/.github/workflows/ci.yml"
   refute "fragment ci parts: host git has no ci.yml" test -e "$TMP/tcgit/.github/workflows/ci.yml"
+  check "fragment workflow part: a declared fragment brings it, also when FRAGMENTS names it again" \
+    job_count tcdd.tsv "$(printf '.github/workflows/zz-flow.yml\tmanaged\tmodule')" 1
+  check "fragment workflow part: placeholders are filled, expressions of GitHub stay" \
+    lines_in_order tcd/.github/workflows/zz-flow.yml 'name: Flow of demo-app' 'run: ${{ github.ref_name }}'
+  refute "fragment workflow part: an inactive fragment brings none" has tcf/.github/workflows/zz-flow.yml
 
   # The docker fragment brings its CI job (F-078d).
   check "docker fragment renders" render tdk go public FRAGMENTS=docker
@@ -372,6 +543,8 @@ run_render_cases() {
   check "rust-fuzz fragment on git renders" render trfg rust public HOST=git -OWNER FRAGMENTS=rust-fuzz
   refute "rust-fuzz fragment on git: no ci.yml" test -e "$TMP/trfg/.github/workflows/ci.yml"
   check "rust-fuzz job pins its actions like the core CI" same_action_pins rust-fuzz
+
+  run_release_workflow_cases
 
   check "host git renders without OWNER" render hgit go public --seeds HOST=git -OWNER
   check "host git: listing matches the files" listing_matches hgit

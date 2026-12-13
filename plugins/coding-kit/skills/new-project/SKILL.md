@@ -271,7 +271,13 @@ Temp-Verzeichnis (`mktemp -d`, im Folgenden `<tmp>`).
 6. **Stempeln:** die Version aus Schritt 1 nach `.claude/template-version`.
 
 Bejaht das Requirements-Interview (4e) weitere Eigenschafts-Fragmente, kommen sie nach der
-Mechanik von `/choose-stack` in den Slot und nach `FRAGMENTS`.
+Mechanik von `/choose-stack` in den Slot und nach `FRAGMENTS`. Einen CI- oder
+Workflow-Teil (dort beschrieben) holt dieser Skill auf `github` gleich nach; sonst käme er
+erst mit dem nächsten Abgleich, und die Regeln versprächen einen Workflow, den es nicht
+gibt: mit den ergänzten Antworten nach `<tmp>/render2` rendern, daraus die Dateien unter
+`.github/workflows/`, die neu sind oder sich unterscheiden, ins Projekt kopieren und für
+genau diese Ziele `sh <skript> snapshot <projekt> <tmp>/render2 <Ziele>` ausführen. Danach
+`just check` und die Prüfung aus `/choose-stack` § Lock-Datei erzeugen und prüfen.
 
 ### 4c. Repo-Settings (bestätigt)
 

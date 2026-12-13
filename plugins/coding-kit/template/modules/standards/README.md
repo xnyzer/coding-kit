@@ -10,7 +10,9 @@ Each fragment is a self-contained file `<name>.md` whose body is wrapped in
 `<!-- module:coding-standards -->` slot; nothing else in `CODING-STANDARDS.md` changes.
 A fragment may also bring jobs for the GitHub CI in `<name>.ci.yml`, next to its `.md`;
 the render puts them into `.github/workflows/ci.yml` while the fragment is in the slot
-(MANIFEST § Standards fragments, CI part).
+(MANIFEST § Standards fragments, CI part). One that needs a trigger of its own brings a
+whole workflow in `<name>.workflow.yml`, which becomes `.github/workflows/<name>.yml`
+(same section, workflow part).
 
 ## Catalog
 
@@ -40,6 +42,7 @@ catalog defines only the mapping.
 | `docker` | Container images, compose, entrypoint & startup; CI part `docker.ci.yml` builds the image | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |
 | `nginx` | Reverse proxy: headers, caching, SPA serving, WebSocket | `file:nginx*.conf`, `file:*nginx/*` |
 | `audit-logging` | Accountability trail for mutating/admin actions: scope, entry contents, properties, retention | *characteristic:* service with user/admin mutations |
+| `release` | Releases: changelog, version numbers, steps up to the tag, failed runs; workflow part `release.workflow.yml` checks a pushed tag and publishes it on GitHub | *characteristic:* project publishes numbered versions (releases) |
 | `cryptography` | Quantum-safe cryptography: hybrid key exchange, TLS, symmetric keys, hashes, signatures, exceptions | *characteristic:* project encrypts, signs or manages keys itself |
 
 ## How a module pulls fragments
