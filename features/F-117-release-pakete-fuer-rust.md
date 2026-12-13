@@ -2,7 +2,7 @@
 id: F-117
 title: Geprüfte Releases per Tag für alle Module, Archive für Rust und Go
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-12-12
 done:
@@ -84,11 +84,14 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
 
 **Abnahmekriterien:**
 
-- [ ] AC-1 — Gegeben ein Projekt mit beliebigem Modul, wenn `just release-check v1.2.0`
+- [x] AC-1 — Gegeben ein Projekt mit beliebigem Modul, wenn `just release-check v1.2.0`
   läuft, dann endet es mit 0, wenn der Tag die Form `vX.Y.Z` hat, die Version des Projekts
   dazu passt und `CHANGELOG.md` einen datierten Abschnitt mit Inhalt hat. Negativfall:
   Passt etwas nicht, endet es mit einem Fehler, der nennt, was wo zu ändern ist. Es ändert
   nie eine Datei, und das Argument wird nie als Befehl ausgeführt.
+  — belegt: Testgruppe `release` (Skript und Rezepte aller Module, 13 ungültige Tags,
+  feindliche Argumente, unveränderte Dateien), 33 eingebaute Fehler alle erkannt;
+  `just release-check` im echten Lauf in gerenderten Projekten aller fünf Module.
 - [ ] AC-2 — Gegeben das Fragment `release` im Projekt und Host `github`, wenn das Template
   gerendert wird, dann gibt es `.github/workflows/release.yml`, und actionlint ist grün.
   Negativfall: ohne das Fragment oder auf `azure` und `git` entsteht keine Datei; verlässt
@@ -343,3 +346,32 @@ Release-Workflow. **Neue Endpunkte, Config:** keine; der Workflow braucht kein e
 **Bekannte Grenze:** cargo-about ist auf die genaue Version festgelegt, aber ohne Prüfsumme,
 weil es wie cargo-fuzz nicht in `mise.lock` steht. Dafür installiert es kein Projekt, das
 nichts veröffentlicht. Der Job, in dem es läuft, hat keine Schreibrechte und keine Secrets.
+
+## Verlauf
+
+### F-117a — fertig 2026-12-13
+
+**Umgesetzt:** `just release-check vX.Y.Z` gibt es in jedem Modul. Das Core-Skript
+`scripts/release.sh` prüft die Form des Tags, den datierten Abschnitt in `CHANGELOG.md` und
+die Versionen, die das Rezept ihm übergibt; `release.sh notes` gibt den Text des Abschnitts
+aus. Es kennt keine Sprache: rust liest die Versionen aller Pakete mit `cargo tree`, python
+mit `uv version`, ts-node aus der `package.json`, go und docs-only nennen keine. Changelog-
+und Versionsfehler kommen zusammen, geändert wird nichts. Das Rezept gehört zum Standardsatz
+im MANIFEST, der Validator verlangt es in jedem justfile. Neue Testgruppe `release`. Version
+3.19.0.
+
+**Entscheidungen:**
+- `release-check` gehört nicht zu `just check`: Ein Projekt ohne Releases braucht keine
+  `CHANGELOG.md`.
+- Das Rezept steht hinter `bump-tools`, nicht am Ende der Datei. Im nachgestellten Abgleich
+  gab das Ende bei docs-only, python und ts-node einen Konflikt, sobald ein Projekt dort
+  eigene Rezepte hat.
+- Codeblöcke und HTML-Kommentare zählen nicht als Überschriften; einer ohne Ende ist ein
+  Fehler, statt den Text still abzuschneiden.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:** Das unabhängige Review fand drei Punkte, alle nachgestellt und behoben:
+abgeschnittener Text bei einer Überschrift im Codeblock, ein Kommentar als einziger Inhalt,
+eine unklare Meldung bei fehlender Version in ts-node. EC-3 ist an einem echten Workspace mit
+zwei Paketen geprüft.

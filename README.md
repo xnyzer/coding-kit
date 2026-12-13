@@ -725,7 +725,7 @@ scripts/version-rule.py           Versionsregel (Pre-Commit + CI, `just version-
 scripts/script-tests.sh           Skript-Tests nur für die geänderten Gruppen (`just check` + Pre-Commit)
 scripts/release-notes.sh          Text eines GitHub-Releases aus dem CHANGELOG (`just release-notes`)
 scripts/publish-release.sh        GitHub-Release zu einem Tag anlegen (Workflow `.github/workflows/release.yml`, `just publish-release`)
-tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
+tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung, Release-Prüfung) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
 features/                         Aufgaben (F-NNN): je Feature eine Datei, INDEX.md als Übersicht
 private/                          Gitignoriert — private Notizen/Quellen
 ```

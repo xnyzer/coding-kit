@@ -97,7 +97,7 @@ Stand 2026-12-13.
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
-| [F-117](F-117-release-pakete-fuer-rust.md) | Geprüfte Releases per Tag für alle Module, Archive für Rust und Go | PLANNED |  |
+| [F-117](F-117-release-pakete-fuer-rust.md) | Geprüfte Releases per Tag für alle Module, Archive für Rust und Go | IN-PROGRESS |  |
 
 ### Closed
 

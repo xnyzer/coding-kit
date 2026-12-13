@@ -16,7 +16,7 @@ builds the code and fetches the Go version that the `go` line of `go.mod` names.
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = features index + workflow lint + fmt-check + vet + golangci-lint + build + test -race + license gate; `license-check` runs the gate alone (`go-licenses report` without the project's own module → `scripts/license-check.sh`; an exception names the library path); `features-index` regenerates the index table |
+| `justfile` | replaces core justfile; `check` = features index + workflow lint + fmt-check + vet + golangci-lint + build + test -race + license gate; `license-check` runs the gate alone (`go-licenses report` without the project's own module → `scripts/license-check.sh`; an exception names the library path); `features-index` regenerates the index table; `release-check TAG` compares the tag with `CHANGELOG.md` only: a Go module names its version nowhere else |
 | `mise.part.toml` | go (current major.minor) + golangci-lint + go-licenses v2 (Go backend, major only — the exact version is in `mise.lock`) |
 | `gitignore.part` | bin, dist, coverage.out |
 | `CODING-STANDARDS.part.md` | Go toolchain rules for §13 (module fragment) |

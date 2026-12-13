@@ -38,6 +38,15 @@ features-index:
 bump-tools:
     mise lock --bump
 
+# Run it before you push the tag: a pushed tag stays as it is.
+# Check a release: tag vX.Y.Z, the version of the project and CHANGELOG.md must fit
+[positional-arguments]
+release-check tag:
+    #!/bin/sh
+    set -eu
+    version=$(uv version --short)
+    sh scripts/release.sh check "$1" "pyproject.toml $version"
+
 # Full gate — must be green before every commit
 check:
     sh scripts/features-index.sh check

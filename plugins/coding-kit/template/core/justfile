@@ -1,7 +1,7 @@
 # {{PROJECT_NAME}} — standard recipes
 # Docs-only default: a stack module replaces this file with real implementations.
-# The recipe set (setup/dev/test/lint/format/check/build/features-index/bump-tools) is
-# the stable contract — skills and CI call only these names.
+# The recipe set (setup/dev/test/lint/format/check/build/features-index/bump-tools/
+# release-check) is the stable contract — skills and CI call only these names.
 #
 # `just --list` shows only the last comment line above a recipe, so that line is its
 # summary and the details stand before it.
@@ -37,6 +37,13 @@ features-index:
 # Raise each tool in mise.lock to the newest version of its major
 bump-tools:
     mise lock --bump
+
+# The project names its version only in the tag. Run it before you push the tag: a pushed
+# tag stays as it is.
+# Check a release: tag vX.Y.Z and CHANGELOG.md must fit
+[positional-arguments]
+release-check tag:
+    sh scripts/release.sh check "$1"
 
 # Full gate — must be green before every commit
 check:

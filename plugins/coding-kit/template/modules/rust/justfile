@@ -139,6 +139,23 @@ features-index:
 bump-tools:
     mise lock --bump
 
+# In a workspace, every package must have the version of the tag. cargo tree prints one
+# line "NAME vX.Y.Z (FOLDER)" for each. Run it before you push the tag: a pushed tag stays
+# as it is.
+# Check a release: tag vX.Y.Z, the version of the project and CHANGELOG.md must fit
+[positional-arguments]
+release-check tag:
+    #!/bin/sh
+    set -eu
+    if ! packages=$(cargo tree --workspace --locked --depth 0 --prefix none --color never \
+      --format '{p}'); then
+      echo "release-check: if the version in Cargo.toml is new, run: cargo update --workspace" >&2
+      exit 1
+    fi
+    versions=$(printf '%s\n' "$packages" |
+      awk 'NF { print "Cargo.toml of " $1 " " substr($2, 2) }')
+    sh scripts/release.sh check "$1" "$versions"
+
 # Full gate — must be green before every commit; needs no network once `just setup` ran
 check:
     sh scripts/features-index.sh check

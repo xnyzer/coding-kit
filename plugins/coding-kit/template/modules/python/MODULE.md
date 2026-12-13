@@ -13,7 +13,7 @@ enforces the floor. Build backend: `uv_build`.
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = features index + workflow lint + ruff format-check + ruff lint + pyright + pytest + license gate; `license-check` runs the gate alone (runtime dependencies from `uv export --no-dev` in a throwaway environment, listed by `pip-licenses` from the group `licenses` → `scripts/license-check.sh`); `features-index` regenerates the index table |
+| `justfile` | replaces core justfile; `check` = features index + workflow lint + ruff format-check + ruff lint + pyright + pytest + license gate; `license-check` runs the gate alone (runtime dependencies from `uv export --no-dev` in a throwaway environment, listed by `pip-licenses` from the group `licenses` → `scripts/license-check.sh`); `features-index` regenerates the index table; `release-check TAG` compares the tag with `CHANGELOG.md` and the version in `pyproject.toml` (a dynamic version, which uv cannot read, fails) |
 | `mise.part.toml` | python (current stable major.minor) + uv |
 | `gitignore.part` | .venv, caches, dist |
 | `CODING-STANDARDS.part.md` | Python toolchain rules for §13 (module fragment) |

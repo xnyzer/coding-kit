@@ -37,6 +37,13 @@ features-index:
 bump-tools:
     mise lock --bump
 
+# The project names its version only in the tag. Run it before you push the tag: a pushed
+# tag stays as it is.
+# Check a release: tag vX.Y.Z and CHANGELOG.md must fit
+[positional-arguments]
+release-check tag:
+    sh scripts/release.sh check "$1"
+
 # Full gate — must be green before every commit
 check:
     sh scripts/features-index.sh check

@@ -284,6 +284,7 @@ for removal.
 | `core/privacy-allowlist.txt` | `privacy-allowlist.txt` | managed, union (project lines `allow` survive the merge) |
 | `core/scripts/features-index.sh` | same path | managed |
 | `core/scripts/license-check.sh` | same path | managed |
+| `core/scripts/release.sh` | same path | managed |
 | `core/scripts/workflow-lint.sh` | same path | managed |
 | `core/license-policy.txt` | `license-policy.txt` | managed, union (project lines `allow`/`except` survive the merge) |
 | `core/docs/adr/README.md` | same path | managed |
@@ -353,8 +354,9 @@ names the prerequisites as well.
 
 **Standard recipe set** every module's justfile must implement (skills call only these):
 `setup`, `dev`, `test`, `lint`, `format`, `check`, `build`, `features-index`,
-`bump-tools`. `check` is the full gate (format check + lint + types + tests) and must be
-green before any commit; it also runs `sh scripts/features-index.sh check` and
+`bump-tools`, `release-check`. `check` is the full gate (format check + lint + types +
+tests) and must be green before any commit; it also runs
+`sh scripts/features-index.sh check` and
 `sh scripts/workflow-lint.sh` — actionlint over `.github/workflows`, with the actionlint
 and shellcheck that the core `mise.toml` pins for host `github`; without workflows it
 does nothing, with workflows but without actionlint it fails. `features-index` runs
@@ -362,6 +364,10 @@ does nothing, with workflows but without actionlint it fails. `features-index` r
 runs `mise lock --bump`: it raises each tool in `mise.lock` to the newest version of its
 major — what Renovate's weekly lock file maintenance (the kit's preset) does where
 Renovate runs and may execute mise — and leaves the majors in `mise.toml` as they are.
+`release-check TAG` says before a release whether the tag `vX.Y.Z`, the version of the
+project and `CHANGELOG.md` fit: the module reads the versions its manifest names and passes
+them to `sh scripts/release.sh check`, one line `<place> <version>` each; a module whose
+language names the version only in the tag passes none.
 A module with dependencies also implements `license-check`, and `check` runs it: it
 lists every runtime dependency as `package<TAB>license`, without the project itself,
 and passes the list to `sh scripts/license-check.sh`, which judges it against

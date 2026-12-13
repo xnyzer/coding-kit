@@ -176,13 +176,15 @@ PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 PLUGIN_PATH_RE = re.compile(re.escape(PLUGIN_ROOT_VAR) + r"/([^\s`'\"),;]+)")
 # Recipes every justfile a project can get must run (MANIFEST § Standard recipe set): the
 # features index check and the workflow lint in `just check`, the index generator as
-# `just features-index` (the pre-commit hook checks too), and `just bump-tools` for the
-# tools in mise.lock. Pairs (recipe, command), since one recipe may need several.
+# `just features-index` (the pre-commit hook checks too), `just bump-tools` for the tools in
+# mise.lock, and the check before a release as `just release-check`. Pairs (recipe,
+# command), since one recipe may need several.
 REQUIRED_RECIPES = (
     ("check", "sh scripts/features-index.sh check"),
     ("check", "sh scripts/workflow-lint.sh"),
     ("features-index", "sh scripts/features-index.sh write"),
     ("bump-tools", "mise lock --bump"),
+    ("release-check", "sh scripts/release.sh check"),
 )
 # Modules with dependencies also gate their licenses (MANIFEST § Standard recipe set):
 # `check` runs `just license-check`, and that recipe hands its list to the core script.

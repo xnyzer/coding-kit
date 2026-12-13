@@ -15,6 +15,28 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.19.0 — unveröffentlicht
+
+Prüfung vor einem Release für alle Module (F-117).
+
+### Template
+
+- **`just release-check vX.Y.Z` (neu, alle Module):** sagt vor einem Release, ob alles
+  zusammenpasst: Der Tag hat die Form `vX.Y.Z`, `CHANGELOG.md` hat einen Abschnitt
+  `## [X.Y.Z] - JJJJ-MM-TT` mit Inhalt, und das Projekt nennt dieselbe Version. Gelesen wird
+  sie bei rust aus jedem Paket des Workspace, bei python aus der `pyproject.toml`, bei ts-node
+  aus der `package.json`; bei go und docs-only steht sie nur im Tag. Das Rezept nennt alles auf
+  einmal, was nicht passt, und ändert nichts. Es gehört nicht zu `just check`: Ein Projekt
+  ohne Releases braucht keine `CHANGELOG.md`.
+- **`scripts/release.sh` (neu):** macht die Prüfung und gibt mit `notes vX.Y.Z` den Text des
+  Abschnitts aus, etwa für ein GitHub-Release.
+- **Hat ein Projekt schon ein eigenes Rezept `release-check`,** steht es nach dem Abgleich
+  doppelt im justfile, ohne dass der Merge einen Konflikt meldet, und just lehnt dann jedes
+  Rezept ab, auch `just check`. Vor dem Übernehmen eine der beiden Fassungen streichen. Eine
+  eigene Datei `scripts/release.sh` zeigt der Abgleich als Unterschied; soll sie bleiben,
+  gehört sie mit dem Grund in `.claude/convention-overrides.md`, und das Rezept des Templates
+  weicht, denn es ruft `release.sh check` mit Tag und Versionen auf.
+
 ## 3.18.0 — 2026-12-12
 
 Fuzzing für Rust-Projekte (F-104); geprüfte Importgruppen in Go-Projekten (F-119); lesbare

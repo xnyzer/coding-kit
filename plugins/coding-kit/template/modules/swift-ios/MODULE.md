@@ -11,7 +11,7 @@ Planned scope for a future Swift/iOS module. Nothing here is instantiated yet;
   (`xcodebuild test` on a simulator destination), `lint` (SwiftLint), `format`
   (SwiftFormat), `check` (features index + workflow lint + format-check + lint + test),
   `build` (`xcodebuild build`), `dev` (open in Xcode), `features-index` and `bump-tools`
-  (as in core).
+  (as in core), `release-check` (with the version of the Xcode project).
 - **Structure:** SPM package or Xcode project; tests via XCTest/Swift Testing.
 - **CI:** requires a macOS runner (`runs-on: macos-*`) — the module's `ci.part.yml` will
   add a separate job rather than extending the ubuntu job.
