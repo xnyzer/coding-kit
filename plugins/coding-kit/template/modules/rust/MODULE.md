@@ -136,10 +136,13 @@ rules of this toolchain.
   come from the toolchain (`share/doc/rust/COPYRIGHT-library.html`), and on Linux the C
   library musl, which those notices leave out. `scripts/notices-musl.txt` is the file
   `COPYRIGHT` of musl, unchanged below its head; compare it when Rust moves to a new musl.
-- **Compiler flags in the archives:** the Windows archive is built with
-  `target-feature=+crt-static`, so the program needs no Visual C++ runtime on the machine of
-  the user. Cargo then ignores `rustflags` under `[build]` in `.cargo/config.toml` for this
-  target; flags every build needs belong under `[target.'cfg(all())']`.
+- **Compiler flags in the archives:** `just dist` passes two of its own.
+  `--remap-path-prefix` writes `~` instead of the home folder into the program, so the user
+  name of the developer stays out. `target-feature=+crt-static` links the C library into it;
+  a Windows program then needs no Visual C++ runtime on the machine of the user. Next to
+  them, `rustflags` under `[build]` in `.cargo/config.toml` and the variable `RUSTFLAGS` have
+  no effect; flags every build needs belong under `[target.'cfg(all())']`. Once Cargo's `trim-paths` is stable, it
+  replaces the first flag.
 - **Cargo features:** the license gate covers all features; clippy, rustdoc and the tests
   use the default features. A crate with features adds `--all-features` there, unless
   its features exclude each other.

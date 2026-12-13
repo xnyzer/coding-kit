@@ -1,7 +1,7 @@
 # Archive cases for tests/template-sync/run.sh — sourced, uses its helpers. They test the
 # command pack of the template script scripts/release.sh with the real tar and zip, then the
 # recipes dist and notices of the rust module (modules/rust/justfile) with stand-ins for
-# cargo, just, mise, rustc and rustup.
+# cargo, just, mise, rustc and rustup. The group dist-go uses the helpers for the go module.
 #
 # A case is the folder $TMP/ds/NAME: project/ is the project, out is the output of the last
 # run, calls logs the calls of the stand-ins. These files steer the stand-ins:
@@ -13,11 +13,14 @@
 #   sysroot/   the folder rustc names
 #   bin/       stand-ins of this case alone
 
+# The module whose scripts and recipes a case gets.
+DS_MODULE=rust
+
 # ds_case NAME — a project with what every archive needs.
 ds_case() {
   dc_dir=$TMP/ds/$1
   mkdir -p "$dc_dir/project/scripts" "$dc_dir/sysroot/share/doc/rust"
-  cp "$TEMPLATE/core/scripts/release.sh" "$TEMPLATE/modules/rust/files/scripts/"* \
+  cp "$TEMPLATE/core/scripts/release.sh" "$TEMPLATE/modules/$DS_MODULE/files/scripts/"* \
     "$dc_dir/project/scripts/"
   echo 'Read me.' > "$dc_dir/project/README.md"
   echo 'Changes.' > "$dc_dir/project/CHANGELOG.md"
@@ -187,24 +190,21 @@ EXE
   check "pack: with two folders" ds_pack no-license 2 ../demo-linux-x64 ../demo-linux-x64
 }
 
-# The body of recipe NAME as a script in $TMP/ds/NAME.sh, with the values of the justfile
-# filled in like just does it.
+# The body of recipe NAME as the script $TMP/ds/MODULE-NAME.sh, with what just would fill
+# in; {{{{ is how a justfile writes {{.
 ds_recipe() {
   awk -v name="$1 " '
     index($0, name) == 1 { f = 1; next }
     f && /^[^ ]/ { exit }
-    f { sub(/^    /, ""); print }' "$TMP/ds-app/justfile" |
-    sed "s|{{cargo_about}}|$DS_TOOL|g" > "$TMP/ds/$1.sh"
-  [ -s "$TMP/ds/$1.sh" ]
+    f { sub(/^    /, ""); print }' "$TMP/ds-$DS_MODULE/justfile" |
+    sed -e "s|{{cargo_about}}|${DS_TOOL:-}|g" -e 's/{{{{/{{/g' > "$TMP/ds/$DS_MODULE-$1.sh"
+  [ -s "$TMP/ds/$DS_MODULE-$1.sh" ]
 }
 
-ds_setup() {
-  mkdir -p "$TMP/ds/bin"
-  render ds-app rust public FRAGMENTS=release || return 1
-  DS_TOOL=$(sed -n 's/^cargo_about := "\(.*\)"$/\1/p' "$TMP/ds-app/justfile")
-  ds_recipe dist && ds_recipe notices || return 1
-  # Every stand-in logs its call and fails when the file fails says so.
-  for dt_tool in cargo just mise rustc rustup; do
+# ds_stand_ins TOOL… — programs in $TMP/ds/bin that log their call and fail when the file
+# fails of the case says so; the caller adds what else each of them does.
+ds_stand_ins() {
+  for dt_tool in "$@"; do
     cat > "$TMP/ds/bin/$dt_tool" <<EOF2
 #!/bin/sh
 set -eu
@@ -215,11 +215,21 @@ if [ -f "\$DS_CASE/fails" ]; then
 fi
 EOF2
   done
+}
+
+ds_setup() {
+  mkdir -p "$TMP/ds/bin"
+  render ds-rust rust public FRAGMENTS=release || return 1
+  DS_TOOL=$(sed -n 's/^cargo_about := "\(.*\)"$/\1/p' "$TMP/ds-rust/justfile")
+  ds_recipe dist && ds_recipe notices || return 1
+  ds_stand_ins cargo just mise rustc rustup
   # cargo build --workspace --bins --release --locked --target TARGET --target-dir FOLDER …
   cat >> "$TMP/ds/bin/cargo" <<'EOF2'
 case $1 in
   tree) case "$*" in *'--depth 0'*) cat "$DS_CASE/own" ;; *) cat "$DS_CASE/packages" ;; esac ;;
   build)
+    # With one of these, Cargo would not look at the flags of the recipe.
+    [ -z "${RUSTFLAGS+set}${CARGO_ENCODED_RUSTFLAGS+set}" ] || exit 99
     mkdir -p "$9/$7/release/build"
     : > "$9/$7/release/demo.d"
     while read -r program; do
@@ -230,7 +240,7 @@ case $1 in
 esac
 EOF2
   # just notices TARGET FILE
-  echo 'shift; $DS_SH "$DS_RECIPES/notices.sh" "$@"' >> "$TMP/ds/bin/just"
+  echo 'shift; $DS_SH "$DS_RECIPES/rust-notices.sh" "$@"' >> "$TMP/ds/bin/just"
   # mise exec TOOL -- cargo about generate … --config FILE --output-file FILE TEMPLATE
   cat >> "$TMP/ds/bin/mise" <<'EOF2'
 while [ $# -gt 1 ]; do
@@ -252,7 +262,7 @@ ds_run() {
   dr_dir=$TMP/ds/$1 dr_want=$2 dr_recipe=$3
   shift 3
   (cd "$dr_dir/project" && DS_CASE=$dr_dir DS_RECIPES=$TMP/ds DS_SH=$SH PATH=$dr_dir/bin:$TMP/ds/bin:$PATH \
-    $SH "$TMP/ds/$dr_recipe.sh" "$@") > "$dr_dir/out" 2>&1 && dr_got=0 || dr_got=$?
+    $SH "$TMP/ds/$DS_MODULE-$dr_recipe.sh" "$@") > "$dr_dir/out" 2>&1 && dr_got=0 || dr_got=$?
   [ "$dr_got" = "$dr_want" ]
 }
 
@@ -271,19 +281,19 @@ run_dist_recipe_cases() {
   check "dist: recipes found" ds_setup
   check "dist: cargo-about has an exact version" eval \
     'printf "%s\n" "$DS_TOOL" | grep -qE "^github:EmbarkStudios/cargo-about@[0-9]+\.[0-9]+\.[0-9]+$"'
-  refute "dist: no project installs cargo-about" contains ds-app/mise.toml 'cargo-about'
-  check "dist: this system without an argument" whole_line ds-app/justfile 'dist *systems=this_system:'
+  refute "dist: no project installs cargo-about" contains ds-rust/mise.toml 'cargo-about'
+  check "dist: this system without an argument" whole_line ds-rust/justfile 'dist *systems=this_system:'
   for ds_head in 'dist *systems=this_system:' 'notices target file:'; do
     check "dist: the arguments of ${ds_head%% *} are no text of the script" \
-      line_before ds-app/justfile "$ds_head" '[positional-arguments]'
+      line_before ds-rust/justfile "$ds_head" '[positional-arguments]'
   done
   mkdir "$TMP/ds-git"
   git -C "$TMP/ds-git" init -q
-  cp "$TMP/ds-app/.gitignore" "$TMP/ds-git/"
+  cp "$TMP/ds-rust/.gitignore" "$TMP/ds-git/"
   check "dist: git ignores the archives" git -C "$TMP/ds-git" check-ignore -q dist/demo.tar.gz
 
   # Every system the release workflow names, in one run.
-  ds_systems=$(sed -n 's/^ *systems: //p' "$TMP/ds-app/.github/workflows/release.yml" | tr '\n' ' ')
+  ds_systems=$(sed -n 's/^ *systems: //p' "$TMP/ds-rust/.github/workflows/release.yml" | tr '\n' ' ')
   ds_case all
   printf 'demo\nsecond\n' > "$TMP/ds/all/programs"
   # $ds_systems unquoted: one argument for each system.
@@ -322,8 +332,21 @@ linux-arm64|aarch64-unknown-linux-musl|tar.gz|
 linux-x64|x86_64-unknown-linux-musl|tar.gz|
 windows-x64|x86_64-pc-windows-msvc|zip|.exe
 EOF2
-  check "dist: a Windows program needs no library from Microsoft" ds_called all \
-    'target.x86_64-pc-windows-msvc.rustflags=["-C", "target-feature=+crt-static"]'
+  # The home folder as TOML: Windows names it in USERPROFILE, with backslashes.
+  ds_case flags
+  check "dist: on Windows" eval '(
+    USERPROFILE="C:\Users\J \"x\" D"; export USERPROFILE; ds_run flags 0 dist windows-x64)'
+  check "dist: no user name in the paths, no library from Microsoft" ds_called flags \
+    'target.x86_64-pc-windows-msvc.rustflags=["--remap-path-prefix=C:\\Users\\J \"x\" D=~", "-C", "target-feature=+crt-static"]'
+  check "dist: flags of the environment do not replace them" eval '(
+    RUSTFLAGS=-Copt-level=1 CARGO_ENCODED_RUSTFLAGS=-Copt-level=1
+    export RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+    ds_run flags 0 dist linux-x64)'
+  ds_case flags-home
+  check "dist: elsewhere" eval '(
+    unset USERPROFILE; HOME="/work/jo doe"; export HOME; ds_run flags-home 0 dist linux-x64)'
+  check "dist: no user name either" ds_called flags-home \
+    'target.x86_64-unknown-linux-musl.rustflags=["--remap-path-prefix=/work/jo doe=~", "-C", "target-feature=+crt-static"]'
   check "dist: the lock file is checked first" test "$(head -n 1 "$TMP/ds/all/calls")" = 'cargo fetch --locked'
 
   # An unknown system starts nothing and is never a command.

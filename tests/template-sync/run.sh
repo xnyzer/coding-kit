@@ -4,9 +4,9 @@
 # reads them and the template's own scripts/features-index.sh, scripts/license-check.sh,
 # scripts/privacy-lint.sh, scripts/release.sh and scripts/workflow-lint.sh, the recipe
 # release-check of every module, the recipes of its rust module for the license gate,
-# Cargo.toml, fuzzing and the release archives, the kit's scripts/release-notes.sh and
-# scripts/publish-release.sh, and the kit's install.sh (run with bash, whatever the shell
-# of the pass), and plugins/coding-kit/scripts/repo-protection.sh with a fake gh.
+# Cargo.toml and fuzzing, those of rust and go for the release archives, the kit's
+# scripts/release-notes.sh and scripts/publish-release.sh, and the kit's install.sh (run
+# with bash, whatever the shell of the pass), and plugins/coding-kit/scripts/repo-protection.sh with a fake gh.
 # Every case runs under dash and bash (the shells skills meet on Linux and macOS); the
 # script must behave the same in both. Then one more pass under the first shell for each
 # of mawk and gawk that is installed but not the default awk: awk implementations differ
@@ -34,7 +34,7 @@ set -u
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
-workflow-lint protection fuzz release dist'
+workflow-lint protection fuzz release dist dist-go'
 
 plan=no
 if [ "${1:-}" = --plan ]; then
@@ -350,7 +350,7 @@ same_but_first_line() {  # RENDERED SOURCE
 
 # All group files, also those not selected: groups share helpers (most use the fixture
 # helpers of sync.sh; global those of zones.sh, hook those of global.sh, install the
-# stand-ins of mise.sh). scripts/script-tests.sh runs these groups along.
+# stand-ins of mise.sh, dist-go those of dist.sh). scripts/script-tests.sh runs these groups along.
 HERE=$(cd "$(dirname "$0")" && pwd)
 for group in $ALL_GROUPS; do
   . "$HERE/$group.sh"

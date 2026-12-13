@@ -3,6 +3,9 @@
 # `just --list` shows only the last comment line above a recipe, so that line is its
 # summary and the details stand before it.
 
+# The name `just dist` uses for the system it runs on, such as linux-x64.
+this_system := os() + "-" + replace(replace(arch(), "aarch64", "arm64"), "x86_64", "x64")
+
 default:
     @just --list
 
@@ -43,6 +46,74 @@ bump-tools:
 [positional-arguments]
 release-check tag:
     sh scripts/release.sh check "$1"
+
+# SYSTEMS: macos-arm64, macos-x64, linux-x64, linux-arm64, windows-x64; every machine builds
+# all of them. An archive holds all programs of the project, the license notices, README.md,
+# CHANGELOG.md and the license files. It is called like the project and the system, without
+# a version: so a link to the newest release keeps working. A library has no program and
+# gets no archive. Go builds without C code, so a Linux program runs on every distribution;
+# a project that needs C sets CGO_ENABLED=1 and can build only for the system it runs on.
+# Build the release archives in dist/, for this system or for the SYSTEMS you name
+[positional-arguments]
+dist *systems=this_system:
+    #!/bin/sh
+    set -eu
+    builds=
+    for system in "$@"; do
+      case $system in
+        macos-arm64) target=darwin/arm64 ;;
+        macos-x64) target=darwin/amd64 ;;
+        linux-arm64) target=linux/arm64 ;;
+        linux-x64) target=linux/amd64 ;;
+        windows-x64) target=windows/amd64 ;;
+        *)
+          echo "dist: unknown system: $system" >&2
+          echo "dist: known are macos-arm64, macos-x64, linux-x64, linux-arm64, windows-x64" >&2
+          exit 1 ;;
+      esac
+      builds="$builds $system:$target"
+    done
+    rm -f dist/*.tar.gz dist/*.zip dist/*.sha256
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    export CGO_ENABLED="${CGO_ENABLED:-0}"
+    # The import path of a program; tests alone, which can be package main, too, are none.
+    format='{{{{if eq .Name "main"}}{{{{if or .GoFiles .CgoFiles}}{{{{.ImportPath}}{{{{end}}{{{{end}}'
+    for build in $builds; do
+      system=${build%%:*}
+      target=${build#*:}
+      export GOOS="${target%/*}" GOARCH="${target#*/}"
+      folder="$tmp/{{PROJECT_NAME}}-$system"
+      mkdir -p "$folder"
+      # Without C, Go leaves out a program that consists of it and says nothing.
+      programs=$(CGO_ENABLED=1 go list -f "$format" ./...)
+      if [ "$(go list -f "$format" ./...)" != "$programs" ]; then
+        echo "dist: one of these programs needs C, so set CGO_ENABLED=1:" >&2
+        echo "$programs" >&2
+        exit 1
+      fi
+      if [ -z "$programs" ]; then
+        echo "dist: the project has no program for $system, so there is nothing to pack"
+        continue
+      fi
+      # -trimpath keeps the paths of this machine, and with them the user name, out.
+      go build -trimpath -o "$folder/" ./...
+      # Of two programs with the same name, Go keeps one without a word.
+      if [ "$(ls "$folder" | wc -l)" -ne "$(echo "$programs" | wc -l)" ]; then
+        echo "dist: two programs have the same name; these are the programs:" >&2
+        echo "$programs" >&2
+        exit 1
+      fi
+      just notices "$target" "$folder/THIRD-PARTY-LICENSES.txt"
+      sh scripts/release.sh pack "$folder"
+    done
+
+# TARGET is a system as Go names it, such as windows/amd64. A license that
+# license-policy.txt does not allow and a module without a license file are errors.
+# Write the license texts of all dependencies to FILE (part of dist)
+[positional-arguments]
+notices target file:
+    sh scripts/notices.sh "$1" "$2"
 
 # Full gate — must be green before every commit
 check:

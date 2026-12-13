@@ -488,6 +488,23 @@ wie der Lint sie meldet, und mit Grund. Einen Wert mit Benutzer und Passwort vor
 lehnt der Lint dort ab. Ein Name im Pfad einer Adresse (`git@github.com:<firma>/<repo>`)
 fällt weiterhin nur über die Blocklist auf.
 
+### Versionen veröffentlichen
+
+Ein Projekt, das Versionen herausgibt, bekommt das Fragment `release`; `define-requirements`
+(auch bei der Neuanlage), `choose-stack` und `update-conventions` fragen danach. Dann gehört
+eine `CHANGELOG.md` dazu, und der Ablauf ist in jedem Modul derselbe:
+
+1. Version und Datum in die `CHANGELOG.md` eintragen, die Version des Projekts anheben.
+2. `just release-check vX.Y.Z` sagt, ob Tag, Version und Changelog zusammenpassen.
+3. Committen, pushen, die CI abwarten, dann den Tag `vX.Y.Z` pushen.
+
+Auf GitHub prüft der Workflow `release.yml` den Stand des Tags und veröffentlicht ihn mit dem
+Text aus dem Changelog. In den Modulen rust und go hängt er fertige Archive für macOS, Linux
+und Windows an, mit Prüfsummen und den Lizenztexten der Abhängigkeiten. Scheitert etwas,
+erscheint nichts. Dieselben Archive baut `just dist` auf dem eigenen Rechner. Ohne GitHub läuft
+alles bis zum Tag genauso, das Veröffentlichen geht von Hand. Die Regeln dazu stehen im Projekt
+in der `CODING-STANDARDS.md`.
+
 ### Projektwissen: Graphiti oder `docs/notes.md`
 
 Graphiti ist optional; das Kit läuft ohne vollständig. Wissen, das ein Projekt braucht
@@ -725,7 +742,7 @@ scripts/version-rule.py           Versionsregel (Pre-Commit + CI, `just version-
 scripts/script-tests.sh           Skript-Tests nur für die geänderten Gruppen (`just check` + Pre-Commit)
 scripts/release-notes.sh          Text eines GitHub-Releases aus dem CHANGELOG (`just release-notes`)
 scripts/publish-release.sh        GitHub-Release zu einem Tag anlegen (Workflow `.github/workflows/release.yml`, `just publish-release`)
-tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung, Release-Prüfung) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
+tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung, Release-Prüfung, Release-Archive) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
 features/                         Aufgaben (F-NNN): je Feature eine Datei, INDEX.md als Übersicht
 private/                          Gitignoriert — private Notizen/Quellen
 ```

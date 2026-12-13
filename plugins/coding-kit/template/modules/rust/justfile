@@ -194,16 +194,21 @@ dist *systems=this_system:
     rm -f dist/*.tar.gz dist/*.zip dist/*.sha256
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
+    # The paths of crates end up in the program: ~ for the home folder keeps the user name
+    # out. Cargo reads this as TOML, where the backslashes of Windows need another one.
+    # crt-static: else Windows needs a library from Microsoft many machines lack.
+    home=$(printf '%s' "${USERPROFILE:-$HOME}" | sed 's/[\\"]/\\&/g')
+    flags="\"--remap-path-prefix=$home=~\", \"-C\", \"target-feature=+crt-static\""
+    # Cargo would take these instead of the flags above.
+    unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
     for build in $builds; do
       system=${build%%:*}
       target=${build#*:}
       folder="$tmp/{{PROJECT_NAME}}-$system"
       mkdir -p "$folder"
       rustup target add "$target"
-      # Without crt-static, Windows needs a library from Microsoft many machines lack.
       cargo build --workspace --bins --release --locked --target "$target" \
-        --target-dir target/dist \
-        --config 'target.x86_64-pc-windows-msvc.rustflags=["-C", "target-feature=+crt-static"]'
+        --target-dir target/dist --config "target.$target.rustflags=[$flags]"
       programs=$(find "target/dist/$target/release" -maxdepth 1 -type f -perm -u+x)
       if [ -z "$programs" ]; then
         echo "dist: the project has no program, so there is nothing to pack"

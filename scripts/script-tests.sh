@@ -35,6 +35,7 @@ groups_for() {
     tests/template-sync/zones.sh) echo zones global ;;
     tests/template-sync/global.sh) echo global hook ;;
     tests/template-sync/mise.sh) echo mise install ;;
+    tests/template-sync/dist.sh) echo dist dist-go ;;
     tests/template-sync/*.sh)
       gf_name=${1#tests/template-sync/}
       echo "${gf_name%.sh}" ;;

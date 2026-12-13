@@ -2,10 +2,10 @@
 id: F-117
 title: Geprüfte Releases per Tag für alle Module, Archive für Rust und Go
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-12-12
-done:
+done: 2026-12-13
 depends-on:
 superseded-by:
 ---
@@ -125,17 +125,23 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   erscheint trotzdem.
   — belegt: Testgruppe `dist`; echte Läufe auf macOS (beide Systeme) und in Linux-Containern
   (ARM, x86-64), auch mit Workspace, Bibliothek und veralteter `Cargo.lock`.
-- [ ] AC-6 — wie AC-5 für go, mit dem Go aus `mise.toml`; die Abhängigkeiten müssen zur
+- [x] AC-6 — wie AC-5 für go, mit dem Go aus `mise.toml`; die Abhängigkeiten müssen zur
   `go.sum` passen, sonst bricht es ab.
-- [ ] AC-7 — Gegeben ein Archiv, dann enthalten seine Lizenzhinweise den Lizenztext jedes
+  — belegt: Testgruppe `dist-go`; echte Läufe auf macOS (alle fünf Systeme) und in
+  Linux-Containern (ARM, x86-64), auch mit Bibliothek, `vendor`-Ordner und geänderter `go.sum`.
+- [x] AC-7 — Gegeben ein Archiv, dann enthalten seine Lizenzhinweise den Lizenztext jedes
   Pakets, das für dieses System im Programm steckt, und den der Standardbibliothek von Rust
   bzw. Go. Welche Lizenzen erlaubt sind, steht weiter nur in `license-policy.txt`.
   Negativfall: Ein Paket ohne erkennbare oder mit nicht erlaubter Lizenz bricht `just dist` ab.
-- [ ] AC-8 — Gegeben ein Tag in einem Rust- oder Go-Projekt, wenn der Workflow läuft, dann
+  — belegt: Testgruppen `dist` und `dist-go`; in der Echtprobe fehlt in keinem der zehn Archive
+  ein Paket, verglichen mit dem Abhängigkeitsbaum des Systems. Verbotene und fehlende
+  Lizenzen brechen im echten Lauf ab.
+- [x] AC-8 — Gegeben ein Tag in einem Rust- oder Go-Projekt, wenn der Workflow läuft, dann
   baut er fünf Archive: macOS (Apple Silicon, Intel), Linux (x86-64, ARM; ohne Bezug zu
   einer bestimmten Distribution) und Windows (x86-64). Vor dem Packen läuft auf jedem
   Rechner `just test`. Ein Projekt streicht ein System, indem es den Eintrag löscht; der
   nächste Abgleich lässt das so.
+  — belegt: Echtprobe in beiden Sprachen; gestrichenes System im nachgestellten Abgleich.
 - [x] AC-9 — Gegeben ein Projekt mit python, ts-node oder docs-only, wenn der Workflow
   läuft, dann erscheint das Release ohne Dateien, und es starten keine Jobs auf macOS oder
   Windows.
@@ -153,16 +159,23 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   gescheiterten Lauf zu tun ist, und wie Nutzer ein Archiv prüfen.
   — belegt: Testgruppe `detect` (Frage offen, mit Wortlaut), Katalogzeile; Regeltext gegen
   die Liste gelesen.
-- [ ] AC-12 — Gegeben zwei öffentliche Wegwerf-Repos (Rust, Go) mit Repo-Schutz, wenn dort
+- [x] AC-12 — Gegeben zwei öffentliche Wegwerf-Repos (Rust, Go) mit Repo-Schutz, wenn dort
   ein Tag gepusht wird, dann erscheint ein unveränderliches Release mit fünf Archiven,
   `gh release verify` bestätigt es, und die Archive starten auf macOS (ARM) und in einem
   Linux-Container. Negativprobe: ein Tag mit falscher Version veröffentlicht nichts.
-- [ ] AC-13 — Gegeben die Versionsregel, dann stehen Version 3.19.0 und ein
+  — belegt: Echtprobe in zwei Repos mit Schutz; `gh release verify` bestätigt die Releases, die
+  Programme starten auf macOS, unter Linux und auf Windows; falsche Version ohne Release.
+- [x] AC-13 — Gegeben die Versionsregel, dann stehen Version 3.19.0 und ein
   CHANGELOG-Abschnitt mit `### Template`, der auch EC-7 erklärt. cargo-about steht in fester
   Version da, und das Renovate des Kits listet neue Versionen. `just check-all` ist grün.
-- [ ] AC-14 — Gegeben ein Rust- oder Go-Projekt, wenn `just dist` auf macOS, Linux oder
+  — belegt: `just check-all` (14.500 Prüfungen), `just version-rule --since origin/main`;
+  Renovate findet im lokalen Lauf die neue Version von cargo-about.
+- [x] AC-14 — Gegeben ein Rust- oder Go-Projekt, wenn `just dist` auf macOS, Linux oder
   Windows läuft, dann steht der Pfad des Home-Ordners in keinem Programm der Archive.
   Ausgenommen sind Pfade aus mitgebautem C-Code; das Fragment nennt die Grenze.
+  — belegt: Programme beider Sprachen durchsucht, auf macOS, in Linux-Containern und aus der
+  Echtprobe (Windows eingeschlossen): vorher Pfade in allen fünf Rust-Programmen, jetzt in
+  keinem. Testgruppen `dist` und `dist-go`, 60 eingebaute Fehler alle erkannt.
 
 **Randfälle:**
 
@@ -471,3 +484,31 @@ Lizenzdatei hat, reicht die `except`-Zeile nicht, das sagt jetzt die Meldung. Da
 fand zwei (ZIP statt `.tar.gz` bei „windows“ im Projektnamen, ein verschluckter
 Kopierfehler). Offen als Idee: Selbst gebaute Programme enthalten Pfade mit dem Benutzernamen;
 der Regeltext warnt davor.
+
+### F-117d — fertig 2026-12-13
+
+**Umgesetzt:** `just dist [SYSTEM…]` im Modul go baut auf jedem Rechner alle fünf Systeme, ohne
+C-Code, mit denselben Namen und demselben Packen wie rust. `just notices` sammelt die
+Lizenztexte mit `scripts/notices.sh`: zuerst die Lizenzprüfung für das Zielsystem, dann alle
+Lizenz- und Hinweisdateien der Module im Programm und die Lizenz von Go. Lokale Pfade bleiben
+aus den Programmen heraus, in go mit `-trimpath`, in rust ersetzt `~` den Home-Ordner. README,
+CHANGELOG, MANIFEST, Moduldoku und Fragment sind nachgezogen. Neue Testgruppe `dist-go`.
+Echtprobe in zwei Wegwerf-Repos, am Ende mit der Endfassung.
+
+**Entscheidungen:**
+- Die Lizenzprüfung läuft in go je Zielsystem: Ein Windows-Programm kann Module enthalten, die
+  das Gate auf macOS oder Linux nie sieht.
+- Das Sammeln der Texte ist in go ein Skript statt eines Rezepts, weil just jede `{{` der
+  Go-Vorlagen doppelt verlangt und der Text so kaum lesbar wäre.
+- `just dist` hält in go an, wo Go ein Programm still wegließe: zwei mit demselben Namen oder
+  eines aus C-Code. Cargo meldet gleiche Namen selbst als Warnung.
+- `RUSTFLAGS` wirkt in `just dist` nicht, sonst fielen die eigenen Schalter weg.
+
+**Abweichung vom Plan:** Die Lizenztexte kommen nicht aus go-licenses. Das Werkzeug kennt je
+Paket nur eine Datei; eine zweite Lizenz und `NOTICE` fehlten. Es urteilt weiter über die
+Erlaubnis.
+
+**Funde:** Das unabhängige Review fand fünf Punkte, alle bestätigt und behoben: ein Programm aus
+C-Code fehlte still, ein System ohne Programm beendete den ganzen Lauf, `RUSTFLAGS` hob die
+Schalter auf, die empfohlene Suche nach dem Home-Pfad griff auf Windows nicht, und
+kleingeschriebene Namen wie `Notice.txt` fehlten in den Hinweisen.

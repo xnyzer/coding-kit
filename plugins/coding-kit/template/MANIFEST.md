@@ -372,12 +372,12 @@ them to `sh scripts/release.sh check`, one line `<place> <version>` each; a modu
 language names the version only in the tag passes none.
 A module whose programs run without a toolchain may add `dist [SYSTEM…]`, which builds the
 archives of a release. It takes the names `macos-arm64`, `macos-x64`, `linux-x64`,
-`linux-arm64` and `windows-x64` (without one: the system it runs on), puts the programs and
-the license notices of everything inside them into a folder `<project>-<system>` and passes
-that to `sh scripts/release.sh pack`, which adds the files every archive has and writes the
-archive and its SHA-256 file to `dist/`. An unknown name starts nothing; a project without a
-program gets no archive and no error. With this recipe, the render keeps the `archives`
-blocks (§ Answers).
+`linux-arm64` and `windows-x64` (without one: the system it runs on), puts the programs,
+without the path of the home folder inside them, and the license notices of everything they
+contain into a folder `<project>-<system>` and passes that to `sh scripts/release.sh pack`,
+which adds the files every archive has and writes the archive and its SHA-256 file to
+`dist/`. An unknown name starts nothing; a project without a program gets no archive and no
+error. With this recipe, the render keeps the `archives` blocks (§ Answers).
 A module with dependencies also implements `license-check`, and `check` runs it: it
 lists every runtime dependency as `package<TAB>license`, without the project itself,
 and passes the list to `sh scripts/license-check.sh`, which judges it against

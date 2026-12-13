@@ -17,7 +17,8 @@ hier.
 
 ## 3.19.0 — unveröffentlicht
 
-Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für Rust (F-117).
+Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für Rust und Go
+(F-117).
 
 - **choose-stack:** beschreibt, dass ein Fragment eine eigene Workflow-Datei mitbringen kann
   und wann sie ins Projekt kommt.
@@ -52,25 +53,36 @@ Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für
   ohne Releases braucht keine `CHANGELOG.md`.
 - **`scripts/release.sh` (neu):** macht die Prüfung, gibt mit `notes vX.Y.Z` den Text des
   Abschnitts aus, etwa für ein GitHub-Release, und packt mit `pack ORDNER` die Archive.
-- **rust, `just dist` (neu):** baut für das eigene System oder für die genannten je ein
+- **rust und go, `just dist` (neu):** baut für das eigene System oder für die genannten je ein
   Archiv in `dist/`, mit allen Programmen des Projekts, README, Changelog, Lizenzdateien und
-  den Lizenztexten aller Pakete, die im Programm stecken, dazu eine SHA-256-Datei. Mit dem
+  den Lizenztexten von allem, was im Programm steckt, dazu eine SHA-256-Datei. Mit dem
   Fragment `release` baut der Workflow nach einem Tag fünf davon — macOS (Apple Silicon und
   Intel), Linux (x86-64 und ARM, auf jeder Distribution lauffähig) und Windows (x86-64) — und
-  hängt sie an das Release; vorher laufen auf jedem System die Tests. Ein Paket ohne
-  erkennbare oder mit nicht erlaubter Lizenz hält den Bau an; erlaubt wird weiter nur in der
-  `license-policy.txt`. Eine Bibliothek bekommt keine Archive, ihr Release erscheint trotzdem.
-- **rust, `just notices` (neu):** schreibt die Lizenztexte für ein Zielsystem, mit
-  cargo-about. Das Werkzeug holt erst dieses Rezept; kein Projekt installiert es. Neu im
-  Projekt sind dafür `scripts/notices.hbs` (Form des Textes) und `scripts/notices-musl.txt`
-  (Hinweis zur C-Bibliothek, die in jedem Linux-Programm steckt).
+  hängt sie an das Release; vorher laufen auf jedem System die Tests. Eine Bibliothek bekommt
+  keine Archive, ihr Release erscheint trotzdem.
+  - Der Benutzername bleibt draußen: Den Pfad des Home-Ordners, den Rust und Go sonst ins
+    Programm schreiben, entfernt das Rezept.
+  - rust: Compiler-Schalter unter `[build]` in `.cargo/config.toml` und aus der Variablen
+    `RUSTFLAGS` wirken dabei nicht. Schalter, die jeder Bau braucht, gehören unter
+    `[target.'cfg(all())']`.
+  - go: Gebaut wird ohne C-Code. Ein Projekt, das ihn braucht, setzt `CGO_ENABLED=1`; braucht
+    ihn ein Programm des Projekts selbst, hält das Rezept sonst an.
+- **rust und go, `just notices` (neu):** schreibt die Lizenztexte für ein Zielsystem. Ein Paket
+  mit nicht erlaubter Lizenz oder ohne Lizenztext hält den Bau an; erlaubt wird weiter nur in
+  der `license-policy.txt`.
+  - rust nutzt cargo-about. Das Werkzeug holt erst dieses Rezept; kein Projekt installiert es.
+    Neu im Projekt sind `scripts/notices.hbs` (Form des Textes) und
+    `scripts/notices-musl.txt` (Hinweis zur C-Bibliothek, die in jedem Linux-Programm steckt).
+  - go sammelt die Texte mit `scripts/notices.sh` (neu) und prüft die Lizenzen je System: Ein
+    Windows-Programm kann Module enthalten, die das Gate auf Linux nie sieht.
 - **Hat ein Projekt schon ein eigenes Rezept `release-check`, `dist` oder `notices`,** steht
   es nach dem Abgleich doppelt im justfile, ohne dass der Merge einen Konflikt meldet, und
   just lehnt dann jedes Rezept ab, auch `just check`. Dasselbe gilt für die Variablen
-  `cargo_about` und `this_system`. Vor dem Übernehmen eine der beiden Fassungen streichen.
-  Eine eigene Datei `scripts/release.sh` zeigt der Abgleich als Unterschied; soll sie bleiben,
-  gehört sie mit dem Grund in `.claude/convention-overrides.md`, und das Rezept des Templates
-  weicht, denn es ruft `release.sh check` mit Tag und Versionen auf.
+  `this_system` und, bei rust, `cargo_about`. Vor dem Übernehmen eine der beiden Fassungen
+  streichen. Eigene Dateien mit den Namen der neuen (`scripts/release.sh`, `scripts/notices.sh`,
+  `scripts/notices.hbs`, `scripts/notices-musl.txt`) zeigt der Abgleich als Unterschied. Soll
+  eine bleiben, gehört sie mit dem Grund in `.claude/convention-overrides.md`, und die Rezepte
+  des Templates, die sie aufrufen, weichen.
 
 ## 3.18.0 — 2026-12-12
 

@@ -66,6 +66,10 @@ run_selection_cases() {
   sel_change stand-ins tests/template-sync/mise.sh
   check "selection: mise.sh runs the groups that use its stand-ins" \
     sel_lists stand-ins "mise install"
+  sel_repo archives
+  sel_change archives tests/template-sync/dist.sh
+  check "selection: dist.sh runs the groups that use its helpers" \
+    sel_lists archives "dist dist-go"
   sel_repo zones
   sel_change zones tests/template-sync/zones.sh
   check "selection: zones.sh runs the groups that use its helpers" \

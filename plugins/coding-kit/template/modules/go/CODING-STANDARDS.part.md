@@ -8,4 +8,8 @@
   staticcheck, unused).
 - **License gate:** `just check` runs `go-licenses` (also alone: `just license-check`) and
   enforces the permissive licenses (§8).
+- **Release archives:** `just dist` builds every program of the project for one or more
+  systems, without C code (`CGO_ENABLED=0`), and packs it with the license notices of its
+  modules. Every machine builds all systems. The fragment `release` says how the archives
+  get into a release.
 <!-- /fragment:go -->

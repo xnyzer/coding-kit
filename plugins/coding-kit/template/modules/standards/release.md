@@ -57,9 +57,9 @@ names hold no version, so the README can link to the newest one:
 
 - **Run `just dist` before the first tag** and whenever a dependency changes. It stops at a
   package whose license is missing or not allowed (`license-policy.txt`).
-- **Read the license notices once.** For a package that brings no license file, they hold
-  the standard text of its license, without the name of the author. Where that name
-  matters, ask the author to add the file.
+- **Read the license notices once.** For a Rust package that brings no license file, they
+  hold the standard text of its license, without the name of the author. Where that name
+  matters, ask the author to add the file. In Go, a module without one stops the build.
 - **A system the project does not support:** delete it in the job `build` of
   `release.yml`. Updates of the template leave it out, too.
 - **Rust with C code in a dependency:** the Linux archives then need a C compiler for musl;
@@ -69,11 +69,18 @@ names hold no version, so the README can link to the newest one:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
   ```
+- **Go with C code:** the archives are built without C, so that they run everywhere. A
+  program or a dependency that needs C then stops the build, or fails only when it runs,
+  although `just test` passes. Start a packed program once before the first release. If
+  the project cannot do without C, set `CGO_ENABLED: 1` as `env` of the job `build`; the
+  Linux program then needs the C library of the distribution it was built on.
 - **The programs are not signed.** macOS blocks one that a browser has downloaded, Windows
   warns about it. Tell the users in the README: verify the file first (see above), then run
   `xattr -d com.apple.quarantine <program>` on macOS, or choose "More info" and "Run
   anyway" on Windows.
-- **Publish the archives of the workflow, not your own.** A program built on your machine
-  can contain paths of your home folder, and with them your user name.
+- **Your user name stays out of the programs.** Compilers write the paths of the sources into
+  them; `just dist` removes the path of your home folder. C code in a dependency of a Rust
+  program can still hold it. Before you publish an archive from your own machine, search
+  for the name: `grep -a -c "<user name>" <program>` must print 0.
 <!-- /template:optional:archives -->
 <!-- /fragment:release -->
