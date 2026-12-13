@@ -46,9 +46,9 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-12.
+Stand 2026-12-13.
 
-1. **[F-117](F-117-release-pakete-fuer-rust.md)** — Release-Pakete für Rust, abgespalten aus [F-104](F-104-fuzzing-und-release-pakete-fuer-rust.md); der Weg ist in einem Projekt einmal vollständig gelaufen; entsteht gegen geschützte Tags und unveränderliche Releases ([F-114](F-114-rulesets-und-unveraenderliche-releases.md): erst Entwurf, dann Dateien, dann veröffentlichen).
+1. **[F-117](F-117-release-pakete-fuer-rust.md)** — Releases per Tag für alle Module, Archive für Rust und Go; spezifiziert und geplant, vier Schritte mit Echtprobe auf GitHub; baut auf geschützten Tags und unveränderlichen Releases auf ([F-114](F-114-rulesets-und-unveraenderliche-releases.md)).
 2. **[F-072](F-072-workspaces-erkennen-lizenz-gate.md)** — klein: das Lizenz-Gate prüft in Workspaces nichts; Grundlage für [F-076](F-076-monorepos-unterstuetzen.md).
 3. **[F-073](F-073-vertrags-pruefung-im-abgleich.md)** — der Abgleich prüft den Vertrag, statt Lücken still durchzulassen.
 4. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
@@ -97,7 +97,7 @@ Stand 2026-12-12.
 | [F-110](F-110-os-pakete-von-images-pruefen.md) | OS-Pakete von Container-Images auf bekannte Lücken prüfen | BACKLOG |  |
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
-| [F-117](F-117-release-pakete-fuer-rust.md) | Release-Pakete für Rust-Projekte als Vorlage anbieten | BACKLOG |  |
+| [F-117](F-117-release-pakete-fuer-rust.md) | Geprüfte Releases per Tag für alle Module, Archive für Rust und Go | PLANNED |  |
 
 ### Closed
 

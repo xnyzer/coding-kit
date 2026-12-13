@@ -1,16 +1,16 @@
 ---
 id: F-117
-title: Release-Pakete für Rust-Projekte als Vorlage anbieten
+title: Geprüfte Releases per Tag für alle Module, Archive für Rust und Go
 type: feature
-status: BACKLOG
-size:
+status: PLANNED
+size: L
 created: 2026-12-12
 done:
 depends-on:
 superseded-by:
 ---
 
-# F-117 — Release-Pakete für Rust-Projekte als Vorlage anbieten
+# F-117 — Geprüfte Releases per Tag für alle Module, Archive für Rust und Go
 
 ## Erfassung
 
@@ -23,19 +23,18 @@ von Hand gebaut; das nächste fängt wieder bei null an.
 Template beziehen, damit ein Tag genügt, um Archive für alle Zielsysteme zu
 veröffentlichen, ohne dass ich Skripte und Workflow selbst baue.
 
+**Zuschnitt (2026-12-13):** Aus „Release-Pakete für Rust“ wird ein gemeinsamer Rahmen für
+alle Module: Ein Tag wird geprüft und mit dem Text aus dem Changelog veröffentlicht. Rust
+und Go hängen Archive je System an, die anderen Module veröffentlichen ohne Dateien.
+
 **Lösungsskizze:**
-- Option A, aus dem Projekt: ein Fragment `rust-release` (Signal `file:about.toml`) mit
-  eigenen Skripten, Rezepten und einem Release-Workflow über vier Zielsysteme. Einmal
-  vollständig gelaufen.
-- Option B: das Werkzeug dist (früher cargo-dist, MIT OR Apache-2.0), das Archive,
-  Prüfsummen und den Workflow selbst erzeugt. Das Template liefert dann nur Config und
-  Regeln.
-- Option C, kleinster Schritt: nur Regeltext, der dist empfiehlt, ohne Vorlage.
-- Andere Richtung: Den sprachunabhängigen Teil (Changelog, Prüfung von Tag und Version,
-  Entwurf, Veröffentlichen) bekommen alle Module, aus rust kommt nur der Bau. Vorbild ist
-  der Release-Workflow des Kits (F-066).
-- In jedem Fall erst ein Entwurf, dann die Dateien, dann veröffentlichen: Mit
-  unveränderlichen Releases (F-114) lassen sich danach keine Dateien mehr ergänzen.
+- Ein Katalog-Fragment `release` bringt Regeltext und, als neue Fähigkeit von Fragmenten,
+  eine eigene Workflow-Datei mit.
+- `just release-check vX.Y.Z` prüft in jedem Modul Tag, Version und Changelog.
+- `just dist` baut in rust und go Archiv, Prüfsumme und Lizenzhinweise.
+- Veröffentlicht wird in einem Schritt: `gh release create` mit Dateien legt selbst einen
+  Entwurf an, lädt hoch und veröffentlicht dann. Das passt zu unveränderlichen Releases
+  (F-114).
 
 **Abhängigkeiten:** keine. Abgespalten aus F-104; dort stehen das Material und die
 Rückmeldungen des Projekts. Setzt auf F-099 (Modul rust) und F-114 (Schutz für Tags und
@@ -52,3 +51,295 @@ Releases) auf. Berührt F-076 (Monorepos).
   (`github:EmbarkStudios/cargo-about`). Das Projekt baute es noch aus dem Quelltext. Für
   Intel-Macs gibt es keines.
 - Ob Herkunftsnachweise für die Archive (Attestations) dazugehören.
+
+## Spezifikation
+
+**Begriffe:** Ein *Release* ist ein veröffentlichter Stand auf GitHub zu einem Tag
+`vX.Y.Z`. Ein *Archiv* ist eine `.tar.gz` (Windows: `.zip`) mit dem fertigen Programm für ein
+System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stecken.
+
+**Stories, nach Priorität:**
+
+1. Als Maintainer pushe ich einen Tag und bekomme ein geprüftes Release mit dem Text aus
+   meinem Changelog, egal welches Modul das Projekt hat.
+2. Als Nutzer eines Rust- oder Go-Programms lade ich ein Archiv für mein System herunter
+   und kann es ohne Toolchain starten.
+3. Als Maintainer erfahre ich vor dem Tag, was am Release nicht stimmt, weil sich ein Tag
+   danach nicht mehr verschieben lässt.
+
+**Regeln und Beispiele:**
+
+- R1 — Alles oder nichts. Beispiel: alle Systeme grün → Release mit allen Archiven.
+  Gegenbeispiel: Windows scheitert → kein Release, auch kein Entwurf. Grund: In ein
+  unveränderliches Release lässt sich nichts nachreichen.
+- R2 — Ein Release braucht einen Text. Beispiel: `## [1.2.0] - 2026-12-13` mit Inhalt →
+  gut. Gegenbeispiele: Abschnitt fehlt, ist leer oder hat kein Datum → abgelehnt.
+- R3 — Tag und Projekt nennen dieselbe Version. Beispiel: `v1.2.0` und `1.2.0` in
+  `Cargo.toml`, `package.json` oder `pyproject.toml`. Go und docs-only haben keine Version
+  in einer Datei, dort zählt nur der Tag.
+- R4 — Nur der letzte Job darf schreiben, und in ihm läuft kein Code aus dem Projekt oder
+  aus fremden Paketen.
+- R5 — Wer nicht veröffentlicht, merkt nichts. Gegenbeispiel: ein Projekt ohne das Fragment
+  bekommt keinen Workflow.
+
+**Abnahmekriterien:**
+
+- [ ] AC-1 — Gegeben ein Projekt mit beliebigem Modul, wenn `just release-check v1.2.0`
+  läuft, dann endet es mit 0, wenn der Tag die Form `vX.Y.Z` hat, die Version des Projekts
+  dazu passt und `CHANGELOG.md` einen datierten Abschnitt mit Inhalt hat. Negativfall:
+  Passt etwas nicht, endet es mit einem Fehler, der nennt, was wo zu ändern ist. Es ändert
+  nie eine Datei, und das Argument wird nie als Befehl ausgeführt.
+- [ ] AC-2 — Gegeben das Fragment `release` im Projekt und Host `github`, wenn das Template
+  gerendert wird, dann gibt es `.github/workflows/release.yml`, und actionlint ist grün.
+  Negativfall: ohne das Fragment oder auf `azure` und `git` entsteht keine Datei; verlässt
+  das Fragment das Projekt, bietet der Abgleich das Entfernen an. Der Validator meldet eine
+  Workflow-Datei im Katalog ohne zugehöriges Fragment.
+- [ ] AC-3 — Gegeben ein gepushter Tag `vX.Y.Z`, wenn der Workflow läuft, dann prüft er den
+  Stand des Tags mit `just check` und `just release-check` und legt danach das Release mit
+  dem Text des Changelog-Abschnitts an. Negativfall: Ist das Gate rot, die Prüfung
+  gescheitert oder ein Bau fehlgeschlagen, entsteht weder Release noch Entwurf.
+- [ ] AC-4 — Gegeben der Workflow, dann hat nur der Job zum Veröffentlichen
+  `contents: write`; er checkt nichts aus und führt nur `gh` aus. Alle anderen Jobs lesen
+  nur. Actions stehen mit Commit-SHA da wie in `ci.yml`, der Tag kommt als Umgebungsvariable
+  an, nie als Text im Befehl, und der Workflow nutzt keinen Cache.
+- [ ] AC-5 — Gegeben ein Rust-Projekt mit Programm, wenn `just dist` läuft, dann liegt in
+  `dist/` ein Archiv für das System des Rechners mit Programm, README, Lizenzdateien,
+  Changelog und Lizenzhinweisen sowie dessen SHA-256-Datei; mit Namen baut es die genannten
+  Systeme (`just dist macos-arm64 macos-x64`). Gebaut wird mit dem Rust aus `mise.toml` und
+  `--locked`. Negativfall: Bei veralteter `Cargo.lock` bricht es ab und
+  ändert nichts. Ein Projekt ohne Programm (Bibliothek) bekommt keine Archive, sein Release
+  erscheint trotzdem.
+- [ ] AC-6 — wie AC-5 für go, mit dem Go aus `mise.toml`; die Abhängigkeiten müssen zur
+  `go.sum` passen, sonst bricht es ab.
+- [ ] AC-7 — Gegeben ein Archiv, dann enthalten seine Lizenzhinweise den Lizenztext jedes
+  Pakets, das für dieses System im Programm steckt, und den der Standardbibliothek von Rust
+  bzw. Go. Welche Lizenzen erlaubt sind, steht weiter nur in `license-policy.txt`.
+  Negativfall: Ein Paket ohne erkennbare oder mit nicht erlaubter Lizenz bricht `just dist` ab.
+- [ ] AC-8 — Gegeben ein Tag in einem Rust- oder Go-Projekt, wenn der Workflow läuft, dann
+  baut er fünf Archive: macOS (Apple Silicon, Intel), Linux (x86-64, ARM; ohne Bezug zu
+  einer bestimmten Distribution) und Windows (x86-64). Vor dem Packen läuft auf jedem
+  Rechner `just test`. Ein Projekt streicht ein System, indem es den Eintrag löscht; der
+  nächste Abgleich lässt das so.
+- [ ] AC-9 — Gegeben ein Projekt mit python, ts-node oder docs-only, wenn der Workflow
+  läuft, dann erscheint das Release ohne Dateien, und es starten keine Jobs auf macOS oder
+  Windows.
+- [ ] AC-10 — Gegeben ein abgebrochener Lauf, wenn man den Workflow von Hand mit einem
+  vorhandenen Tag startet, dann veröffentlicht er diesen Stand. Negativfall: Gibt es das
+  Release schon, sagt er das und ändert nichts.
+- [ ] AC-11 — Gegeben ein neues oder bestehendes Projekt, dann fragen define-requirements,
+  choose-stack und update-conventions, ob es Versionen veröffentlicht; Ja bringt das
+  Fragment, ein dauerhaftes Nein wird wie bei den anderen Eigenschaften vermerkt. Der
+  Regeltext beschreibt: Aufbau der `CHANGELOG.md`, den Ablauf vor dem Tag, was nach einem
+  gescheiterten Lauf zu tun ist, und wie Nutzer ein Archiv prüfen.
+- [ ] AC-12 — Gegeben zwei öffentliche Wegwerf-Repos (Rust, Go) mit Repo-Schutz, wenn dort
+  ein Tag gepusht wird, dann erscheint ein unveränderliches Release mit fünf Archiven,
+  `gh release verify` bestätigt es, und die Archive starten auf macOS (ARM) und in einem
+  Linux-Container. Negativprobe: ein Tag mit falscher Version veröffentlicht nichts.
+- [ ] AC-13 — Gegeben die Versionsregel, dann stehen Version 3.19.0 und ein
+  CHANGELOG-Abschnitt mit `### Template`, der auch EC-7 erklärt. cargo-about steht in fester
+  Version da, und das Renovate des Kits listet neue Versionen. `just check-all` ist grün.
+
+**Randfälle:**
+
+- EC-1 — Ein Lauf scheitert nach dem Push des Tags → der Tag bleibt, er lässt sich nicht
+  verschieben. Lag es an GitHub: von Hand neu starten. Lag es am Code: nächste
+  Patch-Version. Das Fragment verlangt deshalb `just release-check` vor dem Tag.
+- EC-2 — Vorabversion wie `v1.2.0-rc.1` → kein Lauf, `release-check` lehnt sie ab.
+- EC-3 — Workspace mit mehreren Programmen → ein Archiv je System mit allen Programmen;
+  haben die Pakete des Workspace verschiedene Versionen, bricht die Prüfung ab und nennt sie.
+- EC-4 — Eine Rust-Abhängigkeit enthält C-Code → der Linux-Bau kann einen eigenen Compiler
+  brauchen (`musl-tools`). Das Fragment nennt den Schritt; die Echtprobe prüft ihn.
+- EC-5 — macOS oder Windows warnt vor dem heruntergeladenen Programm, weil es nicht signiert
+  ist → das Fragment sagt es und was in die README gehört.
+- EC-6 — Ein Paket liefert keine Lizenzdatei mit → cargo-about setzt den Standardtext ein,
+  ohne den Namen des Rechteinhabers. Das Fragment nennt die Grenze.
+- EC-7 — Ein Projekt hat schon ein eigenes Rezept `dist` oder `release-check` oder eine
+  eigene `release.yml` → ein doppeltes Rezept lehnt just ab, die Workflow-Datei zeigt der
+  Abgleich als Unterschied. Der CHANGELOG sagt, welche Fassung weichen muss.
+- EC-8 — `CHANGELOG.md` hat einen Abschnitt `[Unreleased]` → wird übergangen.
+- EC-9 — Intel-Mac als Entwicklerrechner → für cargo-about gibt es dort kein fertiges
+  Programm; `just dist` scheitert mit der Meldung von mise. Der Workflow ist nicht
+  betroffen, er baut das Intel-Archiv auf Apple Silicon.
+- EC-10 — Tag auf einem Commit außerhalb von `main` (etwa eine ältere Linie) → erlaubt, wenn
+  die Prüfungen grün sind; „Latest“ bestimmt GitHub.
+- EC-11 — Privates Repo → jeder Job kostet Minuten, macOS etwa das Zehnfache von Linux. Das
+  Fragment sagt es.
+
+**Nicht-Ziele:**
+
+- Veröffentlichen auf crates.io, PyPI, npm oder als Container-Image — eigene Aufgaben,
+  sobald ein Projekt es braucht.
+- Dateien an Releases von python und ts-node.
+- Installer, Homebrew, Signieren und Beglaubigen für macOS und Windows.
+- Vorabversionen, automatisches Hochzählen der Version, erzeugte Changelogs.
+- Releases auf Azure, GitLab und Forgejo (→ F-053, F-054); `just release-check` und
+  `just dist` laufen dort von Hand.
+- Eigene Herkunftsnachweise (Attestations) und Stücklisten (SBOM): Für unveränderliche
+  Releases stellt GitHub den Nachweis selbst aus.
+- Der Release-Workflow des Kits bleibt, wie er ist.
+
+**Tests:**
+
+- AC-1: neue Testgruppe mit kleinen Projekten je Modul — passend, falsche Form, falsche
+  Version, Abschnitt fehlt, leer, ohne Datum, feindliches Argument; per Sabotage bewiesen.
+- AC-2, AC-9: Render-Tests mit und ohne Fragment, je Host und Modul; actionlint über die
+  gerenderte Datei; Validator-Test für eine Datei ohne Fragment.
+- AC-3, AC-10: Workflow-Datei gegen die Regeln geprüft (Abhängigkeiten der Jobs, Auslöser);
+  das Verhalten belegt die Echtprobe.
+- AC-4: Render-Test liest Rechte und Action-Versionen aus der Datei; per Sabotage bewiesen.
+- AC-5 bis AC-7: Rezepte mit Stellvertretern für die Werkzeuge; dazu echte Läufe auf macOS
+  und in Linux-Containern (ARM, x86-64), Inhalt der Archive ausgelesen, Prüfsumme
+  nachgerechnet, veraltete Lock-Datei.
+- AC-8, AC-12: Echtprobe auf GitHub in den Wegwerf-Repos, jeder Schritt nach außen einzeln
+  freigegeben.
+- AC-11: Testgruppe `detect` (offen, vorhanden, abgelehnt); Regeltext manuell gegen die Liste.
+- AC-13: `just version-rule --since origin/main`, `just check-all`, Renovate lokal über eine
+  Kopie des Repos.
+
+**Einbettung:**
+
+- Vertrag: MANIFEST § Standards fragments (neu: Workflow-Datei eines Fragments), § Module
+  contract (Rezepte `release-check` und `dist`), § Core-managed files (Prüf-Skript);
+  `template-sync.sh`, `scripts/validate.py`.
+- Template: Katalog (`release.md`, Workflow-Datei, README), Prüf-Skript im Core, die
+  justfiles von Core, rust, go, python und ts-node, `MODULE.md` von rust und go,
+  `.gitignore`-Teile (`dist/`).
+- Skill: choose-stack beschreibt den CI-Teil von Fragmenten und braucht einen Satz zur
+  Workflow-Datei (über `/add-skill`). Die Frage nach der Eigenschaft kommt ohne
+  Skill-Änderung aus dem Katalog.
+- Kit: `renovate.json`, `docs/renovate-preset.md`, README, CHANGELOG, Tests.
+- Bestehende Projekte: Jedes bekommt das Prüf-Skript und das Rezept und wird einmal nach der
+  Eigenschaft gefragt. Ohne Ja ändert sich sonst nichts.
+- F-076 (Monorepos): EC-3 gilt für einfache Workspaces; mehrere Programme mit eigenen
+  Versionen bleiben dort.
+
+**Offene Fragen:** keine blockierenden.
+
+**Entscheidungen:**
+
+- 2026-12-13 — Eigene Rezepte und eigener Workflow statt dist. Grund (im echten Lauf
+  gesehen, dist 0.34.0): Der erzeugte Workflow macht `just check` rot und darf nicht von Hand
+  geändert werden, er gibt jedem Job Schreibrechte, nimmt das Rust des GitHub-Rechners statt
+  das des Projekts, und dist ändert eine veraltete `Cargo.lock` still, statt anzuhalten.
+  Empfehlung und Wahl des Nutzers.
+- 2026-12-13 — Der Workflow ist eine eigene Datei, die ein Fragment mitbringt; Jobs in der
+  `ci.yml` hätten den Auslöser für Tags in jedes GitHub-Projekt gebracht. Empfehlung und Wahl
+  des Nutzers.
+- 2026-12-13 — `CHANGELOG.md` mit datiertem Abschnitt ist Pflicht. Empfehlung und Wahl des
+  Nutzers.
+- 2026-12-13 — Fünf Systeme ab Werk. Empfehlung und Wahl des Nutzers.
+- 2026-12-13 — Empfehlung war, nur Rust zu bauen und andere Module bei Bedarf; entschieden
+  alle Module sofort. Wahl des Nutzers, ohne genannten Grund.
+- 2026-12-13 — Archive nur für rust und go; python und ts-node veröffentlichen ohne Dateien.
+  Empfehlung und Wahl des Nutzers.
+- 2026-12-13 — Echtprobe in zwei öffentlichen Wegwerf-Repos. Empfehlung und Wahl des Nutzers.
+- 2026-12-13 — Signieren und Beglaubigen für macOS bleibt weg. Grund: Es braucht ein
+  bezahltes Apple-Konto, lässt sich ohne dieses nicht echt prüfen und verlangt Secrets in
+  jedem Projekt. Der Ablauf lässt Platz für einen eigenen Job zwischen Bauen und
+  Veröffentlichen. Empfehlung und Wahl des Nutzers.
+- 2026-12-13 — Dateien gehen über den Zwischenspeicher des Laufs an einen letzten Job, statt
+  dass jeder Bau-Job in einen Entwurf hochlädt (so im Projekt). Grund: Nur ein Job braucht
+  Schreibrechte, und ein gescheiterter Lauf hinterlässt keinen Entwurf.
+- 2026-12-13 — Ausgelöst wird das Fragment durch eine Eigenschaft („veröffentlicht
+  Versionen“), nicht durch eine Datei. Grund: Ein Projekt soll vor dem ersten Release gefragt
+  werden, wenn es noch keine `CHANGELOG.md` gibt.
+
+**Alternativen (verworfen):**
+
+- dist nur als Packer — funktioniert, bringt aber ein weiteres Werkzeug mit eigener Config,
+  um zwei Befehle (packen, Prüfsumme) zu sparen.
+- Linux-Programme gegen glibc bauen — liefen nicht auf Distributionen, die älter sind als der
+  Bau-Rechner.
+- Eine `about.toml` mit eigener Lizenzliste je Projekt — zwei Listen, die auseinanderlaufen.
+  Im Probelauf ließ sich die Config aus `license-policy.txt` erzeugen.
+
+## Plan
+
+**Größe:** L — Vorlage für andere Projekte und eine Erweiterung des Vertrags; geschätzt 25
+Dateien und 1200 Zeilen, Tests eingeschlossen. Windows und das Veröffentlichen lassen sich nur
+auf GitHub prüfen.
+
+**Ansatz:** Drei Teile mit klarer Aufgabe.
+
+- **Core-Skript `scripts/release.sh`** mit drei Befehlen: `check` (Tag, Version, Changelog),
+  `notes` (Text des Abschnitts) und `pack` (Ordner → Archiv mit README, Lizenzdateien,
+  Changelog und SHA-256-Datei). Es weiß nichts über Sprachen. Was ein Modul besonders macht,
+  steht in seinem justfile und wird dem Skript übergeben, so wie heute bei `license-check`.
+- **Rezepte:** `release-check` in allen justfiles, `dist` nur in rust und go. Beide benutzen
+  dieselben Namen für Systeme (`macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`,
+  `windows-x64`), das Modul übersetzt sie. So heißen Archive in beiden Sprachen gleich, und
+  ein Workflow reicht für alle Module.
+- **Fragment `release`** mit einer Workflow-Datei und drei Jobs: *check* (nur lesen: Gate,
+  Prüfung, Text), *build* (nur lesen: Tests und `just dist` auf vier Rechnern; entfällt, wenn
+  das justfile kein `dist` hat) und *publish* (darf schreiben: nur `gh`, kein Checkout).
+
+Im Probelauf belegt: actionlint ist mit diesem Aufbau grün; `cargo build --bins` in einen
+eigenen Ordner liefert genau die Programme, bei einer Bibliothek keine; Go baut alle fünf
+Systeme von einem Rechner; die Lizenzhinweise entstehen in beiden Sprachen aus vorhandenen
+Mitteln, bei Rust mit der erlaubten Liste aus `license-policy.txt`.
+
+Verworfen:
+- Je Modul ein eigener Workflow — drei fast gleiche Dateien, die auseinanderlaufen.
+- Die Liste der Systeme im justfile statt im Workflow — dann müsste ein Job sie erst
+  berechnen; als Text im Workflow ist sie lesbar und lässt sich kürzen.
+
+### F-117a — Prüfung vor dem Tag, für alle Module
+
+- `core/scripts/release.sh` mit `check` und `notes`; Zeile im MANIFEST (§ Core-managed files).
+- Rezept `release-check` in den justfiles von Core, rust, go, python und ts-node: Das Modul
+  nennt die Versionen seines Projekts (Cargo, uv, `package.json`), go und docs-only keine.
+- MANIFEST § Module contract (Standard-Rezepte) und `scripts/validate.py`: `release-check`
+  ist in jedem justfile Pflicht.
+- Neue Testgruppe `release`: je Modul passend und unpassend, feindliches Argument, dash und
+  bash; per Sabotage bewiesen.
+- Version 3.19.0, CHANGELOG „— unveröffentlicht“ mit `### Template`.
+- Erfüllt AC-1, EC-2, EC-3 und EC-8. Für sich nutzbar: Jedes Projekt kann vor einem Tag prüfen.
+
+### F-117b — Fragment `release` mit eigenem Workflow
+
+- Vertrag: Neben `<name>.md` darf `<name>.workflow.yml` liegen. Steht das Fragment im Projekt
+  und ist der Host `github`, wird daraus `.github/workflows/<name>.yml`, verwaltet wie andere
+  Template-Dateien. MANIFEST § Standards fragments, `template-sync.sh render`, Validator.
+- `modules/standards/release.md` (Regeltext nach AC-11 und den Randfällen), Katalogzeile mit
+  der Eigenschaft „veröffentlicht Versionen“ und `release.workflow.yml` mit den drei Jobs.
+- Skill choose-stack: ein Satz zur Workflow-Datei, über `/add-skill`.
+- `renovate.json` des Kits liest die Action-Versionen auch aus `*.workflow.yml`; ein Satz in
+  `docs/renovate-preset.md`.
+- Tests: `render` (mit und ohne Fragment, je Host; Rechte, Action-Versionen wie in `ci.yml`,
+  kein Cache), `detect` (offen, vorhanden, abgelehnt), Abgleich beim Hinzukommen und
+  Wegfallen; actionlint über die gerenderte Datei.
+- Erfüllt AC-2, AC-4, AC-9 und AC-11, dazu AC-3 und AC-10 im Aufbau. Danach können Projekte
+  mit python, ts-node und docs-only veröffentlichen.
+
+### F-117c — Archive für Rust, mit Echtprobe
+
+- `release.sh pack`; Rezept `dist` im Modul rust: Standardbibliothek des Zielsystems holen,
+  mit `--locked` bauen, Lizenzhinweise mit cargo-about erzeugen (feste Version im justfile,
+  wie cargo-fuzz; erlaubte Lizenzen aus `license-policy.txt`), die der Standardbibliothek aus
+  der Toolchain dazulegen, packen.
+- Vorlage für den Text der Lizenzhinweise als Datei des Moduls; `dist/` in `gitignore.part`;
+  `MODULE.md`, `CODING-STANDARDS.part.md`; Renovate-Regel für cargo-about im Kit.
+- Echte Läufe: macOS beide Systeme, Linux in Containern (ARM, x86-64), mit einem Paket, das
+  C-Code enthält (EC-4).
+- Echtprobe im ersten Wegwerf-Repo: guter Tag, Tag mit falscher Version, roter Bau, Start von
+  Hand mit vorhandenem Release. Anlegen, Schutz und jeder Push einzeln freigegeben.
+- Erfüllt AC-5, AC-7, AC-8 und AC-12 für Rust, dazu AC-3 und AC-10 im echten Lauf.
+
+### F-117d — Archive für Go, mit Echtprobe und Abschluss
+
+- Rezept `dist` im Modul go: ohne C-Compiler bauen (`CGO_ENABLED=0`, abschaltbar),
+  Lizenzhinweise mit dem vorhandenen go-licenses je System, Lizenz von Go dazu, packen.
+- `MODULE.md`, Fragment des Moduls, Tests mit Stellvertretern.
+- Echtprobe im zweiten Wegwerf-Repo: guter Tag, Archive starten.
+- README des Kits, CHANGELOG mit dem Hinweis zu eigenen Rezepten und Workflows (EC-7),
+  `just check-all`.
+- Erfüllt AC-6, AC-7, AC-8, AC-12 für Go und AC-13.
+
+**Erkennung:** entfällt für das Kit, das selbst kein neues Werkzeug bekommt.
+**Neue Dependencies in Projekten:** cargo-about (MIT OR Apache-2.0) als Werkzeug, geholt nur
+von `just dist`; die Actions `upload-artifact` und `download-artifact` von GitHub (MIT) im
+Release-Workflow. **Neue Endpunkte, Config:** keine; der Workflow braucht kein eigenes Secret.
+
+**Bekannte Grenze:** cargo-about ist auf die genaue Version festgelegt, aber ohne Prüfsumme,
+weil es wie cargo-fuzz nicht in `mise.lock` steht. Dafür installiert es kein Projekt, das
+nichts veröffentlicht. Der Job, in dem es läuft, hat keine Schreibrechte und keine Secrets.
