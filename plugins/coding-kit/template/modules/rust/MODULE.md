@@ -32,11 +32,11 @@ Crates that build C code may need more; their documentation says what.
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = features index + workflow lint + `cargo fmt --check` (the project's own packages only) + `lint` (`manifest-check` + clippy + rustdoc) + `fuzz-check` + `cargo test` + license gate + `cargo deny check bans sources`, offline once `setup` ran; `license-check` runs the license gate alone (two `cargo tree` lists: the project's own packages, and all runtime dependencies for every target and Cargo feature; the own packages are left out → `scripts/license-check.sh`; a failed or empty list, or a line break in a license text, fails the gate; an exception names the crate); extra recipes: `manifest-check` (part of `lint`: fails on warnings that `cargo fetch` reports about `Cargo.toml` and, if there is one, `fuzz/Cargo.toml`), `fuzz` (cargo-fuzz on every target in `fuzz/`, 20 seconds each or `just fuzz SECONDS`; without a fuzz crate it names the command that creates one), `fuzz-check` (part of `check`: format and clippy of the fuzz crate, nothing without one) and `audit` (RustSec advisories, needs the network); `features-index` regenerates the index table; `release-check TAG` compares the tag with `CHANGELOG.md` and the version of every package of the project (`cargo tree`) |
+| `justfile` | replaces core justfile; `check` = features index + workflow lint + `cargo fmt --check` (the project's own packages only) + `lint` (`manifest-check` + clippy + rustdoc) + `fuzz-check` + `cargo test` + license gate + `cargo deny check bans sources`, offline once `setup` ran; `license-check` runs the license gate alone (two `cargo tree` lists: the project's own packages, and all runtime dependencies for every target and Cargo feature; the own packages are left out → `scripts/license-check.sh`; a failed or empty list, or a line break in a license text, fails the gate; an exception names the crate); extra recipes: `manifest-check` (part of `lint`: fails on warnings that `cargo fetch` reports about `Cargo.toml` and, if there is one, `fuzz/Cargo.toml`), `fuzz` (cargo-fuzz on every target in `fuzz/`, 20 seconds each or `just fuzz SECONDS`; without a fuzz crate it names the command that creates one), `fuzz-check` (part of `check`: format and clippy of the fuzz crate, nothing without one) and `audit` (RustSec advisories, needs the network); `features-index` regenerates the index table; `release-check TAG` compares the tag with `CHANGELOG.md` and the version of every package of the project (`cargo tree`); `dist [SYSTEM…]` builds the release archives in `dist/` (this system without an argument) and `notices TARGET FILE` writes the license notices for one of them (cargo-about, with the licenses `license-policy.txt` allows) |
 | `mise.part.toml` | rust (current stable major.minor with clippy + rustfmt: without `components`, mise uses the rustup profile of the machine, which may lack them) + cargo-deny (0.x, so pinned to its minor; the exact version is in `mise.lock`) |
-| `gitignore.part` | target/, coverage output |
+| `gitignore.part` | target/, dist/, coverage output |
 | `CODING-STANDARDS.part.md` | Rust toolchain rules for §13 (module fragment), including the build tools |
-| `files/` | Cargo.toml (as `Cargo.toml.tmpl`), src/main.rs sample with a unit test, clippy.toml, rustfmt.toml, deny.toml |
+| `files/` | Cargo.toml (as `Cargo.toml.tmpl`), src/main.rs sample with a unit test, clippy.toml, rustfmt.toml, deny.toml, the form of the license notices (`scripts/notices.hbs`) and the notice of musl (`scripts/notices-musl.txt`) |
 
 There is no `ci.part.yml`: every host runs the same gate, `just check`.
 
@@ -56,6 +56,8 @@ rules of this toolchain.
 | `clippy.toml` | managed |
 | `rustfmt.toml` | managed (only the style edition, so editors format like `cargo fmt`) |
 | `deny.toml` | managed (the project's own bans and exceptions survive the three-way merge) |
+| `scripts/notices.hbs` | managed (the form of the license notices `just notices` writes) |
+| `scripts/notices-musl.txt` | managed (the notice of musl, the C library inside every Linux archive) |
 | `src/main.rs` | seed (sample code — replace freely) |
 
 ## Instantiation notes
@@ -72,8 +74,9 @@ rules of this toolchain.
 
 ## Limits
 
-- **Windows:** not tested yet, fuzzing included. The kit tests the license gate with
-  Windows paths, but not on Windows itself.
+- **Windows:** `just setup`, `just test` and `just dist` have run on GitHub's Windows
+  runner, in Git Bash. The full gate and fuzzing are not tested there yet; the kit tests the
+  license gate with Windows paths, but not on Windows itself.
 - **Intel Macs:** cargo-deny publishes no binary for them, and mise installs it only as
   one, so `mise.lock` has no entry for `macos-x64` and `lock-check` reports a gap there.
   Without cargo-deny, `just check` and `just audit` stop at `cargo deny`. Install it
@@ -115,6 +118,28 @@ rules of this toolchain.
   template. `just fuzz` passes `--sanitizer none`, because the sanitizers of cargo-fuzz
   need nightly. It finds panics, overflows, failed assertions and inputs that hang, but no
   memory errors in `unsafe` code.
+- **cargo-about** stands with its exact version in the `justfile` (`cargo_about`), for the
+  same reasons; `mise exec` fetches its prebuilt program for `just notices` alone. There is
+  none for Intel Macs, where `just dist` stops with a message from mise; the workflow
+  builds that archive on Apple Silicon.
+- **License notices:** `just notices` hands cargo-about the SPDX names of the `allow` lines
+  in `license-policy.txt`. A package with an `except` line is accepted with the licenses it
+  names itself. One that names none needs a license file cargo-about recognizes, and an
+  `allow` line for that license: the `except` line does not cover it. A custom name
+  (`LicenseRef-…`) always fails, because there is no text for it. Macro crates are listed
+  as well, although nothing of them ends up in the program. Packages of the project are
+  left out while they have `publish = false`; without it, one under a license the policy
+  does not allow needs an `except` line, too. cargo-about skips a foreign package with
+  `publish = false` (a copy in `vendor/`, for example) the same way; `just notices` then
+  fails and names it. Remove the line in that copy.
+- **What is inside a program besides its packages:** the standard library, whose notices
+  come from the toolchain (`share/doc/rust/COPYRIGHT-library.html`), and on Linux the C
+  library musl, which those notices leave out. `scripts/notices-musl.txt` is the file
+  `COPYRIGHT` of musl, unchanged below its head; compare it when Rust moves to a new musl.
+- **Compiler flags in the archives:** the Windows archive is built with
+  `target-feature=+crt-static`, so the program needs no Visual C++ runtime on the machine of
+  the user. Cargo then ignores `rustflags` under `[build]` in `.cargo/config.toml` for this
+  target; flags every build needs belong under `[target.'cfg(all())']`.
 - **Cargo features:** the license gate covers all features; clippy, rustdoc and the tests
   use the default features. A crate with features adds `--all-features` there, unless
   its features exclude each other.

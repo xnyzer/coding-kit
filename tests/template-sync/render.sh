@@ -65,18 +65,14 @@ kept_blocks() {
 }
 
 # The workflow of the fragment release (F-117b): rw is the one of a module that builds
-# archives (a copy of go with the recipe dist), rwp the one of a module without.
+# archives (rust), rwp the one of a module without.
 run_release_workflow_cases() {
   rw=rw-archives/.github/workflows/release.yml
   rwp=rw-python/.github/workflows/release.yml
   rw_source=$M/standards/release.workflow.yml
-  cp -R "$TEMPLATE" "$TMP/tpl-archives"
-  printf '\n# Archives\ndist *systems:\n    true\n' >> "$TMP/tpl-archives/modules/go/justfile"
-  t_template=$TEMPLATE
-  TEMPLATE=$TMP/tpl-archives
-  check "release fragment, archives: renders" render rw-archives go public FRAGMENTS=release
-  check "release fragment, archives on git: renders" render rw-git go public HOST=git -OWNER FRAGMENTS=release
-  TEMPLATE=$t_template
+  check "release fragment, archives: renders" render rw-archives rust public FRAGMENTS=release
+  check "release fragment, archives: the module builds them" contains rw-archives/justfile 'dist *systems='
+  check "release fragment, archives on git: renders" render rw-git rust public HOST=git -OWNER FRAGMENTS=release
   check "release fragment, archives: exactly the parts for archives" \
     eval 'kept_blocks "$rw_source" archives no-archives | cmp -s - "$TMP/$rw"'
   for rw_module in docs-only python ts-node; do

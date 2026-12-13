@@ -1,0 +1,17 @@
+LICENSES OF THIRD-PARTY SOFTWARE
+
+The programs in this archive are built with the packages named below. Each section names a
+license, the packages it applies to and the text of the license. The standard library of
+Rust is part of every program, too; see RUST-LIBRARY-LICENSES.html.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} - {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

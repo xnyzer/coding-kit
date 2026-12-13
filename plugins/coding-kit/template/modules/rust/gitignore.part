@@ -1,4 +1,5 @@
 # rust module
 target/
+/dist/
 *.profraw
 lcov.info

@@ -4,7 +4,7 @@
 # reads them and the template's own scripts/features-index.sh, scripts/license-check.sh,
 # scripts/privacy-lint.sh, scripts/release.sh and scripts/workflow-lint.sh, the recipe
 # release-check of every module, the recipes of its rust module for the license gate,
-# Cargo.toml and fuzzing, the kit's scripts/release-notes.sh and
+# Cargo.toml, fuzzing and the release archives, the kit's scripts/release-notes.sh and
 # scripts/publish-release.sh, and the kit's install.sh (run with bash, whatever the shell
 # of the pass), and plugins/coding-kit/scripts/repo-protection.sh with a fake gh.
 # Every case runs under dash and bash (the shells skills meet on Linux and macOS); the
@@ -34,7 +34,7 @@ set -u
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
-workflow-lint protection fuzz release'
+workflow-lint protection fuzz release dist'
 
 plan=no
 if [ "${1:-}" = --plan ]; then

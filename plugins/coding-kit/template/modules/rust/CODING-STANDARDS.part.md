@@ -35,4 +35,9 @@
   `just license-check`) and `cargo deny check bans sources` (crates.io only, no wildcard
   versions, the project's banned crates). `just audit` checks the RustSec advisories; it
   needs the network.
+- **Release archives:** `just dist` builds every program of the project for one or more
+  systems and packs it with the license notices of its packages. Linux programs are linked
+  statically (musl) and run on every distribution. macOS builds both of its systems, any
+  other machine only its own. The recipe needs the network; the fragment `release` says
+  how the archives get into a release.
 <!-- /fragment:rust -->

@@ -17,7 +17,7 @@ hier.
 
 ## 3.19.0 — unveröffentlicht
 
-Releases per Tag für alle Module, mit Prüfung vorab (F-117).
+Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für Rust (F-117).
 
 - **choose-stack:** beschreibt, dass ein Fragment eine eigene Workflow-Datei mitbringen kann
   und wann sie ins Projekt kommt.
@@ -50,12 +50,25 @@ Releases per Tag für alle Module, mit Prüfung vorab (F-117).
   aus der `package.json`; bei go und docs-only steht sie nur im Tag. Das Rezept nennt alles auf
   einmal, was nicht passt, und ändert nichts. Es gehört nicht zu `just check`: Ein Projekt
   ohne Releases braucht keine `CHANGELOG.md`.
-- **`scripts/release.sh` (neu):** macht die Prüfung und gibt mit `notes vX.Y.Z` den Text des
-  Abschnitts aus, etwa für ein GitHub-Release.
-- **Hat ein Projekt schon ein eigenes Rezept `release-check`,** steht es nach dem Abgleich
-  doppelt im justfile, ohne dass der Merge einen Konflikt meldet, und just lehnt dann jedes
-  Rezept ab, auch `just check`. Vor dem Übernehmen eine der beiden Fassungen streichen. Eine
-  eigene Datei `scripts/release.sh` zeigt der Abgleich als Unterschied; soll sie bleiben,
+- **`scripts/release.sh` (neu):** macht die Prüfung, gibt mit `notes vX.Y.Z` den Text des
+  Abschnitts aus, etwa für ein GitHub-Release, und packt mit `pack ORDNER` die Archive.
+- **rust, `just dist` (neu):** baut für das eigene System oder für die genannten je ein
+  Archiv in `dist/`, mit allen Programmen des Projekts, README, Changelog, Lizenzdateien und
+  den Lizenztexten aller Pakete, die im Programm stecken, dazu eine SHA-256-Datei. Mit dem
+  Fragment `release` baut der Workflow nach einem Tag fünf davon — macOS (Apple Silicon und
+  Intel), Linux (x86-64 und ARM, auf jeder Distribution lauffähig) und Windows (x86-64) — und
+  hängt sie an das Release; vorher laufen auf jedem System die Tests. Ein Paket ohne
+  erkennbare oder mit nicht erlaubter Lizenz hält den Bau an; erlaubt wird weiter nur in der
+  `license-policy.txt`. Eine Bibliothek bekommt keine Archive, ihr Release erscheint trotzdem.
+- **rust, `just notices` (neu):** schreibt die Lizenztexte für ein Zielsystem, mit
+  cargo-about. Das Werkzeug holt erst dieses Rezept; kein Projekt installiert es. Neu im
+  Projekt sind dafür `scripts/notices.hbs` (Form des Textes) und `scripts/notices-musl.txt`
+  (Hinweis zur C-Bibliothek, die in jedem Linux-Programm steckt).
+- **Hat ein Projekt schon ein eigenes Rezept `release-check`, `dist` oder `notices`,** steht
+  es nach dem Abgleich doppelt im justfile, ohne dass der Merge einen Konflikt meldet, und
+  just lehnt dann jedes Rezept ab, auch `just check`. Dasselbe gilt für die Variablen
+  `cargo_about` und `this_system`. Vor dem Übernehmen eine der beiden Fassungen streichen.
+  Eine eigene Datei `scripts/release.sh` zeigt der Abgleich als Unterschied; soll sie bleiben,
   gehört sie mit dem Grund in `.claude/convention-overrides.md`, und das Rezept des Templates
   weicht, denn es ruft `release.sh check` mit Tag und Versionen auf.
 

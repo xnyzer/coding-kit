@@ -100,23 +100,27 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   — belegt: Testgruppe `render` (mit und ohne Fragment, Hosts github, git, azure, Abgleich
   beim Hinzukommen und Wegfallen); actionlint über beide gerenderten Fassungen; der
   Validator meldet eine Datei ohne Fragment.
-- [ ] AC-3 — Gegeben ein gepushter Tag `vX.Y.Z`, wenn der Workflow läuft, dann prüft er den
+- [x] AC-3 — Gegeben ein gepushter Tag `vX.Y.Z`, wenn der Workflow läuft, dann prüft er den
   Stand des Tags mit `just check` und `just release-check` und legt danach das Release mit
   dem Text des Changelog-Abschnitts an. Negativfall: Ist das Gate rot, die Prüfung
   gescheitert oder ein Bau fehlgeschlagen, entsteht weder Release noch Entwurf.
+  — belegt: Echtprobe auf GitHub. Guter Tag: Release mit dem Text aus der `CHANGELOG.md`;
+  falsche Version (zweimal) und ein auf Linux gescheiterter Bau: weder Release noch Entwurf.
 - [x] AC-4 — Gegeben der Workflow, dann hat nur der Job zum Veröffentlichen
   `contents: write`; er checkt nichts aus und führt nur `gh` aus. Alle anderen Jobs lesen
   nur. Actions stehen mit Commit-SHA da wie in `ci.yml`, der Tag kommt als Umgebungsvariable
   an, nie als Text im Befehl, und der Workflow nutzt keinen Cache.
   — belegt: Testgruppe `render` liest Rechte, Auslöser, Action-Versionen, Cache und die Wege
   des Tags aus beiden Fassungen; 31 eingebaute Fehler alle erkannt.
-- [ ] AC-5 — Gegeben ein Rust-Projekt mit Programm, wenn `just dist` läuft, dann liegt in
+- [x] AC-5 — Gegeben ein Rust-Projekt mit Programm, wenn `just dist` läuft, dann liegt in
   `dist/` ein Archiv für das System des Rechners mit Programm, README, Lizenzdateien,
   Changelog und Lizenzhinweisen sowie dessen SHA-256-Datei; mit Namen baut es die genannten
   Systeme (`just dist macos-arm64 macos-x64`). Gebaut wird mit dem Rust aus `mise.toml` und
   `--locked`. Negativfall: Bei veralteter `Cargo.lock` bricht es ab und
   ändert nichts. Ein Projekt ohne Programm (Bibliothek) bekommt keine Archive, sein Release
   erscheint trotzdem.
+  — belegt: Testgruppe `dist`; echte Läufe auf macOS (beide Systeme) und in Linux-Containern
+  (ARM, x86-64), auch mit Workspace, Bibliothek und veralteter `Cargo.lock`.
 - [ ] AC-6 — wie AC-5 für go, mit dem Go aus `mise.toml`; die Abhängigkeiten müssen zur
   `go.sum` passen, sonst bricht es ab.
 - [ ] AC-7 — Gegeben ein Archiv, dann enthalten seine Lizenzhinweise den Lizenztext jedes
@@ -128,12 +132,16 @@ System. *Lizenzhinweise* sind die Lizenztexte aller Pakete, die im Programm stec
   einer bestimmten Distribution) und Windows (x86-64). Vor dem Packen läuft auf jedem
   Rechner `just test`. Ein Projekt streicht ein System, indem es den Eintrag löscht; der
   nächste Abgleich lässt das so.
-- [ ] AC-9 — Gegeben ein Projekt mit python, ts-node oder docs-only, wenn der Workflow
+- [x] AC-9 — Gegeben ein Projekt mit python, ts-node oder docs-only, wenn der Workflow
   läuft, dann erscheint das Release ohne Dateien, und es starten keine Jobs auf macOS oder
   Windows.
-- [ ] AC-10 — Gegeben ein abgebrochener Lauf, wenn man den Workflow von Hand mit einem
+  — belegt: Echtprobe mit der Workflow-Datei, die python, ts-node und docs-only gleich
+  bekommen: Release ohne Dateien, Jobs nur auf Linux.
+- [x] AC-10 — Gegeben ein abgebrochener Lauf, wenn man den Workflow von Hand mit einem
   vorhandenen Tag startet, dann veröffentlicht er diesen Stand. Negativfall: Gibt es das
   Release schon, sagt er das und ändert nichts.
+  — belegt: Echtprobe. Lauf abgebrochen, von Hand gestartet: Release mit fünf Archiven; bei
+  vorhandenem Release endet der Lauf mit „exists already“ und ändert nichts.
 - [x] AC-11 — Gegeben ein neues oder bestehendes Projekt, dann fragen define-requirements,
   choose-stack und update-conventions, ob es Versionen veröffentlicht; Ja bringt das
   Fragment, ein dauerhaftes Nein wird wie bei den anderen Eigenschaften vermerkt. Der
@@ -410,3 +418,36 @@ in F-117c.
 **Funde:** Das unabhängige Review fand vier Punkte; drei behoben (fehlender Workflow nach dem
 Interview in new-project, Bau-Jobs durch ein eigenes `dist`, unbekannte Systeme in
 `lock-check`, eine vorhandene Schwäche), der vierte steht im Plan von F-117c.
+
+### F-117c — fertig 2026-12-13
+
+**Umgesetzt:** `just dist [SYSTEM…]` baut im Modul rust je System ein Archiv mit allen
+Programmen, README, Changelog, Lizenzdateien und Lizenzhinweisen, dazu die SHA-256-Datei.
+Linux-Programme sind statisch (musl), Windows-Programme brauchen keine Laufzeitbibliothek von
+Microsoft. Gepackt wird mit `release.sh pack`, ohne Benutzernamen und Attribute des Rechners.
+`just notices` schreibt die Lizenztexte mit cargo-about; erlaubt ist, was die
+`license-policy.txt` erlaubt, und jedes Paket des Programms muss im Ergebnis stehen. Das
+Fragment `release` hat den Abschnitt „Archives“, nur für Module mit `dist`. Neue Testgruppe
+`dist`. Echtprobe in einem Wegwerf-Repo mit Schutz: guter Tag, falsche Version, roter Bau,
+abgebrochener Lauf, Start von Hand, Fassung ohne Archive. `gh release verify` bestätigt die
+Releases; die Programme starten auf macOS, unter Linux und auf Windows.
+
+**Entscheidungen:**
+- Die Archive heißen nach Projekt und System, ohne Version: So bleibt ein Link auf das
+  neueste Release gültig, und Go braucht keine Version in einer Datei.
+- Eine `except`-Zeile der `license-policy.txt` gilt auch für die Hinweise, mit den Lizenzen,
+  die das Paket nennt. Sonst wäre `just check` grün und `just dist` ohne Ausweg rot.
+- Jeder Lauf baut von null, damit kein Programm eines früheren Standes ins Archiv gerät.
+
+**Abweichung vom Plan:** `just notices` ist ein eigenes Rezept, weil `dist` sonst zu lang wäre.
+Dazugekommen ist der Hinweis zu musl: Die C-Bibliothek steckt in jedem Linux-Programm, die
+Lizenzdatei von Rust nennt sie nicht. Für Rust sind AC-7, AC-8 und AC-12 erfüllt, abgehakt
+werden sie mit Go in F-117d.
+
+**Funde:** Das unabhängige Review fand fünf Punkte, alle nachgestellt. Vier sind behoben,
+darunter zwei Lücken in den Lizenzhinweisen: fremde Pakete mit `publish = false` und eigene
+Lizenznamen (`LicenseRef-…`) fehlten still. Teils behoben: Bei einem Paket, das nur eine
+Lizenzdatei hat, reicht die `except`-Zeile nicht, das sagt jetzt die Meldung. Das eigene Review
+fand zwei (ZIP statt `.tar.gz` bei „windows“ im Projektnamen, ein verschluckter
+Kopierfehler). Offen als Idee: Selbst gebaute Programme enthalten Pfade mit dem Benutzernamen;
+der Regeltext warnt davor.

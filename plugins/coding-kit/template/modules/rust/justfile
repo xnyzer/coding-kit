@@ -7,6 +7,12 @@
 # machine would install it; mise.lock does not pin it, so the exact version stands here.
 cargo_fuzz := "cargo:cargo-fuzz@0.13.2"
 
+# The collector of license texts behind `just notices`; stands here for the same reasons.
+cargo_about := "github:EmbarkStudios/cargo-about@0.9.3"
+
+# The name `just dist` uses for the system it runs on, such as linux-x64.
+this_system := os() + "-" + replace(replace(arch(), "aarch64", "arm64"), "x86_64", "x64")
+
 default:
     @just --list
 
@@ -155,6 +161,134 @@ release-check tag:
     versions=$(printf '%s\n' "$packages" |
       awk 'NF { print "Cargo.toml of " $1 " " substr($2, 2) }')
     sh scripts/release.sh check "$1" "$versions"
+
+# SYSTEMS: macos-arm64, macos-x64, linux-x64, linux-arm64, windows-x64. macOS builds both
+# of its systems, any other machine only its own, because its linker knows no other; the
+# workflow of the fragment release has a machine for each. An archive holds all programs of the project, the license notices, README.md, CHANGELOG.md
+# and the license files. It is called like the project and the system, without a version:
+# so a link to the newest release keeps working. Every run starts from nothing, so nothing
+# old gets into an archive. A library has no program and gets no archive.
+# Build the release archives in dist/, for this system or for the SYSTEMS you name
+[positional-arguments]
+dist *systems=this_system:
+    #!/bin/sh
+    set -eu
+    builds=
+    for system in "$@"; do
+      case $system in
+        macos-arm64) target=aarch64-apple-darwin ;;
+        macos-x64) target=x86_64-apple-darwin ;;
+        linux-arm64) target=aarch64-unknown-linux-musl ;; # musl: runs on every distribution
+        linux-x64) target=x86_64-unknown-linux-musl ;;
+        windows-x64) target=x86_64-pc-windows-msvc ;;
+        *)
+          echo "dist: unknown system: $system" >&2
+          echo "dist: known are macos-arm64, macos-x64, linux-x64, linux-arm64, windows-x64" >&2
+          exit 1 ;;
+      esac
+      builds="$builds $system:$target"
+    done
+    # A stale Cargo.lock stops here instead of changing.
+    cargo fetch --locked
+    rm -rf target/dist
+    rm -f dist/*.tar.gz dist/*.zip dist/*.sha256
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    for build in $builds; do
+      system=${build%%:*}
+      target=${build#*:}
+      folder="$tmp/{{PROJECT_NAME}}-$system"
+      mkdir -p "$folder"
+      rustup target add "$target"
+      # Without crt-static, Windows needs a library from Microsoft many machines lack.
+      cargo build --workspace --bins --release --locked --target "$target" \
+        --target-dir target/dist \
+        --config 'target.x86_64-pc-windows-msvc.rustflags=["-C", "target-feature=+crt-static"]'
+      programs=$(find "target/dist/$target/release" -maxdepth 1 -type f -perm -u+x)
+      if [ -z "$programs" ]; then
+        echo "dist: the project has no program, so there is nothing to pack"
+        exit 0
+      fi
+      # $programs unquoted: one argument for each; Cargo allows no spaces in their names.
+      cp $programs "$folder/"
+      just notices "$target" "$folder/THIRD-PARTY-LICENSES.txt"
+      cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" \
+        "$folder/RUST-LIBRARY-LICENSES.html"
+      sh scripts/release.sh pack "$folder"
+    done
+
+# Covers the packages of the program for one TARGET of Rust, such as x86_64-apple-darwin;
+# scripts/notices.hbs is the form of the text. Which licenses are allowed stays in
+# license-policy.txt: its SPDX names are accepted for every package, and a package with an
+# except line there is accepted with the licenses it names. Any other license is an error,
+# and so is a package without a text: names such as LicenseRef-x have none. Needs the
+# packages `cargo fetch` downloads.
+# Write the license texts of all dependencies to FILE (part of dist)
+[positional-arguments]
+notices target file:
+    #!/bin/sh
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    tab=$(printf '\t')
+    cargo tree --workspace --locked --depth 0 --prefix none --color never \
+      --format '{p}' > "$tmp/own"
+    cargo tree --workspace --locked --edges normal --target "$1" --prefix none --no-dedupe \
+      --color never --format "{p}${tab}{l}" > "$tmp/packages"
+    awk -v policy=license-policy.txt '
+      # The licenses of an expression as a list for TOML; "/" is an old way to write OR.
+      function listed(expression,    parts, count, i, list) {
+        gsub(/[()]/, " ", expression)
+        count = split(expression, parts, / +(AND|OR) +| *\/ */)
+        for (i = 1; i <= count; i++) {
+          gsub(/^ +| +$/, "", parts[i])
+          if (parts[i] != "" && parts[i] !~ /^LicenseRef-/) list = list "\"" parts[i] "\", "
+        }
+        return list
+      }
+      FILENAME == policy && $1 == "except" { excepted[$2] = "" }
+      # Names with spaces are not from SPDX, except for "LICENSE WITH EXCEPTION".
+      FILENAME == policy && $1 == "allow" && (NF == 2 || (NF == 4 && $3 == "WITH")) {
+        sub(/^[ \t]*allow[ \t]+/, "")
+        allowed = allowed listed($0)
+      }
+      FILENAME != policy && ($1 in excepted) {
+        excepted[$1] = excepted[$1] listed(substr($0, index($0, "\t") + 1))
+      }
+      END {
+        print "accepted = [" allowed "]"
+        print "ignore-build-dependencies = true"
+        print "ignore-dev-dependencies = true"
+        print "private = { ignore = true }"
+        for (name in excepted)
+          if (excepted[name] != "") print "[" name "]\naccepted = [" excepted[name] "]"
+      }' license-policy.txt "$tmp/packages" > "$tmp/about.toml"
+    if ! mise exec '{{cargo_about}}' -- cargo about generate --workspace --locked --offline --fail \
+      --target "$1" --config "$tmp/about.toml" --output-file "$2" scripts/notices.hbs; then
+      echo "notices: for a license that is fine, add an allow line to license-policy.txt;" >&2
+      echo "notices: an except line covers the licenses a package names, not its license file" >&2
+      exit 1
+    fi
+    # cargo-about leaves out every package with `publish = false`, also one that is not the
+    # project's own. So its list, "- NAME VERSION", has to hold what cargo tree lists.
+    awk '
+      list == "own" { own[$0] = 1 }
+      list == "notices" && $1 == "-" { noted[$2 " v" $3] = 1 }
+      list == "packages" && $0 != "" {
+        package = substr($0, 1, index($0, "\t") - 1)
+        if ((package in own) || (($1 " " $2) in noted) || (package in missing)) next
+        missing[package] = 1
+        print "notices: no license text for " package
+        failed = 1
+      }
+      END {
+        if (failed) print "notices: cargo-about skips packages with publish = false in Cargo.toml"
+        exit failed
+      }' list=own "$tmp/own" list=notices "$2" list=packages "$tmp/packages" >&2
+    # The C library inside every Linux program; the notices of Rust leave it out.
+    case $1 in
+      *-linux-musl) cat scripts/notices-musl.txt >> "$2" ;;
+    esac
 
 # Full gate — must be green before every commit; needs no network once `just setup` ran
 check:

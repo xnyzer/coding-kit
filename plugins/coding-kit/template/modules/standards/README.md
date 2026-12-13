@@ -42,7 +42,7 @@ catalog defines only the mapping.
 | `docker` | Container images, compose, entrypoint & startup; CI part `docker.ci.yml` builds the image | `file:Dockerfile*`, `file:*.Dockerfile`, `file:docker-compose*.y*ml`, `file:compose.y*ml`, `file:compose.*.y*ml` |
 | `nginx` | Reverse proxy: headers, caching, SPA serving, WebSocket | `file:nginx*.conf`, `file:*nginx/*` |
 | `audit-logging` | Accountability trail for mutating/admin actions: scope, entry contents, properties, retention | *characteristic:* service with user/admin mutations |
-| `release` | Releases: changelog, version numbers, steps up to the tag, failed runs; workflow part `release.workflow.yml` checks a pushed tag and publishes it on GitHub | *characteristic:* project publishes numbered versions (releases) |
+| `release` | Releases: changelog, version numbers, steps up to the tag, failed runs; workflow part `release.workflow.yml` checks a pushed tag and publishes it on GitHub, with archives where the module has the recipe `dist` | *characteristic:* project publishes numbered versions (releases) |
 | `cryptography` | Quantum-safe cryptography: hybrid key exchange, TLS, symmetric keys, hashes, signatures, exceptions | *characteristic:* project encrypts, signs or manages keys itself |
 
 ## How a module pulls fragments

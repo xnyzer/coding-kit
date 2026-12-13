@@ -75,9 +75,10 @@ führt die Updates im Dependency Dashboard unter „Pending Approval“, auf Bra
 Präfix `template-`. Die Liste zeigt jederzeit, welche Startwerte veraltet sind. Die
 CI-Teile und Workflows der Standards-Fragmente (`<name>.ci.yml`, `<name>.workflow.yml`)
 liegen außerhalb von `.github/workflows/`; ein Muster in `renovate.json` nimmt sie dazu. Die
-Version von cargo-fuzz steht im justfile des Moduls rust, das kein Manager von Renovate
-liest; eine Regel (`customManagers`) in derselben `renovate.json` holt sie dazu. Im Preset
-steht sie nicht: Projekte bekommen die Version mit dem Template, ohne eigenen PR.
+Versionen von cargo-fuzz und cargo-about stehen im justfile des Moduls rust, das kein
+Manager von Renovate liest; je eine Regel (`customManagers`) in derselben `renovate.json`
+holt sie dazu. Im Preset stehen sie nicht: Projekte bekommen die Versionen mit dem Template,
+ohne eigenen PR.
 
 So hebt das Kit einen Startwert an:
 

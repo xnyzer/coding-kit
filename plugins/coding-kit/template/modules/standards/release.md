@@ -47,4 +47,33 @@ never moved, and a published release is never replaced, so find mistakes before 
   a minute on Linux.
 - **Without GitHub** there is no workflow. The steps up to the tag are the same;
   `sh scripts/release.sh notes vX.Y.Z` prints the text for a release made by hand.
+<!-- template:optional:archives -->
+
+**Archives.** `just dist` packs the programs for the system it runs on, together with the
+license notices of everything inside them. On GitHub the workflow does that for five
+systems, after `just test` on each of them, and adds the archives to the release. Their
+names hold no version, so the README can link to the newest one:
+`https://github.com/<owner>/<repository>/releases/latest/download/<archive>`.
+
+- **Run `just dist` before the first tag** and whenever a dependency changes. It stops at a
+  package whose license is missing or not allowed (`license-policy.txt`).
+- **Read the license notices once.** For a package that brings no license file, they hold
+  the standard text of its license, without the name of the author. Where that name
+  matters, ask the author to add the file.
+- **A system the project does not support:** delete it in the job `build` of
+  `release.yml`. Updates of the template leave it out, too.
+- **Rust with C code in a dependency:** the Linux archives then need a C compiler for musl;
+  without it the build names `musl-gcc`. Add this step before `just dist`:
+
+  ```yaml
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+  ```
+- **The programs are not signed.** macOS blocks one that a browser has downloaded, Windows
+  warns about it. Tell the users in the README: verify the file first (see above), then run
+  `xattr -d com.apple.quarantine <program>` on macOS, or choose "More info" and "Run
+  anyway" on Windows.
+- **Publish the archives of the workflow, not your own.** A program built on your machine
+  can contain paths of your home folder, and with them your user name.
+<!-- /template:optional:archives -->
 <!-- /fragment:release -->
