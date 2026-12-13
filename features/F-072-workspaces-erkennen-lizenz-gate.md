@@ -2,8 +2,8 @@
 id: F-072
 title: Workspaces erkennen und das Lizenz-Gate dort absichern
 type: fix
-status: BACKLOG
-size:
+status: PLANNED
+size: M
 created: 2026-11-22
 done:
 depends-on:
@@ -32,16 +32,203 @@ Pakete, zwei davon fielen durch.
   `just license-check`.
 
 **Lösungsskizze:**
-- `-r` im Lizenz-Rezept, in einem Einzelpaket gleichwertig.
-- „0 geprüft bei vorhandenen Abhängigkeiten“ ist ein Fehler, in den Lizenz-Rezepten
-  aller Module.
-- `detect` erkennt Workspaces (`pnpm-workspace.yaml`, `workspaces` in `package.json`,
-  `go.work`, uv-Workspace, Multi-Modul in Maven oder Gradle) und meldet sie. MODULE.md
-  nennt die Grenze.
+- Die Lizenz-Rezepte von ts-node, python und go fragen alle Pakete des Workspaces ab; in
+  einem Einzelpaket bleibt das Ergebnis gleich.
+- „0 geprüft bei vorhandenen Abhängigkeiten“ ist in diesen drei Modulen ein Fehler; rust
+  prüft das schon.
+- `detect` erkennt Workspaces von pnpm, npm, uv und Go und meldet sie. MODULE.md nennt die
+  Grenze.
 - Den Workspace-Vertrag selbst liefert F-076.
 
 **Abhängigkeiten:** keine.
 
-**Noch zu analysieren:**
-- Wie die Lizenz-Rezepte der anderen Module „0 geprüft“ erkennen.
-- Welche Ausgabezeile `detect` für einen Workspace bekommt.
+## Spezifikation
+
+Grundlage sind echte Workspaces im Scratchpad (2026-12-14), mit den Werkzeug-Versionen der
+Vorlage:
+- **pnpm:** Bis 12.6 listete `pnpm licenses list` im Workspace alle Pakete, seit 12.7 und
+  in neueren 11er-Versionen nur noch das Paket im aktuellen Ordner. Das Gate ist also
+  durch ein Update still blind geworden. Mit `-r` listet es alle Pakete, im Einzelpaket
+  dasselbe wie ohne.
+- **uv:** derselbe Fehler. Im Root eines Workspaces prüft das Gate 0 Pakete und ist grün.
+  Hat der Root keinen Abschnitt `[project]`, ist es rot, weil es die eigenen Pakete
+  beurteilt.
+- **go:** Das Gate fragt nur den Root-Ordner ab und erwartet einen einzigen Modulnamen. Mit
+  `go.work` ist es auf dem Mac rot mit einer unverständlichen awk-Meldung. Unter Linux
+  (mawk, gawk) ist es grün, sobald das Root-Modul eine erlaubte Lizenz hat, obwohl die
+  übrigen Module ungeprüft bleiben.
+- **rust:** kein Fehler. Das Gate prüft alle Pakete und scheitert an einer leeren Liste.
+
+### Abnahmekriterien
+
+- [ ] AC-1 — Gegeben ein pnpm-Workspace, in dem nur die Pakete Abhängigkeiten haben, wenn
+  `just license-check` läuft, dann prüft es die Laufzeit-Abhängigkeiten aller Pakete, aber
+  nicht die eigenen Pakete. Eine nicht erlaubte Lizenz in einem Paket macht es rot, mit
+  Namen. Negativ: In einem Einzelpaket ist die Liste dieselbe wie vorher, auch wenn in
+  einem Unterordner eine fremde `package.json` liegt.
+- [ ] AC-2 — Gegeben ein uv-Workspace, mit oder ohne `[project]` im Root, wenn
+  `just license-check` läuft, dann gilt dasselbe wie in AC-1, Extras eingeschlossen.
+  Negativ: In einem Einzelpaket ist die Liste dieselbe wie vorher.
+- [ ] AC-3 — Gegeben ein Go-Workspace (`go.work`), mit oder ohne Modul im Root, wenn
+  `just license-check` läuft, dann gilt dasselbe wie in AC-1, und das Ergebnis ist mit
+  awk (macOS), mawk und gawk gleich. Negativ: In einem einzelnen Modul ist die Liste
+  dieselbe wie vorher.
+- [ ] AC-4 — Gegeben ein Projekt mit Laufzeit-Abhängigkeiten, wenn das Lizenz-Werkzeug eine
+  leere Liste liefert, dann ist `just license-check` in ts-node, python und go rot und sagt,
+  dass nichts geprüft wurde, obwohl es Abhängigkeiten gibt. Negativ: Ohne Abhängigkeiten,
+  oder wenn die Pakete nur voneinander abhängen, bleibt es grün mit 0 geprüften Paketen.
+- [ ] AC-5 — Gegeben ein Projekt mit `packages` in `pnpm-workspace.yaml`, `workspaces` in
+  `package.json`, `[tool.uv.workspace]` in `pyproject.toml` oder einer `go.work`, wenn
+  `detect` läuft, dann meldet es eine Zeile `workspace <modul> uncovered` mit dem Fundort.
+  Mit `--changed` meldet es nur einen neuen Workspace, mit Signalen als Argument einen
+  geplanten. Negativ: Keine Zeile gibt es bei einer `pnpm-workspace.yaml`, die nur
+  Einstellungen enthält, bei einem Cargo-Workspace und für ein Modul, das das Projekt
+  abgelehnt hat.
+- [ ] AC-6 — Gegeben ein Workspace-Projekt, wenn `compare` läuft, dann steht die Zeile nur
+  in der Ausgabe von `detect`. Negativ: Sie wird kein Fund, also auch kein Vorschlag ans
+  Kit.
+- [ ] AC-7 — Gegeben die Skills `update-conventions`, `choose-stack`, `prep-step` und
+  `step-done`, wenn man sie liest, dann nennen sie den Hinweis und was er heißt: Das
+  Lizenz-Gate prüft alle Pakete, die übrigen Rezepte nur das Paket im Root. Negativ:
+  Keiner fragt deshalb etwas, schreibt eine Registry-Zeile oder startet einen Vorschlag.
+- [ ] AC-8 — Gegeben die `MODULE.md` von ts-node, python und go und das MANIFEST, wenn man
+  sie liest, dann nennen sie die Grenze, das neue Signal und die Pflicht des Lizenz-Gates,
+  einen Workspace ganz zu prüfen. Negativ: `just check` ist rot, wenn ein Modul dort ein
+  unbekanntes Signal angibt.
+
+### Randfälle
+
+- EC-1 — Auch der Root hat Abhängigkeiten (heute würde nur dieser Teil geprüft) → alle
+  Pakete werden geprüft.
+- EC-2 — Alle Abhängigkeiten gelten nur für ein anderes System, etwa Windows → 0 geprüft,
+  grün. Die Sicherung aus AC-4 schlägt nicht an.
+- EC-3 — Ein Paket bindet ein anderes aus dem Workspace über eine normale Versionsangabe
+  ein → es zählt als eigenes Paket, nicht als Abhängigkeit.
+- EC-4 — Ein pnpm-Workspace mit einer Lock-Datei je Paket → alle Pakete werden geprüft. Die
+  Sicherung sieht nur die Lock-Datei im Root und schlägt hier nie an.
+- EC-5 — `go.work` nennt das Modul im Root nicht → das Gate prüft nur die Module des
+  Workspaces. `just check` ist trotzdem rot, weil schon `go vet` scheitert.
+- EC-6 — Ein neues pnpm-Paket steht noch nicht in der Lock-Datei → pnpm nennt es nicht, das
+  Gate kann es nicht sehen. In der CI scheitert dann schon `pnpm install`.
+
+### Nicht-Ziele
+
+- Bauen, Testen und Linten über alle Pakete → F-076.
+- Maven und Gradle: Das Modul java ist noch ein Stub ohne Rezepte und Signale, es gäbe
+  nichts zu melden → mit seinem Ausbau oder F-076.
+- Die zweite Lizenzdatei eines Go-Pakets → eigene F-Nummer, nach F-072 vorgeschlagen.
+- Für jede einzelne Abhängigkeit nachweisen, dass sie geprüft wurde. Die Sicherung erkennt
+  nur „gar nichts geprüft“.
+
+### Tests
+
+- AC-1 bis AC-4, EC-1 bis EC-3 → Skript-Tests in `license.sh`: die Rezepte der drei Module
+  mit nachgestellten Werkzeugen, wie es sie für rust schon gibt. Dazu je Sprache ein echter
+  Workspace und ein Einzelpaket, Listen vor und nach der Änderung verglichen; go unter
+  macOS und mit mawk und gawk.
+- AC-5 → Skript-Tests in `detect.sh`, je Datei ein Treffer und die Negativfälle.
+- AC-6 → Skript-Test in `compare.sh`.
+- AC-7 → manuell: die vier Skills gegen das Kriterium lesen; `just check`.
+- AC-8 → `just check`; Gegenprobe mit einem falschen Signal in einer `MODULE.md`.
+- EC-4 bis EC-6 → manuell im echten Workspace.
+
+### Einbettung
+
+- **Berührt:** die Lizenz-Rezepte von drei Modulen, `detect` mit MANIFEST und Validator,
+  `compare`, vier Skills. `scripts/license-check.sh` und das Modul rust bleiben, wie sie
+  sind.
+- **Wirkung auf Projekte:** In einem Einzelpaket ändert sich nichts. In einem Workspace kann
+  das Gate nach dem Abgleich rot werden, weil es zum ersten Mal alles prüft. Das ist
+  gewollt; der CHANGELOG sagt, was dann zu tun ist (Lizenz erlauben oder Ausnahme mit Grund).
+- **Projekte mit eigenem Lizenz-Rezept** (`keep`): Sie behalten es. Der CHANGELOG nennt die
+  Option, damit sie es vergleichen können.
+- **F-076** baut auf dem Signal auf. Deckt ein Modul Workspaces ab, entfällt seine Angabe,
+  und der Hinweis verschwindet von selbst.
+- **Folge-F-Nummer:** zweite Lizenzdatei eines Go-Pakets beurteilen.
+
+### Offene Fragen
+
+Keine.
+
+### Entscheidungen
+
+- 2026-12-14 — python und go gleich mit beheben, nicht nur pnpm: Der Fehler ist in beiden
+  belegt, und in go ist er unter Linux genauso still.
+- 2026-12-14 — Der Workspace-Hinweis ist nur ein Hinweis, nicht ablehnbar: Er braucht keine
+  Registry-Zeile, die nach F-076 wieder wegmüsste.
+- 2026-12-14 — Im vollständigen Vergleich ist er kein Fund: Das Kit kennt die Lücke
+  (F-076), und jedes Workspace-Projekt würde sonst denselben Vorschlag erzeugen.
+- 2026-12-14 — Die zweite Lizenzdatei in Go bekommt eine eigene Nummer: Sie hat mit
+  Workspaces nichts zu tun, und offen ist, was bei einer nicht erkennbaren Lizenz gilt.
+- 2026-12-14 — „0 geprüft“ statt eines Abgleichs je Abhängigkeit: Der genaue Abgleich
+  meldet auch Fehler, die keine sind (Aliase, ersetzte Pakete, andere Systeme). Den
+  eigentlichen Fehler beheben die richtigen Optionen.
+
+## Plan
+
+**Größe:** M — rund 18 Dateien und 400 Zeilen, Tests eingeschlossen. Das liegt knapp über
+der Grenze, aber etwa die Hälfte der Dateien bekommt nur ein bis drei Sätze. Die Lösung ist
+in allen drei Sprachen erprobt, und für ein Einzelpaket ändert sich nichts.
+
+**Ansatz:** Jedes Rezept fragt sein Werkzeug ausdrücklich nach allen Paketen, statt sich auf
+dessen Voreinstellung zu verlassen: Genau die hat pnpm geändert. Die Sicherung holt sich „es
+gibt Abhängigkeiten“ aus einer zweiten Quelle, nicht vom Lizenz-Werkzeug selbst. Für die
+Erkennung bekommt `detect` ein neues Signal `workspace:`. Ein Modul gibt in seiner
+`MODULE.md` selbst an, welche Workspaces es nicht abdeckt; im Skript steht kein Modulname.
+
+Verworfen:
+- Die Sicherung zentral in `license-check.sh`: Das Skript sieht nur die fertige Liste und
+  kann nicht wissen, ob sie leer sein darf.
+- Modulnamen fest im Skript: weniger Code, aber F-076 müsste das Skript ändern statt nur
+  die Angabe des Moduls.
+
+Beide Substeps kommen in die Version 3.20.0.
+
+### F-072a — Das Lizenz-Gate prüft den ganzen Workspace
+
+Zuerst die Tests, die rot sein müssen, dann die Rezepte.
+
+- **ts-node:** `pnpm licenses list` mit `-r`. Die Sicherung liest die Lock-Datei: Hat ein
+  Paket eine Laufzeit-Abhängigkeit, die nicht auf ein anderes Paket des Workspaces zeigt,
+  darf die Liste nicht leer sein. Optionale Abhängigkeiten zählen dabei nicht. Fehlt die
+  Lock-Datei, ist das Gate rot.
+- **python:** `uv export` mit `--all-packages` und `--no-emit-workspace`. Die Sicherung
+  vergleicht mit dieser Exportliste; Einträge, die nur für bestimmte Systeme gelten, zählen
+  nicht.
+- **go:** Das Gate fragt jedes Modul aus `go list -m` ab statt nur den Root-Ordner und nimmt
+  alle diese Module von der Prüfung aus. Der Filter liest sie aus einer Datei, damit jedes
+  awk gleich rechnet. Die Sicherung fragt `go list -deps` nach fremden Modulen.
+- **rust:** keine Änderung, die Sicherung gibt es dort schon.
+- MANIFEST § Module contract: Das Lizenz-Gate prüft alle Pakete eines Workspaces und ist
+  rot, wenn es trotz Abhängigkeiten nichts prüft. Die Beschreibung des Rezepts in den drei
+  `MODULE.md` zieht nach.
+- Tests in `license.sh` mit nachgestellten Werkzeugen; Gegenprobe durch eingebaute Fehler.
+- Echte Läufe im Scratchpad: je Sprache Workspace und Einzelpaket, Listen vorher und nachher
+  verglichen, go zusätzlich mit mawk und gawk.
+- `plugin.json` und CHANGELOG 3.20.0 mit Abschnitt `### Template`: was sich ändert, warum
+  ein Workspace jetzt rot werden kann und was dann zu tun ist, und welche Option ein
+  Projekt mit eigenem Rezept braucht.
+- Erfüllt AC-1 bis AC-4; EC-1 bis EC-6.
+
+### F-072b — Workspaces erkennen und melden
+
+- `template-sync.sh detect`: Signal `workspace:` mit den Werten `pnpm`, `npm`, `uv` und
+  `go`, gelesen aus den Dateien in AC-5. Je Modul, das einen gefundenen Workspace nicht
+  abdeckt und nicht abgelehnt ist, eine Zeile `workspace <modul> uncovered <Signal
+  (Fundort)>`.
+- `MODULE.md` von ts-node, python und go: eine Zeile `**Not covered:**` mit den Signalen
+  und ein Satz zur Grenze.
+- `compare`: Die Zeile bleibt in der Ausgabe von `detect` und wird kein Fund, wie die
+  Eigenschafts-Zeilen.
+- MANIFEST § Detection und Validator: das Signal, die Zeile und ihr Zustand; `just check`
+  prüft die Angaben der Module wie die `Signals:`-Zeile.
+- Skills über `/add-skill`: `update-conventions` und `step-done` melden den Hinweis,
+  `choose-stack` nennt ihn vor der Wahl des Moduls, `prep-step` bei einem geplanten
+  Workspace. Keiner fragt deshalb etwas oder schreibt eine Zeile.
+- Tests in `detect.sh` und `compare.sh`; Gegenprobe mit einem falschen Signal in einer
+  `MODULE.md`.
+- CHANGELOG 3.20.0 ergänzen.
+- Erfüllt AC-5 bis AC-8.
+
+**Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder Toolchains.
+**Neue Endpunkte, Config, Dependencies:** keine.
