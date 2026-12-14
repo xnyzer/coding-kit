@@ -68,9 +68,9 @@ Template (A2 Schritt 5); den Vorschlag prüft das Skript Zeile für Zeile
   ist erwartet, nie umgehen. Ohne Freigabe die Dateien in `<tmp>` vorbereiten und den
   Kopierbefehl nennen.
   Die folgenden Schritte rechnen dann mit dem vorbereiteten Stand: Die Skript-Befehle
-  nehmen ihn per Option — `--answers <tmp>/…` (`detect`; `render` bekommt den Pfad
-  ohnehin), `--registry <tmp>/…` und `--snapshot <tmp>/…` (Kopf des Skripts). Für den
-  Snapshot den vorhandenen Ordner erst nach `<tmp>` kopieren, dann `snapshot --snapshot`
+  nehmen ihn per Option — `--answers <tmp>/…` (`detect`, `recipe-check`; `render` bekommt
+  den Pfad ohnehin), `--registry <tmp>/…` und `--snapshot <tmp>/…` (Kopf des Skripts).
+  Für den Snapshot den vorhandenen Ordner erst nach `<tmp>` kopieren, dann `snapshot --snapshot`
   dorthin schreiben lassen. Nie das Skript oder eine Kopie davon anpassen und keine
   Spiegelkopie des Projekts bauen.
 
@@ -131,10 +131,10 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    diesmal nicht, dauerhaft abgelehnt, übersprungen), wer entschieden hat (Nutzer,
    Default, Skript) und der Grund. Dazu die Tabellen von `merge` und `zones` ohne die
    `identical`-Zeilen wörtlich als Codeblock, Warnungen und Verweigerungen der Skripte,
-   die Ergebnisse der Prüfungen (`result-check`, `lock-check`, `just check`), der Ausgang
-   der Commit-Frage, abgebrochene Schritte und offene Fragen. Nicht hinein: Empfehlungen,
-   Diffs, Dateiinhalte, Werte von Secrets — nur Pfade, Namen, Klassen, Zählungen und
-   Gründe.
+   die Ergebnisse der Prüfungen (`result-check`, `recipe-check`, `lock-check`,
+   `just check`), der Ausgang der Commit-Frage, abgebrochene Schritte und offene Fragen.
+   Nicht hinein: Empfehlungen, Diffs, Dateiinhalte, Werte von Secrets — nur Pfade, Namen,
+   Klassen, Zählungen und Gründe.
 3. **Kit-Vorschläge** — mit Protokoll startet der Lauf propose-to-template (A2 Schritte
    2, 5 und 6) im Dateimodus mit `private/template-migration/proposals.md` des
    Projekts; ohne Protokoll (`not-ignored`) gibt er den Vorschlag wie bisher im Chat aus.
@@ -154,8 +154,9 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    neue, geänderte und ausgetragene Registry- und Override-Zeilen, „diesmal nicht“,
    offene Fragen und abgebrochene Schritte — bei Abbruch mit dem Stand bis dahin. Dann
    `sh <skript> log-end --proposals <projekt> <log> <complete|aborted> <check>`:
-   `<check>` ist das Ergebnis des letzten `just check` dieses Laufs (`green`, `red`),
-   ohne eines `not-run`; liegen die Antworten noch in `<tmp>` (§ 0), zusätzlich
+   `<check>` ist das Ergebnis des letzten `just check` dieses Laufs (`green`, `red`) —
+   ohne justfile das der eigenen Checks des Projekts (A2 Schritt 11) —, ohne eines
+   `not-run`; liegen die Antworten noch in `<tmp>` (§ 0), zusätzlich
    `--answers <tmp>/…`. `--proposals` gehört in jeden Lauf, denn jeder prüft die
    Vorschläge (Punkt 1): Es setzt den Kopfblock der `proposals.md` mit Datum, Lauf und
    Zahl; ohne die Datei meldet es `proposals missing`. Danach `clear-sync`.
@@ -476,8 +477,40 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    mit (etwa den privaten Meldeweg in `SECURITY.md` nach einem Host-Wechsel), sie mit dem
    Nutzer konkretisieren wie `/coding-kit:new-project` § 4b Schritt 3, den Marker
    entfernen und eine Zeile mit Art `adapt` in die Files-Tabelle vormerken (Schritt 10);
-   lehnt er ab, bleibt der Marker stehen und der Bericht nennt die Stelle. Altes
-   Dokumentmodell → jetzt A4, dann weiter mit Schritt 6.
+   lehnt er ab, bleibt der Marker stehen und der Bericht nennt die Stelle.
+
+   **Pflicht-Rezepte der justfile** — in jedem Lauf, sobald die Dateien dieses Schritts
+   übernommen sind, welche Klasse die justfile auch hatte: Eine alte justfile mit
+   `keep`-Zeile ist oft `project-only` und käme sonst nie zur Sprache. `sh <skript>
+   recipe-check <template> <projekt>` vergleicht sie mit dem Vertrag (`MANIFEST.md`
+   § Module contract). Nur `present` und `called` → kein Wort dazu. Sonst je Lücke sagen,
+   was sie bedeutet, und anbieten, sie zu schließen:
+   - `recipe <name> missing` → ein Rezept fehlt, das die Skills beim Namen aufrufen.
+     Angebot: das Rezept aus `<tmp>/render/justfile` samt seinen Kommentar- und
+     Attributzeilen. Macht ein Rezept des Projekts unter anderem Namen dasselbe,
+     stattdessen einen `alias` darauf. Gibt es im Projekt nichts dafür zu tun (etwa `dev` in
+     einer Bibliothek), genügt ein Rezept, das das in einer Zeile sagt.
+   - `gate <name> missing` → `check` ruft die Index-Prüfung, den Workflow-Lint oder das
+     Lizenz-Gate nicht auf. Zuerst in das Rezept `check` schauen: Startet es die Prüfung
+     über ein eigenes Skript oder in einem String (`sh -c "…"`), sieht `recipe-check` das
+     nicht — das sagen und nichts anbieten. Sonst ist das Angebot die Zeile aus dem
+     `check` des Renders. Fehlt `check` selbst, schließt sein Rezept beides.
+   - Nennt das Skript einen Import mit einer Variablen im Pfad, hat es diese Datei nicht
+     gelesen: vor einem Angebot dort nachsehen.
+   - **Was dazugehört:** Braucht das Eingefügte mehr — eine Variable der justfile, ein
+     Skript unter `scripts/`, eine Dev-Dependency —, kommt das in denselben Diff bzw.
+     wird dabei genannt.
+   - **einfügen** (Diff zeigen, nach OK; die übrigen Rezepte und die Registry-Zeile
+     bleiben) / **diesmal nicht** (speichert nichts, der nächste Lauf nennt die Lücke
+     wieder). Ein dauerhaftes Nein gibt es nicht. Danach `recipe-check` erneut laufen
+     lassen; was offen bleibt, steht im Bericht und im Protokoll.
+   - Wurde die justfile in diesem Schritt mit „diesmal nicht“ zurückgestellt: dazusagen,
+     dass die Template-Fassung die Lücke schließt. Hat sie eine `skip`-Zeile: die Lücken
+     nur nennen, ohne Angebot.
+   - `justfile none` → das Projekt hat keine justfile und wollte sie in diesem Schritt
+     nicht: nur nennen; für die Checks gilt dann Schritt 11.
+
+   Altes Dokumentmodell → jetzt A4, dann weiter mit Schritt 6.
 6. **Blöcke abgleichen — Fragmente im Slot.** Erst nach dem Kopieren aus Schritt 5, sonst
    überschreibt das Ergebnis den Merge der `CODING-STANDARDS.md`:
    `sh <skript> render --seeds <template> <projekt>/.claude/template-answers <tmp>/seeds`,
@@ -629,12 +662,17 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
     nennen und auf den Abgleich der `.gitignore` verweisen (Schritt 4): Die Vorlage
     enthält `private/*`. Holt der Abgleich die Regel zurück, das Anlegen erneut anbieten;
     weicht das Projekt dort bewusst ab (Registry), gehört sie von Hand hinein. Stempel
-    auf die aktuelle Version setzen, `just check` muss grün sein (Write-then-Verify),
-    Commit-Vorschlag (z. B.
+    auf die aktuelle Version setzen, `just check` muss grün sein (Write-then-Verify;
+    ohne justfile siehe unten), Commit-Vorschlag (z. B.
     `chore: sync template conventions <alt> -> <neu>`) — **nur nach OK**, dann Push-Frage.
     Fehlt der Languages-Block in der Projekt-CLAUDE.md: die Migration aus A3 Schritt 4
     anbieten — CLAUDE.md ist `seed` und wird nie automatisch angefasst. Zum Schluss das
     Protokoll schließen (Protokoll des Laufs).
+
+    **Ohne justfile** laufen statt `just check` die projektüblichen Checks aus CLAUDE.md
+    oder README — nie einen Stack raten. Ihr Ergebnis zählt wie das von `just check`, auch
+    im Protokoll. Nennt das Projekt keine, das sagen, nichts als grün melden und im
+    Protokoll `not-run` eintragen. Das gilt überall, wo dieser Skill `just check` verlangt.
 
 **Modus `status`:** Schritte 1–4 (ohne Snapshot über die Vorschau aus A3 Schritt 3) und
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
@@ -646,8 +684,9 @@ je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum un
 (fehlende Module und Fragmente, Workspaces, offene Eigenschaften mit ihrem Wortlaut — ohne
 zu fragen —, Tools ohne Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen
 von `check` und was der Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones`
-(Schritt 6, nichts kopieren) und `lock-check` (Schritt 11), ob `private/blocklist.txt`
-fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner
+(Schritt 6, nichts kopieren), `recipe-check` (Schritt 5, nichts einfügen) und
+`lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11, nichts anlegen),
+was Schritt 10 vorschlagen würde, und aus A5 Ordner
 und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das
 Skript keine Module — das im Bericht sagen. Antworten für die Vorschau nur in `<tmp>`
 anlegen. Nichts im Projekt schreiben. Hat das Projekt das alte Dokumentmodell, das sagen
@@ -744,8 +783,9 @@ A2 Schritt 2, dann A2 ab Schritt 3.
      `renovate.json` mit `"extends": ["github>OWNER/coding-kit"]` (OWNER zur Laufzeit);
      die Freigabe der Renovate-App ist eine manuelle Nutzeraktion.
    - Tooling (`mise.toml`, justfile, `lefthook.yml`) kommt über den Merge; danach
-     `mise install && mise lock && just setup && just check` und
-     `sh <skript> lock-check <projekt>` (Auswertung wie `/choose-stack` § Lock-Datei).
+     `mise install && mise lock && just setup && just check` (ohne justfile wie A2
+     Schritt 11) und `sh <skript> lock-check <projekt>` (Auswertung wie `/choose-stack`
+     § Lock-Datei).
    - **Languages-Block:** trägt die CLAUDE.md noch die einzeilige Alt-Sprachkonvention,
      die Migration zum Languages-Block anbieten — bisherige Doku-Sprache behalten, übrige
      Dimensionen englisch (bzw. Preset nach Wunsch); **prospektiv**: Bestandsinhalte
@@ -892,8 +932,8 @@ werden nach dem Übernehmen gelöscht.
 8. **Weiter:** im Abgleich mit A2 Schritt 6 (die Zone `index-head` ist dann `identical`,
    die Zonen der CLAUDE.md zeigen auf `features/`); Schritt 9 setzt die Seed-Basis von
    `features/INDEX.md`. Mit dem Argument `features` endet der Lauf hier: `just check`
-   (falls vorhanden) grün, Commit-Vorschlag (z. B. `docs: move tasks to feature files`)
-   — **nur nach OK**; danach das Protokoll schließen (Protokoll des Laufs).
+   grün (ohne justfile wie A2 Schritt 11), Commit-Vorschlag (z. B. `docs: move tasks to
+   feature files`) — **nur nach OK**; danach das Protokoll schließen (Protokoll des Laufs).
 
 ### A5. Auto-Memory übertragen
 

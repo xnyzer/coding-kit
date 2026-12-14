@@ -40,8 +40,8 @@ Zustand, Umfang, Registry-Art, Schlüssel, Prüfsumme, Stand.
   `hunk:<n>` für einen Hunk), `seed` (eine Seed-Datei, die dem Projekt gehört; Teil `-`
   oder `section:<name>` für eine Zone), `slot` (ein Fragment im Standards-Slot,
   `fragment:<name>`), `legacy` (Altlast), `contract` (Vertrag: Stempel, Zeilen von
-  `lock-check`, `detect` und `host`), `registry` (je Pfad einer Files-Zeile, je
-  Rules-Zeile, je Abweichung ohne Zeile).
+  `lock-check`, `recipe-check`, `detect` und `host`), `registry` (je Pfad einer
+  Files-Zeile, je Rules-Zeile, je Abweichung ohne Zeile).
 - **Umfang:** `+a -d` — Zeilen, die nur das Projekt hat, und Zeilen, die nur das Template
   hat; bei einer Seed-Datei die Zahl ihrer eigenen Zeilen außerhalb der Zonen.
 - **Stand:** `new` (neu), `changed` (der vorige Vergleich hat den Fund mit anderem
@@ -76,9 +76,15 @@ Zustand, Umfang, Registry-Art, Schlüssel, Prüfsumme, Stand.
   `lock-check:lockfile` `missing`; `lock-check:tool:<name>` `complete`, `gaps`
   (Plattformen fehlen, keine der CI), `ci-gap` (eine Plattform der CI fehlt — die CI
   scheitert), `no-url` (das Backend hält keine Download-URL fest, nie eine Lücke),
-  `unlocked` (in `mise.toml`, nicht in der Lock-Datei), `stale` (umgekehrt); `detect`
-  `no-git`; `detect:<module|fragment|tool>:<name>` `covered`, `missing`, `declined` (die
-  Registry lehnt es ab), `unknown` (ein Tool, für das das Template nichts hat); `host`
+  `unlocked` (in `mise.toml`, nicht in der Lock-Datei), `stale` (umgekehrt);
+  `recipe-check` `no-justfile` (das Projekt hat keine justfile);
+  `recipe-check:recipe:<name>` `present` oder `missing` (ein Pflicht-Rezept, das die
+  Skills aufrufen, fehlt); `recipe-check:gate:<name>` `called` oder `missing` (`just check`
+  ruft die Index-Prüfung `features-index`, den `workflow-lint` oder das Lizenz-Gate
+  `license-check` nicht auf; startet `check` ein eigenes Skript, dort nachsehen — das
+  Skript des Kits liest nur die justfile); `detect` `no-git`;
+  `detect:<module|fragment|tool>:<name>` `covered`, `missing`, `declined` (die Registry
+  lehnt es ab), `unknown` (ein Tool, für das das Template nichts hat); `host`
   mit `<host>/<quelle>`, `host:<art>` mit den Werten der Zeile (`remote`, `unsupported`,
   `no-origin`, `mismatch`).
 - **Registry:** `deviates` (ein Ziel der Zeile weicht noch ab), `no-deviation` (keines
@@ -89,10 +95,10 @@ Dazu im Ausgabeordner: `hunks/<Ziel>.hunks` (je Hunk eine Zeile `hunk <n> <+a -d
 die Zeilen: `-` ist das Projekt, `+` das Template — in der Zeile `hunk` zählt `+a` die
 Zeilen des Templates und `-d` die des Projekts, umgekehrt wie die Spalte Umfang, die für
 den Eintrag gilt), `zones/<art>/<name>.project` und `.template` (die Blöcke einer Zone
-oder eines Fragments), `contract/<befehl>.tsv` (die Ausgabe von `lock-check`, `detect`,
-`host`), `render/<Ziel>.render` (was das Template dort hätte; jede Datei trägt die
-Endung `.render`, damit keine Anweisungsdatei des Templates wirkt) und `header.md`
-(Kopfblock; `previous:` ist das Datum des vorigen Vergleichs).
+oder eines Fragments), `contract/<befehl>.tsv` (die Ausgabe von `lock-check`,
+`recipe-check`, `detect`, `host`), `render/<Ziel>.render` (was das Template dort hätte;
+jede Datei trägt die Endung `.render`, damit keine Anweisungsdatei des Templates wirkt)
+und `header.md` (Kopfblock; `previous:` ist das Datum des vorigen Vergleichs).
 
 **Keinen eigenen Eintrag** bekommt ein Fund mit Stand `-`: Er hat keinen Abstand, oder
 andere Zeilen tragen ihn, etwa die Hunks einer managed Datei. Darunter ist auch eine

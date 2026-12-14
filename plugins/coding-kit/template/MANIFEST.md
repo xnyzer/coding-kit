@@ -387,6 +387,14 @@ asks the tool for that, never its default, which can change with an update. If t
 lists nothing although the project has runtime dependencies, the recipe fails; whether
 there are any, it reads from another source, such as the lock file.
 
+`scripts/template-sync.sh recipe-check` in the plugin compares the justfile of a project
+with this contract: whether it has the recipes of the standard set and `license-check`, and
+whether `check` reaches the features index check, the workflow lint and the license gate —
+each as far as the justfile of the project's module has it. It reads the file as text and
+executes nothing. `/update-conventions` runs it every time and offers to add what is
+missing; the comparison (`compare`) lists it. There is no permanent "no": the skills call
+these names, and a recipe that has nothing to do prints a line, as in the core justfile.
+
 ## Standards fragments
 
 `modules/standards/` is a catalog of reusable `CODING-STANDARDS` fragments for languages and

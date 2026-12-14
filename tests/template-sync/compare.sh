@@ -228,7 +228,10 @@ run_compare_cases() {
   check "compare: lock-check platforms" cp_finding cpo contract - lock-check:platforms set - -
   check "compare: detect" cp_finding cpo contract - detect:module:python covered - -
   check "compare: host" cp_finding cpo contract - host git/none - -
-  for cp_c in lock-check detect host; do
+  check "compare: a recipe of the standard set" \
+    cp_finding cpo contract - recipe-check:recipe:features-index present - -
+  check "compare: a gate of check" cp_finding cpo contract - recipe-check:gate:license-check called - -
+  for cp_c in lock-check recipe-check detect host; do
     check "compare: the lines of $cp_c" test -s "$TMP/cpo/contract/$cp_c.tsv"
   done
   check "compare: the characteristic lines stand in contract/" \
@@ -265,6 +268,10 @@ run_compare_cases() {
   check "compare: detect covered gets no entry" cp_since cpo contract:-#detect:module:python -
   check "compare: lock-check platforms set gets no entry" cp_since cpo contract:-#lock-check:platforms -
   check "compare: the host gets no entry" cp_since cpo contract:-#host -
+  check "compare: a recipe that is there gets no entry" \
+    cp_since cpo contract:-#recipe-check:recipe:features-index -
+  check "compare: a gate that is called gets no entry" \
+    cp_since cpo contract:-#recipe-check:gate:license-check -
   check "compare: an unregistered deviation gets an entry" cp_since cpo registry:CONTRIBUTING.md new
   check "compare: a leftover git ignores gets an entry" cp_since cpo legacy:.claude/instructions.md new
   refute "compare: since does not count -" grep -q "$(printf '^since\t-\t')" "$TMP/cpo.out"
@@ -451,6 +458,9 @@ run_compare_cases() {
   check "compare: a seed file of the project" cp_finding cpn-o seed README.md - differs 1 none
   check "compare: without mise.toml a line instead of lock-check" \
     cp_finding cpn-o contract - lock-check no-mise-toml - -
+  check "compare: without a justfile one line" \
+    cp_finding cpn-o contract - recipe-check no-justfile - -
+  check "compare: without a justfile an entry" cp_since cpn-o contract:-#recipe-check new
   check "compare: outside git detect does not run" cp_finding cpn-o contract - detect no-git - -
   check "compare: outside git no files of the project's own" \
     eval '! cut -f4 "$TMP/cpn-o/findings.tsv" | grep -qx own'
@@ -458,6 +468,7 @@ run_compare_cases() {
   # --- a clean work tree without a rule for private/ ----------------------------------
   # The old instructions file is committed here: git does not ignore it.
   put cpc/README.md '# Mine\n'
+  put cpc/justfile 'check:\n    sh scripts/workflow-lint.sh\n'
   mkdir -p "$TMP/cpc/.claude"
   cp "$TMP/cpn.answers" "$TMP/cpc/.claude/template-answers"
   printf 'old instructions\n' > "$TMP/cpc/.claude/instructions.md"
@@ -466,6 +477,14 @@ run_compare_cases() {
   tgit "$TMP/cpc" commit -q -m init
   check "compare in a clean work tree runs" \
     eval 'ts compare "$TEMPLATE" "$TMP/cpc" "$TMP/cpc-o" > "$TMP/cpc-o.out"'
+  check "compare: a missing recipe" \
+    cp_finding cpc-o contract - recipe-check:recipe:features-index missing - -
+  check "compare: a missing recipe gets an entry" \
+    cp_since cpc-o contract:-#recipe-check:recipe:features-index new
+  check "compare: a gate check does not call gets an entry" \
+    cp_since cpc-o contract:-#recipe-check:gate:license-check new
+  check "compare: the gate it calls gets none" \
+    cp_since cpc-o contract:-#recipe-check:gate:workflow-lint -
   check "compare: a clean commit" cp_header cpc-o "commit: $(tgit "$TMP/cpc" rev-parse --short HEAD)"
   check "compare: without a rule the report is not ignored" \
     grep -qxF "$(printf 'report\tprivate/template-migration/comparison.md\tnot-ignored')" "$TMP/cpc-o.out"

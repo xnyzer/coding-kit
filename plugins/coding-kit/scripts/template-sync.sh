@@ -171,9 +171,9 @@
 #       hunks/<target>.hunks per managed target that extends or deviates (the hunks of
 #       hunks from the project's copy to the render: - lines are the project's, + lines
 #       the template's), zones/<kind>/<name>.<project|template> (the blocks zones writes,
-#       none of a file git ignores) and contract/<command>.tsv (what lock-check, detect
-#       and host print). A line of findings.tsv: <area> <target> <part> <state> <count>
-#       <registry> <key> <checksum> <since>, areas:
+#       none of a file git ignores) and contract/<command>.tsv (what lock-check,
+#       recipe-check, detect and host print). A line of findings.tsv: <area> <target>
+#       <part> <state> <count> <registry> <key> <checksum> <since>, areas:
 #       managed — part - with the state of status --base; ignored instead of extends or
 #       deviates when git ignores the project's copy (it may hold private content: no
 #       hunks). Then per hunk part hunk:<n>, states extends (only the project has
@@ -200,11 +200,13 @@
 #       or none; part lock-check, state no-mise-toml (lock-check refuses such a
 #       project), else per line of lock-check part lock-check:platforms (set or
 #       missing), lock-check:lockfile (missing) or lock-check:tool:<name> (its state);
-#       part detect, state no-git (it needs a work tree), else per line part
-#       detect:<module|fragment|tool>:<name> with its state; per line of host part host
-#       (state <host>/<source>) or host:<line kind> (its values, joined by /). The ci
-#       lines of lock-check, the signals, the characteristic and the workspace lines of
-#       detect stand in contract/ only.
+#       part recipe-check, state no-justfile, else per line of recipe-check part
+#       recipe-check:recipe:<name> (present or missing) or recipe-check:gate:<name>
+#       (called or missing); part detect, state no-git (it needs a work tree), else per
+#       line part detect:<module|fragment|tool>:<name> with its state; per line of host
+#       part host (state <host>/<source>) or host:<line kind> (its values, joined by /).
+#       The ci lines of lock-check, the signals, the characteristic and the workspace
+#       lines of detect stand in contract/ only.
 #       registry — per path of a Files row part -: deviates (one of its targets — the
 #       file lines of managed, seed and legacy — is not unchanged), no-deviation (all
 #       are) or no-target (none matches), registry the row's kind; per row of ## Rules
@@ -221,14 +223,15 @@
 #       <since>: - for a finding that gets no entry in the report, as it has no
 #       distance or another line carries it — state unchanged or identical; registry
 #       deviates (the row still has its deviation); contract stamp current,
-#       lock-check:platforms set, lock-check:tool:… complete or no-url, detect:…
-#       covered, host and host:remote; a managed file line with hunks (they carry the
-#       entries); a seed file line that differs or is ignored (its content outside the
-#       zones belongs to the project) —, gone instead when FILE has its key (its entry
-#       is resolved). Every other finding: new without --previous; with it, same (key
-#       and checksum stand in the previous report), changed (the key does, with another
-#       checksum) or new. A key only FILE has gets a line of its own, every field - but
-#       key and checksum, since gone. FILE is the previous comparison.md: only its lines
+#       lock-check:platforms set, lock-check:tool:… complete or no-url, recipe-check:…
+#       present or called, detect:… covered, host and host:remote; a managed file line
+#       with hunks (they carry the entries); a seed file line that differs or is ignored
+#       (its content outside the zones belongs to the project) —, gone instead when FILE
+#       has its key (its entry is resolved). Every other finding: new without --previous;
+#       with it, same (key and checksum stand in the previous report), changed (the key
+#       does, with another checksum) or new. A key only FILE has gets a line of its own,
+#       every field - but key and checksum, since gone. FILE is the previous
+#       comparison.md: only its lines
 #       <!-- finding <key> <checksum> --> count, each on a line of its own.
 #       header.md is a header block (---, key: value lines, ---): date, kit-version (of
 #       TEMPLATE), stamp (none without one), answers (present; derived when the project
@@ -262,6 +265,21 @@
 #       CI platform missing — the CI installs with --locked and fails), no-url (a
 #       backend that records no download URL, e.g. npm or cargo — never a gap),
 #       unlocked (in mise.toml, not in the lock), stale (in the lock, not in mise.toml).
+#   recipe-check [--answers FILE] TEMPLATE PROJECT
+#       Checks the justfile of PROJECT (under any name just accepts) against the module
+#       contract (MANIFEST § Module contract). What counts is what the justfile of the
+#       module of the answers has, without .claude/template-answers that of the core (note
+#       on stderr). Line per recipe of the standard set and license-check: recipe <name>
+#       <present|missing>; then per check its recipe check runs: gate
+#       <features-index|workflow-lint|license-check> <called|missing>. Only the line
+#       justfile none without a justfile. An alias is a recipe, imported files count (an
+#       own recipe wins over an imported one), the recipes of a mod do not. A gate is
+#       called when check reaches it: in its own lines, through a dependency or a call of
+#       just, in any of its variants for single systems ([unix], [windows] …);
+#       license-check also counts as the recipe of that name, whatever it runs. The files
+#       are read as text, nothing in them is executed or expanded: what a script that check
+#       starts runs in turn stays unseen, so does a command inside a string (sh -c "…"),
+#       and an import whose path holds a variable is not followed (note on stderr).
 #   detect [--changed] [--answers FILE] [--registry FILE] TEMPLATE PROJECT [SIGNAL…]
 #       Matches the signals of PROJECT against the stack modules and catalog fragments
 #       of TEMPLATE (MANIFEST § Detection). Without SIGNAL it reads the files git lists
@@ -534,9 +552,10 @@
 #   log-end [--answers FILE] [--proposals] PROJECT LOG STATE CHECK
 #       Closes the protocol LOG (the path log-start printed) of a running run: state
 #       STATE (complete, aborted), check CHECK (green, red, not-run — the result of
-#       just check), stamp-after the stamp now, and module, fragments, host and
-#       visibility from MODULE, FRAGMENTS, HOST and VISIBILITY of the answers (- where
-#       a value is missing). Only lines of the header block change; the rest of the
+#       just check, or of the project's own checks without a justfile), stamp-after the
+#       stamp now, and module, fragments, host and visibility from MODULE, FRAGMENTS, HOST
+#       and VISIBILITY of the answers (- where a value is missing). Only lines of the
+#       header block change; the rest of the
 #       file stays byte for byte. --proposals is for a run that checked the proposals —
 #       update-conventions checks them in every run: the header block of
 #       private/template-migration/proposals.md gets updated (today), run
@@ -628,6 +647,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
        sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE PROJECT OUT
        sh template-sync.sh lock-check PROJECT
+       sh template-sync.sh recipe-check [--answers FILE] TEMPLATE PROJECT
        sh template-sync.sh detect [--changed] [--answers FILE] [--registry FILE] TEMPLATE PROJECT [SIGNAL...]
        sh template-sync.sh migrate [--index FILE] [--sections INTAKE,PLAN,HISTORY] PROJECT OUT
        sh template-sync.sh migrate-check PROJECT OUT [FILE...]
@@ -696,6 +716,17 @@ value_of() {
 
 add_value() {
   printf '%s\t%s\n' "$1" "$2" >> "$WORK/values.tsv"
+}
+
+# The stack module of the answers → MODULE and its folder MODDIR; refused when the
+# template has no such module.
+resolve_module() {
+  MODULE=$(value_of MODULE) || die "answers: MODULE is missing"
+  case $MODULE in
+    '' | standards | *[!a-z0-9-]*) die "answers: invalid MODULE '$MODULE'" ;;
+  esac
+  MODDIR=$TEMPLATE/modules/$MODULE
+  [ -f "$MODDIR/MODULE.md" ] || die "module '$MODULE' not found in $TEMPLATE/modules"
 }
 
 # Comma- or space-separated list value as space-separated names (empty when unset).
@@ -1138,12 +1169,7 @@ render() {
   load_answers "$ANSWERS" > "$WORK/values.tsv" || die "invalid answers file: $ANSWERS"
   warn_unknown_keys
 
-  MODULE=$(value_of MODULE) || die "answers: MODULE is missing"
-  case $MODULE in
-    '' | standards | *[!a-z0-9-]*) die "answers: invalid MODULE '$MODULE'" ;;
-  esac
-  MODDIR=$TEMPLATE/modules/$MODULE
-  [ -f "$MODDIR/MODULE.md" ] || die "module '$MODULE' not found in $TEMPLATE/modules"
+  resolve_module
   VISIBILITY=$(value_of VISIBILITY) || die "answers: VISIBILITY is missing"
   case $VISIBILITY in
     public | private) ;;
@@ -1424,7 +1450,7 @@ parse_opts() {  # COMMAND ARGS…
       --seeds) po_for='render snapshot' po_n=1 ;;
       --changed) po_for=detect po_n=1 ;;
       --base) po_for='status merge zones defer' po_n=2 ;;
-      --answers) po_for='detect host commit-email log-end compare' po_n=2 ;;
+      --answers) po_for='detect recipe-check host commit-email log-end compare' po_n=2 ;;
       --registry) po_for='status changed merge zones detect compare' po_n=2 ;;
       --run-log | --previous) po_for=compare po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
@@ -2940,6 +2966,8 @@ contract_lines() {  # COMMAND
     }
     cmd == "lock-check" && $1 == "lockfile" { emit(cmd ":lockfile", $2) }
     cmd == "lock-check" && $1 == "tool" { emit(cmd ":tool:" $2, $4) }
+    cmd == "recipe-check" && $1 == "justfile" { emit(cmd, "no-justfile") }
+    cmd == "recipe-check" && $1 != "justfile" { emit(cmd ":" $1 ":" $2, $3) }
     # A characteristic line is a question to the project, a workspace line a limit the
     # module names itself. Neither is a deviation from the template: both stay in
     # contract/ only.
@@ -2950,7 +2978,8 @@ contract_lines() {  # COMMAND
 }
 
 # The contract of the project → raw findings: the stamp against the kit version, then
-# the lines of lock-check, detect and host, whose output goes to $co_out/contract/.
+# the lines of lock-check, recipe-check, detect and host, whose output goes to
+# $co_out/contract/.
 # ARGS: the registry stand-in for detect.
 compare_contract() {  # ARGS…
   mkdir "$co_out/contract"
@@ -2969,6 +2998,8 @@ compare_contract() {  # ARGS…
   else
     printf 'contract\t-\tlock-check\tno-mise-toml\t-\t-\t-\n'
   fi
+  run_sub recipe-check --answers "$ANS_PATH" "$TEMPLATE" "$P" > "$co_out/contract/recipe-check.tsv"
+  contract_lines recipe-check
   # detect reads the files git lists: outside a work tree it cannot run.
   if [ "$GIT_STATE" != none ]; then
     run_sub detect --answers "$ANS_PATH" "$@" "$TEMPLATE" "$P" > "$co_out/contract/detect.tsv"
@@ -3101,6 +3132,7 @@ compare_since() {  # FILE
       if ($3 == "stamp") return $4 != "current"
       if ($3 == "lock-check:platforms") return $4 != "set"
       if ($3 ~ /^lock-check:tool:/) return $4 != "complete" && $4 != "no-url"
+      if ($3 ~ /^recipe-check:/) return $4 == "missing"
       if ($3 ~ /^detect:/) return $4 != "covered"
       return $3 != "host" && $3 != "host:remote"
     }
@@ -3753,6 +3785,228 @@ lock_check() {
     END {
       for (t in configured) if (!(t in locked)) print "tool", t, "-", "unlocked", "-"
     }' "$WORK/entries" | LC_ALL=C sort -t "$TAB" -k2,2 -k3,3
+}
+
+# --- recipe-check ---------------------------------------------------------------
+
+# The recipes every justfile has (MANIFEST § Module contract, standard recipe set); the
+# validator compares the list with the MANIFEST and with every justfile of the template.
+STANDARD_RECIPES='setup dev test lint format check build features-index bump-tools release-check'
+
+# The justfile of PROJECT, under any name just accepts; status 1 without one.
+justfile_of() {  # PROJECT
+  for jo_file in "$1"/[jJ][uU][sS][tT][fF][iI][lL][eE] \
+    "$1"/.[jJ][uU][sS][tT][fF][iI][lL][eE]; do
+    if [ -f "$jo_file" ]; then
+      printf '%s\n' "$jo_file"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# The path of FILE without links and .. in its folder, so one file has one name.
+real_path() {  # FILE
+  printf '%s/%s\n' "$(cd "$(dirname "$1")" && pwd -P)" "$(basename "$1")"
+}
+
+# FILE and the files it imports → $WORK/just.files, one path per line, an importing file
+# before its imports. An import that is no file is left out, as just does for import?;
+# one with a variable (x'$DIR/…', which the shell of the caller would expand) gets a note.
+just_files() {  # FILE
+  real_path "$1" > "$WORK/just.files"
+  # The loop reads the list it extends: an import may import further files. Each file
+  # stands there once, so a circle ends.
+  while IFS= read -r jf_file; do
+    sed -n "s/^import?\{0,1\}[[:space:]]\{1,\}x\{0,1\}[\"']\([^\"']*\)[\"'].*/\1/p" "$jf_file" \
+      > "$WORK/just.imports"
+    while IFS= read -r jf_import; do
+      case $jf_import in
+        /*) ;;
+        '~/'*) jf_import=${HOME:-}/${jf_import#'~/'} ;;
+        *) jf_import=$(dirname "$jf_file")/$jf_import ;;
+      esac
+      if [ ! -f "$jf_import" ]; then
+        case $jf_import in
+          *'$'*) printf 'template-sync: import with a variable not followed: %s\n' "$jf_import" >&2 ;;
+        esac
+        continue
+      fi
+      jf_import=$(real_path "$jf_import")
+      grep -qxF -- "$jf_import" "$WORK/just.files" \
+        || printf '%s\n' "$jf_import" >> "$WORK/just.files"
+    done < "$WORK/just.imports"
+  done < "$WORK/just.files"
+}
+
+# What FILE offers, imports included: "recipe<TAB>name" per recipe and alias, then
+# "gate<TAB>name" per gate its recipe check reaches (see recipe-check in the header).
+justfile_facts() {  # FILE
+  just_files "$1"
+  awk -v tab="$TAB" '
+    # The next line of FILE in LINE, with the lines a backslash at its end continues;
+    # 0 at the end of the file.
+    function next_line(file,   more) {
+      if ((getline LINE < file) <= 0) return 0
+      sub(/\r$/, "", LINE)
+      while (LINE ~ /\\$/ && LINE !~ /^[ \t]*#/ && (getline more < file) > 0) {
+        sub(/\r$/, "", more)
+        sub(/\\$/, " ", LINE)
+        LINE = LINE more
+      }
+      return 1
+    }
+
+    # LINE with its strings resolved: a single word, such as a quoted path, loses only its
+    # quotes; anything else is text, not a command, and goes.
+    function without_strings(line,   out, content) {
+      out = ""
+      while (match(line, /"[^"]*"|\047[^\047]*\047/)) {
+        content = substr(line, RSTART + 1, RLENGTH - 2)
+        if (content ~ /[ \t#]/) content = ""
+        out = out substr(line, 1, RSTART - 1) content
+        line = substr(line, RSTART + RLENGTH)
+      }
+      return out line
+    }
+
+    # A line of a recipe as compared: without its prefix (@ and -), strings and comments,
+    # just_executable() as just.
+    function command(line) {
+      sub(/^[ \t]*[@-]*/, "", line)
+      line = without_strings(line)
+      sub(/(^|[ \t])#.*$/, "", line)
+      gsub(/[{][{][ \t]*just_executable\(\)[ \t]*[}][}]/, "just", line)
+      return line
+    }
+
+    # Whether ATTRIBUTES, the line above a recipe, enable it only on some systems.
+    function for_some_systems(attributes) {
+      gsub(/"[^"]*"|\047[^\047]*\047/, "", attributes)
+      return attributes ~ /[[, ](android|dragonfly|freebsd|linux|macos|netbsd|openbsd|unix|windows)[], ]/
+    }
+
+    # Starts recipe NAME of FILE with its dependencies DEPS and returns its name, or ""
+    # when another file defined it before: the importing file comes first and wins. In one
+    # file the last one wins, but the variants for single systems (VARIANT) add up.
+    function define(name, file, deps, variant) {
+      if ((name in owner) && owner[name] != file) return ""
+      if ((name in owner) && variant) {
+        calls[name] = calls[name] " " deps
+        return name
+      }
+      owner[name] = file
+      calls[name] = deps
+      body[name] = ""
+      return name
+    }
+
+    # Reads the recipes and aliases of FILE.
+    function load(file,   head, name, colon, word, variant, systems) {
+      name = ""
+      variant = 0
+      while (next_line(file)) {
+        if (LINE == "" || LINE ~ /^[ \t]/) {
+          if (name != "") body[name] = body[name] command(LINE) "\n"
+          continue
+        }
+        name = ""
+        if (LINE ~ /^\[/) {
+          if (for_some_systems(LINE)) variant = 1
+          continue
+        }
+        # Neither a string nor a comment may lend the header its colon.
+        head = LINE
+        gsub(/"[^"]*"|\047[^\047]*\047|`[^`]*`/, "", head)
+        sub(/(^|[ \t])#.*$/, "", head)
+        if (head == "") continue
+        # The attributes belong to this line alone.
+        systems = variant
+        variant = 0
+        if (head ~ /^alias[ \t]/) {
+          sub(/:=/, " ", head)
+          split(head, word, /[ \t]+/)
+          define(word[2], file, word[3], systems)
+          continue
+        }
+        colon = index(head, ":")
+        # := is a variable or a setting.
+        if (!colon || substr(head, colon + 1, 1) == "=") continue
+        if (match(head, /^@?[A-Za-z_][A-Za-z0-9_-]*/)) {
+          name = substr(head, 1, RLENGTH)
+          sub(/^@/, "", name)
+          name = define(name, file, substr(head, colon + 1), systems)
+        }
+      }
+      close(file)
+    }
+
+    # Follows NAME: collects its lines in text and goes on with its dependencies and with
+    # the recipes it calls through just, up to the end of each such command.
+    function follow(name,   rest, names, word, n, i) {
+      if (name in reached) return
+      reached[name] = 1
+      text = text body[name]
+      names = calls[name]
+      rest = body[name]
+      while (match(rest, /(^|[^A-Za-z0-9_.\/-])just[ \t][^\n;&|]*/)) {
+        names = names " " substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+      # Whole words only: license-check.log is a file, not the recipe.
+      n = split(names, word, /[ \t()&]+/)
+      for (i = 1; i <= n; i++) if (word[i] in owner) follow(word[i])
+    }
+
+    { load($0) }
+    END {
+      for (name in owner) print "recipe" tab name
+      if ("check" in owner) follow("check")
+      if (text ~ /scripts\/features-index[.]sh[ \t]+check([^A-Za-z0-9_-]|$)/)
+        print "gate" tab "features-index"
+      if (text ~ /scripts\/workflow-lint[.]sh/) print "gate" tab "workflow-lint"
+      # A project may check its licenses with a tool of its own.
+      if (("license-check" in reached) || text ~ /scripts\/license-check[.]sh/)
+        print "gate" tab "license-check"
+    }' "$WORK/just.files"
+}
+
+# The line <KIND> <NAME> <FOUND|missing> for the project, when the template has that fact.
+report_fact() {  # KIND NAME FOUND
+  grep -qxF -- "$1$TAB$2" "$WORK/template.facts" || return 0
+  rf_state=missing
+  if grep -qxF -- "$1$TAB$2" "$WORK/project.facts"; then rf_state=$3; fi
+  printf '%s\t%s\t%s\n' "$1" "$2" "$rf_state"
+}
+
+recipe_check() {
+  [ $# -eq 2 ] || usage
+  TEMPLATE=$1 P=$2
+  set_paths "$P"
+  [ -f "$TEMPLATE/MANIFEST.md" ] || die "no MANIFEST.md in $TEMPLATE"
+  [ -d "$P" ] || die "project not found: $P"
+  setup_work
+  # The justfile a render brings: that of the module, else that of the core.
+  jc_template=$TEMPLATE/core/justfile
+  if [ -f "$ANS_PATH" ]; then
+    load_answers "$ANS_PATH" > "$WORK/values.tsv" || die "invalid answers file: $ANS_PATH"
+    resolve_module
+    if [ -f "$MODDIR/justfile" ]; then jc_template=$MODDIR/justfile; fi
+  else
+    printf 'template-sync: no answers file %s — checked without a module\n' "$ANS_PATH" >&2
+  fi
+  if ! jc_project=$(justfile_of "$P"); then
+    printf 'justfile\tnone\n'
+    return 0
+  fi
+  justfile_facts "$jc_template" > "$WORK/template.facts"
+  justfile_facts "$jc_project" > "$WORK/project.facts"
+  for jc_name in $STANDARD_RECIPES license-check; do
+    report_fact recipe "$jc_name" present
+  done
+  for jc_name in features-index workflow-lint license-check; do
+    report_fact gate "$jc_name" called
+  done
 }
 
 # --- detect ---------------------------------------------------------------------
@@ -6951,6 +7205,7 @@ dispatch() {  # COMMAND ARGS…
     zones) zones "$@" ;;
     compare) compare "$@" ;;
     lock-check) lock_check "$@" ;;
+    recipe-check) recipe_check "$@" ;;
     detect) detect "$@" ;;
     migrate) migrate "$@" ;;
     migrate-check) migrate_check "$@" ;;

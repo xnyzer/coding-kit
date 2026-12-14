@@ -2,7 +2,7 @@
 id: F-073
 title: Abgleich prüft Toolchain, Pflicht-Rezepte und Standards-Slot
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-11-22
 done:
@@ -66,25 +66,31 @@ der Erfassung bestehen:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein Projekt und das Template, wenn `template-sync.sh recipe-check`
+- [x] AC-1 — Gegeben ein Projekt und das Template, wenn `template-sync.sh recipe-check`
   läuft, dann gibt es je Rezept des Standard-Satzes (MANIFEST § Module contract) eine
   Zeile `recipe <name> <present|missing>` und je Prüfung, die `check` in der Vorlage
   aufruft, eine Zeile `gate <features-index|workflow-lint|license-check>
   <called|missing>`, mit Exit 0. `license-check` gehört nur dazu, wenn das Modul der
   Antworten das Rezept hat. Ohne justfile gibt es die eine Zeile `justfile none`, Exit 0.
-  Negativfall: `docs-only` bekommt keine Zeile zu `license-check`.
-- [ ] AC-2 — Gegeben eine justfile, die ein Rezept über einen Alias oder einen `import`
+  Negativfall: `docs-only` bekommt keine Zeile zu `license-check`. — belegt: Gruppe
+  `recipes` (alle fünf Vorlagen, alte justfile, keine justfile, docs-only mit genau 12
+  Zeilen), unter dash, bash, mawk und gawk.
+- [x] AC-2 — Gegeben eine justfile, die ein Rezept über einen Alias oder einen `import`
   liefert oder eine Prüfung über eine Abhängigkeit von `check` oder über `just <name>`
   aufruft, dann zählt das als `present` bzw. `called`. Negativfall: Eine auskommentierte
   Zeile zählt nicht, und der Befehl führt nichts aus der justfile aus, auch keine
-  Backticks.
-- [ ] AC-3 — Gegeben eine Lücke in der justfile, wenn update-conventions die Dateien
+  Backticks. — belegt: Gruppe `recipes` (Alias, `import`, Abhängigkeit, `just <name>`,
+  Kommentar; „nothing executed or written“); Rezeptnamen gegen das echte `just`
+  verglichen.
+- [x] AC-3 — Gegeben eine Lücke in der justfile, wenn update-conventions die Dateien
   übernommen hat (A2 Schritt 5), dann nennt es jede Lücke und bietet an, das Rezept oder
   den Aufruf aus der Vorlage einzufügen: mit Diff und Bestätigung, eigene Rezepte und die
   Registry-Zeile bleiben. Danach läuft die Prüfung erneut. Das gilt für jede Klasse der
   justfile, auch `project-only`. „Diesmal nicht“ speichert nichts; die Lücke steht im
   Bericht und im Protokoll, und der nächste Lauf nennt sie wieder. `status` berichtet nur.
-  Negativfall: Ohne Lücke kommt keine Frage.
+  Negativfall: Ohne Lücke kommt keine Frage. — belegt: Probeprojekt mit alter justfile und
+  `keep`-Zeile (`project-only`): vorher 10 Lücken, nach dem Einfügen keine, das echte
+  `just check` läuft durch; Diff des Skills.
 - [ ] AC-4 — Gegeben ein Projekt ohne `mise.toml`, wenn `lock-check` läuft, dann gibt es die
   Zeile `mise none` aus und endet mit 0; choose-stack § Lock-Datei sagt, was sie bedeutet,
   und der Vergleich meldet weiter `lock-check no-mise-toml`. Negativfall: Ein Ordner, den
@@ -99,16 +105,20 @@ der Erfassung bestehen:
   dem Merge (A2 Schritt 6) das Markerpaar, sofern der Merge es nicht schon gebracht hat;
   danach bietet `zones` die Fragmente als `new` an. Negativfall: Bei Nein kommt kein
   Fragment in `FRAGMENTS`, die fehlenden werden nur genannt.
-- [ ] AC-7 — Gegeben ein Projekt ohne justfile, wenn der Abgleich abschließt, dann laufen
+- [x] AC-7 — Gegeben ein Projekt ohne justfile, wenn der Abgleich abschließt, dann laufen
   statt `just check` die eigenen Checks des Projekts aus CLAUDE.md oder README, und ihr
   Ergebnis steht im Protokoll (`green`, `red`). Negativfall: Findet sich keiner, sagt der
-  Lauf das und trägt `not-run` ein; er rät keinen Stack und meldet nichts als grün.
+  Lauf das und trägt `not-run` ein; er rät keinen Stack und meldet nichts als grün. —
+  belegt: Probeprojekt ohne justfile: eigener Check aus der README lief, `log-end` trug
+  `green` ein; Negativfall am Wortlaut von A2 Schritt 11.
 - [ ] AC-8 — Gegeben ein Vergleich (compare-template), dann stehen fehlende Rezepte und
   Prüfungen als Funde im Bereich Vertrag, ein Projekt ohne justfile mit einer Zeile.
   Negativfall: `present` und `called` bekommen keinen Eintrag, und die `slot`-Zeile wird
   kein Fund, weil `unmarked` und die Hunks der Datei das schon zeigen.
-- [ ] AC-9 — Gegeben `just check` im Kit, dann ist es rot, wenn die Rezeptnamen im Skript
-  und im MANIFEST auseinanderlaufen oder einer justfile der Vorlage eines davon fehlt.
+- [x] AC-9 — Gegeben `just check` im Kit, dann ist es rot, wenn die Rezeptnamen im Skript
+  und im MANIFEST auseinanderlaufen oder einer justfile der Vorlage eines davon fehlt. —
+  belegt: Validator an vier Kopien mit je einem Fehler rot, ohne Fehler grün;
+  `just check`.
 
 ### Randfälle
 
@@ -263,3 +273,46 @@ Zuerst die Tests, die rot sein müssen, dann der Befehl.
 
 **Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder Toolchains.
 **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-073a — fertig 2026-12-14
+
+**Umgesetzt:**
+- `template-sync.sh recipe-check` liest die justfile eines Projekts als Text und meldet je
+  Pflicht-Rezept `present` oder `missing` und je Prüfung in `check` `called` oder `missing`.
+  Was verlangt wird, gibt die justfile des Moduls vor. Aliase, importierte Dateien,
+  Abhängigkeiten und Aufrufe über `just` zählen mit.
+- `compare` führt die Zeilen im Bereich Vertrag; `deviation-analyst` kennt ihre Zustände.
+- `update-conventions` prüft in A2 Schritt 5 jede justfile nach dem Übernehmen und bietet
+  an, Fehlendes aus dem Render einzufügen. Ohne justfile gelten die eigenen Checks des
+  Projekts (Schritt 11, auch für A3 und A4).
+- Der Validator vergleicht die Liste der Pflicht-Rezepte im Skript mit dem MANIFEST und mit
+  jeder justfile der Vorlage.
+
+**Entscheidungen:**
+- Ein Wort in Anführungszeichen zählt als Pfad, jeder andere String als Text. So verdeckt
+  eine Meldung wie `echo "von Hand: just license-check"` keine Lücke. Dafür gilt ein Aufruf
+  in `sh -c "…"` als `missing`; das fällt auf, weil der Skill in `check` nachsieht.
+- Gibt es ein Rezept je System (`[unix]`, `[windows]`), zählen alle Varianten zusammen: Das
+  Ergebnis hängt nicht vom Rechner ab.
+- Ein Import mit einer Variablen im Pfad wird nicht verfolgt, sondern auf stderr genannt.
+- Der Skill schlägt einen `alias` vor, wenn das Projekt dasselbe Rezept unter anderem Namen
+  hat, statt es doppelt einzufügen.
+
+**Abweichung vom Plan:** Umfang rund 770 neue Zeilen statt 400 bis 500 für beide Substeps,
+davon gut 320 die neue Testdatei. Grund sind die Sonderfälle der justfile-Syntax und
+Testdateien, die eine Zeile je Zeile zeigen. `HOW-TO-CODE-WITH-CLAUDE.md` blieb unverändert,
+weil seine Zeile weiter stimmt.
+
+**Funde:**
+- Eigenes Review: Importe im Kreis liefen endlos, ein `import` auf einen Ordner brach ab,
+  und ein Dateiname wie `license-check.log` zählte als Aufruf. Behoben, mit Tests.
+- Unabhängiges Review, vier Befunde, alle am echten `just` bzw. am Code bestätigt und
+  behoben: Importe mit `~/` und `x'…'`, Text in Strings als Aufruf, Rezepte je System,
+  Test-justfiles in einer einzigen Zeile. Dabei fiel auf, dass ein `[unix]` über einer
+  Einstellung am nächsten Rezept kleben blieb; ebenfalls behoben.
+- Gegenprobe mit 46 eingebauten Fehlern im Skript und vier im Vertrag: alle entdeckt. Die
+  Rezeptnamen aller gültigen Testdateien stimmen mit dem echten `just` überein.
+- Der geänderte Skill-Text lief noch nicht in einer echten Sitzung, nur von Hand an
+  Probeprojekten.

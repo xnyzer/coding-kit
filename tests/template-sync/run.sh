@@ -35,7 +35,7 @@ set -u
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
-workflow-lint protection fuzz release dist dist-go'
+workflow-lint protection fuzz release dist dist-go recipes'
 
 plan=no
 if [ "${1:-}" = --plan ]; then

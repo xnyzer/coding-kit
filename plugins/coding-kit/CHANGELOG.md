@@ -15,6 +15,33 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.21.0 — unveröffentlicht
+
+Der Abgleich prüft, ob ein Projekt den Vertrag erfüllt, und nennt jede Lücke (F-073).
+
+- **Pflicht-Rezepte der justfile:** update-conventions prüft in jedem Lauf, ob die justfile
+  alle Rezepte hat, die die Skills aufrufen, und ob `just check` die Index-Prüfung, den
+  Workflow-Lint und das Lizenz-Gate startet. Für jede Lücke bietet es an, das Fehlende aus
+  der Vorlage einzufügen, mit Diff und Bestätigung. Bisher blieb eine alte justfile mit
+  `keep`-Zeile unbemerkt, obwohl dort etwa `just features-index` fehlte.
+- **Grenze der Prüfung:** Sie liest nur die justfile und ihre Importe. Startet `check` eine
+  der Prüfungen über ein eigenes Skript oder in einem String (`sh -c "…"`), meldet sie
+  trotzdem eine Lücke; der Skill schaut deshalb vor dem Angebot in das Rezept.
+- **Projekte ohne justfile:** Der Abgleich verlangt am Ende kein `just check` mehr, sondern
+  nimmt die eigenen Checks des Projekts aus CLAUDE.md oder README. Nennt das Projekt keine,
+  sagt er das und meldet nichts als grün.
+- **Vollständiger Vergleich (compare-template):** führt fehlende Pflicht-Rezepte und
+  Prüfungen im Bereich Vertrag auf, ebenso eine fehlende justfile. Beim nächsten Vergleich
+  kommen sie als neue Funde hinzu.
+- **`template-sync.sh recipe-check`:** neuer Befehl hinter beidem. Er liest die justfile als
+  Text und führt nichts daraus aus.
+
+### Template
+
+- **Keine Datei in Projekten ändert sich.** Nur der Vertrag im MANIFEST beschreibt die neue
+  Prüfung. Der nächste Abgleich kann aber Lücken in der justfile nennen, die es schon länger
+  gibt.
+
 ## 3.20.0 — 2026-12-14
 
 Das Lizenz-Gate prüft in Workspaces alle Pakete, und das Kit erkennt Workspaces (F-072).

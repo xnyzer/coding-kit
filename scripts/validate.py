@@ -191,6 +191,12 @@ REQUIRED_RECIPES = (
     ("bump-tools", "mise lock --bump"),
     ("release-check", "sh scripts/release.sh check"),
 )
+# The names of the standard recipe set: STANDARD_RECIPES of template-sync.sh, which
+# recipe-check looks for in a project, and the list in MANIFEST § Module contract.
+SCRIPT_STANDARD_RECIPES_RE = re.compile(r"^STANDARD_RECIPES='([a-z -]*)'", re.MULTILINE)
+MANIFEST_STANDARD_RECIPES_RE = re.compile(
+    r"\*\*Standard recipe set\*\*[^:]*:\s+((?:`[a-z-]+`(?:,\s+)?)+)\."
+)
 # Modules with dependencies also gate their licenses (MANIFEST § Standard recipe set):
 # `check` runs `just license-check`, and that recipe hands its list to the core script.
 LICENSE_MODULES = ("go", "python", "rust", "ts-node")
@@ -1174,7 +1180,7 @@ def check_template_contract(findings: list[str]) -> None:
     check_snapshot_contract(text, findings)
     check_detection(text, findings)
     check_hosts(text, findings)
-    check_required_recipes(findings)
+    check_required_recipes(load_standard_recipes(text, findings), findings)
     check_recipe_summaries(findings)
 
 
@@ -1202,14 +1208,35 @@ def check_recipe_summaries(findings: list[str]) -> None:
                 )
 
 
-def check_required_recipes(findings: list[str]) -> None:
-    """The core justfile and every module justfile run the commands of REQUIRED_RECIPES
-    in their recipes, the modules of LICENSE_MODULES also those of LICENSE_RECIPES; the
-    pre-commit hook runs the features index check."""
+def load_standard_recipes(text: str, findings: list[str]) -> list[str]:
+    """The names of the standard recipe set as MANIFEST § Module contract lists them;
+    STANDARD_RECIPES of template-sync.sh must be the same list."""
+    listed = MANIFEST_STANDARD_RECIPES_RE.search(text)
+    if not listed:
+        findings.append(f"{display_path(MANIFEST_PATH)}: the list of the standard recipe set not found")
+        return []
+    names = re.findall(r"`([a-z-]+)`", listed.group(1))
+    if TEMPLATE_SYNC.is_file():  # a missing script is reported by check_module_parts_known
+        match = SCRIPT_STANDARD_RECIPES_RE.search(TEMPLATE_SYNC.read_text(encoding="utf-8"))
+        if not match or match.group(1).split() != names:
+            findings.append(
+                f"{display_path(TEMPLATE_SYNC)}: STANDARD_RECIPES is not the standard recipe "
+                f"set of the MANIFEST ({' '.join(names)})"
+            )
+    return names
+
+
+def check_required_recipes(standard: list[str], findings: list[str]) -> None:
+    """The core justfile and every module justfile have the recipes named in standard and
+    run the commands of REQUIRED_RECIPES in them, the modules of LICENSE_MODULES also
+    those of LICENSE_RECIPES; the pre-commit hook runs the features index check."""
     for justfile in template_justfiles():
         recipes = {
             name: body for name, body in JUST_RECIPE_RE.findall(justfile.read_text(encoding="utf-8"))
         }
+        for recipe in standard:
+            if recipe not in recipes:
+                findings.append(f"{display_path(justfile)}: no recipe '{recipe}' (standard recipe set)")
         # (recipe, command) pairs: `check` carries commands from both tables.
         required = list(REQUIRED_RECIPES)
         if justfile.parent.name in LICENSE_MODULES:
