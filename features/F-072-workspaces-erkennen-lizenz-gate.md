@@ -2,7 +2,7 @@
 id: F-072
 title: Workspaces erkennen und das Lizenz-Gate dort absichern
 type: fix
-status: PLANNED
+status: IN-PROGRESS
 size: M
 created: 2026-11-22
 done:
@@ -61,22 +61,29 @@ Vorlage:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben ein pnpm-Workspace, in dem nur die Pakete Abhängigkeiten haben, wenn
+- [x] AC-1 — Gegeben ein pnpm-Workspace, in dem nur die Pakete Abhängigkeiten haben, wenn
   `just license-check` läuft, dann prüft es die Laufzeit-Abhängigkeiten aller Pakete, aber
   nicht die eigenen Pakete. Eine nicht erlaubte Lizenz in einem Paket macht es rot, mit
   Namen. Negativ: In einem Einzelpaket ist die Liste dieselbe wie vorher, auch wenn in
-  einem Unterordner eine fremde `package.json` liegt.
-- [ ] AC-2 — Gegeben ein uv-Workspace, mit oder ohne `[project]` im Root, wenn
+  einem Unterordner eine fremde `package.json` liegt. — belegt: Skript-Tests in
+  `license.sh` („ts-node gate: …“); echte Projekte mit pnpm 12.21, 11.29 und 11.21 (siehe
+  Verlauf F-072a).
+- [x] AC-2 — Gegeben ein uv-Workspace, mit oder ohne `[project]` im Root, wenn
   `just license-check` läuft, dann gilt dasselbe wie in AC-1, Extras eingeschlossen.
-  Negativ: In einem Einzelpaket ist die Liste dieselbe wie vorher.
-- [ ] AC-3 — Gegeben ein Go-Workspace (`go.work`), mit oder ohne Modul im Root, wenn
+  Negativ: In einem Einzelpaket ist die Liste dieselbe wie vorher. — belegt: Skript-Tests
+  in `license.sh` („python gate: …“); echte uv-Projekte mit und ohne `[project]` im Root.
+- [x] AC-3 — Gegeben ein Go-Workspace (`go.work`), mit oder ohne Modul im Root, wenn
   `just license-check` läuft, dann gilt dasselbe wie in AC-1, und das Ergebnis ist mit
   awk (macOS), mawk und gawk gleich. Negativ: In einem einzelnen Modul ist die Liste
-  dieselbe wie vorher.
-- [ ] AC-4 — Gegeben ein Projekt mit Laufzeit-Abhängigkeiten, wenn das Lizenz-Werkzeug eine
+  dieselbe wie vorher. — belegt: Skript-Tests in `license.sh` („go gate: …“); echte
+  Go-Projekte mit awk (macOS), mawk und gawk.
+- [x] AC-4 — Gegeben ein Projekt mit Laufzeit-Abhängigkeiten, wenn das Lizenz-Werkzeug eine
   leere Liste liefert, dann ist `just license-check` in ts-node, python und go rot und sagt,
   dass nichts geprüft wurde, obwohl es Abhängigkeiten gibt. Negativ: Ohne Abhängigkeiten,
-  oder wenn die Pakete nur voneinander abhängen, bleibt es grün mit 0 geprüften Paketen.
+  oder wenn die Pakete nur voneinander abhängen, bleibt es grün mit 0 geprüften Paketen. —
+  belegt: Skript-Tests in `license.sh` („… an empty list despite dependencies fails“, „… no
+  dependencies pass“, „… packages that only need each other pass“); echte Projekte, in
+  denen das Werkzeug absichtlich nichts auflistet.
 - [ ] AC-5 — Gegeben ein Projekt mit `packages` in `pnpm-workspace.yaml`, `workspaces` in
   `package.json`, `[tool.uv.workspace]` in `pyproject.toml` oder einer `go.work`, wenn
   `detect` läuft, dann meldet es eine Zeile `workspace <modul> uncovered` mit dem Fundort.
@@ -232,3 +239,43 @@ Zuerst die Tests, die rot sein müssen, dann die Rezepte.
 
 **Erkennung:** entfällt — keine neuen Frameworks, Dependencies, Sprachen oder Toolchains.
 **Neue Endpunkte, Config, Dependencies:** keine.
+
+## Verlauf
+
+### F-072a — fertig 2026-12-14
+
+**Umgesetzt:**
+- **ts-node:** `pnpm licenses list` läuft im Workspace mit `--recursive`. Das Rezept liest
+  aus `pnpm-lock.yaml`, welche Pakete dem Projekt selbst gehören und ob es
+  Laufzeit-Abhängigkeiten gibt.
+- **python:** `uv export` mit `--all-packages` und `--no-emit-workspace`. Die Sicherung
+  vergleicht mit dieser Exportliste.
+- **go:** Das Gate übergibt `go-licenses` den Ordner jedes Moduls aus `go list -m` und nimmt
+  diese Module von der Prüfung aus. Die Sicherung fragt `go list -deps`.
+- MANIFEST § Module contract, die drei `MODULE.md`, Version 3.20.0 mit CHANGELOG.
+- Tests in `tests/template-sync/license.sh` mit nachgestellten Werkzeugen. Gegenprobe: 32
+  eingebaute Fehler, alle erkannt.
+- In echten Projekten sind die Listen für ein Einzelpaket in allen drei Sprachen dieselben
+  wie mit 3.19.0.
+
+**Entscheidungen:**
+- go bekommt Ordner statt Modulpfade: Ein Pfadmuster trifft auch Abhängigkeiten, deren Pfad
+  unter dem eigenen liegt, und machte ein grünes Projekt rot.
+- `--recursive` nur, wenn es eine `pnpm-workspace.yaml` gibt: Ältere 11er-Versionen von pnpm
+  scheitern sonst in einem Einzelpaket mit einer fremden `package.json` im Unterordner.
+- Ein eigenes Paket, das pnpm als Kopie einbindet, wird nicht beurteilt. Ein fremder Ordner
+  außerhalb des Workspaces und ein veröffentlichtes Paket gleichen Namens werden es.
+
+**Abweichung vom Plan:** Das Rezept für ts-node ist länger als geplant. Es liest die
+Lock-Datei immer, nicht nur für die Sicherung, weil pnpm Kopien eigener Pakete wie fremde
+auflistet. Das zeigte erst das unabhängige Review.
+
+**Funde:**
+- Unabhängiges Review: drei Befunde, alle zu pnpm, alle nachgestellt und behoben
+  (Kopien eigener Pakete, Abhängigkeiten nur für ein anderes System, Einzelpaket mit älterem
+  pnpm 11).
+- Vorhandener Fehler, behoben: Scheiterte pnpm, war das Gate rot ohne Grund, weil pnpm
+  seinen Fehler mit `--json` in die Standardausgabe schreibt.
+- pnpm 11.21 kann einen Workspace mit einer Lock-Datei je Paket (EC-4) nicht auflisten. Das
+  Gate ist dort rot mit der Meldung von pnpm; 11.29 und 12.21 können es.
+- Unter Windows nicht getestet.

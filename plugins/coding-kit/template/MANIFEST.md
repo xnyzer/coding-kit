@@ -381,7 +381,11 @@ error. With this recipe, the render keeps the `archives` blocks (§ Answers).
 A module with dependencies also implements `license-check`, and `check` runs it: it
 lists every runtime dependency as `package<TAB>license`, without the project itself,
 and passes the list to `sh scripts/license-check.sh`, which judges it against
-`license-policy.txt` (allowed licenses and per-package exceptions with a reason).
+`license-policy.txt` (allowed licenses and per-package exceptions with a reason). In a
+workspace it lists what any of the packages needs, not only the one in the root. An option
+asks the tool for that, never its default, which can change with an update. If the tool
+lists nothing although the project has runtime dependencies, the recipe fails; whether
+there are any, it reads from another source, such as the lock file.
 
 ## Standards fragments
 

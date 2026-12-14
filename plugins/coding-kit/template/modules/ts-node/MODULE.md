@@ -15,7 +15,7 @@ via mise; `engines` enforces the floor.
 
 | Part | Notes |
 |------|-------|
-| `justfile` | replaces core justfile; `check` = Biome CI (format+lint) + `tsc --noEmit` + vitest project `unit`, then the features index, the workflow lint and the license gate; `license-check` runs the gate alone (`pnpm licenses list --prod --json` → `scripts/license-check.sh`; devDependencies are not checked, so a bundled package belongs in `dependencies`); `features-index` regenerates the index table; `test-integration` runs the vitest project `integration` (outside `check`); `release-check TAG` compares the tag with `CHANGELOG.md` and the version in the root `package.json` |
+| `justfile` | replaces core justfile; `check` = Biome CI (format+lint) + `tsc --noEmit` + vitest project `unit`, then the features index, the workflow lint and the license gate; `license-check` runs the gate alone (`pnpm licenses list --prod --json`, in a workspace with `--recursive` for all its packages, which are not judged themselves → `scripts/license-check.sh`; devDependencies are not checked, so a bundled package belongs in `dependencies`; an empty list fails the gate when `pnpm-lock.yaml` has runtime dependencies); `features-index` regenerates the index table; `test-integration` runs the vitest project `integration` (outside `check`); `release-check TAG` compares the tag with `CHANGELOG.md` and the version in the root `package.json` |
 | `mise.part.toml` | node (LTS major) + pnpm |
 | `gitignore.part` | node_modules, dist, coverage |
 | `CODING-STANDARDS.part.md` | TypeScript toolchain rules for §13 (module fragment) |

@@ -78,7 +78,7 @@ Stand 2026-12-13.
 | [F-053](F-053-gitlab-als-git-host.md) | GitLab als Git-Host | BACKLOG |  |
 | [F-054](F-054-forgejo-als-git-host.md) | Forgejo als Git-Host | BACKLOG |  |
 | [F-063](F-063-projekt-als-fork-eines-github-repos.md) | Neues Projekt als Fork eines GitHub-Repos anlegen | BACKLOG |  |
-| [F-072](F-072-workspaces-erkennen-lizenz-gate.md) | Workspaces erkennen und das Lizenz-Gate dort absichern | PLANNED |  |
+| [F-072](F-072-workspaces-erkennen-lizenz-gate.md) | Workspaces erkennen und das Lizenz-Gate dort absichern | IN-PROGRESS |  |
 | [F-073](F-073-vertrags-pruefung-im-abgleich.md) | Abgleich prüft Toolchain, Pflicht-Rezepte und Standards-Slot | BACKLOG |  |
 | [F-074](F-074-renovate-laufend-pruefen.md) | Renovate beim Anlegen und im Abgleich als laufend prüfen | BACKLOG |  |
 | [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen bei der Migration zurückstellen, platzieren und teilen | BACKLOG |  |

@@ -57,9 +57,11 @@ check:
     uv run pytest
     just license-check
 
-# The runtime dependencies, extras included, go into a throwaway environment, where
-# pip-licenses (group `licenses`, version in uv.lock) lists them; .venv, the dev group and
-# the project itself stay out. A license text spanning several lines becomes one line.
+# The runtime dependencies, extras included, of every package of a workspace go into a
+# throwaway environment, where pip-licenses (group `licenses`, version in uv.lock) lists
+# them; .venv, the dev group and the project itself stay out. A license text spanning
+# several lines becomes one line. If pip-licenses lists nothing despite dependencies, the
+# gate fails.
 # License gate (part of check): license-policy.txt must allow every runtime dependency
 license-check:
     #!/bin/sh
@@ -72,7 +74,7 @@ license-check:
     fi
     uv export -q --only-group licenses --no-emit-project --no-hashes \
       --format requirements.txt -o "$tmp/tool.txt"
-    uv export -q --no-dev --all-extras --no-emit-project --no-hashes \
+    uv export -q --no-dev --all-extras --all-packages --no-emit-workspace --no-hashes \
       --format requirements.txt -o "$tmp/runtime.txt"
     uv venv -q "$tmp/env"
     uv pip install -q --python "$tmp/env/bin/python" -r "$tmp/runtime.txt"
@@ -83,6 +85,12 @@ license-check:
     for p in json.load(open(sys.argv[1])):
         print(p["Name"] + "\t" + " ".join(p["License"].split()))' "$tmp/licenses.json" \
       > "$tmp/licenses.tsv"
+    # A line with a condition after ";" may be for another system, so it does not count;
+    # comments start with "#" or are indented.
+    if [ ! -s "$tmp/licenses.tsv" ] && grep -q '^[^#[:space:]][^;]*$' "$tmp/runtime.txt"; then
+      echo "license-check: the project has runtime dependencies, but pip-licenses listed none" >&2
+      exit 1
+    fi
     sh scripts/license-check.sh "$tmp/licenses.tsv"
 
 # Build distribution artifacts

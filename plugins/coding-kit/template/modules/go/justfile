@@ -130,20 +130,45 @@ check:
 build:
     GOBIN="$PWD/bin" go install ./...
 
-# go-licenses (via mise) lists the libraries the code imports, tests left out; the
-# project's own module is not checked.
+# go-licenses (via mise) lists the libraries the code imports, tests left out. It looks at
+# the folder of every module of the project — several when go.work joins them. The modules
+# of the project themselves, and what lies below their paths, are not checked. go list
+# names the imported modules, too: if go-licenses lists nothing despite them, the gate
+# fails.
 # License gate (part of check): license-policy.txt must allow every runtime dependency
 license-check:
     #!/bin/sh
     set -eu
-    report=$(mktemp)
-    trap 'rm -f "$report" "$report.err" "$report.tsv"' EXIT
-    if ! go-licenses report ./... > "$report" 2> "$report.err"; then
-      cat "$report.err" >&2
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    tab=$(printf '\t')
+    go list -m > "$tmp/own"
+    go list -m -f '{{{{.Dir}}' > "$tmp/folders"
+    set --
+    while IFS= read -r folder; do
+      set -- "$@" "$folder/..."
+    done < "$tmp/folders"
+    go list -deps -f '{{{{with .Module}}{{{{if not .Main}}{{{{.Path}}{{{{end}}{{{{end}}' "$@" \
+      > "$tmp/modules"
+    if ! go-licenses report "$@" > "$tmp/report" 2> "$tmp/errors"; then
+      cat "$tmp/errors" >&2
       exit 1
     fi
-    awk -v self="$(go list -m)" '{
-      split($0, f, ","); lic = $0; sub(/^[^,]*,[^,]*,/, "", lic)
-      if (f[1] != self && index(f[1], self "/") != 1) print f[1] "\t" lic
-    }' "$report" > "$report.tsv"
-    sh scripts/license-check.sh "$report.tsv"
+    # The lines of FILE that do not start with a path of the project.
+    foreign() {  # FILE
+      awk -F , '
+        FILENAME == ARGV[1] { own[$0] = 1; next }
+        {
+          for (module in own) if ($1 == module || index($1, module "/") == 1) next
+          print
+        }' "$tmp/own" "$1"
+    }
+    foreign "$tmp/modules" > "$tmp/imported"
+    foreign "$tmp/report" > "$tmp/libraries"
+    if [ -s "$tmp/imported" ] && [ ! -s "$tmp/libraries" ]; then
+      echo "license-check: the code imports modules, but go-licenses listed none" >&2
+      exit 1
+    fi
+    # library,URL,license becomes library<TAB>license.
+    sed "s/^\([^,]*\),[^,]*,/\1$tab/" "$tmp/libraries" > "$tmp/list"
+    sh scripts/license-check.sh "$tmp/list"

@@ -56,24 +56,73 @@ check: lint test
     sh scripts/workflow-lint.sh
     just license-check
 
-# pnpm lists the `dependencies` with their licenses; devDependencies and the project
-# itself stay out. Without runtime dependencies pnpm 12 prints `{}`, while pnpm 11 prints a
-# sentence instead of JSON — both mean an empty list.
+# pnpm lists the `dependencies` with their licenses, in a workspace those of every package;
+# devDependencies and the project itself stay out. Without runtime dependencies pnpm 12
+# prints `{}`, while pnpm 11 prints a sentence instead of JSON — both mean an empty list.
+# If the lock file has runtime dependencies then, the gate fails.
 # License gate (part of check): license-policy.txt must allow every runtime dependency
 license-check:
     #!/bin/sh
     set -eu
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
-    pnpm licenses list --prod --json > "$tmp/licenses.json"
+    # Only in a workspace: elsewhere, older versions of pnpm 11 fail with it.
+    recursive=
+    [ ! -f pnpm-workspace.yaml ] || recursive=--recursive
+    if ! pnpm licenses list $recursive --prod --json > "$tmp/licenses.json"; then
+      cat "$tmp/licenses.json" >&2 # with --json, pnpm prints its error there, too
+      exit 1
+    fi
+    # A line for each package: name, version, license.
     node -e '
       const fs = require("node:fs");
       const text = fs.readFileSync(process.argv[1], "utf8").trim();
       if (text === "No licenses in packages found") process.exit(0);
       for (const [license, packages] of Object.entries(JSON.parse(text))) {
-        for (const p of packages) console.log(p.name + "\t" + license.replace(/\s+/g, " "));
+        for (const p of packages) {
+          console.log([p.name, p.versions.join(" "), license.replace(/\s+/g, " ")].join("\t"));
+        }
       }
-    ' "$tmp/licenses.json" > "$tmp/licenses.tsv"
+    ' "$tmp/licenses.json" > "$tmp/listed"
+    # What the lock file says about the runtime dependencies, a line for each:
+    #   own NAME    a package of the workspace that another one gets as a copy
+    #   needs NAME  any other, unless it is optional or for certain systems alone
+    # Below `importers` stands the folder of each package, its sections and their entries.
+    awk '
+      function key(line) {
+        gsub(/^ +|:( [{][}])?$|\047/, "", line)
+        return line
+      }
+      /^[^ ]/ { block = $1 }
+      /^  [^ ]/ { item = key($0) }
+      block == "packages:" && /^    (os|cpu|libc):/ { limited[item] = 1 }
+      block != "importers:" { next }
+      /^  [^ ]/ { folders[item] = 1 }
+      /^    [^ ]/ { section = $1 }
+      /^      [^ ]/ { name = key($0) }
+      $1 == "version:" {
+        sub(/[(].*/, "", $2)
+        names[++n] = name
+        versions[n] = $2
+        sections[n] = section
+      }
+      END {
+        for (i = 1; i <= n; i++) {
+          folder = substr(versions[i], 6)
+          if (versions[i] ~ /^file:/ && (folder in folders)) { print "own " names[i]; continue }
+          if (versions[i] ~ /^link:/ || sections[i] != "dependencies:") continue
+          if (!((names[i] "@" versions[i]) in limited)) print "needs " names[i]
+        }
+      }' pnpm-lock.yaml > "$tmp/lock"
+    # The packages to judge. A copy has its folder as the version, with pnpm 11 none.
+    awk -F '\t' '
+      FILENAME == ARGV[1] { if (sub(/^own /, "")) own[$0] = 1; next }
+      ($2 == "" || $2 ~ /^file:/) && ($1 in own) { next }
+      { print $1 "\t" $3 }' "$tmp/lock" "$tmp/listed" > "$tmp/licenses.tsv"
+    if [ ! -s "$tmp/licenses.tsv" ] && grep -q '^needs ' "$tmp/lock"; then
+      echo "license-check: pnpm-lock.yaml has runtime dependencies, but pnpm listed none" >&2
+      exit 1
+    fi
     sh scripts/license-check.sh "$tmp/licenses.tsv"
 
 # Production build (tests and src/test-support/ excluded via tsconfig.build.json)

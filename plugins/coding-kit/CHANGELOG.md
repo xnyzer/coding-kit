@@ -15,6 +15,31 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.20.0 — unveröffentlicht
+
+Das Lizenz-Gate prüft in Workspaces alle Pakete (F-072).
+
+### Template
+
+- **`just license-check` in Workspaces (ts-node, python, go):** prüft die
+  Laufzeit-Abhängigkeiten aller Pakete des Repos. Bisher war es nur das Paket im Root: Mit
+  pnpm (ab 12.7 und in neueren 11er-Versionen) und uv meldete das Gate dann oft 0 geprüfte
+  Pakete und war grün. Mit `go.work` blieben unter Linux die übrigen Module ungeprüft, auf
+  dem Mac brach das Rezept mit einer awk-Meldung ab. rust prüfte schon alle Pakete. In einem
+  Projekt mit nur einem Paket ändert sich nichts.
+- **In einem Workspace kann das Gate nach dem Abgleich rot werden,** weil es manche Pakete
+  zum ersten Mal prüft. Die Meldung nennt Paket und Lizenz: entweder die Lizenz mit `allow`
+  erlauben, das Paket mit `except` und einem Grund ausnehmen (beides in
+  `license-policy.txt`) oder das Paket ersetzen.
+- **Nichts geprüft ist ein Fehler:** Nennt das Lizenz-Werkzeug kein einziges Paket, obwohl
+  das Projekt Laufzeit-Abhängigkeiten hat, ist das Gate rot und sagt das. Ohne
+  Abhängigkeiten bleibt es grün.
+- **ts-node, `just license-check`:** zeigt den Fehler, wenn pnpm scheitert. Bisher war das
+  Gate dann rot ohne Grund.
+- **Projekte mit eigenem Lizenz-Rezept** vergleichen es am besten mit dem neuen: bei pnpm
+  fehlt meist `--recursive`, bei uv `--all-packages` mit `--no-emit-workspace`, bei go der
+  Ordner jedes Moduls aus `go list -m`.
+
 ## 3.19.0 — 2026-12-13
 
 Releases per Tag für alle Module, mit Prüfung vorab und fertigen Archiven für Rust und Go
