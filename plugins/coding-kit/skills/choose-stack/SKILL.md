@@ -58,7 +58,12 @@ Kandidaten.
    `unknown` ist eine Sprache oder ein Werkzeug ohne Vorlage: kein Modul dafür raten —
    das bestehende Modul behalten bzw. `docs-only` empfehlen (die Sprache bleibt
    Werkzeugsprache) und anbieten, sie dem Template vorzuschlagen (Hintergrund-Skill
-   `propose-to-template` mit dem Fund starten).
+   `propose-to-template` mit dem Fund starten). Eine `workspace`-Zeile `uncovered` (das
+   Projekt ist ein Workspace, also mehrere Pakete in einem Repo) ist nur ein Hinweis, den
+   der Nutzer vor der Wahl des Moduls kennen soll: Die Rezepte des Moduls aus der Zeile
+   sind für das Paket im Root gemacht, nur sein Lizenz-Gate prüft alle Pakete — und auch
+   das nur, wenn der Fundort die Bedingung in der Zeile `Not covered:` seines `MODULE.md`
+   erfüllt. Keine Frage, keine Rules-Zeile, kein Vorschlag ans Template.
 2. **Plan zeigen:** Das Skript `${CLAUDE_PLUGIN_ROOT}/scripts/template-sync.sh` (in
    Shell-Befehlen der aufgelöste Pfad, Aufruf über `sh`) wendet den Modul-Kontrakt an
    (MANIFEST § Module contract) — nie Teile selbst einsetzen. Eine Kopie der Antworten

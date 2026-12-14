@@ -141,7 +141,8 @@ substeps, M a short interview and 2–3 substeps, L the full interview and 3–5
    fragment comes with a proposal to append it, a language without its stack module with
    the choice of `/choose-stack` or a tool language, a tool the template has no convention
    for with an adoption proposal for the template; a permanent no becomes a Rules row in
-   `.claude/convention-overrides.md`. Non-blocking — it never stops the finish.
+   `.claude/convention-overrides.md`. A workspace (several packages in one repository) the
+   module does not cover is only mentioned. Non-blocking — it never stops the finish.
 4. **Booking, as a preview** — the history entry of the substep in the feature file, its
    acceptance criteria checked off with their proof, the status (`IN-PROGRESS`, `DONE`
    after the last substep), the regenerated index table and, if needed, a change to the

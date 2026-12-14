@@ -27,6 +27,12 @@ the rules of this toolchain.
 — a project with one of them but another module gets this one proposed (MANIFEST
 § Detection).
 
+**Not covered:** `workspace:uv`
+— when the workspace lies in the root, the license gate covers every package; ruff covers
+every file; `setup`, type check, tests, build and `release-check` are made for the package
+in the root (MANIFEST § Detection). A project registers its own recipes and configs for the
+others as `keep`.
+
 ## File policies (files/)
 
 | File | Policy |

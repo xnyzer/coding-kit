@@ -203,8 +203,8 @@
 #       part detect, state no-git (it needs a work tree), else per line part
 #       detect:<module|fragment|tool>:<name> with its state; per line of host part host
 #       (state <host>/<source>) or host:<line kind> (its values, joined by /). The ci
-#       lines of lock-check, the signals and the characteristic lines of detect stand
-#       in contract/ only.
+#       lines of lock-check, the signals, the characteristic and the workspace lines of
+#       detect stand in contract/ only.
 #       registry — per path of a Files row part -: deviates (one of its targets — the
 #       file lines of managed, seed and legacy — is not unchanged), no-deviation (all
 #       are) or no-target (none matches), registry the row's kind; per row of ## Rules
@@ -270,7 +270,10 @@
 #       only those. Line per hit: <module|fragment> <name> <covered|declined|missing>
 #       <signal (first path[ +more])>, … — modules first. A fragment is covered by its
 #       marker in the slot or because the module of the answers declares it. Without
-#       .claude/template-answers the module check is skipped (note on stderr). Without
+#       .claude/template-answers the module check is skipped (note on stderr). Before
+#       them, a line per module whose MODULE.md says that it does not cover a workspace
+#       found here, unless the module is declined, with every place of it: workspace
+#       <module> uncovered <workspace:KIND (path[, path]…)>, …. Without
 #       --changed and SIGNAL, then a line per characteristic fragment of the catalog:
 #       characteristic <name> <covered|declined|open> <characteristic> — covered and
 #       declined as for a fragment, open otherwise. Then a line per tool the template
@@ -572,7 +575,9 @@ REGISTRY=.claude/convention-overrides.md
 ANSWERS_FILE=.claude/template-answers
 # Signal types detect reads (MANIFEST § Detection); the validator compares the list
 # with the MANIFEST table.
-SIGNAL_TYPES='npm pypi go tool file'
+SIGNAL_TYPES='npm pypi go tool file workspace'
+# The kinds of a workspace: signal, compared the same way.
+WORKSPACE_KINDS='pnpm npm uv go'
 # Git hosts the kit supports (MANIFEST § Hosts); the validator compares the list with the
 # MANIFEST table.
 HOSTS='github azure git'
@@ -2935,9 +2940,10 @@ contract_lines() {  # COMMAND
     }
     cmd == "lock-check" && $1 == "lockfile" { emit(cmd ":lockfile", $2) }
     cmd == "lock-check" && $1 == "tool" { emit(cmd ":tool:" $2, $4) }
-    # A characteristic line is a question to the project, not a deviation from the
-    # template: it stays in contract/ only.
-    cmd == "detect" && $1 != "characteristic" { emit(cmd ":" $1 ":" $2, $3) }
+    # A characteristic line is a question to the project, a workspace line a limit the
+    # module names itself. Neither is a deviation from the template: both stay in
+    # contract/ only.
+    cmd == "detect" && $1 != "characteristic" && $1 != "workspace" { emit(cmd ":" $1 ":" $2, $3) }
     cmd == "host" && $1 == "host" { emit(cmd, $2 "/" $3) }
     cmd == "host" && $1 != "host" { emit(cmd ":" $1, (NF > 2) ? $2 "/" $3 : $2) }
   ' "$co_out/contract/$1.tsv"
@@ -3755,28 +3761,30 @@ lock_check() {
 # readers and the declarations.
 AWK_PYPI='function pypi(s) { s = tolower(s); gsub(/[-_.]+/, "-", s); return s }'
 
-# Signals TEMPLATE declares → "kind<TAB>name<TAB>signal": the Signals: line of each
-# MODULE.md, then the trigger column of the fragment catalog (characteristics have none).
+# Signals TEMPLATE declares → "kind<TAB>name<TAB>signal": of each MODULE.md the Signals:
+# line (kind module) and the Not covered: line (kind workspace), the first of each, then
+# the trigger column of the fragment catalog (characteristics have none).
 declared_signals() {
   for ds_doc in "$TEMPLATE"/modules/*/MODULE.md; do
     [ -f "$ds_doc" ] || continue
     ds_name=${ds_doc%/MODULE.md}
     ds_name=${ds_name##*/}
     awk -v name="$ds_name" '
-      /^[*]*Signals:/ {
-        s = substr($0, index($0, "Signals:") + length("Signals:"))
+      /^[*]*(Signals|Not covered):/ {
+        kind = /^[*]*Signals:/ ? "module" : "workspace"
+        if (seen[kind]++) next
+        s = substr($0, index($0, ":") + 1)
         sub(/^[* \t]+/, "", s)
         j = index(s, " — ")
         if (!j) j = index(s, " – ")
         if (j) s = substr(s, 1, j - 1)
         gsub(/^[ \t]+|[ \t]+$/, "", s)
-        if (s == "" || s == "(none)" || s == "none") exit
+        if (s == "(none)" || s == "none") next
         n = split(s, parts, ",")
         for (i = 1; i <= n; i++) {
           p = parts[i]; gsub(/[ \t`]/, "", p)
-          if (p != "") print "module\t" name "\t" p
+          if (p != "") print kind "\t" name "\t" p
         }
-        exit
       }' "$ds_doc"
   done
   awk '
@@ -3810,7 +3818,8 @@ typed_declarations() {
 }
 
 # package.json: the names in dependencies, devDependencies, peerDependencies and
-# optionalDependencies. A small tokenizer, so minified JSON reads as well.
+# optionalDependencies, and the key workspaces. A small tokenizer, so minified JSON reads
+# as well.
 npm_signals() {  # FILE REL
   awk -v rel="$2" '
     { buf = buf $0 "\n" }
@@ -3831,6 +3840,7 @@ npm_signals() {  # FILE REL
           if (obj[d] && want[d]) {
             key[d] = s; want[d] = 0
             if (d == 2 && (key[1] in deps)) print "npm:" s "\t" rel
+            if (d == 1 && s == "workspaces") print "workspace:npm\t" rel
           }
         } else if (c == "{") { d++; obj[d] = 1; want[d] = 1 }
         else if (c == "[") { d++; obj[d] = 0 }
@@ -3843,7 +3853,8 @@ npm_signals() {  # FILE REL
 
 # pyproject.toml: PEP 508 names in dependencies of [project], in
 # [project.optional-dependencies] and [dependency-groups], and the keys of the Poetry
-# dependency tables (without python). Strings inside inline tables are not names.
+# dependency tables (without python). Strings inside inline tables are not names. Then the
+# workspace of uv, as a table or as a key of [tool.uv].
 pyproject_signals() {  # FILE REL
   awk -v rel="$2" "$AWK_PYPI"'
     function emit(spec) {
@@ -3883,12 +3894,14 @@ pyproject_signals() {  # FILE REL
       tbl = t
       poetry = (tbl == "tool.poetry.dependencies" || tbl == "tool.poetry.dev-dependencies" \
         || tbl ~ /^tool\.poetry\.group\.[^.]+\.dependencies$/)
+      if (tbl == "tool.uv.workspace") print "workspace:uv\t" rel
       next
     }
     /^[ \t]*#/ || !/=/ { next }
     {
       k = substr($0, 1, index($0, "=") - 1); gsub(/[ \t"\047]/, "", k)
       v = substr($0, index($0, "=") + 1)
+      if (tbl == "tool.uv" && k ~ /^workspace(\.|$)/) print "workspace:uv\t" rel
       if (poetry) {
         if (k != "python") print "pypi:" pypi(k) "\t" rel
         next
@@ -3957,6 +3970,14 @@ mise_signals() {  # FILE REL
     }' "$1"
 }
 
+# pnpm-workspace.yaml: a workspace only with the top-level key packages; without it the
+# file holds settings.
+pnpm_workspace_signals() {  # FILE REL
+  if grep -q "^[\"']*packages[\"']*[[:space:]]*:" "$1"; then
+    printf 'workspace:pnpm\t%s\n' "$2"
+  fi
+}
+
 # Manifest signals of FILE, read as the project path REL.
 manifest_signals() {  # FILE REL
   case ${2##*/} in
@@ -3964,6 +3985,8 @@ manifest_signals() {  # FILE REL
     pyproject.toml) pyproject_signals "$1" "$2" ;;
     requirements*.txt) requirements_signals "$1" "$2" ;;
     go.mod) gomod_signals "$1" "$2" ;;
+    go.work) printf 'workspace:go\t%s\n' "$2" ;;
+    pnpm-workspace.yaml) pnpm_workspace_signals "$1" "$2" ;;
     mise.toml | .mise.toml) mise_signals "$1" "$2" ;;
   esac
 }
@@ -4017,8 +4040,9 @@ file_list() {  # PROJECT worktree|head
 # then the declared file globs that match a path.
 scan_signals() {  # PROJECT MODE
   file_list "$1" "$2" > "$WORK/files.$2"
-  grep -E '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|go\.mod|\.?mise\.toml)$' \
-    "$WORK/files.$2" > "$WORK/manifests.$2" || true
+  ss_names='package\.json|pnpm-workspace\.yaml|pyproject\.toml|requirements[^/]*\.txt'
+  ss_names="$ss_names|go\.mod|go\.work|\.?mise\.toml"
+  grep -E "(^|/)($ss_names)\$" "$WORK/files.$2" > "$WORK/manifests.$2" || true
   while IFS= read -r ss_rel; do
     if [ "$2" = head ]; then
       git -C "$1" show "HEAD:./$ss_rel" > "$WORK/blob" 2> /dev/null || continue
@@ -4048,6 +4072,12 @@ given_signals() {  # SIGNAL…
       file) printf '%s\n' "$gs_val" >> "$WORK/given.files" ;;
       pypi) printf 'pypi:%s\tgiven\n' "$gs_val" | awk -F "$TAB" "$AWK_PYPI"'
               { sub(/^pypi:/, "", $1); print "pypi:" pypi($1) "\t" $2 }' ;;
+      workspace)
+        case " $WORKSPACE_KINDS " in
+          *" $gs_val "*) printf '%s\tgiven\n' "$gs_sig" ;;
+          *) die "signal '$gs_sig': a workspace is one of: $WORKSPACE_KINDS" ;;
+        esac
+        ;;
       go)
         printf '%s\tgiven\n' "$gs_sig"
         case $gs_val in
@@ -4133,12 +4163,16 @@ report_characteristics() {
 
 # Hits of $WORK/project.tsv against $WORK/declared.tsv with their state; MODULE empty =
 # no module check. Evidence per declared signal: first path (sorted) and how many more.
+# A workspace is uncovered, whether the project has the module or not: the line also
+# counts for one that is proposed. It is left out when the module is declined. It names
+# every path, because what the module covers depends on the place.
 report_hits() {  # MODULE
   LC_ALL=C sort -u "$WORK/project.tsv" > "$WORK/project.lst"
   awk -F "$TAB" -v module="$1" -v cov="$WORK/covered" -v dec="$WORK/declined" \
     -v decl="$WORK/declared.tsv" '
     # covered by the answers (module) or the slot (fragment), else declined or missing.
     function state(kind, name) {
+      if (kind == "workspace") return "uncovered"
       if ((kind == "module") ? (name == module) : (name in covered)) return "covered"
       if ((kind ":" name) in declined) return "declined"
       return "missing"
@@ -4158,18 +4192,21 @@ report_hits() {  # MODULE
         e = ks[i] SUBSEP $1
         if (!(e in cnt)) first[e] = $2
         cnt[e]++
+        paths[e] = paths[e] (cnt[e] > 1 ? ", " : "") $2
       }
     }
     END {
       for (x = 1; x <= nk; x++) {
         k = keys[x]; split(k, kn, "\t")
         if (kn[1] == "module" && module == "") continue
+        if (kn[1] == "workspace" && (("module:" kn[2]) in declined)) continue
         ev = ""
         for (j = 1; j <= ns[k]; j++) {
           e = k SUBSEP sigs[k, j]
           if (!(e in cnt)) continue
           more = (cnt[e] > 1) ? " +" (cnt[e] - 1) : ""
-          ev = ev (ev == "" ? "" : ", ") sigs[k, j] " (" first[e] more ")"
+          where = (kn[1] == "workspace") ? paths[e] : first[e] more
+          ev = ev (ev == "" ? "" : ", ") sigs[k, j] " (" where ")"
         }
         if (ev != "") print kn[1] "\t" kn[2] "\t" state(kn[1], kn[2]) "\t" ev
       }

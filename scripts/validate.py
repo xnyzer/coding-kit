@@ -131,16 +131,21 @@ MODULE_PART_ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`[^`]+`\s*\|", re.MULTI
 FILE_POLICY_ROW_RE = re.compile(r"^\|([^|]*)\|([^|]*)\|", re.MULTILINE)
 BACKTICKED_RE = re.compile(r"`([^`]+)`")
 FILE_POLICY_WORDS = {"managed", "seed"}
-# Detection signals (MANIFEST § Detection): the signal types come from its table; full
-# modules declare theirs on a `Signals:` line, catalog fragments in the trigger column.
+# Detection signals (MANIFEST § Detection): the signal types and the kinds of a workspace
+# come from its table; full modules declare their signals on a `Signals:` line, the
+# workspaces they do not cover on a `Not covered:` line, catalog fragments theirs in the
+# trigger column.
 SIGNAL_TYPE_ROW_RE = re.compile(r"^\|\s*`([a-z]+):[A-Z]+`\s*\|", re.MULTILINE)
 SIGNAL_RE = re.compile(r"^([a-z]+):(\S+)$")
 SIGNALS_LINE_RE = re.compile(r"^\**Signals:\**(.*)$", re.MULTILINE)
+NOT_COVERED_LINE_RE = re.compile(r"^\**Not covered:\**(.*)$", re.MULTILINE)
+WORKSPACE_ROW_RE = re.compile(r"^\|\s*`workspace:KIND`\s*\|([^|]*)\|", re.MULTILINE)
 CHARACTERISTIC_MARK = "*characteristic:*"
 MODULES_README = TEMPLATE_ROOT / "modules" / "README.md"
 MODULE_STATUS_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|\s*([a-z]*)", re.MULTILINE)
 MODULE_STATUSES = {"full", "stub"}
 SCRIPT_SIGNAL_TYPES_RE = re.compile(r"^SIGNAL_TYPES='([a-z ]*)'", re.MULTILINE)
+SCRIPT_WORKSPACE_KINDS_RE = re.compile(r"^WORKSPACE_KINDS='([a-z ]*)'", re.MULTILINE)
 # Git hosts (MANIFEST § Hosts): one table row per host, the name backticked in the first
 # column; template-sync.sh lists the same names in HOSTS.
 HOST_ROW_RE = re.compile(r"^\|\s*`([a-z][a-z0-9-]*)`\s*\|", re.MULTILINE)
@@ -835,17 +840,25 @@ def check_module_file_policies(findings: list[str]) -> None:
             findings.append(f"{rel}: § File policies lists '{name}', which is not under files/")
 
 
-def check_signals(where: str, signals: list[str], types: set[str], findings: list[str]) -> None:
-    """Each signal is `type:value` with a type from MANIFEST § Detection."""
+def check_signals(
+    where: str, signals: list[str], types: set[str], kinds: set[str], findings: list[str]
+) -> None:
+    """Each signal is `type:value` with a type from MANIFEST § Detection, a workspace one
+    with a kind from there, too."""
     for signal in signals:
         match = SIGNAL_RE.match(signal)
         if not match:
             findings.append(f"{where}: '{signal}' is not a typed signal (type:value)")
         elif match.group(1) not in types:
             findings.append(f"{where}: unknown signal type '{match.group(1)}' in '{signal}'")
+        elif match.group(1) == "workspace" and match.group(2) not in kinds:
+            findings.append(
+                f"{where}: unknown workspace '{match.group(2)}', MANIFEST § Detection has "
+                f"{sorted(kinds)}"
+            )
 
 
-def check_catalog_signals(types: set[str], findings: list[str]) -> None:
+def check_catalog_signals(types: set[str], kinds: set[str], findings: list[str]) -> None:
     """Every catalog row triggers by typed signals in backticks or by one characteristic —
     `detect` reads the signals, so an untyped or unquoted trigger would never match."""
     readme = CATALOG_DIR / "README.md"
@@ -868,12 +881,30 @@ def check_catalog_signals(types: set[str], findings: list[str]) -> None:
             findings.append(f"{where}: no signal and no characteristic trigger")
         if BACKTICKED_RE.sub("", trigger).replace(",", "").strip():
             findings.append(f"{where}: trigger text outside backticks (signals only)")
-        check_signals(where, signals, types, findings)
+        check_signals(where, signals, types, kinds, findings)
 
 
-def check_module_signals(types: set[str], findings: list[str]) -> None:
+def line_items(match: re.Match[str] | None) -> list[str]:
+    """The comma-separated items of a `Signals:` or `Not covered:` line, up to a dash."""
+    head = re.split(r"\s[—–]\s", match.group(1).strip())[0].strip() if match else ""
+    return [item.strip() for item in head.split(",")] if head else []
+
+
+def check_quoted_signals(
+    where: str, items: list[str], types: set[str], kinds: set[str], findings: list[str]
+) -> None:
+    """Each item is a typed signal in backticks; the script reads only those."""
+    for item in items:
+        if not (len(item) > 2 and item.startswith("`") and item.endswith("`")):
+            findings.append(f"{where}: signal '{item}' is not in backticks")
+    check_signals(where, [item.strip("`") for item in items], types, kinds, findings)
+
+
+def check_module_signals(types: set[str], kinds: set[str], findings: list[str]) -> None:
     """A full module (status in modules/README.md) declares its signals on one `Signals:`
-    line, `(none)` allowed; a stub carries none, so detection never proposes it."""
+    line, `(none)` allowed, and workspaces on a `Not covered:` line, if there is one; a stub
+    carries neither, so detection never proposes it. Only the first line of each counts, as
+    in the script."""
     rel_readme = display_path(MODULES_README)
     if not MODULES_README.is_file():
         findings.append(f"{rel_readme}: module overview is missing")
@@ -886,47 +917,56 @@ def check_module_signals(types: set[str], findings: list[str]) -> None:
         if status not in MODULE_STATUSES:
             findings.append(f"{rel_readme}: module '{name}' needs a row with status full or stub")
             continue
-        match = SIGNALS_LINE_RE.search(module_doc.read_text(encoding="utf-8"))
+        text = module_doc.read_text(encoding="utf-8")
+        signals = SIGNALS_LINE_RE.search(text)
+        not_covered = NOT_COVERED_LINE_RE.search(text)
         if status == "stub":
-            if match:
-                findings.append(f"{rel}: stub module carries a Signals: line")
+            if signals or not_covered:
+                findings.append(f"{rel}: stub module carries a Signals: or Not covered: line")
             continue
-        head = re.split(r"\s[—–]\s", match.group(1).strip())[0].strip() if match else ""
-        if not head:
+        items = line_items(signals)
+        if not items:
             findings.append(f"{rel}: full module has no Signals: line (MANIFEST § Detection)")
-            continue
-        if head.lower() in ("(none)", "none"):
-            continue
-        items = [item.strip() for item in head.split(",")]
-        for item in items:
-            if not (len(item) > 2 and item.startswith("`") and item.endswith("`")):
-                findings.append(f"{rel}: signal '{item}' is not in backticks")
-        check_signals(f"{rel}: Signals", [item.strip("`") for item in items], types, findings)
+        elif items not in (["(none)"], ["none"]):
+            check_quoted_signals(f"{rel}: Signals", items, types, kinds, findings)
+        uncovered = line_items(not_covered)
+        if not_covered and not uncovered:
+            findings.append(f"{rel}: Not covered: line names no workspace")
+        check_quoted_signals(f"{rel}: Not covered", uncovered, {"workspace"}, kinds, findings)
 
 
-def check_script_signal_types(types: set[str], findings: list[str]) -> None:
-    """`template-sync.sh detect` reads exactly the signal types the MANIFEST defines."""
+def check_script_signals(types: set[str], kinds: set[str], findings: list[str]) -> None:
+    """`template-sync.sh detect` reads exactly the signal types and the kinds of a
+    workspace the MANIFEST defines."""
     if not TEMPLATE_SYNC.is_file():
         return  # reported by check_module_parts_known
-    match = SCRIPT_SIGNAL_TYPES_RE.search(TEMPLATE_SYNC.read_text(encoding="utf-8"))
-    script_types = set(match.group(1).split()) if match else set()
-    if script_types != types:
-        findings.append(
-            f"{display_path(TEMPLATE_SYNC)}: SIGNAL_TYPES {sorted(script_types)} differ from "
-            f"MANIFEST § Detection {sorted(types)}"
-        )
+    script = TEMPLATE_SYNC.read_text(encoding="utf-8")
+    for name, pattern, defined in (
+        ("SIGNAL_TYPES", SCRIPT_SIGNAL_TYPES_RE, types),
+        ("WORKSPACE_KINDS", SCRIPT_WORKSPACE_KINDS_RE, kinds),
+    ):
+        match = pattern.search(script)
+        known = set(match.group(1).split()) if match else set()
+        if known != defined:
+            findings.append(
+                f"{display_path(TEMPLATE_SYNC)}: {name} {sorted(known)} differ from "
+                f"MANIFEST § Detection {sorted(defined)}"
+            )
 
 
 def check_detection(text: str, findings: list[str]) -> None:
-    """MANIFEST § Detection defines the signal types; catalog, modules and the script use
-    only those."""
-    types = set(SIGNAL_TYPE_ROW_RE.findall(manifest_section(text, "Detection") or ""))
+    """MANIFEST § Detection defines the signal types and the kinds of a workspace; catalog,
+    modules and the script use only those."""
+    section = manifest_section(text, "Detection") or ""
+    types = set(SIGNAL_TYPE_ROW_RE.findall(section))
+    workspace_row = WORKSPACE_ROW_RE.search(section)
+    kinds = set(BACKTICKED_RE.findall(workspace_row.group(1))) if workspace_row else set()
     if not types:
         findings.append(f"{display_path(MANIFEST_PATH)}: § Detection defines no signal types")
         return
-    check_catalog_signals(types, findings)
-    check_module_signals(types, findings)
-    check_script_signal_types(types, findings)
+    check_catalog_signals(types, kinds, findings)
+    check_module_signals(types, kinds, findings)
+    check_script_signals(types, kinds, findings)
 
 
 def check_host_blocks(hosts: set[str], findings: list[str]) -> None:

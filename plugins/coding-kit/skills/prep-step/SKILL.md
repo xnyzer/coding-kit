@@ -83,18 +83,25 @@ Schritt weitermachen — erledigte Arbeit nicht wiederholen, nichts raten.
 ## 2a. Standards- und Modul-Abdeckung prüfen (Erkennung)
 
 Nur wenn die Analyse ergibt, dass das Feature **neue Frameworks, Dependencies, Sprachen
-oder Toolchains einführt** — sonst still überspringen. Template und Skript wie
+oder Toolchains einführt** oder aus dem Projekt einen Workspace macht (mehrere Pakete in
+einem Repo) — sonst still überspringen. Template und Skript wie
 `/choose-stack` § 0: `${CLAUDE_PLUGIN_ROOT}/template` und
 `${CLAUDE_PLUGIN_ROOT}/scripts/template-sync.sh`, in Shell-Befehlen die aufgelösten
 Pfade; Signale und Zustände beschreibt `MANIFEST.md` § Detection.
 
 1. **Geplante Signale benennen** — typisiert, wie sie nach dem Bau im Projekt stünden:
    `npm:`, `pypi:`, `go:` für Dependencies, `tool:` für ein Tool in `mise.toml`, `file:`
-   für eine geplante Datei (z. B. `npm:next`, `tool:python`, `file:Dockerfile`).
+   für eine geplante Datei (z. B. `npm:next`, `tool:python`, `file:Dockerfile`),
+   `workspace:` für einen Workspace (`pnpm`, `npm`, `uv` oder `go`).
 2. **Abgleich per Skript:** `sh <skript> detect <template> <projekt> <Signal…>` prüft nur
    diese Signale, ohne den Baum zu lesen. Zeilen `covered` und `declined` → nichts
    vorschlagen; eine `tool`-Zeile `unknown` heißt: Für dieses Tool hat das Template
-   weder Modul noch Fragment (Punkt 6). Fehlt `.claude/template-answers` (Projekt vor
+   weder Modul noch Fragment (Punkt 6). Eine `workspace`-Zeile `uncovered` nur im Plan
+   nennen, ohne Frage, Rules-Zeile oder Vorschlag ans Template: Die Rezepte des Moduls aus
+   der Zeile sind für das Paket im Root gemacht, nur sein Lizenz-Gate prüft alle Pakete —
+   und auch das nur, wenn das Projekt dieses Modul hat und der geplante Ort die Bedingung
+   in der Zeile `Not covered:` von `modules/<modul>/MODULE.md` des Templates erfüllt. Was
+   das Feature für die anderen Pakete braucht, gehört in den Plan. Fehlt `.claude/template-answers` (Projekt vor
    dem Snapshot-Vertrag), prüft das Skript keine Module — dann auf die Migration per
    `/coding-kit:update-conventions` hinweisen.
 3. **Eigenschafts-Trigger** (`*characteristic:*`-Zeilen in

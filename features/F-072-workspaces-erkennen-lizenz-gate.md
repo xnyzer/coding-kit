@@ -2,10 +2,10 @@
 id: F-072
 title: Workspaces erkennen und das Lizenz-Gate dort absichern
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-22
-done:
+done: 2026-12-14
 depends-on:
 superseded-by:
 ---
@@ -84,24 +84,30 @@ Vorlage:
   belegt: Skript-Tests in `license.sh` („… an empty list despite dependencies fails“, „… no
   dependencies pass“, „… packages that only need each other pass“); echte Projekte, in
   denen das Werkzeug absichtlich nichts auflistet.
-- [ ] AC-5 — Gegeben ein Projekt mit `packages` in `pnpm-workspace.yaml`, `workspaces` in
+- [x] AC-5 — Gegeben ein Projekt mit `packages` in `pnpm-workspace.yaml`, `workspaces` in
   `package.json`, `[tool.uv.workspace]` in `pyproject.toml` oder einer `go.work`, wenn
   `detect` läuft, dann meldet es eine Zeile `workspace <modul> uncovered` mit dem Fundort.
   Mit `--changed` meldet es nur einen neuen Workspace, mit Signalen als Argument einen
   geplanten. Negativ: Keine Zeile gibt es bei einer `pnpm-workspace.yaml`, die nur
   Einstellungen enthält, bei einem Cargo-Workspace und für ein Modul, das das Projekt
-  abgelehnt hat.
-- [ ] AC-6 — Gegeben ein Workspace-Projekt, wenn `compare` läuft, dann steht die Zeile nur
+  abgelehnt hat. — belegt: Skript-Tests in `detect.sh` („workspace: …“, „fresh …: no
+  workspace“); Läufe an sieben echten Projekten (siehe Verlauf F-072b).
+- [x] AC-6 — Gegeben ein Workspace-Projekt, wenn `compare` läuft, dann steht die Zeile nur
   in der Ausgabe von `detect`. Negativ: Sie wird kein Fund, also auch kein Vorschlag ans
-  Kit.
-- [ ] AC-7 — Gegeben die Skills `update-conventions`, `choose-stack`, `prep-step` und
+  Kit. — belegt: Skript-Tests in `compare.sh` („compare: the workspace line stands in
+  contract/“, „compare: a workspace is no finding“).
+- [x] AC-7 — Gegeben die Skills `update-conventions`, `choose-stack`, `prep-step` und
   `step-done`, wenn man sie liest, dann nennen sie den Hinweis und was er heißt: Das
   Lizenz-Gate prüft alle Pakete, die übrigen Rezepte nur das Paket im Root. Negativ:
-  Keiner fragt deshalb etwas, schreibt eine Registry-Zeile oder startet einen Vorschlag.
-- [ ] AC-8 — Gegeben die `MODULE.md` von ts-node, python und go und das MANIFEST, wenn man
+  Keiner fragt deshalb etwas, schreibt eine Registry-Zeile oder startet einen Vorschlag. —
+  belegt: die vier Skills gegen das Kriterium gelesen, dazu `status` in
+  `update-conventions`; die Bedingung für das Lizenz-Gate ist genauer als im Kriterium
+  (siehe Verlauf F-072b).
+- [x] AC-8 — Gegeben die `MODULE.md` von ts-node, python und go und das MANIFEST, wenn man
   sie liest, dann nennen sie die Grenze, das neue Signal und die Pflicht des Lizenz-Gates,
   einen Workspace ganz zu prüfen. Negativ: `just check` ist rot, wenn ein Modul dort ein
-  unbekanntes Signal angibt.
+  unbekanntes Signal angibt. — belegt: `just check`; 13 falsche Angaben in einer Kopie,
+  alle rot.
 
 ### Randfälle
 
@@ -279,3 +285,40 @@ auflistet. Das zeigte erst das unabhängige Review.
 - pnpm 11.21 kann einen Workspace mit einer Lock-Datei je Paket (EC-4) nicht auflisten. Das
   Gate ist dort rot mit der Meldung von pnpm; 11.29 und 12.21 können es.
 - Unter Windows nicht getestet.
+
+### F-072b — fertig 2026-12-14
+
+**Umgesetzt:**
+- `template-sync.sh detect` liest das Signal `workspace:` mit `pnpm`, `npm`, `uv` und `go`
+  und gibt je Modul, das den Workspace nicht abdeckt, eine Zeile `workspace <modul>
+  uncovered` mit allen Fundorten aus. Die Dateien stehen im MANIFEST § Detection.
+- `MODULE.md` von ts-node, python und go: Die Zeile `Not covered:` nennt die Signale, der
+  Text dahinter, wann das Lizenz-Gate trotzdem alle Pakete prüft.
+- `compare` führt die Zeile nicht als Fund.
+- `update-conventions`, `choose-stack`, `prep-step` und `step-done` melden den Hinweis, ohne
+  etwas zu fragen oder zu schreiben; `HOW-TO-CODE-WITH-CLAUDE.md` nennt ihn.
+- Der Validator prüft die Arten der Workspaces überall, wo ein Signal stehen kann, und
+  gleicht sie zwischen MANIFEST und Skript ab.
+- Tests in `detect.sh` und `compare.sh`; Gegenprobe: 19 eingebaute Fehler, alle erkannt.
+
+**Entscheidungen:**
+- Die Bedingung für das Lizenz-Gate steht nur in der `MODULE.md`, die Skills lesen sie dort:
+  Sie hängt von Modul, Art und Ort ab und wäre in vier Skills viermal zu pflegen.
+- Bei Workspaces nennt `detect` jeden Fundort statt „erster und +N“, weil vom Ort abhängt,
+  was abgedeckt ist.
+- Die Zeile kommt auch für ein Modul, das das Projekt nicht hat, damit `choose-stack` sie vor
+  der Wahl zeigen kann.
+
+**Abweichung vom Plan:** Der Hinweis sagt nicht pauschal „Das Lizenz-Gate prüft alle
+Pakete“. Das gilt nur, wenn das Projekt das Modul hat und der Workspace im Root liegt; bei
+`workspaces` in der `package.json` allein erst ab pnpm 12.
+
+**Funde:**
+- Unabhängiges Review: sieben Befunde, alle nachgestellt und behoben. Drei betrafen die zu
+  pauschale Zusage zum Lizenz-Gate, einer den Modus `status`, zwei den Validator, einer zwei
+  Beschreibungen.
+- Ein Workspace in einem Unterordner wird vom Lizenz-Gate nicht geprüft → F-076 (Zuordnung
+  Paketordner → Modul).
+- Das Lizenz-Gate in go beurteilt je Paket nur eine Lizenzdatei → eigene Aufgabe, wird nach
+  F-072 vorgeschlagen.
+- Die geänderten Skills liefen noch nicht in einer eigenen Session.

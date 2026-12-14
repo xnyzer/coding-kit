@@ -30,6 +30,11 @@ this toolchain.
 — a project with one of them but another module gets this one proposed (MANIFEST
 § Detection).
 
+**Not covered:** `workspace:go`
+— with a `go.work` in the root, the license gate covers every module; gofmt covers every
+file; all other recipes are made for the module in the root (MANIFEST § Detection). A project registers its
+own recipes and configs for the others as `keep`.
+
 ## File policies (files/)
 
 | File | Policy |

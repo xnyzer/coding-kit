@@ -17,7 +17,8 @@ modules are handled by `/update-conventions`, not by `/choose-stack`.
 
 A full module names the signals that point to it on a `Signals:` line in its `MODULE.md`,
 so detection can propose it to projects that use the language without it (MANIFEST
-§ Detection); stubs carry no line and are never proposed.
+§ Detection); stubs carry no line and are never proposed. A `Not covered:` line names the
+workspaces it has no recipes for.
 
 `standards/` is not a stack module but the cross-cutting catalog of reusable
 CODING-STANDARDS fragments a module declares or a project pulls — see

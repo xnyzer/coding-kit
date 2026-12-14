@@ -135,8 +135,9 @@ Signal-Datei (z. B. `Dockerfile`) einführt, soll das nicht ohne passende Vorlag
   `${CLAUDE_PLUGIN_ROOT}/template` (wie `/coding-kit:choose-stack` § 0), in
   Shell-Befehlen die aufgelösten Pfade. Es meldet nur Signale, die der Arbeitsbaum
   gegenüber HEAD neu hat — vor dem Commit also die dieses Schritts — und je Treffer
-  `covered`, `declined` oder `missing`, für Tools ohne Vorlage `unknown` oder `declined`
-  (`MANIFEST.md` § Detection). Keine Zeile oder nur `covered`/`declined` → still weiter.
+  `covered`, `declined` oder `missing`, für Tools ohne Vorlage `unknown` oder `declined`,
+  für einen Workspace `uncovered` (`MANIFEST.md` § Detection). Keine Zeile oder nur
+  `covered`/`declined` → still weiter.
   Ohne `.claude/template-answers` prüft das Skript keine Module; dann auf die Migration
   per `/coding-kit:update-conventions` hinweisen.
 - **Fragment `missing`** → **Lücke melden** und das Anhängen vorschlagen (Mechanik wie
@@ -156,6 +157,13 @@ Signal-Datei (z. B. `Dockerfile`) einführt, soll das nicht ohne passende Vorlag
   Hintergrund-Skill `propose-to-template` mit dem Fund starten (Art Tool, Name,
   mise-Datei) — **oder** dauerhaft ablehnen, weil das Tool keine Konvention braucht
   (Rules-Zeile `tool:NAME` mit Grund, in diesen Commit).
+- **Workspace `uncovered`** (eine `workspace`-Zeile: der Schritt macht aus dem Projekt
+  einen Workspace, also mehrere Pakete in einem Repo) → nur melden, ohne Frage, Rules-Zeile
+  oder Vorschlag ans Template: Die Rezepte des Moduls aus der Zeile sind für das Paket im
+  Root gemacht, nur sein Lizenz-Gate prüft alle Pakete — und auch das nur, wenn das Projekt
+  dieses Modul hat und der Fundort die Bedingung in der Zeile `Not covered:` von
+  `<template>/modules/<modul>/MODULE.md` erfüllt; sonst sagen, dass es diese Pakete nicht
+  prüft.
 - **Dauerhaft ablehnen** geht auch für ein Fragment (Rules-Zeile `fragment:NAME`); danach
   meldet kein Skill den Vorschlag mehr. `*characteristic:*`-Trigger erkennt kein Skript —
   sie sind Planungsmaterie von prep-step 2a.

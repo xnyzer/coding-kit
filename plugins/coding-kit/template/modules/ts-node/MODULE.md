@@ -29,6 +29,13 @@ runner; the module's own `fragment:ts-node` holds only the rules of this toolcha
 — a project with one of them but another module gets this one proposed (MANIFEST
 § Detection).
 
+**Not covered:** `workspace:pnpm`, `workspace:npm`
+— with a `pnpm-workspace.yaml` in the root, the license gate covers every package; Biome
+covers every file; type check, tests, build and `release-check` are made for the package in
+the root (MANIFEST § Detection). The key `workspaces` in `package.json` alone is not enough
+for the gate: pnpm 12 writes that file from it, pnpm 11 does not. A project registers its
+own recipes and configs for the other packages as `keep`.
+
 ## File policies (files/)
 
 | File | Policy |

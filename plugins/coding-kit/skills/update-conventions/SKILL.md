@@ -339,6 +339,15 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    in der `CODING-STANDARDS.md` nur melden. Jede Antwort ist eine Zeile im Protokoll des
    Laufs.
 
+   Je `workspace`-Zeile `uncovered` (das Projekt ist ein Workspace, also mehrere Pakete in
+   einem Repo, und das Modul aus der Zeile deckt ihn nicht ab): nur melden, mit allen
+   Fundorten — keine Frage, keine Rules-Zeile, kein Vorschlag ans Template, denn das Kit
+   kennt die Grenze. Dazu, was es heißt: Die Rezepte des Moduls sind für das Paket im Root
+   gemacht, nur sein Lizenz-Gate prüft alle Pakete. Auch das gilt nur, wenn das Projekt
+   dieses Modul hat und der Fundort die Bedingung in der Zeile `Not covered:` von
+   `<template>/modules/<modul>/MODULE.md` erfüllt; sonst sagen, dass es diese Pakete nicht
+   prüft.
+
    Je `tool`-Zeile `unknown` (das Template hat für das Tool weder Modul noch Fragment):
    melden und anbieten — **dem Template vorschlagen** → den Hintergrund-Skill
    `propose-to-template` mit dem Fund starten (Art Tool, Name, mise-Datei; mit Protokoll
@@ -634,8 +643,8 @@ Dateien, die das Projekt nie hatte (`never-had`, nur mit `--base`), getrennt von
 gelöschten (`missing`), und
 je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
 `.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
-(fehlende Module und Fragmente, offene Eigenschaften mit ihrem Wortlaut — ohne zu
-fragen —, Tools ohne Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen
+(fehlende Module und Fragmente, Workspaces, offene Eigenschaften mit ihrem Wortlaut — ohne
+zu fragen —, Tools ohne Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen
 von `check` und was der Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones`
 (Schritt 6, nichts kopieren) und `lock-check` (Schritt 11), ob `private/blocklist.txt`
 fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner

@@ -140,6 +140,9 @@ run_compare_cases() {
   printf 'x = 1\n' > "$TMP/cp/tests/test_extra.py"
   printf '# Guide\n' > "$TMP/cp/docs/guide.md"
   printf 'own:\n' > "$TMP/cp/Makefile"
+  # A workspace the module python does not cover.
+  mkdir "$TMP/cp/work"
+  printf '[tool.uv.workspace]\nmembers = ["libs/*"]\n' > "$TMP/cp/work/pyproject.toml"
   cp_porcelain "$TMP/cp" > "$TMP/cp.porcelain"
   tree_sum cp > "$TMP/cp.sum"
   # An unchanged file with another time: a git status would now rewrite the index.
@@ -232,6 +235,11 @@ run_compare_cases() {
     grep -q "$(printf '^characteristic\t')" "$TMP/cpo/contract/detect.tsv"
   refute "compare: a characteristic is no finding" \
     grep -q 'detect:characteristic:' "$TMP/cpo/findings.tsv"
+  check "compare: the workspace line stands in contract/" grep -qxF \
+    "$(printf 'workspace\tpython\tuncovered\tworkspace:uv (work/pyproject.toml)')" \
+    "$TMP/cpo/contract/detect.tsv"
+  refute "compare: a workspace is no finding" \
+    grep -q 'detect:workspace:' "$TMP/cpo/findings.tsv"
   check "compare: a deviation without a row" \
     cp_finding cpo registry CONTRIBUTING.md - unregistered - none
   check "compare: a deleted target without a row" \

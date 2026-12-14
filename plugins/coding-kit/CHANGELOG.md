@@ -17,7 +17,19 @@ hier.
 
 ## 3.20.0 — unveröffentlicht
 
-Das Lizenz-Gate prüft in Workspaces alle Pakete (F-072).
+Das Lizenz-Gate prüft in Workspaces alle Pakete, und das Kit erkennt Workspaces (F-072).
+
+- **Workspaces werden erkannt:** Liegen mehrere Pakete in einem Repo (pnpm, npm, Yarn, Bun,
+  uv oder `go.work`), sagt das Kit, dass die Rezepte des Moduls für das Paket im Root
+  gemacht sind. Alle Pakete prüft nur das Lizenz-Gate, und auch das nicht in jedem Fall,
+  etwa nicht in einem Unterordner; die Bedingung je Sprache steht in der `MODULE.md` des
+  Moduls. update-conventions meldet es im Abgleich, choose-stack vor
+  der Wahl des Moduls, prep-step beim Planen und step-done, wenn ein Schritt den Workspace
+  anlegt. Es ist nur ein Hinweis: Kein Skill fragt etwas oder schreibt eine Zeile, und der
+  vollständige Vergleich führt ihn nicht als Abweichung.
+- **`template-sync.sh detect`:** Zeile `workspace <modul> uncovered` mit allen Fundorten
+  und Signal `workspace:` mit `pnpm`, `npm`, `uv` oder `go`. Eine `pnpm-workspace.yaml`, die nur
+  Einstellungen enthält, zählt nicht.
 
 ### Template
 
@@ -36,6 +48,8 @@ Das Lizenz-Gate prüft in Workspaces alle Pakete (F-072).
   Abhängigkeiten bleibt es grün.
 - **ts-node, `just license-check`:** zeigt den Fehler, wenn pnpm scheitert. Bisher war das
   Gate dann rot ohne Grund.
+- **`HOW-TO-CODE-WITH-CLAUDE.md`:** nennt den Workspace-Hinweis bei der Erkennung in
+  `/step-done`.
 - **Projekte mit eigenem Lizenz-Rezept** vergleichen es am besten mit dem neuen: bei pnpm
   fehlt meist `--recursive`, bei uv `--all-packages` mit `--no-emit-workspace`, bei go der
   Ordner jedes Moduls aus `go list -m`.

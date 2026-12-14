@@ -318,7 +318,7 @@ Each `modules/<name>/` may provide (all optional except `MODULE.md`):
 
 | Part | Target | Mechanics | Policy |
 |------|--------|-----------|--------|
-| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies, the signals that point to it (§ Detection), its CodeQL language and build mode (§ Placeholders; one line each, as in `modules/go/MODULE.md`) and, if it has any, its prerequisites (see below) | — |
+| `MODULE.md` | — (not copied) | documents the module, its tools, per-file policies, the signals that point to it and the workspaces it does not cover (both § Detection), its CodeQL language and build mode (§ Placeholders; one line each, as in `modules/go/MODULE.md`) and, if it has any, its prerequisites (see below) | — |
 | `justfile` | `justfile` | **replaces** the core justfile; must implement the standard recipe set | managed |
 | `mise.part.toml` | `mise.toml` | `[tools]` entries merged into the core file | managed |
 | `gitignore.part` | `.gitignore` | appended below the `# module:gitignore` marker | managed |
@@ -451,6 +451,7 @@ A **signal** is written `type:value`:
 | `pypi:NAME` | dependency `NAME`, compared normalized (lowercase, each run of `-`, `_`, `.` as one `-`) | `pyproject.toml`: `dependencies` of `[project]`, `[project.optional-dependencies]`, `[dependency-groups]`, `[tool.poetry.dependencies]`, `[tool.poetry.group.*.dependencies]`; `requirements*.txt` |
 | `go:PATH` | required module `PATH`, also with a major-version suffix (`PATH/v2` …) | `go.mod`: `require`, except lines marked `// indirect` |
 | `tool:NAME` | tool `NAME` | `[tools]` of `mise.toml` and `.mise.toml` |
+| `workspace:KIND` | a workspace, several packages in one repository, of the kind `pnpm`, `npm`, `uv` or `go` | `pnpm-workspace.yaml` with the key `packages` (without it, the file holds settings); `package.json` with `workspaces`, as npm, Yarn and Bun use it; `pyproject.toml` with `[tool.uv.workspace]`; a `go.work` |
 | `file:GLOB` | a file whose name matches `GLOB` (sh pattern); a `GLOB` with `/` matches the path from the project root, and its `*` also matches `/` | the file list |
 
 The **file list** is what git lists for the project — tracked files plus untracked ones
@@ -462,7 +463,10 @@ appear in it, by file name. Detection only reads; nothing in a project file is e
 - **Modules** — the `Signals:` line of `MODULE.md`: the signals comma-separated in
   backticks, all on that one line; `(none)` for a module nothing points to (`docs-only`).
   Stub modules carry no line and are never proposed — a module gets its line when it is
-  built out.
+  built out. A second line of the same form, `Not covered:`, names the `workspace:` signals
+  the module has no recipes for, and the text behind it says when the license gate still
+  covers every package; a module without it covers its workspaces (`rust`) or has none.
+  Only the first line of each form counts.
 - **Fragments** — the trigger column of the catalog (`modules/standards/README.md`), as
   signals in backticks. A *characteristic:* trigger has none.
 
@@ -484,6 +488,16 @@ or in a `docs-only` project — is a tool language. Its module is declined with 
 and the hand-built toolchain is registered as `keep`. Its language fragment (§ Standards
 fragments) still applies: it carries the language's signals and is proposed like any other
 fragment.
+
+**Workspaces.** A workspace in the project that a module names in its `Not covered:` line
+gets a line of its own, before the modules, with the state `uncovered` and every place it
+was found in. It also comes for a module the project does not have, because it matters
+before one is chosen; only declining the module turns it off. It is a notice, nothing is
+asked: the recipes of the module are made for the package in the root. Only its license
+gate covers every package (§ Module contract) — in a project that has the module, and in a
+place that meets the condition the text behind the `Not covered:` line names. The
+comparison (`compare`) keeps these lines out of its findings: the kit knows the limit, a
+project cannot fix it.
 
 **Characteristics.** A fragment with a *characteristic:* trigger has no signal, so no
 file makes it a hit. A full run — no `--changed`, no signals given — lists each such

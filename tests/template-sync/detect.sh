@@ -160,6 +160,77 @@ run_detect_cases() {
   check "a planned fuzz crate: detect runs" dt f3 plain-rust file:fuzz/Cargo.toml
   check "a planned fuzz crate: the fragment is proposed" hit_is f3 fragment rust-fuzz missing
 
+  # --- workspaces a module does not cover ---------------------------------------------
+  # dw_is NAME FILE CONTENT MODULE SIGNAL — a project whose only manifest is FILE gets the
+  # line that MODULE does not cover the workspace SIGNAL; SIGNAL none: it gets no such line.
+  dw_is() {
+    mkdir -p "$TMP/dw-$1"
+    tgit "$TMP/dw-$1" init -q
+    put "dw-$1/$2" "$3"
+    dt "w-$1" "dw-$1" || return 1
+    if [ "$5" = none ]; then
+      no_state "w-$1" uncovered
+    else
+      line_is "w-$1" workspace "$4" uncovered "$5 ($2)"
+    fi
+  }
+  check "workspace: pnpm" dw_is pnpm pnpm-workspace.yaml 'packages:\n  - "apps/*"\n' ts-node workspace:pnpm
+  check "workspace: pnpm, below settings and with quotes" dw_is pnpm2 web/pnpm-workspace.yaml \
+    '# settings\nautoInstallPeers: true\n"packages" : ["apps/*"]\n' ts-node workspace:pnpm
+  check "workspace: no pnpm workspace with settings alone" dw_is pnpm3 pnpm-workspace.yaml \
+    '# packages: none\nallowBuilds:\n  esbuild: true\ncatalogs:\n  packages:\n    react: "19"\n' ts-node none
+  check "workspace: npm, also in minified JSON" dw_is npm package.json \
+    '{"name":"x","workspaces":["apps/*"]}' ts-node workspace:npm
+  check "workspace: npm, the form with an object" dw_is npm2 package.json \
+    '{\n  "workspaces": { "packages": ["apps/*"] }\n}\n' ts-node workspace:npm
+  check "workspace: no npm workspace by a key further down or a value" dw_is npm3 package.json \
+    '{"name":"workspaces","config":{"workspaces":["apps/*"]},"files":["workspaces"]}' ts-node none
+  check "workspace: uv" dw_is uv pyproject.toml \
+    '[project]\nname = "x"\n\n[tool.uv.workspace]\nmembers = ["libs/*"]\n' python workspace:uv
+  check "workspace: uv, as a key" dw_is uv2 pyproject.toml \
+    '[tool.uv]\nworkspace = { members = ["libs/*"] }\n' python workspace:uv
+  check "workspace: uv, as a dotted key" dw_is uv3 pyproject.toml \
+    '[tool.uv]\nworkspace.members = ["libs/*"]\n' python workspace:uv
+  check "workspace: no uv workspace by a source from one" dw_is uv4 pyproject.toml \
+    '[tool.uv.sources]\nb = { workspace = true }\nworkspace = { path = "x" }\n' python none
+  check "workspace: go" dw_is go go.work 'go 1.27\n\nuse ./svc\n' go workspace:go
+  check "workspace: rust covers its own" dw_is cargo Cargo.toml '[workspace]\nmembers = ["a"]\n' rust none
+
+  put dw/package.json '{"name":"x","private":true,"workspaces":["apps/*"]}\n'
+  put dw/pnpm-workspace.yaml 'autoInstallPeers: true\n'
+  project_answers dw ts-node
+  tgit "$TMP/dw" init -q
+  tgit "$TMP/dw" add -A
+  tgit "$TMP/dw" commit -q -m base
+  check "workspace --changed: detect runs" dt w0 --changed dw
+  check "workspace --changed: the workspace HEAD had" no_state w0 uncovered
+  put dw/pnpm-workspace.yaml 'autoInstallPeers: true\npackages:\n  - "apps/*"\n'
+  check "workspace --changed: detect runs with a new one" dt w1 --changed dw
+  check "workspace --changed: the new one alone" \
+    line_is w1 workspace ts-node uncovered 'workspace:pnpm (pnpm-workspace.yaml)'
+  check "workspace: one line for a module with two signals" dt w2 dw
+  check "workspace: both signals in it" line_is w2 workspace ts-node uncovered \
+    'workspace:pnpm (pnpm-workspace.yaml), workspace:npm (package.json)'
+  check "workspace: the module itself stays covered" hit_is w2 module ts-node covered
+  put dw/examples/pnpm-workspace.yaml 'packages:\n  - "demo"\n'
+  check "workspace: detect runs with one more place" dt w5 dw
+  check "workspace: every place is named, not only the first" line_is w5 workspace ts-node uncovered \
+    'workspace:pnpm (examples/pnpm-workspace.yaml, pnpm-workspace.yaml), workspace:npm (package.json)'
+  # Only the first line of a kind declares something; a later one is prose.
+  cp -R "$TEMPLATE" "$TMP/dw-template"
+  printf '\nSignals: `foo:bar` is prose.\nNot covered: `workspace:pnpm` too.\n' \
+    >> "$TMP/dw-template/modules/go/MODULE.md"
+  check "workspace: detect ignores a later line" eval \
+    '$SH "$SCRIPT" detect "$TMP/dw-template" "$TMP/dw" > "$TMP/w6.tsv" 2> "$TMP/w6.err"'
+  check "workspace: it declares nothing" no_hit w6 workspace go
+  put dw.reg '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `module:ts-node` | tool language | reason | 2026-12-14 |\n'
+  check "workspace: detect with a declined module runs" dt w3 --registry "$TMP/dw.reg" dw
+  check "workspace: not for a declined module" no_state w3 uncovered
+  mkdir -p "$TMP/plain-ws"
+  check "workspace given: detect runs" dt w4 plain-ws workspace:uv
+  check "workspace given: a planned one" line_is w4 workspace python uncovered 'workspace:uv (given)'
+  refute "workspace given: an unknown kind is refused" dt x plain-ws workspace:cargo
+
   # --- --changed: only signals HEAD does not have ----------------------------------
   put dc/package.json '{\n  "dependencies": { "react": "19" }\n}\n'
   put dc/Dockerfile 'FROM scratch\n'
@@ -299,6 +370,7 @@ run_detect_cases() {
     check "fresh $f_m: detect runs" dt "fr-$f_m.d" "fr-$f_m"
     check "fresh $f_m: nothing missing" no_state "fr-$f_m.d" missing
     check "fresh $f_m: no unknown tool" no_state "fr-$f_m.d" unknown
+    check "fresh $f_m: no workspace" no_state "fr-$f_m.d" uncovered
     if [ "$f_m" = docs-only ]; then
       check "fresh docs-only: no hit at all, only the characteristics" \
         awk -F'\t' '$1 != "characteristic" { exit 1 }' "$TMP/fr-docs-only.d.tsv"
