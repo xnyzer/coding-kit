@@ -58,7 +58,7 @@ Stand 2026-12-14.
 8. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
 9. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
 10. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-11. **[F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Versionen, dann die Gates.
+11. **[F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) → [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Lock-Prüfung, dann die Versionen, dann die Gates.
 12. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
 13. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
 14. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
@@ -94,6 +94,7 @@ Stand 2026-12-14.
 | [F-112](F-112-tests-gegen-dienste-python-go-rust.md) | Tests gegen echte Dienste in python, go und rust vom Gate trennen | BACKLOG |  |
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 | [F-120](F-120-weitere-lizenzdateien-eines-go-pakets.md) | Weitere Lizenzdateien eines Go-Pakets im Lizenz-Gate beachten | BACKLOG |  |
+| [F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) | Lock-Prüfung erkennt Tools aus Versionsdateien wie go.mod | BACKLOG |  |
 
 ### Closed
 
@@ -200,4 +201,4 @@ Stand 2026-12-14.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-121
+next-feature: F-122

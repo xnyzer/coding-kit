@@ -40,6 +40,8 @@ umgehen muss.
   bekommt seinen Build-Ausschluss für Tests im selben Schritt.
 - render und merge kombinieren justfile, `mise.toml`, CI und Standards-Fragmente mehrerer
   Module. choose-stack und new-project fragen je Paketordner.
+- Das Lizenz-Gate prüft einen Workspace in einem Unterordner nicht (Fund aus F-072). Die
+  Zuordnung „Paketordner → Modul“ muss auch solche Pakete erreichen.
 
 **Abhängigkeiten:** F-072 (Workspaces erkennen).
 
