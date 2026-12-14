@@ -63,7 +63,12 @@ Kandidaten.
    der Nutzer vor der Wahl des Moduls kennen soll: Die Rezepte des Moduls aus der Zeile
    sind für das Paket im Root gemacht, nur sein Lizenz-Gate prüft alle Pakete — und auch
    das nur, wenn der Fundort die Bedingung in der Zeile `Not covered:` seines `MODULE.md`
-   erfüllt. Keine Frage, keine Rules-Zeile, kein Vorschlag ans Template.
+   erfüllt. Keine Frage, keine Rules-Zeile, kein Vorschlag ans Template. Beginnt die
+   Ausgabe mit einer `slot`-Zeile, fehlt in der `CODING-STANDARDS.md` der Platz für die
+   Fragmente: Auch das Modul-Fragment käme nicht an. Die Reparatur anbieten wie
+   `/update-conventions` A2 Schritt 6 und in Schritt 3 ausführen, nach dem Kopieren der
+   Merge-Ergebnisse und vor den Fragmenten; ohne sie sagen, dass das Modul ohne seine
+   Regeln kommt.
 2. **Plan zeigen:** Das Skript `${CLAUDE_PLUGIN_ROOT}/scripts/template-sync.sh` (in
    Shell-Befehlen der aufgelöste Pfad, Aufruf über `sh`) wendet den Modul-Kontrakt an
    (MANIFEST § Module contract) — nie Teile selbst einsetzen. Eine Kopie der Antworten
@@ -221,6 +226,11 @@ existiert, und braucht dafür je Tool eine Download-URL für die Plattform des R
   Pfad) gleicht jeden Eintrag der `mise.lock` mit `lockfile_platforms` und der Plattform
   des CI-Runners ab (`runs-on` der Workflows mit `jdx/mise-action`, der Pool der
   `azure-pipelines.yml`) — nie selbst nachzählen. Je Zeile:
+  - `mise none` → das Projekt hat keine `mise.toml`: Es gibt nichts zu prüfen und nichts zu
+    erzeugen, also auch kein `mise install` oder `mise lock` anbieten. Die Datei bietet der
+    Merge an. Hat das Projekt eine `.mise.toml`, sagen, dass der Vertrag die `mise.toml`
+    meint und diese Prüfung die andere nicht liest; sonst, dass seine Werkzeuge nicht
+    festgeschrieben sind.
   - `ci-gap` (**Lücke auf der Plattform des CI-Runners**) → blockiert den Commit; die CI
     wäre rot. Ursache klären (Netz, Tool-Version ohne Release für die Plattform), nicht
     übergehen.

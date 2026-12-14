@@ -2,10 +2,10 @@
 id: F-073
 title: Abgleich prüft Toolchain, Pflicht-Rezepte und Standards-Slot
 type: fix
-status: IN-PROGRESS
+status: DONE
 size: M
 created: 2026-11-22
-done:
+done: 2026-12-14
 depends-on:
 superseded-by:
 ---
@@ -91,30 +91,38 @@ der Erfassung bestehen:
   Negativfall: Ohne Lücke kommt keine Frage. — belegt: Probeprojekt mit alter justfile und
   `keep`-Zeile (`project-only`): vorher 10 Lücken, nach dem Einfügen keine, das echte
   `just check` läuft durch; Diff des Skills.
-- [ ] AC-4 — Gegeben ein Projekt ohne `mise.toml`, wenn `lock-check` läuft, dann gibt es die
+- [x] AC-4 — Gegeben ein Projekt ohne `mise.toml`, wenn `lock-check` läuft, dann gibt es die
   Zeile `mise none` aus und endet mit 0; choose-stack § Lock-Datei sagt, was sie bedeutet,
   und der Vergleich meldet weiter `lock-check no-mise-toml`. Negativfall: Ein Ordner, den
-  es nicht gibt, bleibt ein Fehler.
-- [ ] AC-5 — Gegeben eine `CODING-STANDARDS.md` ohne unversehrten Slot, wenn `detect` ohne
+  es nicht gibt, bleibt ein Fehler. — belegt: Tests in `lock.sh` (Zeile, Exit 0, auch mit
+  `.mise.toml`; fehlender Ordner verweigert) und `compare.sh`; choose-stack § Lock-Datei.
+- [x] AC-5 — Gegeben eine `CODING-STANDARDS.md` ohne unversehrten Slot, wenn `detect` ohne
   `--changed` und ohne Signale läuft, dann beginnt die Ausgabe mit `slot <datei>
   <missing|broken>`. In jedem Modus ist ein Fragment, das das Modul deklariert, dann
   `missing` statt `covered`. Negativfall: Mit unversehrtem Slot gibt es keine `slot`-Zeile,
-  und ein deklariertes Fragment bleibt auch ohne Marker `covered`.
-- [ ] AC-6 — Gegeben eine `slot`-Zeile, wenn update-conventions die Erkennung durchläuft,
+  und ein deklariertes Fragment bleibt auch ohne Marker `covered`. — belegt: Abschnitt
+  „the standards slot“ in `detect.sh`: kein Slot, nur ein Marker, unversehrt, Datei fehlt,
+  `--changed`, Signale.
+- [x] AC-6 — Gegeben eine `slot`-Zeile, wenn update-conventions die Erkennung durchläuft,
   dann fragt es vor jedem Fragment, ob der Slot repariert werden soll. Bei Ja setzt es nach
   dem Merge (A2 Schritt 6) das Markerpaar, sofern der Merge es nicht schon gebracht hat;
   danach bietet `zones` die Fragmente als `new` an. Negativfall: Bei Nein kommt kein
-  Fragment in `FRAGMENTS`, die fehlenden werden nur genannt.
+  Fragment in `FRAGMENTS`, die fehlenden werden nur genannt. — belegt: Probeprojekte (Slot
+  weg, ein Marker weg, Marker weg bei vorhandenen Fragmenten, `docs-only`): nach der
+  Reparatur keine `slot`-Zeile, die Fragmente `new` bzw. `identical`; Wortlaut von A2
+  Schritt 2 und 6.
 - [x] AC-7 — Gegeben ein Projekt ohne justfile, wenn der Abgleich abschließt, dann laufen
   statt `just check` die eigenen Checks des Projekts aus CLAUDE.md oder README, und ihr
   Ergebnis steht im Protokoll (`green`, `red`). Negativfall: Findet sich keiner, sagt der
   Lauf das und trägt `not-run` ein; er rät keinen Stack und meldet nichts als grün. —
   belegt: Probeprojekt ohne justfile: eigener Check aus der README lief, `log-end` trug
   `green` ein; Negativfall am Wortlaut von A2 Schritt 11.
-- [ ] AC-8 — Gegeben ein Vergleich (compare-template), dann stehen fehlende Rezepte und
+- [x] AC-8 — Gegeben ein Vergleich (compare-template), dann stehen fehlende Rezepte und
   Prüfungen als Funde im Bereich Vertrag, ein Projekt ohne justfile mit einer Zeile.
   Negativfall: `present` und `called` bekommen keinen Eintrag, und die `slot`-Zeile wird
-  kein Fund, weil `unmarked` und die Hunks der Datei das schon zeigen.
+  kein Fund, weil `unmarked` und die Hunks der Datei das schon zeigen. — belegt:
+  `compare.sh` (fehlende Rezepte und Prüfungen mit Eintrag, vorhandene ohne, ohne justfile
+  eine Zeile, `slot` kein Fund).
 - [x] AC-9 — Gegeben `just check` im Kit, dann ist es rot, wenn die Rezeptnamen im Skript
   und im MANIFEST auseinanderlaufen oder einer justfile der Vorlage eines davon fehlt. —
   belegt: Validator an vier Kopien mit je einem Fehler rot, ohne Fehler grün;
@@ -314,5 +322,41 @@ weil seine Zeile weiter stimmt.
   Einstellung am nächsten Rezept kleben blieb; ebenfalls behoben.
 - Gegenprobe mit 46 eingebauten Fehlern im Skript und vier im Vertrag: alle entdeckt. Die
   Rezeptnamen aller gültigen Testdateien stimmen mit dem echten `just` überein.
+- Der geänderte Skill-Text lief noch nicht in einer echten Sitzung, nur von Hand an
+  Probeprojekten.
+
+### F-073b — fertig 2026-12-14
+
+**Umgesetzt:**
+- `lock-check` gibt ohne `mise.toml` die Zeile `mise none` aus; `compare` braucht dafür
+  keine eigene Behandlung mehr.
+- `detect` beginnt ohne unversehrten Slot mit `slot <datei> <missing|broken>` und zählt die
+  Fragmente des Moduls dann als `missing`. `compare` führt die Zeile nicht als Fund.
+- `update-conventions` fragt in A2 Schritt 2 nach der Reparatur, vor jedem Fragment, und
+  setzt das Markerpaar in Schritt 6. `choose-stack` erklärt `mise none`.
+- MANIFEST § Detection beschreibt die Zeile und die engere Bedeutung von `covered`.
+
+**Entscheidungen:**
+- `broken` heißt: nur einer der beiden Marker ist da, oder sie stehen falsch herum. So weiß
+  der Skill, dass ein Rest in der Datei steht, der vor der Reparatur wegmuss.
+- `FRAGMENTS` in den Antworten bleibt bei fehlendem Slot unverändert: Der Abgleich leitet die
+  Liste sonst aus dem Slot ab und hätte vorgeschlagen, sie zu leeren.
+
+**Abweichung vom Plan:** `choose-stack` erklärt auch die `slot`-Zeile, weil es dieselbe
+Ausgabe liest und die Regeln des Moduls ohne Slot nicht einbauen kann. Dazu kam die
+Korrektur an `zones` (Funde).
+
+**Funde:**
+- Vorhandener Fehler, behoben: `zones` ersetzte beim Einsetzen des ersten Fragments alles,
+  was im Slot stand, auch eigenen Text des Projekts, und kein Befehl zeigte das. Jetzt weicht
+  nur noch der Platzhaltertext der Vorlage; Tests in `zones.sh`.
+- Vorhandener Fehler, behoben: Ohne Slot galt auch ein abgelehntes Fragment als `covered`,
+  wenn das Modul es deklariert.
+- Unabhängiges Review, fünf Befunde, alle nachgestellt bzw. am Text bestätigt und behoben:
+  keine Reparatur ohne Fragment-Zeile (`docs-only`), ein übrig gebliebener Marker und eine
+  mehrdeutige Anweisung, die beide eigenen Text gekostet hätten, eine falsche Aussage bei
+  `.mise.toml` und ein Widerspruch im MANIFEST.
+- Gegenprobe: 21 eingebaute Fehler, alle entdeckt. Eine durch die Korrektur überflüssige
+  Bedingung fiel dabei auf und ist entfernt.
 - Der geänderte Skill-Text lief noch nicht in einer echten Sitzung, nur von Hand an
   Probeprojekten.

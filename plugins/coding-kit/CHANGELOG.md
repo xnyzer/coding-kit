@@ -30,17 +30,29 @@ Der Abgleich prüft, ob ein Projekt den Vertrag erfüllt, und nennt jede Lücke 
 - **Projekte ohne justfile:** Der Abgleich verlangt am Ende kein `just check` mehr, sondern
   nimmt die eigenen Checks des Projekts aus CLAUDE.md oder README. Nennt das Projekt keine,
   sagt er das und meldet nichts als grün.
+- **Fehlender Slot für die Standards-Fragmente:** Fehlt in der `CODING-STANDARDS.md` das
+  Markerpaar `module:coding-standards`, sagt update-conventions das und fragt, ob es ihn
+  reparieren soll, bevor es Fragmente anbietet. Bisher galten die Fragmente des Moduls dann
+  als abgedeckt, obwohl keine ihrer Regeln im Projekt stand. choose-stack nennt den
+  fehlenden Slot vor dem Einbau eines Moduls.
+- **Eigener Text im Slot geht nicht mehr verloren:** Standen im Slot noch keine Fragmente,
+  ersetzte das Einsetzen des ersten alles, was dort stand, ohne es zu sagen. Jetzt weicht
+  nur noch der Platzhaltertext der Vorlage, eigener Text bleibt stehen.
+- **Projekte ohne `mise.toml`:** Die Prüfung der Lock-Datei sagt das in einer Zeile, statt
+  mit einem Fehler abzubrechen.
 - **Vollständiger Vergleich (compare-template):** führt fehlende Pflicht-Rezepte und
   Prüfungen im Bereich Vertrag auf, ebenso eine fehlende justfile. Beim nächsten Vergleich
   kommen sie als neue Funde hinzu.
-- **`template-sync.sh recipe-check`:** neuer Befehl hinter beidem. Er liest die justfile als
-  Text und führt nichts daraus aus.
+- **`template-sync.sh`:** Der neue Befehl `recipe-check` liest die justfile als Text und
+  führt nichts daraus aus. `detect` beginnt ohne unversehrten Slot mit der Zeile `slot
+  <datei> <missing|broken>`, und ein vom Modul deklariertes Fragment ist dann `missing`.
+  `lock-check` gibt ohne `mise.toml` die Zeile `mise none` aus und endet mit 0.
 
 ### Template
 
-- **Keine Datei in Projekten ändert sich.** Nur der Vertrag im MANIFEST beschreibt die neue
-  Prüfung. Der nächste Abgleich kann aber Lücken in der justfile nennen, die es schon länger
-  gibt.
+- **Keine Datei in Projekten ändert sich.** Nur der Vertrag im MANIFEST beschreibt die neuen
+  Prüfungen. Der nächste Abgleich kann aber Lücken nennen, die es schon länger gibt: in der
+  justfile oder beim Slot der `CODING-STANDARDS.md`.
 
 ## 3.20.0 — 2026-12-14
 

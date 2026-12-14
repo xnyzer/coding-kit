@@ -219,7 +219,8 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    Projekt-CLAUDE.md (`LANG_*`), Lizenz (Lizenzdateien, siehe unten), Modul
    (justfile-Kopf, `mise.toml`), Graphiti-Block der CLAUDE.md (`OPTIONAL` enthält
    `graphiti`), Fragmente im Slot (`FRAGMENTS` = die Fragmente im Slot ohne das
-   Modul-Fragment und ohne die im `MODULE.md` deklarierten).
+   Modul-Fragment und ohne die im `MODULE.md` deklarierten; fehlt der Slot, sagt er
+   darüber nichts, und `FRAGMENTS` bleibt, wie es ist — siehe Erkennung).
    Unterschiede zeigen und je Wert fragen, welcher gilt; die Antworten-Datei nur nach
    Bestätigung ändern. Die Prämisse eines Aufrufers rendert nur diesen Lauf, sie ändert
    die Datei nicht.
@@ -317,7 +318,24 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    <template> <projekt>` gleicht die Signale des Projekts mit den Modulen und dem
    Fragment-Katalog des aktuellen Templates ab (`MANIFEST.md` § Detection) — so kommt
    an, wofür das Template inzwischen Vorlagen hat, auch für längst Genutztes. `covered`
-   nur zählen, `declined` nur auflisten (Schritt 10). Je `missing`:
+   nur zählen, `declined` nur auflisten (Schritt 10).
+
+   **Zuerst der Slot:** Beginnt die Ausgabe mit `slot <datei> missing` oder `broken`,
+   fehlt in der `CODING-STANDARDS.md` der Platz für die Fragmente (das Markerpaar
+   `module:coding-standards`) oder einer der beiden Marker. Ohne ihn erreicht kein Fragment
+   das Projekt, auch keins, das sein Modul mitbringt; der Merge fragt dazu nichts, die
+   Datei ist dort oft `project-only`. Das sagen und vor jeder Frage zu einem Fragment
+   fragen, ob der Slot repariert werden soll _(Default: ja)_:
+   - **Ja** → repariert wird in Schritt 6, nach dem Merge, denn der bringt den Slot
+     manchmal schon zurück. Fragmente, die das Modul deklariert oder die schon in
+     `FRAGMENTS` stehen, kommen damit von selbst — nicht einzeln danach fragen; alle
+     übrigen wie unten.
+   - **Nein** → speichert nichts, der nächste Lauf fragt wieder. In diesem Lauf kommt kein
+     Fragment in `FRAGMENTS`: die fehlenden und die offenen Eigenschaften nur nennen.
+   - Nimmt eine `skip`-Zeile der Registry die Datei aus dem Abgleich: nicht fragen, sonst
+     wie bei Nein.
+
+   Je `missing`:
    - **Fragment:** anhängen anbieten. Bei Zustimmung kommt es in `FRAGMENTS` der
      Antworten, sofern das `MODULE.md` es nicht selbst deklariert, damit der Render es
      enthält und Schritt 6 es anhängt — samt Begleithandlung (`/choose-stack`
@@ -336,9 +354,8 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    nicht — es speichert nichts)_. **Ja** → wie ein fehlendes Fragment oben: in
    `FRAGMENTS`, Schritt 6 hängt es an, samt Begleithandlung. **Dauerhaft nein** →
    Rules-Zeile `fragment:NAME` mit Grund; danach meldet die Erkennung es als `declined`.
-   **Diesmal nicht** → nichts speichern, der nächste Lauf fragt wieder. Ohne Fragment-Slot
-   in der `CODING-STANDARDS.md` nur melden. Jede Antwort ist eine Zeile im Protokoll des
-   Laufs.
+   **Diesmal nicht** → nichts speichern, der nächste Lauf fragt wieder. Jede Antwort ist
+   eine Zeile im Protokoll des Laufs, auch die zum Slot.
 
    Je `workspace`-Zeile `uncovered` (das Projekt ist ein Workspace, also mehrere Pakete in
    einem Repo, und das Modul aus der Zeile deckt ihn nicht ab): nur melden, mit allen
@@ -541,8 +558,31 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      auflisten mit dem Hinweis, dass dieses Set im Template fehlt, und anbieten, es dem
      Template vorzuschlagen (`propose-to-template` mit dem Fund starten, Block aus
      `.project`; mit Protokoll im Dateimodus, Protokoll des Laufs Punkt 3).
-   - `unmarked` (kein Slot) oder `broken` (Marker kaputt) → melden und die Reparatur von
-     Hand anbieten; `identical` und `skipped` nur zählen.
+   - `unmarked` (kein Slot) oder `broken` (ein Marker des Slots oder des Fragments fehlt):
+     Fehlt der Slot, gilt der nächste Absatz, nach einem Nein in Schritt 2 nur nennen. Fehlt
+     ein Marker des Fragments, melden und die Reparatur von Hand anbieten. `identical` und
+     `skipped` nur zählen.
+
+   **Slot reparieren** — wenn Schritt 2 es vereinbart hat, auch wenn `zones` gar keine
+   Fragment-Zeile nennt (etwa bei `docs-only`). Zuerst die Erkennung (`detect`)
+   wiederholen: Ohne `slot`-Zeile hat der Merge ihn schon gebracht. Sonst einen übrig
+   gebliebenen Slot-Marker entfernen und das Paar neu setzen, jeden Marker allein auf seiner
+   Zeile: `<!-- module:coding-standards -->` und `<!-- /module:coding-standards -->`. An
+   den übrigen Zeilen der Datei ändert das nichts. In den Slot gehören nur Fragmente, denn
+   anderen Text dort gleicht kein Lauf mehr ab. Die Stelle:
+   - Stehen Blöcke `fragment:NAME` in der Datei → öffnender Marker vor den ersten,
+     schließender hinter den letzten. Anderen Text dazwischen zeigen und fragen, ob er vor
+     oder hinter den Slot soll.
+   - Stehen die Regeln der Fragmente ohne jeden Marker da (mit dem Slot in
+     `<tmp>/seeds/CODING-STANDARDS.md` vergleichen) → ein leeres Paar direkt hinter diesen
+     Text, die Stelle zeigen und fragen: **ersetzen** (der Text kommt heraus, die Fragmente
+     treten an seine Stelle) oder **behalten** (er bleibt vor dem Slot stehen, seine Regeln
+     stehen dann doppelt da).
+   - Sonst → ein leeres Paar ans Ende der Datei.
+
+   Den Diff zeigen, nach OK schreiben, dann `zones` in einen frischen Ordner (im Folgenden
+   `<tmp>/zones`) wiederholen: Kein Fragment ist mehr `unmarked`, die fehlenden kommen als
+   `new` und werden wie oben angeboten.
 
    **Begleithandlungen (auch bei unverändertem Text):** je Fragment im Slot prüfen, ob die
    dort formulierte Einbau-Anforderung im Projekt erfüllt ist (`/choose-stack`
@@ -678,20 +718,20 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
 die Tabelle aus `sh <skript> status <projekt>` (ohne Snapshot: `status --base
 <tmp>/base`), reine Ergänzungen (`extends`) getrennt von Abweichungen (`deviates`) und
 Dateien, die das Projekt nie hatte (`never-had`, nur mit `--base`), getrennt von
-gelöschten (`missing`), und
-je Ziel mit zurückgestellten Hunks (fünftes Feld) deren Einträge mit Datum und Grund aus
-`.claude/template-base/<Ziel>.deferred`; die Erkennung aus Schritt 2 als Bericht
-(fehlende Module und Fragmente, Workspaces, offene Eigenschaften mit ihrem Wortlaut — ohne
-zu fragen —, Tools ohne Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen
-von `check` und was der Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones`
-(Schritt 6, nichts kopieren), `recipe-check` (Schritt 5, nichts einfügen) und
-`lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11, nichts anlegen),
-was Schritt 10 vorschlagen würde, und aus A5 Ordner
-und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das
-Skript keine Module — das im Bericht sagen. Antworten für die Vorschau nur in `<tmp>`
-anlegen. Nichts im Projekt schreiben. Hat das Projekt das alte Dokumentmodell, das sagen
-und die Ausgabe von `migrate` (A4 Schritt 3) zusammengefasst zeigen. Zum Schluss die Frage
-nach dem Vergleich (Protokoll des Laufs, Punkt 5), ohne `<log>`.
+gelöschten (`missing`), und je Ziel mit zurückgestellten Hunks (fünftes Feld) deren
+Einträge mit Datum und Grund aus `.claude/template-base/<Ziel>.deferred`; die Erkennung
+aus Schritt 2 als Bericht (einen fehlenden Slot, fehlende Module und Fragmente,
+Workspaces, offene Eigenschaften mit ihrem Wortlaut — ohne zu fragen —, Tools ohne
+Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen von `check` und was der
+Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones` (Schritt 6, nichts kopieren),
+`recipe-check` (Schritt 5, nichts einfügen) und `lock-check` (Schritt 11), ob
+`private/blocklist.txt` fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen
+würde, und aus A5 Ordner und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne
+`.claude/template-answers` prüft das Skript keine Module — das im Bericht sagen. Antworten
+für die Vorschau nur in `<tmp>` anlegen. Nichts im Projekt schreiben. Hat das Projekt das
+alte Dokumentmodell, das sagen und die Ausgabe von `migrate` (A4 Schritt 3)
+zusammengefasst zeigen. Zum Schluss die Frage nach dem Vergleich (Protokoll des Laufs,
+Punkt 5), ohne `<log>`.
 
 ### A3. Migration — Projekte ohne Snapshot oder Antworten
 

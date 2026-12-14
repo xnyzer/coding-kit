@@ -84,7 +84,9 @@ Zustand, Umfang, Registry-Art, Schlüssel, Prüfsumme, Stand.
   `license-check` nicht auf; startet `check` ein eigenes Skript, dort nachsehen — das
   Skript des Kits liest nur die justfile); `detect` `no-git`;
   `detect:<module|fragment|tool>:<name>` `covered`, `missing`, `declined` (die Registry
-  lehnt es ab), `unknown` (ein Tool, für das das Template nichts hat); `host`
+  lehnt es ab), `unknown` (ein Tool, für das das Template nichts hat) — ein Fragment ist
+  auch `missing`, wenn der Slot fehlt, dann steht es im Bereich `slot` als `unmarked` oder
+  `broken`; `host`
   mit `<host>/<quelle>`, `host:<art>` mit den Werten der Zeile (`remote`, `unsupported`,
   `no-origin`, `mismatch`).
 - **Registry:** `deviates` (ein Ziel der Zeile weicht noch ab), `no-deviation` (keines

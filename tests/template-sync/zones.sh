@@ -32,13 +32,33 @@ run_zones_cases() {
   FMINE="<!-- fragment:mine -->\nY\n<!-- /fragment:mine -->"
   FOV_P="<!-- fragment:ov -->\n<!-- override: kept -->\nO0\n<!-- /fragment:ov -->"
 
+  # --- a slot without fragments: only the text of the template gives way (F-073) -----
+  FNEW="<!-- fragment:new -->\nN1\n<!-- /fragment:new -->"
+  for z_f in EMPTY OWN MIXED REAL; do put "zslot.seeds/$z_f.md" "x\n$S\n$FNEW\n$E\ny\n"; done
+  put zslot/EMPTY.md "x\n$S\n\n$E\ny\n"
+  put zslot/OWN.md "x\n$S\n_Our own rule, in italics._\n$E\ny\n"
+  put zslot/MIXED.md "x\n$S\n_No stack module instantiated._\n\nOur rule_\n$E\ny\n"
+  # What the core template has in its slot today.
+  put zslot/REAL.md "x\n"
+  sed -n '/^<!-- module:coding-standards -->$/,/^<!-- \/module:coding-standards -->$/p' \
+    "$TEMPLATE/core/CODING-STANDARDS.md" >> "$TMP/zslot/REAL.md"
+  printf 'y\n' >> "$TMP/zslot/REAL.md"
+  check "zones: slots without fragments run" ts zones "$TMP/zslot" "$TMP/zslot.seeds" "$TMP/zslot-out"
+  check "zones: an empty slot gets the fragment alone" file_is zslot-out/EMPTY.md "x\n$S\n$FNEW\n$E\ny\n"
+  check "zones: the placeholder text of the core template gives way" \
+    file_is zslot-out/REAL.md "x\n$S\n$FNEW\n$E\ny\n"
+  check "zones: text of the project in the slot stays, behind the new fragment" \
+    file_is zslot-out/OWN.md "x\n$S\n$FNEW\n\n_Our own rule, in italics._\n$E\ny\n"
+  check "zones: so does text behind the placeholder" \
+    file_is zslot-out/MIXED.md "x\n$S\n$FNEW\n\n_No stack module instantiated._\n\nOur rule_\n$E\ny\n"
+
   # --- one project, every state ---------------------------------------------------
   put zp.seeds/DOC.md 'head\n<!-- section:alpha -->\nA1\n<!-- /section:alpha -->\n<!-- section:beta -->\nB1\n<!-- /section:beta -->\n<!-- section:gamma -->\nG1\n<!-- /section:gamma -->\n<!-- section:delta -->\nD1\n<!-- /section:delta -->\n<!-- section:eps -->\nE1\n<!-- /section:eps -->\n'
   put zp/DOC.md 'head\r\n<!-- section:alpha -->\r\nA1\r\n<!-- /section:alpha -->\r\n<!-- section:beta -->\nB0\n<!-- /section:beta -->\n<!-- section:gamma -->\n  <!-- override: ours -->\nG0\n<!-- /section:gamma -->\n<!-- section:eps -->\nE0 <!-- override: not a marker -->\n<!-- /section:eps -->\n<!-- section:extra -->\nX\n<!-- /section:extra -->\nprose about <!-- section:zeta -->\n<!-- section:eta --> in prose\ntail\n'
   put zp.seeds/STD.md "intro\n$S\n$FMOD\n\n$FLANG\n\n<!-- fragment:ov -->\nO2\n<!-- /fragment:ov -->\n\n$FEXTRA\n$E\ntail\n"
   put zp/STD.md "intro\n$S\n<!-- fragment:mod -->\nM0\n<!-- /fragment:mod -->\n\n$FOV_P\n\n$FMINE\nsee <!-- fragment:zfrag -->\n$E\ntail\nproject text\n"
   put zp.seeds/PH.md "x\n$S\n<!-- fragment:pa -->\nA\n<!-- /fragment:pa -->\n\n<!-- fragment:pb -->\nB\n<!-- /fragment:pb -->\n$E\n"
-  put zp/PH.md "x\n$S\n_No fragments yet._\n$E\n"
+  put zp/PH.md "x\n$S\n_No stack module instantiated — docs-only. When one is added\n(\`/choose-stack\`), its rules come here._\n$E\n"
   put zp.seeds/START.md "$S\n<!-- fragment:first -->\nF\n<!-- /fragment:first -->\n\n<!-- fragment:second -->\nS2\n<!-- /fragment:second -->\n$E\n"
   put zp/START.md "$S\n<!-- fragment:second -->\nS2\n<!-- /fragment:second -->\n$E\n"
   put zp.seeds/NOSLOT.md "$S\n<!-- fragment:ns -->\nN\n<!-- /fragment:ns -->\n$E\n"

@@ -50,6 +50,11 @@ no_state() {  # NAME STATE — no hit has STATE
   ! cut -f3 "$TMP/$1.tsv" | grep -qx -- "$2"
 }
 
+# The first line says that the slot of CODING-STANDARDS.md is STATE.
+slot_first() {  # NAME STATE
+  [ "$(sed -n 1p "$TMP/$1.tsv")" = "$(printf 'slot\tCODING-STANDARDS.md\t%s' "$2")" ]
+}
+
 # A complete result line, fields joined by tabs.
 line_is() {  # NAME KIND ITEM STATE EVIDENCE
   grep -qxF -- "$(printf '%s\t%s\t%s\t%s' "$2" "$3" "$4" "$5")" "$TMP/$1.tsv"
@@ -140,6 +145,46 @@ run_detect_cases() {
   check "every characteristic undecided: open" hit_is k0 characteristic audit-logging open
   check "characteristic release: asks whether the project publishes versions" \
     line_is k0 characteristic release open 'project publishes numbered versions (releases)'
+
+  # --- the standards slot: without it no fragment reaches the project (F-073) ---------
+  put dsl/pyproject.toml '[project]\nname = "demo"\n'
+  project_answers dsl python
+  tgit "$TMP/dsl" init -q
+  check "no CODING-STANDARDS.md: detect runs" dt sl0 dsl
+  check "no CODING-STANDARDS.md: no slot line, the merge brings the file" no_hit sl0 slot CODING-STANDARDS.md
+  check "no CODING-STANDARDS.md: a declared fragment is covered" hit_is sl0 fragment python-lang covered
+
+  put dsl/CODING-STANDARDS.md "# Standards\n$DS\n$DE\n"
+  check "slot without fragments: detect runs" dt sl1 dsl
+  check "slot intact: no slot line" no_hit sl1 slot CODING-STANDARDS.md
+  check "slot intact: a declared fragment is covered without its marker" \
+    hit_is sl1 fragment python-lang covered
+
+  put dsl/CODING-STANDARDS.md "# Standards\nThe slot $DS is gone.\n"
+  check "no slot: detect runs" dt sl2 dsl
+  check "no slot: the first line says so" slot_first sl2 missing
+  check "no slot: a declared fragment is missing" hit_is sl2 fragment python-lang missing
+  check "no slot: the module stays covered" hit_is sl2 module python covered
+
+  put dsl/CODING-STANDARDS.md "# Standards\n$DS\n<!-- fragment:python-lang -->\nx\n<!-- /fragment:python-lang -->\n"
+  check "slot never closed: detect runs" dt sl3 dsl
+  check "slot never closed: broken" slot_first sl3 broken
+  check "slot never closed: its fragment does not count" hit_is sl3 fragment python-lang missing
+  put dsl/CODING-STANDARDS.md "# Standards\r\n  $DE  \r\n"
+  check "slot never opened: detect runs" dt sl4 dsl
+  check "slot never opened: broken" slot_first sl4 broken
+
+  check "no slot, given signals: detect runs" dt sl5 dsl tool:python
+  check "no slot, given signals: no slot line" no_hit sl5 slot CODING-STANDARDS.md
+  check "no slot, given signals: a declared fragment is missing" hit_is sl5 fragment python-lang missing
+  tgit "$TMP/dsl" add CODING-STANDARDS.md
+  tgit "$TMP/dsl" commit -q -m base
+  check "no slot, --changed: detect runs" dt sl6 --changed dsl
+  check "no slot, --changed: no slot line" no_hit sl6 slot CODING-STANDARDS.md
+  check "no slot, --changed: a declared fragment is missing" hit_is sl6 fragment python-lang missing
+  put dsl/.claude/convention-overrides.md '## Rules\n\n| Rule | Deviation | Reason | Since |\n|---|---|---|---|\n| `fragment:python-lang` | own rules | reason | 2026-12-14 |\n'
+  check "no slot, fragment declined: detect runs" dt sl7 dsl
+  check "no slot: a declined fragment stays declined" hit_is sl7 fragment python-lang declined
 
   # --- rust-fuzz: the fuzz crate in the root folder is the signal (F-104b) ------------
   mkdir -p "$TMP/plain-rust"

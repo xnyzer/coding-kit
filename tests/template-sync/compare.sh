@@ -458,6 +458,9 @@ run_compare_cases() {
   check "compare: a seed file of the project" cp_finding cpn-o seed README.md - differs 1 none
   check "compare: without mise.toml a line instead of lock-check" \
     cp_finding cpn-o contract - lock-check no-mise-toml - -
+  check "compare: without mise.toml an entry" cp_since cpn-o contract:-#lock-check new
+  check "compare: without mise.toml the line of lock-check stands in contract/" \
+    file_is cpn-o/contract/lock-check.tsv 'mise\tnone\n'
   check "compare: without a justfile one line" \
     cp_finding cpn-o contract - recipe-check no-justfile - -
   check "compare: without a justfile an entry" cp_since cpn-o contract:-#recipe-check new
@@ -469,6 +472,7 @@ run_compare_cases() {
   # The old instructions file is committed here: git does not ignore it.
   put cpc/README.md '# Mine\n'
   put cpc/justfile 'check:\n    sh scripts/workflow-lint.sh\n'
+  put cpc/CODING-STANDARDS.md '# Mine\n'
   mkdir -p "$TMP/cpc/.claude"
   cp "$TMP/cpn.answers" "$TMP/cpc/.claude/template-answers"
   printf 'old instructions\n' > "$TMP/cpc/.claude/instructions.md"
@@ -477,6 +481,11 @@ run_compare_cases() {
   tgit "$TMP/cpc" commit -q -m init
   check "compare in a clean work tree runs" \
     eval 'ts compare "$TEMPLATE" "$TMP/cpc" "$TMP/cpc-o" > "$TMP/cpc-o.out"'
+  check "compare: without the standards slot its fragments are unmarked" \
+    cp_finding cpc-o slot CODING-STANDARDS.md fragment:python unmarked
+  check "compare: the slot line of detect stands in contract/" \
+    grep -qxF "$(printf 'slot\tCODING-STANDARDS.md\tmissing')" "$TMP/cpc-o/contract/detect.tsv"
+  refute "compare: the slot line is no finding" grep -q 'detect:slot' "$TMP/cpc-o/findings.tsv"
   check "compare: a missing recipe" \
     cp_finding cpc-o contract - recipe-check:recipe:features-index missing - -
   check "compare: a missing recipe gets an entry" \

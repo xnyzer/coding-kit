@@ -157,7 +157,8 @@
 #       a new zone goes behind its nearest predecessor of the render order in the file,
 #       without one before its nearest successor, without both to the end; a new
 #       fragment goes behind its nearest predecessor in the slot (without one to the
-#       slot's start) and replaces the placeholder text of a slot without fragments.
+#       slot's start) and replaces the template's placeholder text in a slot without
+#       fragments; any other text there stays.
 #       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs.
 #   compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE
 #           PROJECT OUT
@@ -197,16 +198,15 @@
 #       ignored instead of removed, renamed or old-format when git ignores the file (it
 #       may hold private content).
 #       contract — target -: part stamp, state current, differs (from the kit version)
-#       or none; part lock-check, state no-mise-toml (lock-check refuses such a
-#       project), else per line of lock-check part lock-check:platforms (set or
-#       missing), lock-check:lockfile (missing) or lock-check:tool:<name> (its state);
-#       part recipe-check, state no-justfile, else per line of recipe-check part
-#       recipe-check:recipe:<name> (present or missing) or recipe-check:gate:<name>
-#       (called or missing); part detect, state no-git (it needs a work tree), else per
-#       line part detect:<module|fragment|tool>:<name> with its state; per line of host
-#       part host (state <host>/<source>) or host:<line kind> (its values, joined by /).
-#       The ci lines of lock-check, the signals, the characteristic and the workspace
-#       lines of detect stand in contract/ only.
+#       or none; part lock-check, state no-mise-toml, else per line of lock-check part
+#       lock-check:platforms (set or missing), lock-check:lockfile (missing) or
+#       lock-check:tool:<name> (its state); part recipe-check, state no-justfile, else per
+#       line of recipe-check part recipe-check:recipe:<name> (present or missing) or
+#       recipe-check:gate:<name> (called or missing); part detect, state no-git (it needs
+#       a work tree), else per line part detect:<module|fragment|tool>:<name> with its
+#       state; per line of host part host (state <host>/<source>) or host:<line kind> (its
+#       values, joined by /). The ci lines of lock-check, the signals, the characteristic,
+#       the workspace and the slot lines of detect stand in contract/ only.
 #       registry — per path of a Files row part -: deviates (one of its targets — the
 #       file lines of managed, seed and legacy — is not unchanged), no-deviation (all
 #       are) or no-target (none matches), registry the row's kind; per row of ## Rules
@@ -257,13 +257,14 @@
 #       use jdx/mise-action (for ${{ matrix.KEY }} the values the file gives KEY, else
 #       unknown), and the pools of an azure-pipelines.yml that runs mise
 #       install (vmImage ubuntu-* or windows-* by name; a pool of own agents, any other
-#       image or no pool unknown). Lines: platforms <list|missing>; ci
-#       <platform|unknown> <runs-on|vmImage:IMAGE|pool:NAME|-> <file> per runner, or ci
-#       none; lockfile missing. Without the setting or the lock file nothing follows.
-#       Then per lock entry or configured tool: tool <name> <version> <state> <missing
-#       platforms>, states complete, gaps (platforms missing, none of the CI), ci-gap (a
-#       CI platform missing — the CI installs with --locked and fails), no-url (a
-#       backend that records no download URL, e.g. npm or cargo — never a gap),
+#       image or no pool unknown). Only the line mise none without a mise.toml (a
+#       .mise.toml does not count: the contract names mise.toml). Else lines: platforms
+#       <list|missing>; ci <platform|unknown> <runs-on|vmImage:IMAGE|pool:NAME|-> <file>
+#       per runner, or ci none; lockfile missing. Without the setting or the lock file
+#       nothing follows. Then per lock entry or configured tool: tool <name> <version>
+#       <state> <missing platforms>, states complete, gaps (platforms missing, none of the
+#       CI), ci-gap (a CI platform missing — the CI installs with --locked and fails),
+#       no-url (a backend that records no download URL, e.g. npm or cargo — never a gap),
 #       unlocked (in mise.toml, not in the lock), stale (in the lock, not in mise.toml).
 #   recipe-check [--answers FILE] TEMPLATE PROJECT
 #       Checks the justfile of PROJECT (under any name just accepts) against the module
@@ -287,7 +288,11 @@
 #       HEAD; with SIGNAL arguments (type:value, a file signal names a planned path)
 #       only those. Line per hit: <module|fragment> <name> <covered|declined|missing>
 #       <signal (first path[ +more])>, … — modules first. A fragment is covered by its
-#       marker in the slot or because the module of the answers declares it. Without
+#       marker in the slot or because the module of the answers declares it — the render
+#       brings it, but only into an intact slot: when CODING-STANDARDS.md lacks one, a
+#       declared fragment is missing. Without --changed and SIGNAL the first line then is
+#       slot <file> <missing|broken>, broken when only one of its two markers is there or
+#       they are in the wrong order; a project without the file gets neither. Without
 #       .claude/template-answers the module check is skipped (note on stderr). Before
 #       them, a line per module whose MODULE.md says that it does not cover a workspace
 #       found here, unless the module is declined, with every place of it: workspace
@@ -1331,6 +1336,15 @@ slot_of() {  # IN OUT
     inslot { print }
     !done && t == open { inslot = 1 }
     END { exit !done }' "$1" > "$2"
+}
+
+# What is wrong with the slot of FILE, for which slot_of has status 1: missing without
+# either marker line, else broken.
+slot_damage() {  # FILE
+  awk -v open="$SLOT_OPEN" -v shut="$SLOT_CLOSE" '
+    { t = $0; gsub(/^[ \t]+|[ \t\r]+$/, "", t) }
+    t == open || t == shut { marker = 1 }
+    END { print marker ? "broken" : "missing" }' "$1"
 }
 
 # IN with SLOT inserted below the first slot opening → OUT; status 1 when IN has none.
@@ -2409,6 +2423,14 @@ zones_one() {  # TARGET SKIP
       return 1
     }
     # A second block of the same kind and name breaks the first.
+    # Whether the lines of the project from FROM to TO are blank or nothing but the
+    # placeholder of the core template, one paragraph in italics.
+    function only_placeholder(from, to,   x, text) {
+      text = ""
+      for (x = from; x <= to; x++) text = text " " L["p", x]
+      gsub(/^[ \t]+|[ \t]+$/, "", text)
+      return text == "" || text ~ /^_No stack module instantiated[^_]*_$/
+    }
     function add(s, k, n, from, to, ov, br,   x) {
       if ((s, k, n) in ID) { BR[s, ID[s, k, n]] = 1; return }
       x = ++NB[s]
@@ -2416,10 +2438,9 @@ zones_one() {  # TARGET SKIP
       ID[s, k, n] = x
     }
     # Per side s: NB blocks (K kind, NM name, BO/BC marker lines, OV override, BR broken),
-    # SO/SC slot lines, SB slot never closed, HS any section marker, FM fragment markers
-    # in the slot. (Not NF: that is the field count of awk.)
+    # SO/SC slot lines, SB slot never closed, HS any section marker.
     function scan(s,   i, t, os, oso, ovs, of, ofo, ovf, inslot) {
-      NB[s] = 0; SO[s] = 0; SC[s] = 0; SB[s] = 0; HS[s] = 0; FM[s] = 0
+      NB[s] = 0; SO[s] = 0; SC[s] = 0; SB[s] = 0; HS[s] = 0
       for (i = 1; i <= N[s]; i++) {
         t = trim(L[s, i])
         if (!SO[s] && t == open) { SO[s] = i; inslot = 1; continue }
@@ -2438,7 +2459,6 @@ zones_one() {  # TARGET SKIP
               add(s, "section", MN, 0, 0, 0, 1); os = ""
             }
           } else if (inslot) {
-            FM[s]++
             if (!MC && of == "") { of = MN; ofo = i; ovf = 0 }
             else if (MC && of == MN) { add(s, "fragment", MN, ofo, i, ovf, 0); of = "" }
             else {
@@ -2632,8 +2652,9 @@ zones_one() {  # TARGET SKIP
         ANC[i] = anchor
         G[anchor, ++GN[anchor]] = i
       }
-      # In a slot without fragments the new ones replace the placeholder text.
-      placeholder = (FM["p"] == 0)
+      # A slot that holds no fragment yet: the new ones replace the text the template puts
+      # there.
+      placeholder = only_placeholder(SO["p"] + 1, SC["p"] - 1)
       printf "" > o
       for (i = 1; i <= N["p"]; i++) {
         if (placeholder && i == SO["p"] && GN[i]) {
@@ -2961,6 +2982,7 @@ contract_lines() {  # COMMAND
       close(f)
       print "contract", "-", part, state, "-", "-", f
     }
+    cmd == "lock-check" && $1 == "mise" { emit(cmd, "no-mise-toml") }
     cmd == "lock-check" && $1 == "platforms" {
       emit(cmd ":platforms", ($2 == "missing") ? "missing" : "set")
     }
@@ -2969,9 +2991,10 @@ contract_lines() {  # COMMAND
     cmd == "recipe-check" && $1 == "justfile" { emit(cmd, "no-justfile") }
     cmd == "recipe-check" && $1 != "justfile" { emit(cmd ":" $1 ":" $2, $3) }
     # A characteristic line is a question to the project, a workspace line a limit the
-    # module names itself. Neither is a deviation from the template: both stay in
-    # contract/ only.
-    cmd == "detect" && $1 != "characteristic" && $1 != "workspace" { emit(cmd ":" $1 ":" $2, $3) }
+    # module names itself: neither is a deviation from the template. A slot line is one,
+    # but the fragments (unmarked or broken) and the hunks of the file already show it.
+    # All three stay in contract/ only.
+    cmd == "detect" && $1 !~ /^(characteristic|workspace|slot)$/ { emit(cmd ":" $1 ":" $2, $3) }
     cmd == "host" && $1 == "host" { emit(cmd, $2 "/" $3) }
     cmd == "host" && $1 != "host" { emit(cmd ":" $1, (NF > 2) ? $2 "/" $3 : $2) }
   ' "$co_out/contract/$1.tsv"
@@ -2991,13 +3014,8 @@ compare_contract() {  # ARGS…
   fi
   printf 'stamp %s %s\n' "$co_stamp" "$co_kit" > "$WORK/content/stamp"
   printf 'contract\t-\tstamp\t%s\t-\t-\t%s\n' "$cc_state" "$WORK/content/stamp"
-  # lock-check refuses a project without mise.toml: one line instead.
-  if [ -f "$P/mise.toml" ]; then
-    run_sub lock-check "$P" > "$co_out/contract/lock-check.tsv"
-    contract_lines lock-check
-  else
-    printf 'contract\t-\tlock-check\tno-mise-toml\t-\t-\t-\n'
-  fi
+  run_sub lock-check "$P" > "$co_out/contract/lock-check.tsv"
+  contract_lines lock-check
   run_sub recipe-check --answers "$ANS_PATH" "$TEMPLATE" "$P" > "$co_out/contract/recipe-check.tsv"
   contract_lines recipe-check
   # detect reads the files git lists: outside a work tree it cannot run.
@@ -3735,7 +3753,10 @@ lock_check() {
   [ $# -eq 1 ] || usage
   P=$1
   [ -d "$P" ] || die "project not found: $P"
-  [ -f "$P/mise.toml" ] || die "no mise.toml in $P"
+  if [ ! -f "$P/mise.toml" ]; then
+    printf 'mise\tnone\n'
+    return 0
+  fi
   setup_work
   if lock_platforms "$P/mise.toml" > "$WORK/platforms"; then
     printf 'platforms\t%s\n' "$(awk 'NR > 1 { printf "," } { printf "%s", $0 }' "$WORK/platforms")"
@@ -4510,19 +4531,31 @@ detect() {
   part_rows > "$WORK/parts.tsv"
   : > "$WORK/covered"
   dt_slot=$(part_target CODING-STANDARDS.part.md) || dt_slot=
-  if [ -n "$dt_slot" ] && [ -f "$P/$dt_slot" ] && slot_of "$P/$dt_slot" "$WORK/slot"; then
-    sed -n 's/^[[:space:]]*<!--[[:space:]]*fragment:\([a-z0-9-]*\)[[:space:]]*-->[[:space:]]*$/\1/p' \
-      "$WORK/slot" > "$WORK/covered"
+  # A project without the file gets it with the slot: the merge offers it.
+  dt_slot_state=intact
+  if [ -n "$dt_slot" ] && [ -f "$P/$dt_slot" ]; then
+    if slot_of "$P/$dt_slot" "$WORK/slot"; then
+      sed -n 's/^[[:space:]]*<!--[[:space:]]*fragment:\([a-z0-9-]*\)[[:space:]]*-->[[:space:]]*$/\1/p' \
+        "$WORK/slot" > "$WORK/covered"
+    else
+      dt_slot_state=$(slot_damage "$P/$dt_slot")
+    fi
   fi
-  # What the module of the answers declares comes with the render, marker or not.
+  # What the module of the answers declares comes with the render, marker or not — into
+  # the slot.
   case $dt_module in
     '' | standards | *[!a-z0-9-]*) ;;
     *)
       MODDIR=$TEMPLATE/modules/$dt_module
-      if [ -f "$MODDIR/MODULE.md" ]; then declared_fragments >> "$WORK/covered"; fi
+      if [ "$dt_slot_state" = intact ] && [ -f "$MODDIR/MODULE.md" ]; then
+        declared_fragments >> "$WORK/covered"
+      fi
       ;;
   esac
   declined_rows > "$WORK/declined"
+  if [ "$dt_full" -eq 1 ] && [ "$dt_slot_state" != intact ]; then
+    printf 'slot\t%s\t%s\n' "$dt_slot" "$dt_slot_state"
+  fi
   report_hits "$dt_module"
   if [ "$dt_full" -eq 1 ]; then report_characteristics; fi
   report_tools

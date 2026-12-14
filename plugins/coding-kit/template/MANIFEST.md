@@ -437,7 +437,8 @@ a self-contained file `modules/standards/<name>.md` whose body is wrapped in
   marker — fragment-granular and downward only (template → project), respecting override
   lines (§ Markers). `scripts/template-sync.sh zones` in the plugin compares the fragments
   with the render and puts a new one behind its nearest predecessor of the render order
-  that the slot holds (without one at the start of the slot).
+  that the slot holds (without one at the start of the slot). In a slot without fragments
+  it replaces the placeholder text of the template; any other text there stays.
   A project-added fragment not in the catalog is never written to; it is reported as a
   manually triggerable adoption proposal for the template (see § Sync direction).
 - **Assembly** — appending the fragments at instantiation / `/choose-stack` is coding-kit logic;
@@ -483,7 +484,7 @@ three states:
 
 | State | Module | Fragment |
 |-------|--------|----------|
-| `covered` | it is `MODULE` in the answers (§ Answers) | its `fragment:NAME` marker is in the standards slot of `CODING-STANDARDS.md`, or the module of the answers declares it (the render brings it) |
+| `covered` | it is `MODULE` in the answers (§ Answers) | its `fragment:NAME` marker is in the standards slot of `CODING-STANDARDS.md`, or the module of the answers declares it and the slot is intact (the render brings it) |
 | `declined` | the Rules table of the registry has the row `module:NAME` | the Rules table has the row `fragment:NAME` |
 | `missing` | otherwise | otherwise |
 
@@ -496,6 +497,15 @@ or in a `docs-only` project — is a tool language. Its module is declined with 
 and the hand-built toolchain is registered as `keep`. Its language fragment (§ Standards
 fragments) still applies: it carries the language's signals and is proposed like any other
 fragment.
+
+**Slot.** A fragment reaches a project only through the standards slot of its
+`CODING-STANDARDS.md`. When the file lacks an intact one, no fragment counts as `covered`,
+and a full run — no `--changed`, no signals given — starts with the line `slot <file>
+<state>`: `missing` without either marker, `broken` when one of them is there alone or
+they stand in the wrong order. `/update-conventions` offers to set the two markers again,
+before it offers any fragment. A project without the file gets no such line: the merge
+brings the file with its slot. The comparison (`compare`) keeps the line out of its
+findings: the fragments and the hunks of the file show it already.
 
 **Workspaces.** A workspace in the project that a module names in its `Not covered:` line
 gets a line of its own, before the modules, with the state `uncovered` and every place it
@@ -514,7 +524,7 @@ characteristic as the catalog words it:
 
 | State | Characteristic fragment |
 |-------|-------------------------|
-| `covered` | as for a fragment: its marker is in the slot, or the module of the answers declares it |
+| `covered` | as for a fragment: its marker is in the slot, or the module of the answers declares it and the slot is intact |
 | `declined` | the Rules table of the registry has the row `fragment:NAME` |
 | `open` | otherwise — the project has not answered the characteristic yet |
 

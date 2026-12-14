@@ -131,8 +131,10 @@ run_lock_cases() {
   check "lock-check without a lock file runs" eval 'ts lock-check "$TMP/ln" > "$TMP/ln.tsv"'
   check "lock-check: lock file missing" lock_line ln lockfile missing
   check "lock-check: without a lock file no tool lines" no_kind ln tool
-  mkdir -p "$TMP/lx"
-  refute "lock-check: project without mise.toml refused" ts lock-check "$TMP/lx"
+  put lx/.mise.toml "$MISE_TOML"
+  put lx/mise.lock ''
+  check "lock-check: without mise.toml, exit 0" eval 'ts lock-check "$TMP/lx" > "$TMP/lx.tsv"'
+  check "lock-check: without mise.toml one line, whatever else is there" file_is lx.tsv 'mise\tnone\n'
   refute "lock-check: missing project refused" ts lock-check "$TMP/nope"
   refute "lock-check: takes one project" ts lock-check "$TMP/lk" "$TMP/lo"
 
