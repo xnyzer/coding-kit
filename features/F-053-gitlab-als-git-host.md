@@ -27,6 +27,10 @@ die Host-Schritte wie auf GitHub laufen.
   Renovate-Plattform `gitlab`, Preset-Präfix `gitlab>`.
 - Noreply-Adresse im Format `<id>-<user>@users.noreply.gitlab.com`.
 - Test auf gitlab.com.
+- *Abhängigkeits-Updates (F-074):* welche der vier Stufen GitLab bietet und wie das Kit
+  sie dort einrichtet und prüft — eine Zeile in MANIFEST § Hosts und ein Zweig im
+  Prüfskript. Mends Renovate-Cloud unterstützt GitLab; ob GitLab eigene Warnungen in der
+  kostenlosen Stufe bietet, ist offen.
 
 **Abhängigkeiten:** F-032 (Host je Projekt, Fähigkeiten an einer Stelle, Commit-Adresse
 je Host).

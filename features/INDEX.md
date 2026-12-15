@@ -46,25 +46,27 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-14.
+Stand 2026-12-15.
 
-1. **[F-074](F-074-renovate-laufend-pruefen.md)** — Renovate muss bei jedem neuen Projekt nachweislich laufen.
+1. **[F-074](F-074-renovate-laufend-pruefen.md)** — Stufen für Abhängigkeits-Updates je Projekt, und das Kit prüft, ob die gewählte greift.
 2. **[F-075](F-075-seed-zonen-bei-der-migration.md)** — Zonen bei der Migration; liefert die Lizenz-Zone für [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md).
 3. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
 4. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
 5. **[F-063](F-063-projekt-als-fork-eines-github-repos.md)** — Projekt als Fork anlegen: konkreter Bedarf, nur GitHub, auf der fertigen Grundlage „Git-Host je Projekt“; der Host-Strang kann den Fork-Modus danach mitnehmen.
-6. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und docken an die Renovate-Prüfung aus [F-074](F-074-renovate-laufend-pruefen.md) an.
+6. **[F-053](F-053-gitlab-als-git-host.md) → [F-054](F-054-forgejo-als-git-host.md)** — Host-Strang: GitLab, Forgejo — auf der fertigen Grundlage „Git-Host je Projekt“; beide ergänzen die Host-Liste des Installers und ihre Zeile in den Stufen aus [F-074](F-074-renovate-laufend-pruefen.md).
 7. **[F-120](F-120-weitere-lizenzdateien-eines-go-pakets.md)** — das Lizenz-Gate in go übersieht eine zweite Lizenzdatei; vor [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md), das dieselbe Datei `license-policy.txt` ändert.
 8. **[F-077](F-077-eigene-lizenzpolitik-im-vertrag.md)** — eigene Lizenzpolitik je Projekt; nach [F-075](F-075-seed-zonen-bei-der-migration.md), das die Lizenz-Zone liefert.
 9. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
-10. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-11. **[F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) → [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Lock-Prüfung, dann die Versionen, dann die Gates.
-12. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-13. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-14. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
-15. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
-16. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
-17. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+10. **[F-123](F-123-regel-fuer-erzeugte-dateien.md)** — klein, gut zwischendurch: damit Bot-PRs nicht an erzeugten Dateien scheitern; wie [F-090](F-090-ci-lauf-nach-dem-push-melden.md) gegen unbemerkt rote CI.
+11. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+12. **[F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) → [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Lock-Prüfung, dann die Versionen, dann die Gates.
+13. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+14. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+15. **[F-122](F-122-dependabot-versionsupdates.md)** — Dependabot statt Renovate für alle Updates; baut auf den Stufen aus [F-074](F-074-renovate-laufend-pruefen.md) auf, ohne akuten Bedarf.
+16. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
+17. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
+18. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
+19. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -77,7 +79,7 @@ Stand 2026-12-14.
 | [F-053](F-053-gitlab-als-git-host.md) | GitLab als Git-Host | BACKLOG |  |
 | [F-054](F-054-forgejo-als-git-host.md) | Forgejo als Git-Host | BACKLOG |  |
 | [F-063](F-063-projekt-als-fork-eines-github-repos.md) | Neues Projekt als Fork eines GitHub-Repos anlegen | BACKLOG |  |
-| [F-074](F-074-renovate-laufend-pruefen.md) | Renovate beim Anlegen und im Abgleich als laufend prüfen | BACKLOG |  |
+| [F-074](F-074-renovate-laufend-pruefen.md) | Abhängigkeits-Updates je Projekt wählen und prüfen | PLANNED |  |
 | [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen bei der Migration zurückstellen, platzieren und teilen | BACKLOG |  |
 | [F-076](F-076-monorepos-unterstuetzen.md) | Monorepos mit mehreren Paketen und Sprachen unterstützen | BACKLOG |  |
 | [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md) | Eigene Lizenzpolitik eines Projekts im Vertrag vorsehen | BACKLOG |  |
@@ -95,6 +97,8 @@ Stand 2026-12-14.
 | [F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md) | Fragment prisma für Prisma ORM 8 prüfen und anpassen | BACKLOG |  |
 | [F-120](F-120-weitere-lizenzdateien-eines-go-pakets.md) | Weitere Lizenzdateien eines Go-Pakets im Lizenz-Gate beachten | BACKLOG |  |
 | [F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) | Lock-Prüfung erkennt Tools aus Versionsdateien wie go.mod | BACKLOG |  |
+| [F-122](F-122-dependabot-versionsupdates.md) | Dependabot-Versionsupdates als Alternative zu Renovate | BACKLOG |  |
+| [F-123](F-123-regel-fuer-erzeugte-dateien.md) | Regel für erzeugte Dateien, die von Abhängigkeiten abhängen | BACKLOG |  |
 
 ### Closed
 
@@ -201,4 +205,4 @@ Stand 2026-12-14.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-122
+next-feature: F-124

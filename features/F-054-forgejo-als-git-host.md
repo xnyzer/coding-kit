@@ -31,6 +31,10 @@ damit die Host-Schritte wie auf GitHub laufen.
   Preset-Präfix `forgejo>`.
 - Basis-URLs selbst gehosteter Server sind privat: nur in der Personal-Config.
 - Test auf Codeberg.
+- *Abhängigkeits-Updates (F-074):* welche der vier Stufen Forgejo bietet und wie das Kit
+  sie dort einrichtet und prüft — eine Zeile in MANIFEST § Hosts und ein Zweig im
+  Prüfskript. Mends Renovate-Cloud unterstützt Forgejo nicht, Renovate müsste also selbst
+  betrieben werden; ob Forgejo eigene Warnungen bietet, ist offen.
 
 **Abhängigkeiten:** F-032 (Host je Projekt, Fähigkeiten an einer Stelle, Commit-Adresse
 je Host).
