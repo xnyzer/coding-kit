@@ -7,7 +7,7 @@
 # recipes of rust for Cargo.toml and fuzzing, those of rust and go for the release
 # archives, the kit's scripts/release-notes.sh and scripts/publish-release.sh, and the
 # kit's install.sh (run with bash, whatever the shell of the pass), and
-# plugins/coding-kit/scripts/repo-protection.sh with a fake gh.
+# plugins/coding-kit/scripts/repo-protection.sh and dependency-updates.sh with a fake gh.
 # Every case runs under dash and bash (the shells skills meet on Linux and macOS); the
 # script must behave the same in both. Then one more pass under the first shell for each
 # of mawk and gawk that is installed but not the default awk: awk implementations differ
@@ -35,7 +35,7 @@ set -u
 # at the end: tests/template-sync/NAME.sh defines run_NAME_cases, with - in NAME as _.
 ALL_GROUPS='install sync zones compare render detect global host mise features privacy hook
 settings migrate lock selection runner log synced publish-release license release-notes
-workflow-lint protection fuzz release dist dist-go recipes'
+workflow-lint protection updates fuzz release dist dist-go recipes'
 
 plan=no
 if [ "${1:-}" = --plan ]; then

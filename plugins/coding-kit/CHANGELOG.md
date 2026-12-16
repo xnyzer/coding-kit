@@ -28,6 +28,18 @@ Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
   auf einem Host beginnt. Bietet der Host die gewünschte Stufe nicht, nennt es die höchste
   darunter, nie eine höhere. `render-global` meldet den Schlüssel wie die anderen Werte als
   gesetzt, leer oder fehlend.
+- **`scripts/dependency-updates.sh` (neu):** `check` liest, ob die Stufe eines Projekts
+  greift. Auf GitHub nennt es, ob Renovate läuft (Dashboard oder Update-PRs, mit Datum und
+  dem Hinweis „stale“ nach 30 Tagen ohne Änderung), einen offenen Onboarding-PR, die
+  Updates, die im Dashboard auf Freigabe warten, Issues, Dependabot-Warnungen samt Zahl
+  der offenen und die Sicherheitsupdates. Auf Azure DevOps erkennt es Renovate an den
+  Branches `renovate/`; ohne solche Branches bleibt der Stand „unbekannt“, weil Updates,
+  die auf Freigabe warten, keine anlegen. Als Letztes steht `ok` oder `mismatch` mit den
+  Abweichungen. `apply` setzt auf GitHub Warnungen und Sicherheitsupdates auf den Stand
+  der Stufe und liest danach nach. Die Renovate-App für ein Repo freizugeben bleibt ein
+  Klick in ihren Einstellungen.
+- **`template-sync.sh updates` (neu):** nennt Host und Stufe eines Projekts; das Prüfskript
+  liest sie dort, damit die Stufen je Host an einer Stelle stehen.
 - **Behoben:** Ein Wert aus zwei Namen wie „azure git“ ging als Standard-Host durch — in
   `set-global`, in `default-host` und im Installer, der danach mit einer unklaren Meldung
   abbrach. Ebenso nahmen `set-global` und `render-global` ein Erklär-Niveau wie „junior

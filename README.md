@@ -733,6 +733,8 @@ plugins/coding-kit/               Das Plugin
   global/coding-kit.md            Globale Kit-Regeln (→ ~/.claude/rules/coding-kit.md, deutsch)
   scripts/template-sync.sh        Rendern, Drei-Wege-Merge, Snapshot und Erkennung (von Skills aufgerufen)
   scripts/repo-protection.sh      Repo-Schutz auf GitHub prüfen und einrichten: Rulesets, unveränderliche Releases
+  scripts/dependency-updates.sh   Stufe der Abhängigkeits-Updates prüfen (Renovate, Dependabot-Warnungen und
+                                  -Sicherheitsupdates) und auf GitHub die Dependabot-Schalter setzen
   template/                       Projekt-Template (englisch): MANIFEST.md, core/, modules/
 default.json                      Renovate-Shareable-Preset (Root = Preset-Konvention)
 upstreams.json                    Watchliste für /check-upstreams (persistierte Refs)
@@ -743,7 +745,7 @@ scripts/version-rule.py           Versionsregel (Pre-Commit + CI, `just version-
 scripts/script-tests.sh           Skript-Tests nur für die geänderten Gruppen (`just check` + Pre-Commit)
 scripts/release-notes.sh          Text eines GitHub-Releases aus dem CHANGELOG (`just release-notes`)
 scripts/publish-release.sh        GitHub-Release zu einem Tag anlegen (Workflow `.github/workflows/release.yml`, `just publish-release`)
-tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung, Release-Prüfung, Release-Archive) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
+tests/template-sync/              Tests der Skripte (`template-sync.sh`, `repo-protection.sh` und `dependency-updates.sh` mit nachgebautem `gh`), des Session-Hinweises, der Template-Skripte (Feature-Index, Lizenzprüfung, Release-Prüfung, Release-Archive) und der Release-Skripte (`release-notes.sh`, `publish-release.sh`) unter dash und bash, dazu mawk/gawk (`just test`)
 features/                         Aufgaben (F-NNN): je Feature eine Datei, INDEX.md als Übersicht
 private/                          Gitignoriert — private Notizen/Quellen
 ```

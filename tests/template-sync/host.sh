@@ -37,6 +37,12 @@ du_is() {  # ENV HOST FIELDS
   file_is du.out "default-updates\t$3\n"
 }
 
+# updates for $TMP/NAME; the output is exactly FORMAT.
+up_is() {  # NAME FORMAT
+  ts updates "$TMP/$1" > "$TMP/$1.up" 2> "$TMP/$1.up.err" || return 1
+  file_is "$1.up" "$2"
+}
+
 # remote-check URL from $TMP with extra environment (VAR=value…), its output in
 # $TMP/NAME.rc and the ssh stand-in's log in $TMP/NAME.ssh; then the output is FORMAT.
 # GIT_SSH_VARIANT makes git treat the stand-in as OpenSSH: it passes stderr through as
@@ -277,6 +283,41 @@ run_host_cases() {
   check "default-updates: a gap gives the level below the wish" \
     eval '$SH "$TMP/du-gap.sh" default-updates "$TMP/du-sec.env" github > "$TMP/du-gap.out" &&
       file_is du-gap.out "default-updates\talerts\tunsupported\tsecurity\n"'
+
+  # --- updates: the host and dependency update level of a project (F-074b) ----------
+  host_repo up1 https://github.com/o/r.git
+  check "updates: without answers the remote and the default" \
+    up_is up1 'host\tgithub\tremote\nlevel\tall\tdefault\n'
+  put up1/.claude/template-answers 'MODULE=docs-only\nVISIBILITY=public\nHOST=github\nDEPENDENCY_UPDATES=security\n'
+  check "updates: the level of the answers" up_is up1 'host\tgithub\tanswers\nlevel\tsecurity\tanswers\n'
+  put up1/.claude/template-answers 'HOST=github\nDEPENDENCY_UPDATES=\n'
+  check "updates: an empty level is the default" up_is up1 'host\tgithub\tanswers\nlevel\tall\tdefault\n'
+  host_repo up2 https://dev.azure.com/org/proj/_git/r
+  check "updates: azure from the remote, all by default" \
+    up_is up2 'host\tazure\tremote\nlevel\tall\tdefault\n'
+  host_repo up3 -
+  check "updates: no remote is git with none" up_is up3 'host\tgit\tnone\nlevel\tnone\tdefault\n'
+  host_repo up4 https://gitlab.com/o/r.git
+  check "updates: a host without levels runs as git with none" \
+    up_is up4 'host\tgit\tremote\nlevel\tnone\tdefault\n'
+  put up5.answers 'HOST=azure\nDEPENDENCY_UPDATES=none\n'
+  check "updates: --answers names a stand-in" \
+    eval 'ts updates --answers "$TMP/up5.answers" "$TMP/up1" > "$TMP/up5.out" &&
+      file_is up5.out "host\tazure\tanswers\nlevel\tnone\tanswers\n"'
+  put up6.answers 'HOST=azure\nDEPENDENCY_UPDATES=security\n'
+  refute "updates: a level the host does not offer is refused" \
+    ts updates --answers "$TMP/up6.answers" "$TMP/up1"
+  put up7.answers 'HOST=github\nDEPENDENCY_UPDATES=weekly\n'
+  refute "updates: an unknown level is refused" ts updates --answers "$TMP/up7.answers" "$TMP/up1"
+  # Answers without HOST: the host comes from the remote, as host names it.
+  put up2/.claude/template-answers 'MODULE=docs-only\nVISIBILITY=private\nDEPENDENCY_UPDATES=none\n'
+  check "updates: answers without HOST take the host of the remote" \
+    up_is up2 'host\tazure\tremote\nlevel\tnone\tanswers\n'
+  put up3/.claude/template-answers 'MODULE=docs-only\nVISIBILITY=private\nDEPENDENCY_UPDATES=all\n'
+  refute "updates: answers without HOST and without a remote do not offer all" \
+    ts updates "$TMP/up3"
+  refute "updates: a missing project is refused" ts updates "$TMP/no-such-project"
+  refute "updates: missing operand refused" ts updates
 
   # --- remote-check: may a project connect to a clone URL? --------------------------
   # Offline: local repositories, and a stand-in for ssh that logs its arguments and

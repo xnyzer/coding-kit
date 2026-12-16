@@ -113,7 +113,7 @@ Geklärt per Doku und Probe:
   `all`) und schreibt sie nach Freigabe über `set-global`. Negativfall: Ein bewusst leerer
   Wert (`empty`) gilt als Antwort, es kommt keine Frage; `status` fragt nicht und schreibt
   nichts.
-- [ ] AC-3 — Gegeben ein Projekt auf `github` mit angemeldetem `gh`, wenn das Prüfskript
+- [x] AC-3 — Gegeben ein Projekt auf `github` mit angemeldetem `gh`, wenn das Prüfskript
   `check` läuft, dann nennt es zeilenweise: Repo, Stufe, ob Renovate aktiv ist (Dashboard
   von `renovate[bot]` mit Nummer und Datum der letzten Änderung, sonst Zahl der
   Update-PRs von `renovate[bot]`), einen offenen Onboarding-PR, die Zahl der Updates, die
@@ -122,24 +122,35 @@ Geklärt per Doku und Probe:
   `mismatch` mit den Abweichungen von der Stufe. Es ändert nichts. Negativfall: Eine
   `renovate.json` ohne Dashboard und ohne Update-PR gilt nicht als aktiv; ein Issue
   „Dependency Dashboard" von jemand anderem als `renovate[bot]` zählt nicht; ein
-  Onboarding-PR zählt nicht als Aktivität.
-- [ ] AC-4 — Gegeben eine Abweichung bei den Schaltern auf `github`, wenn das Prüfskript
+  Onboarding-PR zählt nicht als Aktivität. — belegt: Gruppe `updates` (Dashboard,
+  fremdes Dashboard, Update-PRs, keins von beidem, Onboarding-PR, alle Zeilen in ihrer
+  Reihenfolge, kein schreibender Aufruf); echter, nur lesender Lauf über die elf eigenen
+  Repos, deckungsgleich mit der Bestandsaufnahme vom 2026-12-15.
+- [x] AC-4 — Gegeben eine Abweichung bei den Schaltern auf `github`, wenn das Prüfskript
   `apply` läuft, dann setzt es Warnungen und Sicherheitsupdates auf den Zielstand der
   Stufe (`alerts`: Warnungen an, Sicherheitsupdates aus; `security`: beide an; `all`:
   Warnungen an, Sicherheitsupdates aus, sobald Renovate aktiv ist), liest danach zurück
   und endet nur dann erfolgreich, wenn der Stand passt. Negativfall: Bei `none` ändert es
   nichts; verweigert GitHub eine Änderung, endet es mit Fehler und der Meldung von GitHub.
-- [ ] AC-5 — Gegeben ein Projekt auf `azure` mit Stufe `all`, wenn `check` läuft, dann
+  — belegt: Gruppe `updates` (je Stufe, Reihenfolge Warnungen vor Sicherheitsupdates,
+  verspätete Übernahme, Verweigerung, Änderung ohne Wirkung, keine Admin-Rechte); echte
+  Läufe an einem Wegwerf-Repo mit `security` (auch von ausgeschalteten Warnungen aus),
+  `alerts` und `none`.
+- [x] AC-5 — Gegeben ein Projekt auf `azure` mit Stufe `all`, wenn `check` läuft, dann
   sucht es mit den normalen Git-Zugangsdaten nach Branches `renovate/` auf `origin`
   (`git ls-remote`): Treffer → aktiv; keiner → `unknown`, nie „nicht aktiv", denn mit
   Freigabe im Dashboard entstehen keine Branches. Kein `az`, keine Frage nach einem Token.
   Negativfall: Ohne Remote oder wenn `ls-remote` scheitert, meldet es `unknown` und endet
-  ohne Fehler.
-- [ ] AC-6 — Gegeben ein Projekt auf `git` (oder einem Host ohne Zeile für Stufen), wenn
+  ohne Fehler. — belegt: Gruppe `updates` mit lokalem Bare-Repo als `origin` (mit und ohne
+  Branches `renovate/`, ein Branch `chore/renovate/…` zählt nicht, ohne `origin`,
+  unerreichbarer `origin`, kein Aufruf von `gh`).
+- [x] AC-6 — Gegeben ein Projekt auf `git` (oder einem Host ohne Zeile für Stufen), wenn
   `check` läuft, dann meldet es nur die Stufe `none` und `ok` und ruft weder `gh` noch
   das Netz. Welche Stufen ein Host bietet und wie sie eingerichtet und geprüft werden,
   steht in MANIFEST § Hosts; Skills und Skript lesen dort bzw. verzweigen nach dem Host,
-  sodass F-053 und F-054 nur ihre Zeile und ihren Zweig ergänzen.
+  sodass F-053 und F-054 nur ihre Zeile und ihren Zweig ergänzen. — belegt: Gruppe
+  `updates` (Fall `git` ohne einen Aufruf von `gh`), Gruppe `host` (`template-sync.sh
+  updates` auch für einen erkannten Host ohne Stufen), MANIFEST § Hosts.
 - [ ] AC-7 — Gegeben new-project, dann fragt Schritt 2 nach dem Host die Stufe — nur die,
   die der Host bietet, Vorauswahl nach AC-2 — und der Plan nennt Stufe und Schalter. Auf
   `github` setzt 4c die Schalter per `apply` (Teil der Plan-Bestätigung). Bei `all` auf
@@ -464,3 +475,57 @@ Repo-Angaben — mit dem normalen `gh`-Login.
 - Gegenprobe mit 15 eingebauten Fehlern in Skript, Installer und Vertrag: alle entdeckt.
 - Bis F-074d gibt `render-global` eine vierte `key`-Zeile aus, die `update-conventions
   global` (G2) und explain-level noch nicht kennen: vor F-074d nicht pushen.
+
+### F-074b — fertig 2026-12-16
+
+**Umgesetzt:**
+- `plugins/coding-kit/scripts/dependency-updates.sh` mit `check` und `apply`; Zeilen,
+  Zustände und Exit-Codes stehen im Kopf des Skripts. Auf `github` liest `check` über
+  `gh`: das Dashboard (Titelsuche, Autor `renovate[bot]`, wartende Freigaben an den
+  Markern `<!-- approve-branch=`), sonst die Update-PRs, den Onboarding-PR, Issues,
+  Warnungen samt Zahl der offenen (über alle Seiten) und die Sicherheitsupdates; zuletzt
+  `ok` oder `mismatch` mit den Abweichungen. Auf `azure` sucht es per `git ls-remote`
+  Branches `refs/heads/renovate/*`, auf `git` meldet es nur die Stufe.
+- `apply` setzt auf `github` erst die Warnungen, dann die Sicherheitsupdates auf den
+  Stand der Stufe und liest danach zurück, bei einer verspäteten Übernahme bis zu fünfmal.
+- `template-sync.sh updates PROJECT` nennt Host und Stufe eines Projekts; das Prüfskript
+  liest sie dort. MANIFEST § Hosts nennt das Skript.
+- Neue Testgruppe `updates` mit nachgebautem `gh`, lokales Bare-Repo für Azure.
+
+**Entscheidungen:**
+- Host und Stufe kommen aus dem neuen Befehl `template-sync.sh updates`, damit die
+  Stufen je Host nur in `HOST_UPDATES` stehen.
+- Die Admin-Rechte liest das Skript aus den Repo-Angaben: Die beiden Schalter antworten
+  ohne Rechte mit 404 wie ausgeschaltet.
+- Ein Dashboard gilt als laufendes Renovate, auch wenn es älter als 30 Tage ist (EC-5);
+  Update-PRs nur, solange die letzte Änderung höchstens 30 Tage zurückliegt — ältere
+  sind Geschichte.
+- `apply` bei `all` endet erfolgreich, sobald die Schalter stimmen, auch wenn Renovate
+  noch nicht läuft: Die App freizugeben bleibt der Klick des Nutzers.
+- Bei `none` prüft `check` keine Schalter, nur Spuren von Renovate (EC-6); auf Azure prüft
+  es nur bei `all`.
+- Fehlt `HOST` in den Antworten, nimmt `updates` den Host des Remotes wie der Befehl
+  `host`, nicht `github` wie der Render: So wird ein Projekt auf einem anderen Server
+  nicht auf Renovate geprüft.
+
+**Abweichung vom Plan:**
+- Dazugekommen: der Befehl `template-sync.sh updates`; die Zeilen `host` und `level` am
+  Anfang, das Datum der Update-PRs, der Hinweis `stale`, die Ergebnisse `unknown`
+  (Azure ohne Branches) und `skipped gh-login` (EC-1).
+- Zeitlimit und Abbruch bei TF401019 für `git ls-remote` stehen wie in `remote-check`
+  auch im Prüfskript, rund 20 gleiche Zeilen; ein gemeinsames Hilfsskript lohnt dafür
+  nicht.
+
+**Funde:**
+- Unabhängiges Review, vier Befunde: alte Update-PRs zählten für immer als laufendes
+  Renovate, und das Muster `renovate/*` traf auch `chore/renovate/…` — beide am Code
+  bestätigt, behoben, mit Tests; der Kopf von `updates` behauptete „wie der Render“ und
+  der des Skripts Exit 1 bei Git-Fehlern — Text korrigiert, das Verhalten von `updates`
+  mit Grund beibehalten (siehe Entscheidungen).
+- Gegenprobe mit 15 eingebauten Fehlern: alle entdeckt, nachdem der nachgebaute `gh`
+  eine verspätete Übernahme erst nach dem Einschalten zählt (vorher fiel das fehlende
+  Warten nicht auf). Die beiden Korrekturen aus dem Review sind ebenso gegengeprüft.
+- Ungetestet: ein echtes Azure DevOps (nur ein lokales Bare-Repo). Ob GitHub beim
+  Einschalten der Warnungen verzögert antwortete, zeigte der echte Lauf nicht; das Warten
+  belegt der Test.
+- Das Wegwerf-Repo löscht der Nutzer im Web.

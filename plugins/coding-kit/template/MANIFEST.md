@@ -132,7 +132,10 @@ host offers, before the dash and lowest first; `template-sync.sh` holds the same
 (`HOST_UPDATES`), and `just check` compares the two. Where the personal config suggests a
 level for a new project (`CODING_KIT_DEFAULT_UPDATES`, `template-sync.sh default-updates`)
 and the host does not offer it, the highest level of the host below it counts — never a
-higher one. How each host sets a level up and how the kit checks it:
+higher one. The plugin's `scripts/dependency-updates.sh` checks a project against its level
+(`check`) and sets the Dependabot settings on `github` (`apply`, then it reads them back);
+`/new-project` and `/update-conventions` call it. How each host sets a level up and how the
+kit checks it:
 
 - `github`: alerts and security updates are Dependabot settings of the repository; the kit
   sets them after a confirmation and reads them back, both with admin rights on the

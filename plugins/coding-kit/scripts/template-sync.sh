@@ -477,6 +477,15 @@
 #       empty one, the level is all where HOST offers it, else none; invalid: the value is
 #       no level of UPDATE_LEVELS, the level is that of none. Refused: a HOST that is no
 #       name of HOSTS.
+#   updates [--answers FILE] PROJECT
+#       The host and dependency update level of PROJECT, for scripts/dependency-updates.sh.
+#       Lines: host <name> <answers|remote|none> as host names it — HOST of the answers,
+#       else what the remote suggests (render takes github for answers without HOST; the
+#       remote keeps a project on another server from being checked for Renovate); level
+#       <level> <answers|default> — DEPENDENCY_UPDATES of the answers, default when they
+#       lack it or leave it empty: all where the host offers it, else none (HOST_UPDATES).
+#       Refused: a level that is no level of UPDATE_LEVELS or one this host does not
+#       offer — the check render makes for its host.
 #   synced-folder PATH | synced-folder --config ENV
 #       Whether the folder PATH — or the projects folder CODING_KIT_PROJECTS_DIR of the
 #       personal config ENV (read, never executed; a leading ~, $HOME or ${HOME} counts
@@ -686,6 +695,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh commit-email [--answers FILE] ENV PROJECT
        sh template-sync.sh default-host ENV
        sh template-sync.sh default-updates ENV HOST
+       sh template-sync.sh updates [--answers FILE] PROJECT
        sh template-sync.sh synced-folder PATH | --config ENV
        sh template-sync.sh mise-check
        sh template-sync.sh set-mise RC OUT
@@ -1510,7 +1520,7 @@ parse_opts() {  # COMMAND ARGS…
       --seeds) po_for='render snapshot' po_n=1 ;;
       --changed) po_for=detect po_n=1 ;;
       --base) po_for='status merge zones defer' po_n=2 ;;
-      --answers) po_for='detect recipe-check host commit-email log-end compare' po_n=2 ;;
+      --answers) po_for='detect recipe-check host updates commit-email log-end compare' po_n=2 ;;
       --registry) po_for='status changed merge zones detect compare' po_n=2 ;;
       --run-log | --previous) po_for=compare po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
@@ -6460,6 +6470,26 @@ default_updates() {
   fi
 }
 
+# --- updates: the host and dependency update level of a project ------------------
+
+updates() {
+  [ $# -eq 1 ] || usage
+  [ -d "$1" ] || die "project not found: $1"
+  set_paths "$1"
+  setup_work
+  resolve_host "$1"
+  # resolve_host leaves the values of the answers in values.tsv when there are answers.
+  if [ -f "$ANS_PATH" ] && up_level=$(value_of DEPENDENCY_UPDATES) && [ -n "$up_level" ]; then
+    up_source=answers
+  else
+    up_level=$(updates_default "$HO_EFFECTIVE")
+    up_source=default
+  fi
+  check_updates "$up_level" "$HO_EFFECTIVE"
+  printf 'host\t%s\t%s\n' "$HO_EFFECTIVE" "$HO_SOURCE"
+  printf 'level\t%s\t%s\n' "$up_level" "$up_source"
+}
+
 # --- synced-folder: does a folder lie in the folder of a sync service? -------------
 
 # Whether this runs on macOS.
@@ -7363,6 +7393,7 @@ dispatch() {  # COMMAND ARGS…
     commit-email) commit_email "$@" ;;
     default-host) default_host "$@" ;;
     default-updates) default_updates "$@" ;;
+    updates) updates "$@" ;;
     synced-folder) synced_folder "$@" ;;
     mise-check) mise_check "$@" ;;
     set-mise-path) set_mise_path "$@" ;;
