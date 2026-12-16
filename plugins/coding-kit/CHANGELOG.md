@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.22.0 — unveröffentlicht
+## 3.22.0 — 2026-12-16
 
 Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
 
@@ -78,9 +78,10 @@ Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
   beheben) oder `all` (Renovate schlägt jedes Update vor). `renovate.json` kommt nur noch
   bei `all` ins Projekt. Fehlt der Wert, bleibt alles wie bisher: `all` auf GitHub und
   Azure DevOps, `none` ohne Host. Welche Stufen ein Git-Dienst bietet, steht in MANIFEST
-  § Hosts: GitHub alle vier, Azure DevOps `none` und `all`, nur Git `none`. Ein Wert, den
-  der Git-Dienst nicht bietet, hält den Abgleich mit einer Meldung an. Bestandsprojekten
-  schlägt der Abgleich eine Stufe vor (siehe update-conventions oben).
+  § Hosts: GitHub alle vier, Azure DevOps `none` und `all`, nur Git `none`. Einen Wert, den
+  der Git-Dienst nicht bietet, lehnt der Render ab; der Abgleich fragt dann nach einer
+  Stufe, die er bietet. Bestandsprojekten schlägt der Abgleich eine Stufe vor (siehe
+  update-conventions oben).
 - **Renovate nur noch, wo es läuft:** Die Standards-Fragmente von python und ts-node sagten,
   Renovate halte die Abhängigkeiten aktuell; jetzt gilt das nur mit der Stufe `all`, sonst
   hebt das Projekt sie selbst an. Ebenso der Kommentar zur mise-Version in
