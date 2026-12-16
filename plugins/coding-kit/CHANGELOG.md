@@ -15,6 +15,35 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.22.0 — unveröffentlicht
+
+Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
+
+- **Vorauswahl für neue Projekte:** Der Installer fragt nach Host und Commit-Adresse, wie
+  neue Projekte ihre Abhängigkeiten aktualisieren — `none`, `alerts`, `security` oder `all`
+  (vorgeschlagen) —, und schreibt die Antwort als `CODING_KIT_DEFAULT_UPDATES` in die
+  Personal-Config. Die Kit-Regeln nennen den Schlüssel mit seinen Werten; ihr Kopf sagt
+  jetzt auch, dass Host und Stufe neuer Projekte ohne Abgleich gelten.
+- **`template-sync.sh default-updates` (neu):** nennt die Stufe, mit der ein neues Projekt
+  auf einem Host beginnt. Bietet der Host die gewünschte Stufe nicht, nennt es die höchste
+  darunter, nie eine höhere. `render-global` meldet den Schlüssel wie die anderen Werte als
+  gesetzt, leer oder fehlend.
+- **Behoben:** Ein Wert aus zwei Namen wie „azure git“ ging als Standard-Host durch — in
+  `set-global`, in `default-host` und im Installer, der danach mit einer unklaren Meldung
+  abbrach. Ebenso nahmen `set-global` und `render-global` ein Erklär-Niveau wie „junior
+  fortgeschritten“ an und renderten still `junior`. Jetzt wird so ein Wert abgelehnt bzw.
+  als ungültig gemeldet.
+
+### Template
+
+- **Neue Antwort `DEPENDENCY_UPDATES`:** `none` (nichts), `alerts` (der Git-Dienst warnt
+  vor bekannten Sicherheitslücken), `security` (er warnt und öffnet Pull Requests, die sie
+  beheben) oder `all` (Renovate schlägt jedes Update vor). `renovate.json` kommt nur noch
+  bei `all` ins Projekt. Fehlt der Wert, bleibt alles wie bisher: `all` auf GitHub und
+  Azure DevOps, `none` ohne Host. Welche Stufen ein Git-Dienst bietet, steht in MANIFEST
+  § Hosts: GitHub alle vier, Azure DevOps `none` und `all`, nur Git `none`. Ein Wert, den
+  der Git-Dienst nicht bietet, hält den Abgleich mit einer Meldung an.
+
 ## 3.21.0 — 2026-12-14
 
 Der Abgleich prüft, ob ein Projekt den Vertrag erfüllt, und nennt jede Lücke (F-073).

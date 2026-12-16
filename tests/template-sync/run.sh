@@ -273,10 +273,16 @@ slot_order() {  # FILE NAMES
 
 has_module_rows() { cut -f3 "$TMP/$1.tsv" | grep -qx module; }
 
-# Managed core targets per MANIFEST for a visibility and a host (default github) — parsed
+# Managed core targets per MANIFEST for a visibility, a host (default github) and a
+# dependency update level (default: all, on git none — as without the answer) — parsed
 # here independently of the script, so a parsing slip in either shows up.
-expected_core() {  # VISIBILITY [HOST]
-  awk -F'|' -v vis="$1" -v host="${2:-github}" '
+expected_core() {  # VISIBILITY [HOST] [UPDATES]
+  ec_host=${2:-github}
+  ec_updates=${3:-}
+  if [ -z "$ec_updates" ]; then
+    if [ "$ec_host" = git ]; then ec_updates=none; else ec_updates=all; fi
+  fi
+  awk -F'|' -v vis="$1" -v host="$ec_host" -v updates="$ec_updates" '
     /^## Core-managed files/ { f = 1; next }
     /^## / { f = 0 }
     f && $2 ~ /`core\// {
@@ -287,6 +293,7 @@ expected_core() {  # VISIBILITY [HOST]
       if ($4 ~ /public-only/ && vis != "public") next
       if (match($4, /host:[a-z]+(\/[a-z]+)*/) \
         && index("/" substr($4, RSTART + 5, RLENGTH - 5) "/", "/" host "/") == 0) next
+      if (match($4, /updates:[a-z]+/) && substr($4, RSTART + 8, RLENGTH - 8) != updates) next
       print tgt
     }' "$TEMPLATE/MANIFEST.md"
 }
@@ -298,9 +305,10 @@ all_core_present() {  # NAME VISIBILITY [EXCEPT]
   done
 }
 
-# The managed core targets of NAME are exactly those of VISIBILITY on HOST.
-core_exactly() {  # NAME VISIBILITY HOST
-  expected_core "$2" "$3" | LC_ALL=C sort > "$TMP/$1.core-want"
+# The managed core targets of NAME are exactly those of VISIBILITY on HOST, with the
+# dependency update level UPDATES (default as in expected_core).
+core_exactly() {  # NAME VISIBILITY HOST [UPDATES]
+  expected_core "$2" "$3" "${4:-}" | LC_ALL=C sort > "$TMP/$1.core-want"
   awk -F '\t' '$2 == "managed" && $3 == "core" { print $1 }' "$TMP/$1.tsv" \
     | LC_ALL=C sort > "$TMP/$1.core-got"
   cmp -s "$TMP/$1.core-want" "$TMP/$1.core-got"

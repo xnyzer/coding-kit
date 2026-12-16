@@ -124,6 +124,19 @@ run_global_cases() {
   check "render-global: empty note" key_is ge EXPLAIN_NOTE empty
   check "render-global: empty values render like missing ones" cmp -s "$TMP/ge/$G" "$TMP/gn/$G"
 
+  # --- the default update level: reported for update-conventions global, not rendered --
+  check "render-global: missing default update level" key_is gn DEFAULT_UPDATES missing
+  envfile gud 'CODING_KIT_DEFAULT_UPDATES="security"'
+  check "render-global runs with a default update level" rglobal gud
+  check "render-global: default update level set" key_is gud DEFAULT_UPDATES set
+  check "render-global: the level changes nothing in the rules" cmp -s "$TMP/gud/$G" "$TMP/gn/$G"
+  envfile gude 'CODING_KIT_DEFAULT_UPDATES=""'
+  check "render-global runs with an empty default update level" rglobal gude
+  check "render-global: empty default update level" key_is gude DEFAULT_UPDATES empty
+  check "render-global: the update level after the rule values" \
+    test "$(grep '^key' "$TMP/gn.tsv" | cut -f2 | tr '\n' ' ')" = \
+    "CODING_KIT_REPLY_LANGUAGE CODING_KIT_EXPLAIN_LEVEL CODING_KIT_EXPLAIN_NOTE CODING_KIT_DEFAULT_UPDATES "
+
   # --- note without level, level without note ---------------------------------------
   envfile gnote 'CODING_KIT_EXPLAIN_NOTE="nur eine Notiz"'
   check "render-global runs with a note only" rglobal gnote
@@ -173,6 +186,10 @@ run_global_cases() {
   check "render-global: unknown level names the known ones" \
     err_mentions gu "unknown level 'Junior' (known: einsteiger junior fortgeschritten senior)"
   check "render-global: nothing written for a refused level" test ! -e "$TMP/gu"
+  envfile gl2 'CODING_KIT_EXPLAIN_LEVEL="junior fortgeschritten"'
+  refute "render-global: two levels in one value are refused" rglobal gl2
+  check "render-global: the refusal names the value" \
+    err_mentions gl2 "unknown level 'junior fortgeschritten'"
   put gk1.kit '<!-- template:optional:other -->\nx\n<!-- /template:optional:other -->\n'
   refute "render-global: unknown block is refused" rglobal gk1 "$TMP/gk1.kit"
   check "render-global: unknown block is named" err_mentions gk1 'unknown block template:optional:other'
@@ -241,6 +258,8 @@ run_global_cases() {
   check "set-global: unknown level names the known ones" \
     err_mentions gsl "unknown level 'pro' (known: einsteiger junior fortgeschritten senior)"
   check "set-global: nothing written for a refused value" test ! -e "$TMP/gsl"
+  refute "set-global: two levels in one value are refused" \
+    sglobal gsl2 'CODING_KIT_EXPLAIN_LEVEL=junior fortgeschritten'
   refute "set-global: other personal keys are refused" sglobal gsk CODING_KIT_PROJECTS_DIR=/x
   check "set-global: other personal keys are named" \
     err_mentions gsk 'not a key of the personal config the kit writes'
@@ -298,6 +317,25 @@ run_global_cases() {
     "CODING_KIT_DEFAULT_HOST=\"git\"  # $(kit_c CODING_KIT_DEFAULT_HOST)" "$TMP/gsdh/coding-kit.env"
   refute "set-global: an unknown default host is refused" sglobal gsdx CODING_KIT_DEFAULT_HOST=gitlab
   check "set-global: the refusal lists the hosts" err_mentions gsdx 'github azure git'
+  refute "set-global: two hosts in one value are refused" sglobal gsd2 'CODING_KIT_DEFAULT_HOST=azure git'
+  check "set-global: default update level runs" sglobal gsdu CODING_KIT_DEFAULT_UPDATES=security
+  check "set-global: default update level written with its comment" grep -qxF \
+    "CODING_KIT_DEFAULT_UPDATES=\"security\"  # $(kit_c CODING_KIT_DEFAULT_UPDATES)" "$TMP/gsdu/coding-kit.env"
+  check "set-global: the comment names the four levels" \
+    eval 'kit_c CODING_KIT_DEFAULT_UPDATES | grep -qF "none | alerts | security | all"'
+  check "set-global: an empty default update level is written" \
+    eval 'sglobal gsdue CODING_KIT_DEFAULT_UPDATES= && grep -q "^CODING_KIT_DEFAULT_UPDATES=\"\"  # " "$TMP/gsdue/coding-kit.env"'
+  refute "set-global: an unknown update level is refused" sglobal gsdux CODING_KIT_DEFAULT_UPDATES=weekly
+  check "set-global: the refusal lists the levels" err_mentions gsdux 'none alerts security all'
+  check "set-global: nothing written for a refused level" test ! -e "$TMP/gsdux"
+  refute "set-global: two levels in one value are refused" \
+    sglobal gsdu2 'CODING_KIT_DEFAULT_UPDATES=alerts security'
+  check "set-global: host, update level and addresses run" sglobal gsdo \
+    CODING_KIT_EMAIL_GIT=me@example.org CODING_KIT_DEFAULT_UPDATES=none \
+    CODING_KIT_DEFAULT_HOST=git CODING_KIT_REPLY_LANGUAGE=Deutsch
+  check "set-global: the update level follows the host, the addresses follow it" \
+    test "$(cut -f2 "$TMP/gsdo.tsv" | tr '\n' ' ')" = \
+    "CODING_KIT_REPLY_LANGUAGE CODING_KIT_DEFAULT_HOST CODING_KIT_DEFAULT_UPDATES CODING_KIT_EMAIL_GIT coding-kit.env "
   refute "set-global: a repeated key is refused" sglobal gsr CODING_KIT_REPLY_LANGUAGE=a \
     CODING_KIT_REPLY_LANGUAGE=b
   refute "set-global: a name without prefix is refused" sglobal gsx REPLY_LANGUAGE=x

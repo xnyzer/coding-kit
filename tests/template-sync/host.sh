@@ -30,6 +30,13 @@ ce_is() {  # NAME ENV FORMAT
   file_is "$1.ce" "$3"
 }
 
+# default-updates with the personal config $TMP/ENV for HOST; the output is the line
+# "default-updates FIELDS" (FIELDS in printf format, tab-separated).
+du_is() {  # ENV HOST FIELDS
+  ts default-updates "$TMP/$1" "$2" > "$TMP/du.out" 2> "$TMP/du.err" || return 1
+  file_is du.out "default-updates\t$3\n"
+}
+
 # remote-check URL from $TMP with extra environment (VAR=value…), its output in
 # $TMP/NAME.rc and the ssh stand-in's log in $TMP/NAME.ssh; then the output is FORMAT.
 # GIT_SSH_VARIANT makes git treat the stand-in as OpenSSH: it passes stderr through as
@@ -231,6 +238,45 @@ run_host_cases() {
   check "default-host: an empty key counts as none" \
     eval 'ts default-host "$TMP/dh-empty.env" > "$TMP/dh5.out" && file_is dh5.out "default-host\tgithub\tnone\n"'
   refute "default-host: missing operand refused" ts default-host
+  # The same check for a value with a space, which a word list would let through.
+  put dh-two.env 'CODING_KIT_DEFAULT_HOST="azure git"\n'
+  check "default-host: two hosts in one value are invalid" \
+    eval 'ts default-host "$TMP/dh-two.env" > "$TMP/dh7.out" && file_is dh7.out "default-host\tgithub\tinvalid\tazure git\n"'
+
+  # --- default-updates: the dependency update level a new project starts with (F-074a) -
+  put du-sec.env 'CODING_KIT_DEFAULT_UPDATES=security\n'
+  put du-all.env 'CODING_KIT_DEFAULT_UPDATES="all"\n'
+  put du-alerts.env 'CODING_KIT_DEFAULT_UPDATES=alerts\n'
+  put du-empty.env 'CODING_KIT_DEFAULT_UPDATES=""\n'
+  put du-bad.env 'CODING_KIT_DEFAULT_UPDATES=weekly\n'
+  put du-two.env 'CODING_KIT_DEFAULT_UPDATES="alerts security"\n'
+  check "default-updates: the key counts on github" du_is du-sec.env github 'security\tconfig'
+  check "default-updates: all counts on azure" du_is du-all.env azure 'all\tconfig'
+  check "default-updates: azure lacks security, the level below counts" \
+    du_is du-sec.env azure 'none\tunsupported\tsecurity'
+  check "default-updates: azure lacks alerts" du_is du-alerts.env azure 'none\tunsupported\talerts'
+  check "default-updates: git lacks all" du_is du-all.env git 'none\tunsupported\tall'
+  check "default-updates: without the key all on github" du_is ce.env github 'all\tnone'
+  check "default-updates: without the key all on azure" du_is ce.env azure 'all\tnone'
+  check "default-updates: without the key none on git" du_is ce.env git 'none\tnone'
+  check "default-updates: without a personal config all" du_is du-none.env github 'all\tnone'
+  check "default-updates: an empty key counts as none" du_is du-empty.env github 'all\tnone'
+  check "default-updates: an unknown level is reported" du_is du-bad.env github 'all\tinvalid\tweekly'
+  check "default-updates: an unknown level on git gives none" du_is du-bad.env git 'none\tinvalid\tweekly'
+  check "default-updates: two levels in one value are invalid" \
+    du_is du-two.env github 'all\tinvalid\talerts security'
+  refute "default-updates: an unknown host refused" ts default-updates "$TMP/du-sec.env" gitlab
+  refute "default-updates: two hosts refused" ts default-updates "$TMP/du-sec.env" 'azure git'
+  refute "default-updates: missing host refused" ts default-updates "$TMP/du-sec.env"
+  # A host with a level between: the highest it offers that is not above the wish. No host
+  # has such a gap yet, so a copy of the script gets one.
+  sed "s/^HOST_UPDATES=.*/HOST_UPDATES='github:none,alerts,all azure:none,all git:none'/" \
+    "$SCRIPT" > "$TMP/du-gap.sh"
+  check "default-updates: the copy has the gap" grep -q "^HOST_UPDATES='github:none,alerts,all " \
+    "$TMP/du-gap.sh"
+  check "default-updates: a gap gives the level below the wish" \
+    eval '$SH "$TMP/du-gap.sh" default-updates "$TMP/du-sec.env" github > "$TMP/du-gap.out" &&
+      file_is du-gap.out "default-updates\talerts\tunsupported\tsecurity\n"'
 
   # --- remote-check: may a project connect to a clone URL? --------------------------
   # Offline: local repositories, and a stand-in for ssh that logs its arguments and

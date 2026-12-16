@@ -150,6 +150,21 @@ SCRIPT_WORKSPACE_KINDS_RE = re.compile(r"^WORKSPACE_KINDS='([a-z ]*)'", re.MULTI
 # column; template-sync.sh lists the same names in HOSTS.
 HOST_ROW_RE = re.compile(r"^\|\s*`([a-z][a-z0-9-]*)`\s*\|", re.MULTILINE)
 SCRIPT_HOSTS_RE = re.compile(r"^HOSTS='([a-z0-9 -]*)'", re.MULTILINE)
+# Dependency update levels (MANIFEST § Answers DEPENDENCY_UPDATES): UPDATE_LEVELS of
+# template-sync.sh, lowest first; the levels per host in HOST_UPDATES there and in the
+# column of § Hosts (backticked, before the dash); the condition updates:LEVEL of the core
+# table; the options in the key comment of CODING_KIT_DEFAULT_UPDATES (text, a colon, then
+# "a | b | …", up to a semicolon).
+SCRIPT_UPDATE_LEVELS_RE = re.compile(r"^UPDATE_LEVELS='([a-z ]*)'", re.MULTILINE)
+SCRIPT_HOST_UPDATES_RE = re.compile(r"^HOST_UPDATES='([a-z0-9:, -]*)'", re.MULTILINE)
+UPDATES_COLUMN = "Dependency updates"
+UPDATES_CONDITION_RE = re.compile(r"\bupdates:([^\s,]*)")
+UPDATE_OPTIONS_RE = re.compile(
+    r"^CODING_KIT_DEFAULT_UPDATES=\S*\s+#[^:\n]*:\s*([^;\n]*)", re.MULTILINE
+)
+# Values render-global only reports (REPORTED_KEYS of template-sync.sh); set-global writes
+# them with their key comment.
+SCRIPT_REPORTED_KEYS_RE = re.compile(r"^REPORTED_KEYS='([A-Z_ ]*)'", re.MULTILINE)
 # Deterministic helpers shipped with the plugin (POSIX sh, called with `sh <path>`).
 PLUGIN_SCRIPTS_DIR = PLUGIN_ROOT / "scripts"
 TEMPLATE_SYNC = PLUGIN_SCRIPTS_DIR / "template-sync.sh"
@@ -1012,25 +1027,117 @@ def check_hosts(text: str, findings: list[str]) -> None:
     check_host_blocks(hosts, findings)
     if not TEMPLATE_SYNC.is_file():
         return  # reported by check_module_parts_known
-    match = SCRIPT_HOSTS_RE.search(TEMPLATE_SYNC.read_text(encoding="utf-8"))
+    script = TEMPLATE_SYNC.read_text(encoding="utf-8")
+    match = SCRIPT_HOSTS_RE.search(script)
     script_hosts = set(match.group(1).split()) if match else set()
     if script_hosts != hosts:
         findings.append(
             f"{display_path(TEMPLATE_SYNC)}: HOSTS {sorted(script_hosts)} differ from "
             f"MANIFEST § Hosts {sorted(hosts)}"
         )
-    # set-global writes the default host and a commit address per host with the comment
-    # of its key line in the kit's global rules; a key without that line could not be
-    # written.
+    check_updates(text, section, hosts, script, findings)
+    # set-global writes the default host, the values render-global only reports and a
+    # commit address per host with the comment of its key line in the kit's global rules;
+    # a key without that line could not be written.
+    match = SCRIPT_REPORTED_KEYS_RE.search(script)
+    if not match:
+        findings.append(f"{display_path(TEMPLATE_SYNC)}: REPORTED_KEYS not found")
+    reported = match.group(1).split() if match else []
     if GLOBAL_RULES.is_file():
         rules = GLOBAL_RULES.read_text(encoding="utf-8")
-        for key in ["CODING_KIT_DEFAULT_HOST="] + [
-            f"CODING_KIT_EMAIL_{host.upper()}=" for host in sorted(hosts)
-        ]:
+        for key in (
+            ["CODING_KIT_DEFAULT_HOST="]
+            + [f"CODING_KIT_{name}=" for name in reported]
+            + [f"CODING_KIT_EMAIL_{host.upper()}=" for host in sorted(hosts)]
+        ):
             if not re.search(rf"^{re.escape(key)}.*#", rules, re.MULTILINE):
                 findings.append(
                     f"{display_path(GLOBAL_RULES)}: no key line with a comment for {key[:-1]}"
                 )
+
+
+def hosts_column(section: str, column: str) -> dict[str, str] | None:
+    """The cells of COLUMN in the table of § Hosts, per host; None without that column."""
+    lines = [line.strip() for line in section.splitlines() if line.startswith("|")]
+    if not lines:
+        return None
+    header = [cell.strip() for cell in lines[0].strip("|").split("|")]
+    if column not in header:
+        return None
+    index = header.index(column)
+    cells = {}
+    for line in lines[1:]:
+        row = [cell.strip() for cell in line.strip("|").split("|")]
+        name = re.fullmatch(r"`([a-z][a-z0-9-]*)`", row[0])
+        if name and index < len(row):
+            cells[name.group(1)] = row[index]
+    return cells
+
+
+def check_updates(
+    text: str, section: str, hosts: set[str], script: str, findings: list[str]
+) -> None:
+    """The dependency update levels agree everywhere: UPDATE_LEVELS of template-sync.sh,
+    the levels § Answers names for DEPENDENCY_UPDATES, those each host offers in § Hosts
+    and in HOST_UPDATES (every host offers none, all in the order of the levels), the
+    conditions updates:LEVEL of the core table and the options in the key comment of
+    CODING_KIT_DEFAULT_UPDATES in the kit rules."""
+    rel = display_path(MANIFEST_PATH)
+    script_rel = display_path(TEMPLATE_SYNC)
+    match = SCRIPT_UPDATE_LEVELS_RE.search(script)
+    levels = match.group(1).split() if match else []
+    if not levels:
+        findings.append(f"{script_rel}: UPDATE_LEVELS not found")
+        return
+    answers = manifest_section(text, "Answers") or ""
+    row = re.search(r"^\|\s*`DEPENDENCY_UPDATES`\s*\|(.*)$", answers, re.MULTILINE)
+    if not row:
+        findings.append(f"{rel}: § Answers has no row for DEPENDENCY_UPDATES")
+    elif BACKTICKED_RE.findall(row.group(1))[: len(levels)] != levels:
+        findings.append(
+            f"{rel}: the row DEPENDENCY_UPDATES of § Answers must name the levels {levels} "
+            "first, in this order"
+        )
+    match = SCRIPT_HOST_UPDATES_RE.search(script)
+    if not match:
+        findings.append(f"{script_rel}: HOST_UPDATES not found")
+    script_levels = {}
+    for entry in match.group(1).split() if match else []:
+        host, _, offered = entry.partition(":")
+        script_levels[host] = offered.split(",")
+    for host in sorted(set(script_levels) - hosts):
+        findings.append(f"{script_rel}: HOST_UPDATES names {host}, which § Hosts lacks")
+    column = hosts_column(section, UPDATES_COLUMN)
+    if column is None:
+        findings.append(f"{rel}: the table of § Hosts has no column '{UPDATES_COLUMN}'")
+        column = {}
+    for host in sorted(hosts):
+        offered = BACKTICKED_RE.findall(column.get(host, "").split(" — ")[0])
+        if offered != script_levels.get(host):
+            findings.append(
+                f"{script_rel}: HOST_UPDATES offers {script_levels.get(host)} on {host}, "
+                f"MANIFEST § Hosts {offered}"
+            )
+        if "none" not in offered or offered != [level for level in levels if level in offered]:
+            findings.append(
+                f"{rel}: § Hosts, {host} must offer none and only levels of {levels}, in "
+                f"this order — not {offered}"
+            )
+    core = manifest_section(text, "Core-managed files") or ""
+    for source, policy in CORE_POLICY_ROW_RE.findall(core):
+        for level in UPDATES_CONDITION_RE.findall(policy):
+            if level not in levels:
+                findings.append(
+                    f"{rel}: {source} has the condition updates:{level} — no level of {levels}"
+                )
+    if GLOBAL_RULES.is_file():
+        match = UPDATE_OPTIONS_RE.search(GLOBAL_RULES.read_text(encoding="utf-8"))
+        options = [option.strip() for option in match.group(1).split("|")] if match else []
+        if options != levels:
+            findings.append(
+                f"{display_path(GLOBAL_RULES)}: the key comment of CODING_KIT_DEFAULT_UPDATES "
+                f"names {options}, template-sync.sh the levels {levels}"
+            )
 
 
 def check_snapshot_contract(text: str, findings: list[str]) -> None:

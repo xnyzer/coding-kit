@@ -55,6 +55,7 @@ it must not contain a tab or `{{`.
 | `MODULE` | the stack module (`docs-only` without a stack) — required |
 | `VISIBILITY` | `public` or `private`; decides the public-only targets — required. Always `private` on `azure`: Azure DevOps has no public projects, and the render refuses `public` there |
 | `HOST` | the project's git host, a name from § Hosts; decides the host targets (§ Policies) and the host blocks. Projects from before it lack the key and render as `github`; `template-sync.sh host` suggests a value from the remote |
+| `DEPENDENCY_UPDATES` | how the project's dependencies are kept up to date — one of the levels `none`, `alerts`, `security`, `all` (§ Hosts, Dependency updates) that its host offers; decides `renovate.json` (§ Policies `updates:LEVEL`). Missing or empty: `all` where the host offers it, else `none` — so projects from before the key render as they did. A value that is no level, or one the host does not offer, stops the render |
 | `OPTIONAL` | the `template:optional` blocks the project keeps by choice, comma-separated (e.g. `graphiti`; `repo-protection` for the repository protection of § Hosts, with its exception for `/go-public`); missing or empty = none; the license blocks are derived, never listed |
 | `FRAGMENTS` | standards fragments beyond the module's own and its declared ones (characteristic fragments the project chose, fragments from a detection proposal, the language fragment of a tool language), comma-separated, in slot order |
 
@@ -81,11 +82,11 @@ cannot do is reported as skipped, never failed. `git` is the base level — a pr
 without a host, with no remote or any plain git remote (a bare repository on a disk or
 NAS, a server the kit does not know) — and always carries the whole workflow.
 
-| Host | CLI | Create repository | Repository settings | Description, topics | Visibility | Issues | Commit address | Renovate | CI |
+| Host | CLI | Create repository | Repository settings | Description, topics | Visibility | Issues | Commit address | Dependency updates | CI |
 |------|-----|-------------------|---------------------|---------------------|------------|--------|----------------|----------|----|
-| `github` | `gh` | `gh repo create` | yes — merge method, branch cleanup, secret scanning (`gh repo edit`, `gh api`); repository protection (`scripts/repo-protection.sh`, below) | yes | per repository | yes | noreply `<id>+<login>@users.noreply.github.com` | platform `github` | `.github/workflows/` |
-| `azure` | — (the kit never calls `az`) | no — the user creates an empty repository in the web; the skill checks its clone URL (`template-sync.sh remote-check`) and sets `origin` | no — never a branch policy | no | private only — Azure DevOps creates no public projects and makes none public | no — work items, the kit creates none | set by the user, never a private one | `renovate.json` in the project; the run is the organization's | `azure-pipelines.yml`, registered once in the web; needs an agent |
-| `git` | — | no — `git init`, a remote is any git URL | no | no | no | no | set by the user, never a private one | no | no |
+| `github` | `gh` | `gh repo create` | yes — merge method, branch cleanup, secret scanning (`gh repo edit`, `gh api`); repository protection (`scripts/repo-protection.sh`, below) | yes | per repository | yes | noreply `<id>+<login>@users.noreply.github.com` | `none`, `alerts`, `security`, `all` — alerts and security updates are Dependabot settings of the repository; `all` is the Renovate app (platform `github`) | `.github/workflows/` |
+| `azure` | — (the kit never calls `az`) | no — the user creates an empty repository in the web; the skill checks its clone URL (`template-sync.sh remote-check`) and sets `origin` | no — never a branch policy | no | private only — Azure DevOps creates no public projects and makes none public | no — work items, the kit creates none | set by the user, never a private one | `none`, `all` — `all` is `renovate.json` in the project; the run is the organization's | `azure-pipelines.yml`, registered once in the web; needs an agent |
+| `git` | — | no — `git init`, a remote is any git URL | no | no | no | no | set by the user, never a private one | `none` | no |
 
 `template-sync.sh host PROJECT` names the host in effect: `HOST` from the answers, else
 the value the remote `origin` suggests. It recognizes these servers by host name: GitHub
@@ -121,6 +122,30 @@ with the emergency path, while it is set up — with one deliberate exception:
 `/go-public` adds the block in its catch-up before the transition, so the repository goes
 public complete, and sets the protection up right after it. If that fails, the next
 `/update-conventions` offers to restore the protection or to drop the block.
+
+**Dependency updates.** A project chooses how its dependencies are kept up to date:
+`DEPENDENCY_UPDATES` in its answers (§ Answers). The levels, lowest first: `none` — nothing;
+`alerts` — the host warns about known vulnerabilities in the dependencies; `security` — it
+warns and opens pull requests that fix them; `all` — Renovate proposes every update with the
+kit's preset (`renovate.json`). The column "Dependency updates" above names the levels each
+host offers, before the dash and lowest first; `template-sync.sh` holds the same list
+(`HOST_UPDATES`), and `just check` compares the two. Where the personal config suggests a
+level for a new project (`CODING_KIT_DEFAULT_UPDATES`, `template-sync.sh default-updates`)
+and the host does not offer it, the highest level of the host below it counts — never a
+higher one. How each host sets a level up and how the kit checks it:
+
+- `github`: alerts and security updates are Dependabot settings of the repository; the kit
+  sets them after a confirmation and reads them back, both with admin rights on the
+  repository. With `all` the alerts stay on and the security updates go off once Renovate
+  runs — Renovate and Dependabot never do the same job. Renovate runs when `renovate[bot]`
+  keeps its dependency dashboard (an issue) or opens update pull requests. Whether the
+  Renovate app covers the repository is the user's choice in the app's settings; the kit
+  cannot make it.
+- `azure`: `all` is `renovate.json` in the project, run by the organization; nothing warns.
+  Renovate counts as running when `origin` has branches `renovate/` (`git ls-remote`); none
+  found means unknown, never off — updates that wait for approval in the dashboard make no
+  branch.
+- `git`: only `none`; there is nothing to set up or check.
 
 ## Markers
 
@@ -159,8 +184,9 @@ issue there) — never as an automatic write from a project.
   individually (diff shown, confirmed per section); the file as a whole is never offered.
 - **public-only** — instantiated only for public repositories.
 - **host:NAME** — instantiated only for projects on host `NAME` (§ Hosts), e.g. the
-  `.github/` files only on `github`; `host:NAME/NAME…` names several hosts, e.g.
-  `renovate.json` on `github` and `azure`.
+  `.github/` files only on `github`; `host:NAME/NAME…` names several hosts.
+- **updates:LEVEL** — instantiated only for projects with the dependency update level
+  `LEVEL` (§ Answers `DEPENDENCY_UPDATES`), e.g. `renovate.json` only with `all`.
 - **license:single** / **license:dual** — instantiated only for that license kind
   (§ Answers): `LICENSE` for one license, `LICENSE-MIT` and `LICENSE-APACHE` for the dual
   license; while the license is `TBD`, neither.
@@ -277,7 +303,7 @@ for removal.
 | `core/justfile` | `justfile` | module (core ships the docs-only default) |
 | `core/mise.toml` | `mise.toml` | managed (module merges `[tools]`) |
 | `core/lefthook.yml` | `lefthook.yml` | managed |
-| `core/renovate.json` | `renovate.json` | managed, host:github/azure |
+| `core/renovate.json` | `renovate.json` | managed, updates:all |
 | `core/.editorconfig` | `.editorconfig` | managed |
 | `core/.gitattributes` | `.gitattributes` | managed, union |
 | `core/.gitignore` | `.gitignore` | managed, union (module appends below marker) |

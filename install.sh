@@ -8,8 +8,9 @@
 #      settings.json when Git Bash lies outside C:\Program Files\Git (never writes it).
 #   2. Adds the xnyzer marketplace and installs the coding-kit plugin.
 #   3. Creates the personal config ~/.claude/coding-kit.env — prefilled via gh api, or
-#      asked for without GitHub; host and commit addresses go through template-sync.sh
-#      set-global. It proposes ~/Coding-Projects as projects folder and asks again
+#      asked for without GitHub; host, commit address and the dependency update level of
+#      new projects go through template-sync.sh set-global. It proposes ~/Coding-Projects
+#      as projects folder and asks again
 #      before it takes one in the folder of a sync service (OneDrive, Dropbox, on
 #      macOS also iCloud and other cloud services; template-sync.sh synced-folder); an
 #      existing config only gets a hint when its folder lies in one. On Windows the
@@ -115,14 +116,26 @@ email_value() {
   return 1
 }
 
+# Whether $1 is exactly one word of the list $2 — not two words of it, as in "azure git".
+one_of() {
+  [[ "$1" =~ ^[a-z0-9-]+$ ]] && [[ " $2 " == *" $1 "* ]]
+}
+
 # The hosts on offer, set before asking; template-sync.sh set-global checks the choice
 # again against its own list (HOSTS there).
 HOST_CHOICES=""
 host_value() {
-  case " $HOST_CHOICES " in
-    *" $1 "*) return 0 ;;
-  esac
+  one_of "$1" "$HOST_CHOICES" && return 0
   warn "'$1' ist kein Host zur Auswahl — möglich: ${HOST_CHOICES// / | }"
+  return 1
+}
+
+# The dependency update levels, lowest first; template-sync.sh set-global checks the
+# choice again against its own list (UPDATE_LEVELS there).
+UPDATE_CHOICES="none alerts security all"
+updates_value() {
+  one_of "$1" "$UPDATE_CHOICES" && return 0
+  warn "'$1' ist keine Stufe — möglich: ${UPDATE_CHOICES// / | }"
   return 1
 }
 
@@ -335,6 +348,11 @@ else
     [ "$ANSWER" != - ] || ANSWER=""
     EMAIL_ARGS+=("$HOST_KEY=$ANSWER")
   fi
+  echo "    Abhängigkeits-Updates neuer Projekte: none = keine, alerts = nur Warnungen,"
+  echo "    security = Warnungen und Sicherheits-PRs (Dependabot), all = alle Updates (Renovate)."
+  echo "    Bietet der Git-Dienst eines Projekts eine Stufe nicht, gilt die höchste darunter."
+  ask_value "Abhängigkeits-Updates neuer Projekte (${UPDATE_CHOICES// / | })" all updates_value
+  UPDATES="$ANSWER"
   # A folder in the folder of a sync service only after a second yes: the sync can break
   # the repos there with conflicts and locks.
   while true; do
@@ -355,9 +373,9 @@ else
       fail "Eingabe zu Ende, bevor ein Ordner feststand — erneut ausführen"
   done
 
-  # The keys only the installer writes go into a base file; set-global adds host and
-  # addresses with the comments of the kit rules. The result moves into place with
-  # owner-only rights.
+  # The keys only the installer writes go into a base file; set-global adds host, update
+  # level and addresses with the comments of the kit rules. The result moves into place
+  # with owner-only rights.
   ENV_WORK="$(mktemp -d)"
   {
     echo "# coding-kit personal config — created by install.sh, NEVER commit this file."
@@ -370,16 +388,17 @@ else
     echo "CODING_KIT_PROJECTS_DIR=\"$(env_quote "$PROJECTS_DIR")\""
   } > "$ENV_WORK/base.env"
   sh "$TEMPLATE_SYNC" set-global "$KIT_RULES" "$ENV_WORK/base.env" "$ENV_WORK/out" \
-    "CODING_KIT_DEFAULT_HOST=$HOST" "${EMAIL_ARGS[@]}" >/dev/null ||
+    "CODING_KIT_DEFAULT_HOST=$HOST" "CODING_KIT_DEFAULT_UPDATES=$UPDATES" "${EMAIL_ARGS[@]}" \
+    >/dev/null ||
     fail "template-sync.sh set-global ist gescheitert"
   mkdir -p "$(dirname "$ENV_FILE")"
   (umask 077 && cp "$ENV_WORK/out/coding-kit.env" "$ENV_FILE")
   chmod 600 "$ENV_FILE"
   if [ "$PLATFORM" = windows ]; then
     # Git Bash cannot set file modes on NTFS; the rights of the user profile protect it.
-    ok "angelegt (geschützt durch die Rechte deines Benutzerprofils) — Host neuer Projekte: $HOST"
+    ok "angelegt (geschützt durch die Rechte deines Benutzerprofils) — Host neuer Projekte: $HOST, Abhängigkeits-Updates: $UPDATES"
   else
-    ok "angelegt (chmod 600) — Host neuer Projekte: $HOST"
+    ok "angelegt (chmod 600) — Host neuer Projekte: $HOST, Abhängigkeits-Updates: $UPDATES"
   fi
 fi
 

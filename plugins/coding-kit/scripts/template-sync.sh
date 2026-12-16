@@ -10,15 +10,20 @@
 #       managed targets; with --seeds the seed files follow as raw instantiation
 #       (template:adapt spots stay with the calling skill, and so does the license text
 #       when the license is neither Apache-2.0 nor the dual license). The license files
-#       follow the license kind of LICENSE_SPDX (MANIFEST § Answers, § Policies).
-#       Refused: HOST azure with VISIBILITY public (Azure DevOps has no public projects).
+#       follow the license kind of LICENSE_SPDX (MANIFEST § Answers, § Policies), and
+#       renovate.json follows the dependency update level DEPENDENCY_UPDATES (missing or
+#       empty: all where HOST offers it, else none — HOST_UPDATES).
+#       Refused: HOST azure with VISIBILITY public (Azure DevOps has no public projects);
+#       a DEPENDENCY_UPDATES that is no level of UPDATE_LEVELS or one HOST does not offer.
 #       merge, result-check, defer and snapshot then take OUT as RENDER.
 #   render-global KIT ENV OUT
 #       Renders the kit's global rules KIT (global/coding-kit.md of the plugin) with the
 #       personal values of ENV (the personal config ~/.claude/coding-kit.env, shell
 #       syntax — read, never executed; a missing file has no values) into
 #       OUT/rules/coding-kit.md (OUT missing or empty), its path below the Claude config
-#       folder. Lines: key <CODING_KIT_NAME> <set|empty|missing> per value the rules read;
+#       folder. Lines: key <CODING_KIT_NAME> <set|empty|missing> per value the rules read,
+#       then for CODING_KIT_DEFAULT_UPDATES, which the rules do not read and a skill asks
+#       for while it is missing;
 #       legacy CODING_KIT_GIT_NOREPLY_EMAIL CODING_KIT_EMAIL_GITHUB <rename|superseded>
 #       while the old commit address is set (superseded: the new key is set too); then
 #       rendered <target>. An empty or missing value drops its template:optional
@@ -30,7 +35,8 @@
 #       Writes the personal config ENV (a missing file counts as empty) with the given
 #       values into OUT/coding-kit.env (OUT missing or empty; mode 600). NAME is a
 #       CODING_KIT_ key the global rules read, the default host of new projects
-#       (CODING_KIT_DEFAULT_HOST, one of HOSTS) or the commit address of a host
+#       (CODING_KIT_DEFAULT_HOST, one of HOSTS), their default dependency update level
+#       (CODING_KIT_DEFAULT_UPDATES, one of UPDATE_LEVELS) or the commit address of a host
 #       (CODING_KIT_EMAIL_<HOST>, see commit-email); its line becomes NAME="value"
 #       followed by the comment of that key in KIT. The first assignment of a key (also behind
 #       export) is replaced in place and later ones are dropped, a key the file lacks is
@@ -462,6 +468,15 @@
 #       personal config ENV (read, never executed). Line: default-host <host>
 #       <config|none|invalid> [value]; without the key github (none), a value that is no
 #       name of HOSTS gives github with invalid and the value.
+#   default-updates ENV HOST
+#       The dependency update level a new project on HOST starts with (DEPENDENCY_UPDATES,
+#       MANIFEST § Answers), read from CODING_KIT_DEFAULT_UPDATES in the personal config
+#       ENV (read, never executed). Line: default-updates <level> <config|none|unsupported|
+#       invalid> [value] — config: the value, HOST offers it; unsupported: HOST does not
+#       offer the value, the level is the highest HOST offers below it; none: no key or an
+#       empty one, the level is all where HOST offers it, else none; invalid: the value is
+#       no level of UPDATE_LEVELS, the level is that of none. Refused: a HOST that is no
+#       name of HOSTS.
 #   synced-folder PATH | synced-folder --config ENV
 #       Whether the folder PATH — or the projects folder CODING_KIT_PROJECTS_DIR of the
 #       personal config ENV (read, never executed; a leading ~, $HOME or ${HOME} counts
@@ -605,6 +620,13 @@ WORKSPACE_KINDS='pnpm npm uv go'
 # Git hosts the kit supports (MANIFEST § Hosts); the validator compares the list with the
 # MANIFEST table.
 HOSTS='github azure git'
+# Dependency update levels of a project (MANIFEST § Answers, DEPENDENCY_UPDATES), lowest
+# first; the validator compares them with the key comment of CODING_KIT_DEFAULT_UPDATES
+# in the kit rules.
+UPDATE_LEVELS='none alerts security all'
+# The levels each host offers, HOST:LEVEL,LEVEL… (MANIFEST § Hosts); the validator
+# compares them with the table. A host without an entry offers none only.
+HOST_UPDATES='github:none,alerts,security,all azure:none,all git:none'
 SLOT_OPEN='<!-- module:coding-standards -->'
 SLOT_CLOSE='<!-- /module:coding-standards -->'
 # Where update-conventions keeps its protocols and the kit proposals (log-start, log-end).
@@ -663,6 +685,7 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh remote-check URL
        sh template-sync.sh commit-email [--answers FILE] ENV PROJECT
        sh template-sync.sh default-host ENV
+       sh template-sync.sh default-updates ENV HOST
        sh template-sync.sh synced-folder PATH | --config ENV
        sh template-sync.sh mise-check
        sh template-sync.sh set-mise RC OUT
@@ -740,6 +763,18 @@ list_of() {
   printf '%s' "$lo_raw" | tr ',' ' ' | tr -s ' ' | sed 's/^ //; s/ $//'
 }
 
+# Whether VALUE is exactly one word of LIST (space-separated names of a-z, 0-9 and -);
+# an empty value or one with any other character — a space, say — never is.
+one_of() {  # VALUE LIST
+  case $1 in
+    '' | *[!a-z0-9-]*) return 1 ;;
+  esac
+  case " $2 " in
+    *" $1 "*) return 0 ;;
+  esac
+  return 1
+}
+
 check_names() {  # WHERE NAMES…
   cn_where=$1
   shift
@@ -760,7 +795,7 @@ warn_unknown_keys() {
       }
       next
     }
-    !($1 in known) && $1 !~ /^(MODULE|VISIBILITY|HOST|OPTIONAL|FRAGMENTS)$/ {
+    !($1 in known) && $1 !~ /^(MODULE|VISIBILITY|HOST|DEPENDENCY_UPDATES|OPTIONAL|FRAGMENTS)$/ {
       print "template-sync: warning: answers key " $1 " is not used by this template" | "cat 1>&2"
     }
     END { close("cat 1>&2") }' "$TEMPLATE/MANIFEST.md" "$WORK/values.tsv"
@@ -799,9 +834,9 @@ template_version() {
 # --- MANIFEST and MODULE.md tables ---------------------------------------------
 
 # § Core-managed files →
-# "source<TAB>target<TAB>kind<TAB>public-only|-<TAB>hosts|-<TAB>license kind|-",
+# "source<TAB>target<TAB>kind<TAB>public-only|-<TAB>hosts|-<TAB>license kind|-<TAB>level|-",
 # hosts as the policy names them: host:NAME[/NAME…], e.g. github/azure; the license kind
-# as in license:KIND, e.g. dual.
+# as in license:KIND, e.g. dual; the dependency update level as in updates:LEVEL, e.g. all.
 core_rows() {
   awk -F'|' '
     /^## / { insec = ($0 ~ /^## Core-managed files[ \t]*$/); next }
@@ -816,8 +851,10 @@ core_rows() {
       if (match(pol, /host:[a-z]+(\/[a-z]+)*/)) host = substr(pol, RSTART + 5, RLENGTH - 5)
       lic = "-"
       if (match(pol, /license:[a-z]+/)) lic = substr(pol, RSTART + 8, RLENGTH - 8)
+      upd = "-"
+      if (match(pol, /updates:[a-z]+/)) upd = substr(pol, RSTART + 8, RLENGTH - 8)
       pub = (pol ~ /public-only/ ? "public-only" : "-")
-      print src "\t" tgt "\t" kind "\t" pub "\t" host "\t" lic
+      print src "\t" tgt "\t" kind "\t" pub "\t" host "\t" lic "\t" upd
     }' "$TEMPLATE/MANIFEST.md"
 }
 
@@ -1187,6 +1224,11 @@ render() {
   if [ "$HOST" = azure ] && [ "$VISIBILITY" = public ]; then
     die "answers: VISIBILITY must be private on HOST azure: Azure DevOps has no public projects"
   fi
+  # The dependency update level (MANIFEST § Answers); missing or empty, the project
+  # renders as before the key: all where its host offers it, else none.
+  UPDATES=$(value_of DEPENDENCY_UPDATES) || UPDATES=
+  [ -n "$UPDATES" ] || UPDATES=$(updates_default "$HOST")
+  check_updates "$UPDATES" "$HOST"
   OPTIONAL=$(list_of OPTIONAL)
   FRAGMENTS=$(list_of FRAGMENTS)
   # Word splitting of the name lists is intended.
@@ -1260,11 +1302,14 @@ render() {
 
   mkdir -p "$OUT"
 
-  while IFS="$TAB" read -r r_src r_tgt r_kind r_pub r_host r_lic; do
+  while IFS="$TAB" read -r r_src r_tgt r_kind r_pub r_host r_lic r_upd; do
     case $r_lic in
       - | single | dual) ;;
       *) die "MANIFEST: unknown condition 'license:$r_lic' for $r_src" ;;
     esac
+    if [ "$r_upd" != - ] && ! one_of "$r_upd" "$UPDATE_LEVELS"; then
+      die "MANIFEST: unknown condition 'updates:$r_upd' for $r_src"
+    fi
     case $r_kind in
       seed)
         [ "$seeds" -eq 1 ] || continue
@@ -1275,6 +1320,7 @@ render() {
     esac
     if [ "$r_pub" = public-only ] && [ "$VISIBILITY" != public ]; then continue; fi
     if [ "$r_lic" != - ] && [ "$r_lic" != "$LICENSE_KIND" ]; then continue; fi
+    if [ "$r_upd" != - ] && [ "$r_upd" != "$UPDATES" ]; then continue; fi
     if [ "$r_host" != - ]; then
       case /$r_host/ in
         */"$HOST"/*) ;;
@@ -3317,6 +3363,9 @@ compare() {
 # Values of the personal config the global rules read, without the CODING_KIT_ prefix;
 # the validator compares the list with the placeholders of the kit file.
 GLOBAL_KEYS='REPLY_LANGUAGE EXPLAIN_LEVEL EXPLAIN_NOTE'
+# Values of the personal config render-global only reports: the rules do not read them, a
+# skill asks for them while they are missing. The validator checks their key comment.
+REPORTED_KEYS='DEFAULT_UPDATES'
 GLOBAL_TARGET=rules/coding-kit.md
 
 # ENV → "NAME<TAB>value" per CODING_KIT_NAME assignment, NAME without the prefix. Reads
@@ -3387,10 +3436,8 @@ kit_levels() {  # KIT
 }
 
 check_level() {  # LEVEL — one of KIT_LEVELS, or die
-  case " $KIT_LEVELS " in
-    *" $1 "*) ;;
-    *) die "CODING_KIT_EXPLAIN_LEVEL: unknown level '$1' (known:$KIT_LEVELS)" ;;
-  esac
+  one_of "$1" "$KIT_LEVELS" ||
+    die "CODING_KIT_EXPLAIN_LEVEL: unknown level '$1' (known:$KIT_LEVELS)"
 }
 
 # The comment of KEY in the key comment of KIT (the text behind # on its KEY= line);
@@ -3415,6 +3462,15 @@ env_value() {  # NAME
     END { exit !found }' "$WORK/env.tsv"
 }
 
+# State of NAME in the parsed personal config: set, empty or missing.
+env_state() {  # NAME
+  if es_val=$(env_value "$1"); then
+    if [ -n "$es_val" ]; then printf 'set\n'; else printf 'empty\n'; fi
+  else
+    printf 'missing\n'
+  fi
+}
+
 render_global() {
   [ $# -eq 3 ] || usage
   RG_KIT=$1 RG_ENV=$2 RG_OUT=$3
@@ -3429,19 +3485,14 @@ render_global() {
   # drops its block instead.
   : > "$WORK/values.tsv"
   : > "$WORK/keys.tsv"
-  # Word splitting of the key list is intended.
+  # Word splitting of the key lists is intended.
   for rg_name in $GLOBAL_KEYS; do
-    if rg_val=$(env_value "$rg_name"); then
-      if [ -n "$rg_val" ]; then
-        add_value "$rg_name" "$rg_val"
-        rg_state=set
-      else
-        rg_state=empty
-      fi
-    else
-      rg_state=missing
-    fi
+    rg_state=$(env_state "$rg_name")
+    if [ "$rg_state" = set ]; then add_value "$rg_name" "$(env_value "$rg_name")"; fi
     printf 'key\tCODING_KIT_%s\t%s\n' "$rg_name" "$rg_state" >> "$WORK/keys.tsv"
+  done
+  for rg_name in $REPORTED_KEYS; do
+    printf 'key\tCODING_KIT_%s\t%s\n' "$rg_name" "$(env_state "$rg_name")" >> "$WORK/keys.tsv"
   done
   # The commit address from before the keys per host: still to rename, or superseded
   # when the new key is set as well.
@@ -3504,9 +3555,9 @@ set_global() {
     esac
   fi
   kit_levels "$SG_KIT"
-  # The values of the global rules, the default host of new projects, then the commit
-  # address per host.
-  sg_keys="$GLOBAL_KEYS DEFAULT_HOST$(email_keys)"
+  # The values of the global rules, the default host and the default dependency update
+  # level of new projects, then the commit address per host.
+  sg_keys="$GLOBAL_KEYS DEFAULT_HOST $REPORTED_KEYS$(email_keys)"
   sg_nl='
 '
   : > "$WORK/given"
@@ -3529,11 +3580,12 @@ set_global() {
       *"$TAB"* | *"$sg_nl"* | *'{{'*) die "$sg_key: value contains a tab, a line break or {{" ;;
     esac
     if [ "$sg_name" = EXPLAIN_LEVEL ] && [ -n "$sg_val" ]; then check_level "$sg_val"; fi
-    if [ "$sg_name" = DEFAULT_HOST ] && [ -n "$sg_val" ]; then
-      case " $HOSTS " in
-        *" $sg_val "*) ;;
-        *) die "$sg_key: must be one of: $HOSTS — not '$sg_val'" ;;
-      esac
+    if [ "$sg_name" = DEFAULT_HOST ] && [ -n "$sg_val" ] && ! one_of "$sg_val" "$HOSTS"; then
+      die "$sg_key: must be one of: $HOSTS — not '$sg_val'"
+    fi
+    if [ "$sg_name" = DEFAULT_UPDATES ] && [ -n "$sg_val" ] \
+      && ! one_of "$sg_val" "$UPDATE_LEVELS"; then
+      die "$sg_key: must be one of: $UPDATE_LEVELS — not '$sg_val'"
     fi
     sg_comment=$(kit_comment "$SG_KIT" "$sg_key") || die "$SG_KIT: no key comment for $sg_key"
     # Inside double quotes the shell would expand $ and ` and read \ and " as escapes.
@@ -6122,11 +6174,47 @@ memory_dir() {
 
 # Refuses a HOST value that is not exactly one name of HOSTS (an empty one too).
 check_host() {  # VALUE
-  case $1 in
-    '' | *[!a-z]*) ;;
-    *) case " $HOSTS " in *" $1 "*) return 0 ;; esac ;;
-  esac
-  die "answers: HOST must be one of: $HOSTS — not '$1'"
+  one_of "$1" "$HOSTS" || die "answers: HOST must be one of: $HOSTS — not '$1'"
+}
+
+# --- dependency updates: the level of a project (MANIFEST § Answers, § Hosts) -------
+
+# The levels HOST offers (HOST_UPDATES), space-separated, lowest first.
+host_updates() {  # HOST
+  for hu_entry in $HOST_UPDATES; do
+    case $hu_entry in
+      "$1":*)
+        printf '%s\n' "${hu_entry#*:}" | tr ',' ' '
+        return 0
+        ;;
+    esac
+  done
+  printf 'none\n'
+}
+
+# The level without a choice: all where HOST offers it, else none.
+updates_default() {  # HOST
+  if one_of all "$(host_updates "$1")"; then printf 'all\n'; else printf 'none\n'; fi
+}
+
+# The highest level HOST offers that is not above LEVEL (one of UPDATE_LEVELS).
+updates_cap() {  # HOST LEVEL
+  uc_offered=$(host_updates "$1")
+  uc_best=none
+  for uc_level in $UPDATE_LEVELS; do
+    if one_of "$uc_level" "$uc_offered"; then uc_best=$uc_level; fi
+    [ "$uc_level" != "$2" ] || break
+  done
+  printf '%s\n' "$uc_best"
+}
+
+# Refuses a DEPENDENCY_UPDATES value that is no level, or one HOST does not offer.
+check_updates() {  # LEVEL HOST
+  one_of "$1" "$UPDATE_LEVELS" ||
+    die "answers: DEPENDENCY_UPDATES must be one of: $UPDATE_LEVELS — not '$1'"
+  cu_offered=$(host_updates "$2")
+  one_of "$1" "$cu_offered" ||
+    die "answers: DEPENDENCY_UPDATES $1 is not offered on HOST $2 (offered: $cu_offered)"
 }
 
 # The kind of server a remote URL points to, and its host name: "KIND<TAB>NAME". Kinds:
@@ -6338,12 +6426,37 @@ default_host() {
     load_env "$1" > "$WORK/env.tsv" || die "personal config is invalid: $1"
   fi
   if dh_host=$(env_value DEFAULT_HOST) && [ -n "$dh_host" ]; then
-    case " $HOSTS " in
-      *" $dh_host "*) printf 'default-host\t%s\tconfig\n' "$dh_host" ;;
-      *) printf 'default-host\tgithub\tinvalid\t%s\n' "$dh_host" ;;
-    esac
+    if one_of "$dh_host" "$HOSTS"; then
+      printf 'default-host\t%s\tconfig\n' "$dh_host"
+    else
+      printf 'default-host\tgithub\tinvalid\t%s\n' "$dh_host"
+    fi
   else
     printf 'default-host\tgithub\tnone\n'
+  fi
+}
+
+# --- default-updates: the dependency update level a new project starts with ---------
+
+default_updates() {
+  [ $# -eq 2 ] || usage
+  du_host=$2
+  one_of "$du_host" "$HOSTS" || die "HOST must be one of: $HOSTS — not '$du_host'"
+  setup_work
+  : > "$WORK/env.tsv"
+  if [ -f "$1" ]; then
+    load_env "$1" > "$WORK/env.tsv" || die "personal config is invalid: $1"
+  fi
+  du_default=$(updates_default "$du_host")
+  if ! du_want=$(env_value DEFAULT_UPDATES) || [ -z "$du_want" ]; then
+    printf 'default-updates\t%s\tnone\n' "$du_default"
+  elif ! one_of "$du_want" "$UPDATE_LEVELS"; then
+    printf 'default-updates\t%s\tinvalid\t%s\n' "$du_default" "$du_want"
+  elif one_of "$du_want" "$(host_updates "$du_host")"; then
+    printf 'default-updates\t%s\tconfig\n' "$du_want"
+  else
+    printf 'default-updates\t%s\tunsupported\t%s\n' "$(updates_cap "$du_host" "$du_want")" \
+      "$du_want"
   fi
 }
 
@@ -7249,6 +7362,7 @@ dispatch() {  # COMMAND ARGS…
     remote-check) remote_check "$@" ;;
     commit-email) commit_email "$@" ;;
     default-host) default_host "$@" ;;
+    default-updates) default_updates "$@" ;;
     synced-folder) synced_folder "$@" ;;
     mise-check) mise_check "$@" ;;
     set-mise-path) set_mise_path "$@" ;;

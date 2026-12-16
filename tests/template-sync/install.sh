@@ -232,17 +232,26 @@ EOF
   check_owner_only "install: the personal config is owner-only" "$(in_env ready)"
   check "install: set-global adds the comment of the kit rules" \
     grep -q '^CODING_KIT_DEFAULT_HOST="github"  # ' "$(in_env ready)"
+  check "install: gh ready asks the update level with all first" \
+    in_says ready "Abhängigkeits-Updates neuer Projekte (none | alerts | security | all) [all]"
+  check "install: the question says the host may limit the level" \
+    in_says ready "Bietet der Git-Dienst eines Projekts eine Stufe nicht"
+  check "install: gh ready writes update level all" in_value ready DEFAULT_UPDATES all
+  check "install: the update level with the comment of the kit rules" \
+    grep -q '^CODING_KIT_DEFAULT_UPDATES="all"  # ' "$(in_env ready)"
 
   # gh ready, another host: its address is asked too, the noreply address stays.
   in_new ready-azure
   : > "$TMP/in/ready-azure/state/logged-in"
-  in_input ready-azure azure me@corp.example.com ''
+  in_input ready-azure azure me@corp.example.com none ''
   in_run ready-azure PATH="$IN_GH:$IN_BIN"
   check "install: gh ready with host azure runs through" in_status ready-azure 0
   check "install: host azure is written" in_value ready-azure DEFAULT_HOST azure
   check "install: the azure address is written" in_value ready-azure EMAIL_AZURE me@corp.example.com
   check "install: the noreply address stays with host azure" \
     in_value ready-azure EMAIL_GITHUB "$in_noreply"
+  check "install: the update level after the address is written" \
+    in_value ready-azure DEFAULT_UPDATES none
 
   # Logged out, login offered and done: on with GitHub.
   in_new login-ok
@@ -310,6 +319,7 @@ EOF
     in_says missing-on "Git-Host neuer Projekte (git | azure) [git]"
   check "install: the name from git config" in_value missing-on GIT_AUTHOR_NAME "Ada Example"
   check "install: gh missing, host git" in_value missing-on DEFAULT_HOST git
+  check "install: gh missing, update level all all the same" in_value missing-on DEFAULT_UPDATES all
   check "install: gh missing, the address from git config" \
     in_value missing-on EMAIL_GIT ada@example.org
   check "install: gh missing, no login key" in_value missing-on GITHUB_LOGIN "(unset)"
@@ -318,14 +328,20 @@ EOF
 
   # Rejected answers are asked again; a leading ~ becomes the home folder.
   in_new invalid
-  in_input invalid j Name github gitlab azure not-an-address me@corp.example.com '~/Code'
+  in_input invalid j Name github gitlab 'azure git' azure not-an-address me@corp.example.com \
+    weekly 'alerts security' security '~/Code'
   in_run invalid
   check "install: rejected answers, then valid ones, run through" in_status invalid 0
   check "install: github is rejected without GitHub" in_says invalid "'github' ist kein Host"
   check "install: an unknown host is rejected" in_says invalid "'gitlab' ist kein Host"
+  check "install: two hosts in one answer are rejected" in_says invalid "'azure git' ist kein Host"
   check "install: an invalid address is rejected" in_says invalid "keine einfache Adresse"
   check "install: the host asked again is written" in_value invalid DEFAULT_HOST azure
   check "install: the address asked again is written" in_value invalid EMAIL_AZURE me@corp.example.com
+  check "install: an unknown update level is rejected" in_says invalid "'weekly' ist keine Stufe"
+  check "install: two update levels in one answer are rejected" \
+    in_says invalid "'alerts security' ist keine Stufe"
+  check "install: the update level asked again is written" in_value invalid DEFAULT_UPDATES security
   check "install: ~/ becomes the home folder" \
     in_value invalid PROJECTS_DIR "$TMP/in/invalid/test-home/Code"
 
@@ -333,7 +349,7 @@ EOF
   in_new quoting
   in_quoted_name='Ada "Q" $HOME `touch pwned` \x'
   in_quoted_dir="$TMP/in/quoting/a \$b \"c\" \\d"
-  in_input quoting j "$in_quoted_name" '' '' "$in_quoted_dir"
+  in_input quoting j "$in_quoted_name" '' '' '' "$in_quoted_dir"
   in_run quoting
   check "install: special characters run through" in_status quoting 0
   check "install: the name with special characters stays as typed" \
@@ -345,7 +361,7 @@ EOF
   # A tab or {{ would make the whole personal config unreadable for template-sync.sh: such
   # answers are asked again, a name from gh api gives way to the login.
   in_new no-tab
-  in_input no-tab j "$(printf 'Ada\tExample')" Ada '' '' 'a{{b' "$TMP/in/no-tab/p"
+  in_input no-tab j "$(printf 'Ada\tExample')" Ada '' '' '' 'a{{b' "$TMP/in/no-tab/p"
   in_run no-tab
   check "install: tab and {{ answers, then valid ones, run through" in_status no-tab 0
   check "install: a tab or {{ is rejected" in_says no-tab "ein Tab oder {{"
@@ -403,7 +419,7 @@ EOF
   in_new synced-no
   in_od=$TMP/in/synced-no/OneDrive
   mkdir "$in_od"
-  in_input synced-no j '' '' '' "$in_od/p" n "$TMP/in/synced-no/q"
+  in_input synced-no j '' '' '' '' "$in_od/p" n "$TMP/in/synced-no/q"
   in_run synced-no OneDrive="$in_od"
   check "install: a synced folder, no, another one runs through" in_status synced-no 0
   check "install: a synced folder is named with its service" \
@@ -414,7 +430,7 @@ EOF
   in_new synced-yes
   in_od=$TMP/in/synced-yes/OneDrive
   mkdir "$in_od"
-  in_input synced-yes j '' '' '' "$in_od/p" j
+  in_input synced-yes j '' '' '' '' "$in_od/p" j
   in_run synced-yes OneDrive="$in_od"
   check "install: a synced folder, yes, runs through" in_status synced-yes 0
   check "install: after yes the synced folder is written" \
@@ -424,7 +440,7 @@ EOF
   in_new synced-eof
   in_od=$TMP/in/synced-eof/OneDrive
   mkdir "$in_od"
-  in_input synced-eof j '' '' '' "$in_od/p"
+  in_input synced-eof j '' '' '' '' "$in_od/p"
   in_run synced-eof OneDrive="$in_od"
   check "install: a synced folder at the end of input runs through" in_status synced-eof 0
   check "install: at the end of input the default is written" \
@@ -440,7 +456,7 @@ EOF
   # Dropbox in the home folder: a folder there is synced too.
   in_new dropbox
   mkdir "$IN_HOME/Dropbox"
-  in_input dropbox j '' '' '' '~/Dropbox/p' n
+  in_input dropbox j '' '' '' '' '~/Dropbox/p' n
   in_run dropbox
   check "install: a folder in ~/Dropbox is named with Dropbox" \
     in_says dropbox "liegt in Dropbox ($TMP/in/dropbox/test-home/Dropbox)"
@@ -458,7 +474,7 @@ if [ "$last" = "${IN_CLOUD:-}" ]; then echo true; else echo false; fi
 EOF
   in_mac() {  # NAME FOLDER-IN-HOME TEXT — a projects folder below FOLDER is named with TEXT
     in_new "$1"
-    in_input "$1" j '' '' '' "~/$2/p" n
+    in_input "$1" j '' '' '' '' "~/$2/p" n
     in_run "$1" PATH="$IN_BIN:$IN_OSA" IN_CLOUD="$IN_HOME/Documents"
     check "install: macOS, $2 is named with its service" \
       in_says "$1" "$IN_HOME/$2/p liegt in $3 ($IN_HOME/$2)"
@@ -471,7 +487,7 @@ EOF
     "einem Cloud-Speicher wie OneDrive oder Google Drive"
   in_mac mac-docs Documents "„Schreibtisch & Dokumente“ mit Cloud-Sync, meist iCloud"
   in_new mac-local
-  in_input mac-local j '' '' '' '~/Documents/p'
+  in_input mac-local j '' '' '' '' '~/Documents/p'
   in_run mac-local PATH="$IN_BIN:$IN_OSA"
   check "install: macOS, Documents outside the cloud runs through" in_status mac-local 0
   refute "install: macOS, Documents outside the cloud needs no second yes" \

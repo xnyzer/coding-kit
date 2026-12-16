@@ -2,7 +2,7 @@
 id: F-074
 title: Abhängigkeits-Updates je Projekt wählen und prüfen
 type: feature
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -78,19 +78,24 @@ Geklärt per Doku und Probe:
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben Antworten mit `DEPENDENCY_UPDATES=all` auf `github` oder `azure`,
+- [x] AC-1 — Gegeben Antworten mit `DEPENDENCY_UPDATES=all` auf `github` oder `azure`,
   wenn gerendert wird, dann enthält der Render `renovate.json`; bei `none`, `alerts` und
   `security` nicht. Fehlt der Schlüssel, rendert das Projekt wie bisher (`all` auf
   `github` und `azure`, `none` auf `git`). Negativfall: Ein unbekannter Wert oder einer,
   den der Host nicht bietet (etwa `security` auf `azure`, `all` auf `git`), bricht den
-  Render mit einer Meldung ab.
-- [ ] AC-2 — Gegeben `CODING_KIT_DEFAULT_UPDATES` in der Personal-Config, wenn das Skript
+  Render mit einer Meldung ab. — belegt: Gruppe `render` (Fälle „updates …“: jede Stufe
+  auf `github`, `none` und `all` auf `azure`, `none` auf `git`, fehlender und leerer
+  Schlüssel, unbekannte, nicht angebotene und doppelte Werte, unbekannte Bedingung im
+  MANIFEST), Probe-Render aus dem Arbeitsstand je Host und Stufe.
+- [x] AC-2 — Gegeben `CODING_KIT_DEFAULT_UPDATES` in der Personal-Config, wenn das Skript
   die Vorauswahl für einen Host liest, dann nennt es diesen Wert, sofern der Host ihn
   bietet; sonst die höchste Stufe des Hosts, die nicht über dem Eintrag liegt (Reihenfolge
   `none` < `alerts` < `security` < `all`), mit `unsupported` und dem Wert. Ohne Eintrag
   nennt es `all`, wo der Host es bietet, sonst `none`. Negativfall: Ein ungültiger Wert
-  wird mit `invalid` und dem Wert gemeldet; vorgewählt ist dann der Wert ohne Eintrag.
-- [ ] AC-2a — Gegeben die Kit-Regeln, dann steht in ihrem Kopf der Schlüssel
+  wird mit `invalid` und dem Wert gemeldet; vorgewählt ist dann der Wert ohne Eintrag. —
+  belegt: Gruppe `host` (Fälle „default-updates …“, darunter ein Host mit Lücke in einer
+  Kopie des Skripts: Wunsch `security`, Ergebnis `alerts`).
+- [x] AC-2a — Gegeben die Kit-Regeln, dann steht in ihrem Kopf der Schlüssel
   `CODING_KIT_DEFAULT_UPDATES` mit einer Kommentarzeile, die die vier Werte und die
   Bedeutung von „leer" nennt; `set-global` schreibt ihn mit diesem Kommentar in die
   Personal-Config. Gegeben `install.sh`, wenn es die Personal-Config anlegt, dann fragt es
@@ -98,7 +103,10 @@ Geklärt per Doku und Probe:
   eines Projekts sie begrenzen kann, Vorauswahl `all` — und schreibt sie über
   `set-global`. Negativfall: Eine ungültige Eingabe wird abgelehnt und die Frage
   wiederholt; endet die Eingabe vorher, gilt die Vorauswahl wie bei den anderen Fragen
-  des Installers.
+  des Installers. — belegt: Gruppe `global` (`set-global` mit Kommentar, leerem und
+  ungültigem Wert, Reihenfolge der Schlüssel), Gruppe `install` (Frage, Hinweis,
+  ungültige Eingaben, Ende der Eingabe, Zeile samt Kommentar); Probeläufe des Installers
+  mit und ohne GitHub gegen einen Stellvertreter-Ordner.
 - [ ] AC-2b — Gegeben ein Rechner, dessen Personal-Config den Schlüssel nicht hat, wenn
   `/coding-kit:update-conventions global` läuft, dann meldet `render-global` ihn als
   `missing`, und der Skill fragt einmal nach der Vorauswahl (die vier Stufen, Vorauswahl
@@ -290,6 +298,9 @@ Keine blockierende.
   DevOps wird keine Stufe, weil das Kit es weder setzen noch prüfen kann.
 - 2026-12-15 — Ein eigenes Skript statt eines Befehls in `template-sync.sh`: Es ruft
   GitHub auf wie `repo-protection.sh`, `template-sync.sh` bleibt ohne Netz.
+- 2026-12-16 — F-074d nimmt zwei Punkte aus dem Bau von F-074a auf: die Template-Texte,
+  die Renovate ohne Bedingung nennen, und die Zahl der `key`-Zeilen in explain-level.
+  Beide gehören zur Einführung der Stufen; eine eigene Nummer lohnt nicht.
 
 ## Plan
 
@@ -383,6 +394,13 @@ Zuerst die Tests, die rot sein müssen, dann der Code.
 - **Doku:** README-Abschnitt zu den Stufen (Renovate gegenüber Dependabot, je Git-Dienst,
   Vorauswahl, Wechsel); Verweise aus „Renovate-Preset", der Tabelle der Git-Dienste und
   der Personal-Config; `docs/renovate-preset.md`.
+- **Template-Texte:** Sätze, die Renovate ohne Bedingung nennen („Renovate keeps the
+  dependencies fresh"), so fassen, dass sie für jede Stufe stimmen — in den
+  `CODING-STANDARDS.part.md` von python und ts-node, den Kommentaren zur `mise.toml` in
+  den justfiles (core und Module) und in `mise.toml`, in `azure-pipelines.yml`; die
+  Hinweise in den `MODULE.md` passend dazu. CHANGELOG mit `### Template`.
+- **explain-level (über /add-skill):** Die Prüfung nach dem Schreiben spricht von „den drei
+  `key`-Zeilen"; `render-global` meldet seit F-074a auch `CODING_KIT_DEFAULT_UPDATES`.
 - **Probe:** `status` an einem echten Projekt (nur lesend); ein Abgleich an einem Klon im
   Scratchpad ohne Remote (Vorschlag der Stufe, `renovate.json` bei einem Wechsel, der
   Host-Schritt als übersprungen); `update-conventions global` gegen einen
@@ -396,3 +414,53 @@ Zuerst die Tests, die rot sein müssen, dann der Code.
 `git`, POSIX-Shell, awk). **GitHub-Schnittstellen:** Issue-Suche, Issues, Pull Requests,
 `vulnerability-alerts`, `automated-security-fixes`, `dependabot/alerts` und die
 Repo-Angaben — mit dem normalen `gh`-Login.
+
+## Verlauf
+
+### F-074a — fertig 2026-12-16
+
+**Umgesetzt:**
+- Neue Antwort `DEPENDENCY_UPDATES` mit den Stufen `none`, `alerts`, `security`, `all`.
+  Der Render bringt `renovate.json` nur bei `all` (Bedingung `updates:all` in der
+  Core-Tabelle) und lehnt Werte ab, die keine Stufe sind oder die der Host nicht bietet.
+  Ohne Wert gilt `all`, wo der Host es bietet, sonst `none` — Projekte rendern wie bisher.
+- Welche Stufen ein Host bietet, steht in MANIFEST § Hosts (Spalte „Dependency updates“,
+  darunter je Host Einrichten und Prüfen) und in `template-sync.sh` als `HOST_UPDATES`.
+  Der Validator vergleicht beide, dazu die Stufen in § Answers, die Bedingung der
+  Core-Tabelle und den Kommentar in den Kit-Regeln.
+- `template-sync.sh default-updates ENV HOST` nennt die Vorauswahl aus
+  `CODING_KIT_DEFAULT_UPDATES`, begrenzt auf die Stufen des Hosts. `set-global` schreibt
+  den Schlüssel mit dem Kommentar aus den Kit-Regeln, `render-global` meldet ihn als
+  `set`, `empty` oder `missing`.
+- Der Installer fragt die Stufe nach Host und Commit-Adresse ab (Vorauswahl `all`).
+
+**Entscheidungen:**
+- Die Stufen je Host stehen im Skript als eine Liste (`HOST_UPDATES`) statt in
+  `case`-Zweigen: F-053 und F-054 ergänzen je einen Eintrag.
+- Ein leerer Wert zählt wie ein fehlender. So bleibt ein Projekt, das den Vorschlag des
+  Abgleichs ablehnt, beim bisherigen Render (AC-8).
+- `render-global` führt den Schlüssel in einer eigenen Liste (`REPORTED_KEYS`): Die Regeln
+  lesen ihn nicht, ein Skill soll ihn aber nachfragen können.
+- Der Installer fragt die Stufe direkt nach Host und Commit-Adresse, weil der Host sie
+  begrenzt.
+- Nutzerentscheidung: Die Template-Texte, die Renovate ohne Bedingung nennen, und die
+  Zahl der `key`-Zeilen in explain-level kommen nach F-074d (Plan und Entscheidungen
+  ergänzt).
+
+**Abweichung vom Plan:**
+- Dazugekommen: Der Kopf der Kit-Regeln sagt jetzt, dass Host und Stufe neuer Projekte
+  ohne Abgleich gelten — der alte Satz stimmte schon für den Host nicht. Die
+  Abschlussmeldung des Installers nennt die Stufe.
+- Den Namen des Prüfskripts trägt F-074b im MANIFEST nach.
+
+**Funde:**
+- Vorhandener Fehler, behoben: Ein Wert aus zwei Namen wie „azure git“ ging als
+  Standard-Host durch (`set-global`, `default-host`, Installer), ebenso ein Erklär-Niveau
+  wie „junior fortgeschritten“, das `render-global` still als `junior` renderte. Eine
+  gemeinsame Prüfung (`one_of`) lehnt beides ab, mit Tests.
+- Unabhängiges Review, drei Befunde, alle am Code bestätigt und behoben: Das MANIFEST
+  sagte, bei `all` warne der Host weiter — auf Azure warnt nichts; es fehlte, wie die
+  Stufen geprüft werden; der Fehler beim Erklär-Niveau.
+- Gegenprobe mit 15 eingebauten Fehlern in Skript, Installer und Vertrag: alle entdeckt.
+- Bis F-074d gibt `render-global` eine vierte `key`-Zeile aus, die `update-conventions
+  global` (G2) und explain-level noch nicht kennen: vor F-074d nicht pushen.

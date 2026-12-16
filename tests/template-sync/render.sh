@@ -604,8 +604,83 @@ run_render_cases() {
   refute "host: host block in OPTIONAL refused" render hx3 docs-only private OPTIONAL=host-git
   check "host: OPTIONAL refusal names the derivation" err_mentions hx3 'derived from HOST'
 
+  run_updates_cases
   run_template_default_cases
   run_license_kind_cases
+}
+
+# --- dependency updates: renovate.json follows DEPENDENCY_UPDATES (F-074a) ----------------
+
+# copy_without NAME FILE — a copy of the render NAME without FILE, in $TMP/NAME-without.
+copy_without() {
+  rm -rf "$TMP/$1-without"
+  cp -R "$TMP/$1" "$TMP/$1-without"
+  rm -f "$TMP/$1-without/$2"
+}
+
+run_updates_cases() {
+  # Without the key a project renders as before: all where the host offers it, else none.
+  # Private, so that docs-only — without a CodeQL language — has every core target.
+  check "updates missing on github renders" render ukey docs-only private
+  check "updates missing on github: renovate.json" \
+    cmp -s "$TMP/ukey/renovate.json" "$TEMPLATE/core/renovate.json"
+  check "updates all on github renders" render uall docs-only private DEPENDENCY_UPDATES=all
+  check "updates all on github: exactly the targets" core_exactly uall private github all
+  check "updates all: renders like the missing key" diff -r "$TMP/ukey" "$TMP/uall"
+  refute "updates all: no warning about an unknown key" err_mentions uall 'not used by this template'
+  check "updates empty renders" render uempty docs-only private DEPENDENCY_UPDATES=
+  check "updates empty: renders like the missing key" diff -r "$TMP/ukey" "$TMP/uempty"
+  copy_without uall renovate.json
+  for uc_level in none alerts security; do
+    check "updates $uc_level on github renders" render "u$uc_level" docs-only private \
+      "DEPENDENCY_UPDATES=$uc_level"
+    refute "updates $uc_level on github: no renovate.json" has "u$uc_level/renovate.json"
+    check "updates $uc_level on github: exactly the targets" \
+      core_exactly "u$uc_level" private github "$uc_level"
+    check "updates $uc_level on github: everything else as with all" \
+      diff -r "$TMP/uall-without" "$TMP/u$uc_level"
+  done
+
+  # azure offers none and all, git only none (without the key: the cases host azure and
+  # host git above).
+  check "updates all on azure renders" render uaza docs-only private HOST=azure -OWNER \
+    DEPENDENCY_UPDATES=all
+  check "updates all on azure: renovate.json" has uaza/renovate.json
+  check "updates none on azure renders" render uazn docs-only private HOST=azure -OWNER \
+    DEPENDENCY_UPDATES=none
+  refute "updates none on azure: no renovate.json" has uazn/renovate.json
+  check "updates none on azure: exactly the targets" core_exactly uazn private azure none
+  refute "updates security on azure refused" render uazs docs-only private HOST=azure -OWNER \
+    DEPENDENCY_UPDATES=security
+  check "updates security on azure: the refusal names host and levels" \
+    err_mentions uazs 'DEPENDENCY_UPDATES security is not offered on HOST azure (offered: none all)'
+  check "updates security on azure: nothing written" test ! -e "$TMP/uazs"
+  refute "updates alerts on azure refused" render uazl docs-only private HOST=azure -OWNER \
+    DEPENDENCY_UPDATES=alerts
+  check "updates none on git renders" render ugn docs-only public HOST=git -OWNER \
+    DEPENDENCY_UPDATES=none
+  check "updates none on git: exactly the targets" core_exactly ugn public git none
+  refute "updates all on git refused" render uga docs-only public HOST=git -OWNER \
+    DEPENDENCY_UPDATES=all
+  check "updates all on git: the refusal names host and levels" \
+    err_mentions uga 'DEPENDENCY_UPDATES all is not offered on HOST git (offered: none)'
+
+  # Values that are no level.
+  refute "updates: an unknown level refused" render ux1 docs-only public DEPENDENCY_UPDATES=weekly
+  check "updates: the refusal lists the levels" \
+    err_mentions ux1 "DEPENDENCY_UPDATES must be one of: none alerts security all — not 'weekly'"
+  refute "updates: two levels refused" render ux2 docs-only public 'DEPENDENCY_UPDATES=alerts security'
+  refute "updates: upper case refused" render ux3 docs-only public DEPENDENCY_UPDATES=All
+
+  # The condition in MANIFEST: a level the script does not know stops the render.
+  rm -rf "$TMP/tpl-upd"
+  cp -R "$TEMPLATE" "$TMP/tpl-upd"
+  sed 's/managed, updates:all/managed, updates:weekly/' "$TEMPLATE/MANIFEST.md" > "$TMP/tpl-upd/MANIFEST.md"
+  uc_template=$TEMPLATE
+  TEMPLATE=$TMP/tpl-upd
+  refute "updates: an unknown level in MANIFEST stops the render" render uxm docs-only public
+  TEMPLATE=$uc_template
+  check "updates: the stop names the condition" err_mentions uxm "unknown condition 'updates:weekly'"
 }
 
 # --- template defaults (F-078a) ---------------------------------------------------------

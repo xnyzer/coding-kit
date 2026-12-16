@@ -51,12 +51,12 @@ git clone https://github.com/xnyzer/coding-kit.git && cd coding-kit && ./install
 
 > **Mit oder ohne GitHub.** Ist `gh` angemeldet, befüllt der Installer die
 > Personal-Config über `gh api user` und fragt den Git-Host neuer Projekte (vorgeschlagen:
-> `github`; bei einem anderen Host auch dessen Commit-Adresse) und das
-> Projekte-Verzeichnis. Ist `gh` nicht angemeldet, bietet er `gh auth login` an; fehlt
+> `github`; bei einem anderen Host auch dessen Commit-Adresse), die Stufe ihrer
+> Abhängigkeits-Updates (vorgeschlagen: `all`) und das Projekte-Verzeichnis. Ist `gh` nicht angemeldet, bietet er `gh auth login` an; fehlt
 > `gh`, sagt er, wie man es bekommt. Danach fragt er, ob er **ohne GitHub** weitermachen
 > soll (Standard: Nein — dann bricht er ab, bevor er etwas einrichtet). Ohne GitHub ruft
-> er `gh` nicht mehr auf und fragt Autorname, Host (`git` oder `azure`), Commit-Adresse
-> und Projekte-Verzeichnis ab; Name und Adresse schlägt er aus `git config --global` vor
+> er `gh` nicht mehr auf und fragt Autorname, Host (`git` oder `azure`), Commit-Adresse,
+> Stufe der Abhängigkeits-Updates und Projekte-Verzeichnis ab; Name und Adresse schlägt er aus `git config --global` vor
 > (`-` statt einer Adresse heißt: beim Commit fragen). Als Projekte-Verzeichnis schlägt er
 > `~/Coding-Projects` vor; liegt die Antwort im Ordner eines Sync-Dienstes (OneDrive,
 > Dropbox, auf dem Mac auch iCloud und andere Cloud-Dienste), warnt er und fragt nach,
@@ -707,6 +707,7 @@ Laufzeit ermittelbar ist, plus Offline-Fallbacks:
 | `CODING_KIT_GITHUB_LOGIN` | GitHub-Login (Fallback; primär via `gh api user`) |
 | `CODING_KIT_GIT_AUTHOR_NAME` | Git-Autorname |
 | `CODING_KIT_DEFAULT_HOST` | Git-Host, den `/new-project` vorschlägt: `github`, `azure` oder `git`; leer = `github` |
+| `CODING_KIT_DEFAULT_UPDATES` | Stufe der Abhängigkeits-Updates, die `/new-project` vorschlägt: `none` (nichts), `alerts` (nur Warnungen), `security` (Warnungen und Sicherheits-PRs) oder `all` (alle Updates über Renovate); leer = `all`, wo der Git-Host es bietet, sonst `none`. Bietet der Host die Stufe nicht, gilt die höchste darunter |
 | `CODING_KIT_EMAIL_GITHUB` | Commit-Adresse für GitHub-Projekte (Noreply); der frühere Schlüssel `CODING_KIT_GIT_NOREPLY_EMAIL` gilt bis zur Umbenennung weiter |
 | `CODING_KIT_EMAIL_AZURE` | Commit-Adresse für Azure-DevOps-Projekte (meist die Firmenadresse) |
 | `CODING_KIT_EMAIL_GIT` | Commit-Adresse für Projekte ohne Host |
