@@ -40,6 +40,13 @@ Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
   Klick in ihren Einstellungen.
 - **`template-sync.sh updates` (neu):** nennt Host und Stufe eines Projekts; das Prüfskript
   liest sie dort, damit die Stufen je Host an einer Stelle stehen.
+- **new-project:** fragt nach dem Git-Host die Stufe der Abhängigkeits-Updates — nur die
+  Stufen, die der Host bietet, vorgeschlagen aus `CODING_KIT_DEFAULT_UPDATES` —, nennt im
+  Plan, was sie einrichtet, und schreibt sie in die Antworten. Auf GitHub setzt es die
+  Dependabot-Schalter gleich mit. Bei `all` wartet es nach dem ersten Push bis zu fünf
+  Minuten, ob Renovate anläuft; sonst nennt es die zwei möglichen Gründe und den Weg zu
+  den Einstellungen der App und bietet „erneut prüfen“ oder „später“ an. Auf Azure DevOps
+  nennt der Bericht, woran man Renovate im Web erkennt.
 - **Behoben:** Ein Wert aus zwei Namen wie „azure git“ ging als Standard-Host durch — in
   `set-global`, in `default-host` und im Installer, der danach mit einer unklaren Meldung
   abbrach. Ebenso nahmen `set-global` und `render-global` ein Erklär-Niveau wie „junior

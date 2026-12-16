@@ -151,7 +151,7 @@ Geklärt per Doku und Probe:
   sodass F-053 und F-054 nur ihre Zeile und ihren Zweig ergänzen. — belegt: Gruppe
   `updates` (Fall `git` ohne einen Aufruf von `gh`), Gruppe `host` (`template-sync.sh
   updates` auch für einen erkannten Host ohne Stufen), MANIFEST § Hosts.
-- [ ] AC-7 — Gegeben new-project, dann fragt Schritt 2 nach dem Host die Stufe — nur die,
+- [x] AC-7 — Gegeben new-project, dann fragt Schritt 2 nach dem Host die Stufe — nur die,
   die der Host bietet, Vorauswahl nach AC-2 — und der Plan nennt Stufe und Schalter. Auf
   `github` setzt 4c die Schalter per `apply` (Teil der Plan-Bestätigung). Bei `all` auf
   `github` prüft der Skill nach dem ersten Push bis zu 5 Minuten alle 30 Sekunden; ist
@@ -161,7 +161,12 @@ Geklärt per Doku und Probe:
   bewirkt, und bietet an: **erneut prüfen** oder **später** (der nächste Abgleich prüft).
   Das Projekt gilt in jedem Fall als angelegt; der Abschlussbericht nennt eine offene
   Prüfung. Negativfall: Bei `none` setzt er keinen Schalter und wartet nicht; auf `azure`
-  wartet er nicht, der Bericht nennt, woran man Renovate im Web erkennt.
+  wartet er nicht, der Bericht nennt, woran man Renovate im Web erkennt. — belegt:
+  Trockenlauf in einer echten Sitzung mit dem Arbeitsstand (`claude -p --plugin-dir`):
+  Frage 2 nach dem Host mit Vorauswahl `all`, auf `azure` nur `none` und `all`; der Plan
+  nennt Stufe und Schalter; bei `none` kein Schalter und kein Warten; Ende vor
+  „Ausführen?". Das Warten nach dem Push steht im Skill-Text; ein echter Lauf mit neuem
+  Repo steht aus.
 - [ ] AC-8 — Gegeben ein Abgleich (A2 Schritt 2), wenn `DEPENDENCY_UPDATES` fehlt, dann
   schlägt er einen Wert vor — `renovate.json` vorhanden → `all`; sonst nach den Schaltern
   (Sicherheitsupdates an → `security`, Warnungen an → `alerts`); sonst die Vorauswahl nach
@@ -529,3 +534,43 @@ Repo-Angaben — mit dem normalen `gh`-Login.
   Einschalten der Warnungen verzögert antwortete, zeigte der echte Lauf nicht; das Warten
   belegt der Test.
 - Das Wegwerf-Repo löscht der Nutzer im Web.
+
+### F-074c — fertig 2026-12-16
+
+**Umgesetzt:**
+- new-project, Schritt 2.2: fragt nach dem Host die Stufe der Abhängigkeits-Updates —
+  Vorauswahl über `template-sync.sh default-updates`, nur die Stufen des Hosts, je mit
+  einem Satz; auf `git` entfällt die Frage. Die folgenden Fragen rücken eine Nummer
+  weiter.
+- Schritt 3 nennt Stufe und Schalter, die Bestätigung des Plans gibt sie frei; 4b schreibt
+  `DEPENDENCY_UPDATES` in die Antworten; 4c setzt die Schalter per
+  `dependency-updates.sh apply` (nicht bei `none`; ein Fehler gilt als übersprungen).
+- Nach dem Push bei `all` auf `github`: bis zu zehn Prüfungen mit 30 Sekunden Pause
+  dazwischen, mit festen Ausgängen — Prüfung gescheitert, `gh` nicht angemeldet,
+  Renovate läuft, Renovate läuft noch nicht (Gründe, Weg zu den App-Einstellungen,
+  „erneut prüfen" oder „später").
+- Der Abschlussbericht nennt Stufe und Ergebnis, auf `azure` bei `all`, woran man
+  Renovate im Web erkennt.
+
+**Entscheidungen:**
+- Läuft Renovate und hatte GitHub die Sicherheitsupdates eingeschaltet, ruft der Skill
+  `apply` noch einmal auf — mit dem Plan freigegeben —, damit Renovate und Dependabot
+  nicht dieselbe Aufgabe haben.
+- Den Weg zu den App-Einstellungen nennt der Skill als Klickweg aus der GitHub-Doku; die
+  Adresse steht daneben.
+- Fällt das Projekt in 4a auf `git` zurück (kein `gh`-Login, Azure-Adresse abgelehnt),
+  gilt `none`.
+
+**Abweichung vom Plan:**
+- Die Fragen in Schritt 2 sind neu nummeriert, die Stufe ist 2.2; dazugekommen ist das
+  zweite `apply`, sobald Renovate läuft.
+- Der Trockenlauf lief nicht interaktiv (`claude -p` mit Lese-Werkzeugen und `sh`, ohne
+  Schreiben, `git` und schreibende `gh`-Aufrufe), auf Wunsch des Nutzers durch Claude;
+  ohne Nutzer stellt der Skill die Fragen nicht einzeln, die Frage nach der Stufe kam per
+  Folgeaufruf.
+
+**Funde:**
+- Unabhängiges Review, drei Befunde, alle am Text bestätigt und behoben: „die Warnungen
+  bleiben an" galt auch für Azure; Pausen und Zeitlimit der Schleife reichten nicht für
+  zehn Prüfungen; eine gescheiterte Prüfung endete in „Renovate läuft noch nicht".
+- Ungetestet: das Warten nach dem Push in einem echten Lauf mit neuem Repo.
