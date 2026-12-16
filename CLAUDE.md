@@ -124,14 +124,19 @@ Details: `README.md`.
 - **Release:** Jede Version ab 1.0.0 erscheint als annotierter Git-Tag `vX.Y.Z` und als
   GitHub-Release mit ihrem CHANGELOG-Abschnitt; die eingefrorenen Reihen bekommen keine
   Tags. Ablauf — Commit und Push je erst nach Freigabe:
-  1. `just check-all` muss grün sein, mit installiertem mawk und gawk: So prüft es
+  1. `git fetch origin`: Liegt `main` hinter `origin/main` — Renovate mergt etwa die Lock
+     File Maintenance selbst —, zuerst `origin/main` per Merge holen, nie per Rebase. Dann
+     muss `just check-all` grün sein, mit installiertem mawk und gawk: So prüft es
      denselben Umfang wie die CI. Das muss vor dem Push sein, denn der Marketplace
      installiert aus `main` — gepusht ist ausgeliefert. Fehlt eins der beiden, nennt die
      Zusammenfassung es unter „not installed“: anhalten und es installieren.
   2. Die Überschrift im CHANGELOG datieren („— unveröffentlicht“ → „— JJJJ-MM-TT“),
      `just check`, Commit „chore: release X.Y.Z“.
-  3. `git tag -a vX.Y.Z -m "coding-kit X.Y.Z"` auf diesen Commit — der Tagger ist
-     `git config user.email`, also dieselbe Adresse wie beim Commit.
+  3. Vor dem Tag noch einmal `git fetch origin`; liegt `main` wieder dahinter, wie in
+     Schritt 1 mergen und `just check-all` wiederholen. Sonst lehnt GitHub den Push
+     von `main` ab, während das Tag schon oben ist und sich nicht mehr verschieben lässt.
+     Dann `git tag -a vX.Y.Z -m "coding-kit X.Y.Z"` auf den Release-Commit — der Tagger
+     ist `git config user.email`, also dieselbe Adresse wie beim Commit.
   4. Personendaten-Scan wie vor jedem Push, dann `git push origin main vX.Y.Z`.
   5. Das Release legt der Workflow `.github/workflows/release.yml` nach dem Push des Tags
      an (`scripts/publish-release.sh`): ohne eigenen Titel, GitHub zeigt den Tag-Namen;
