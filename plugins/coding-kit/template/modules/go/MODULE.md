@@ -47,7 +47,7 @@ own recipes and configs for the others as `keep`.
 ## Maintenance notes
 
 - The `go` directive in `go.mod` and the mise pin move together — bump deliberately on new
-  Go releases (Renovate proposes both).
+  Go releases (where Renovate runs, it proposes both).
 - `.golangci.yml` runs goimports and gci side by side: goimports adds missing imports and
   removes unused ones, gci enforces the three import groups. gci reads the module path from
   `go.mod`, so golangci-lint stops with an error when it starts outside of the Go module.

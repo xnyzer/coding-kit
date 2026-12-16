@@ -47,6 +47,24 @@ Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
   Minuten, ob Renovate anläuft; sonst nennt es die zwei möglichen Gründe und den Weg zu
   den Einstellungen der App und bietet „erneut prüfen“ oder „später“ an. Auf Azure DevOps
   nennt der Bericht, woran man Renovate im Web erkennt.
+- **update-conventions:** prüft in jedem Lauf die Stufe der Abhängigkeits-Updates. Fehlt
+  sie, schlägt er eine vor — mit `renovate.json` `all`, sonst nach den
+  Dependabot-Schaltern oder der Vorauswahl — und trägt sie nach Bestätigung ein; ohne
+  Bestätigung bleibt alles wie bisher, und der nächste Lauf fragt wieder. Bei einer
+  Abweichung bietet er an: angleichen (auf GitHub setzt er die Schalter), die Stufe ändern
+  oder diesmal nicht. Läuft Renovate nicht, nennt er die Gründe und den Weg zu den
+  Einstellungen der App. Ein Stufenwechsel — aus diesen Fragen oder ohne Anlass mit dem
+  neuen Argument `Stufe <stufe>` — bringt `renovate.json` mit dem Abgleich oder nimmt sie
+  weg; ein Host-Wechsel fragt nach einer Stufe, die der neue Host bietet. Eine Migration
+  prüft jetzt auch den Repo-Schutz und die Abhängigkeits-Updates, nicht nur die Erkennung.
+  Der Bericht nennt die Stufe, bei Renovate das Datum der letzten Dashboard-Änderung,
+  wartende Freigaben und offene Warnungen; `status` berichtet nur. Mit `global` fragt er
+  auf bestehenden Rechnern einmal nach der Vorauswahl `CODING_KIT_DEFAULT_UPDATES`.
+- **explain-level:** zählt nur noch die drei eigenen Werte, seit `render-global` auch die
+  Vorauswahl der Abhängigkeits-Updates meldet.
+- **`dependency-updates.sh --answers FILE`:** nimmt die Antworten aus einer anderen Datei,
+  wie die Befehle von `template-sync.sh`; so prüft der Abgleich die neue Stufe, bevor er
+  unter `.claude/` schreiben darf.
 - **Behoben:** Ein Wert aus zwei Namen wie „azure git“ ging als Standard-Host durch — in
   `set-global`, in `default-host` und im Installer, der danach mit einer unklaren Meldung
   abbrach. Ebenso nahmen `set-global` und `render-global` ein Erklär-Niveau wie „junior
@@ -61,7 +79,12 @@ Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).
   bei `all` ins Projekt. Fehlt der Wert, bleibt alles wie bisher: `all` auf GitHub und
   Azure DevOps, `none` ohne Host. Welche Stufen ein Git-Dienst bietet, steht in MANIFEST
   § Hosts: GitHub alle vier, Azure DevOps `none` und `all`, nur Git `none`. Ein Wert, den
-  der Git-Dienst nicht bietet, hält den Abgleich mit einer Meldung an.
+  der Git-Dienst nicht bietet, hält den Abgleich mit einer Meldung an. Bestandsprojekten
+  schlägt der Abgleich eine Stufe vor (siehe update-conventions oben).
+- **Renovate nur noch, wo es läuft:** Die Standards-Fragmente von python und ts-node sagten,
+  Renovate halte die Abhängigkeiten aktuell; jetzt gilt das nur mit der Stufe `all`, sonst
+  hebt das Projekt sie selbst an. Ebenso der Kommentar zur mise-Version in
+  `azure-pipelines.yml`.
 
 ## 3.21.0 — 2026-12-14
 

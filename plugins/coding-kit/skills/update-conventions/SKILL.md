@@ -1,7 +1,7 @@
 ---
 name: update-conventions
 description: Konventionen vom mitgelieferten Template in Projekte verteilen — ausschließlich abwärts. Managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot (Projektzusätze bleiben, nur echte Überschneidungen werden Konflikte; Dateien ohne Basis zieht er verlustfrei um), Diff und Bestätigung je Datei, je Standards-Fragment und je seed-Zone (section:NAME); Abweichungs-Registry (skip, keep, adapt); erkennt per Signal, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt, und fragt offene Eigenschaften ab; Migration für Projekte ohne Snapshot und für das Dokumentmodell vor 2.0.0 (Argument `features`); erkennt entfernte/umbenannte Dateien. Ohne Argument das Projekt im aktuellen Ordner, `alle` für alle; Modi `status` (nur Bericht) und `revise` (Registry prüfen). Projektlokale Fragmente und Tools ohne Vorlage bietet er dem Template an (propose-to-template). Mit `global` — und einmal in jedem anderen Lauf — gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`; Ersteinrichtung, Diff je Abschnitt, Migration einer alten Kit-Kopie); nur mit `global` bietet er zwei Settings an und prüft, ob mise in jeder Shell aktiv ist. Überträgt die Auto-Memory des Projekts in Graph oder docs/notes.md. Trägt bei Bestandsprojekten den Git-Host ein; `host` wechselt ihn. Führt je Lauf ein Protokoll und die Kit-Vorschläge in `private/template-migration/` und bietet danach den vollständigen Vergleich mit dem Template an (compare-template). Nichts wird ungefragt überschrieben.
-argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise]"
+argument-hint: "[Projekt | alle | global [Ordner] | features | host] [status | revise] [Stufe <stufe>]"
 disable-model-invocation: true
 user-invocable: true
 ---
@@ -40,6 +40,10 @@ Template (A2 Schritt 5); den Vorschlag prüft das Skript Zeile für Zeile
 - **`revise`:** nur die Registry-Revision (A2 Schritt 10), ohne A5.
 - **`host`:** den Git-Host des Projekts im aktuellen Ordner wechseln (A6) — auch von
   „nur Git" auf einen Host oder zurück; danach der Abgleich (A2) für die Host-Dateien.
+- **`Stufe <stufe>`:** die Abhängigkeits-Updates des Projekts auf `none`, `alerts`,
+  `security` oder `all` wechseln — ein Abgleich mit dieser Stufe (A2 Schritt 2, Stufe
+  ändern). Nur mit dem Wort „Stufe" davor: Ein einzelnes Wort ist ein Projektname, und
+  `alle` meint alle Projekte.
 - **`features`:** nur die Migration des Dokumentmodells (A4) für das Repo im aktuellen
   Ordner — auch für eines ohne Template-Antworten (etwa das coding-kit selbst); kein
   Abgleich, keine globalen Regeln.
@@ -314,6 +318,78 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
 
    Jede Entscheidung ist eine Zeile im Protokoll des Laufs. Mit `status` nur berichten.
 
+   **Abhängigkeits-Updates** — die Stufe `DEPENDENCY_UPDATES` der Antworten
+   (`MANIFEST.md` § Answers und § Hosts, Absatz Dependency updates), nach dem Host oben.
+   `sh <updates> check <projekt>` liest, ob sie greift, und ändert nichts — `<updates>`
+   ist `${CLAUDE_PLUGIN_ROOT}/scripts/dependency-updates.sh`, in Shell-Befehlen der
+   aufgelöste Pfad; sein Kopf beschreibt Zeilen und Exit-Codes. Liegen die Antworten noch
+   in `<tmp>` (§ 0), gehört `--answers <tmp>/…` vor `check` bzw. `apply`. Die Zeilen
+   `host` und `level` stehen vorn, auch wenn `check` danach scheitert. Der Ausgang, in
+   dieser Reihenfolge:
+
+   - **Stufe abgelehnt** (Exit-Code 1 ohne Zeile `level`; die Meldung sagt, dass der Host
+     die Stufe der Antworten nicht bietet — etwa nach einem Host-Eintrag oben) → nach
+     einer Stufe des Hosts fragen — Vorschlag: die höchste, die nicht über der bisherigen
+     liegt — und sie nach Bestätigung eintragen, vor dem Rendern; sonst lehnt auch der
+     Render ab. Dann `check` erneut.
+   - **Stufe fehlt** (Zeile `level … default`: Schlüssel fehlt oder ist leer), wie auch
+     immer `check` danach ausgeht → eine Stufe vorschlagen: Liegt `renovate.json` im
+     Projekt → `all`; sonst nach den Schaltern aus `check`, sofern es sie lesen konnte —
+     Sicherheitsupdates an (`on` oder `paused`) → `security`, Warnungen an → `alerts`;
+     sonst die Vorauswahl `sh <skript> default-updates <config>/coding-kit.env
+     <host>` (`<config>` wie G1); auf `git` nur `none`. Eine Renovate-Konfiguration unter
+     anderem Namen (`.renovaterc`, `.renovaterc.json`, `renovate.json5`,
+     `.github/renovate.json` …) zählt dabei nicht; der Bericht nennt sie. Angeboten werden
+     nur die Stufen des Hosts, je mit einem Satz wie in `/coding-kit:new-project`
+     Schritt 2.2. Nach Bestätigung `DEPENDENCY_UPDATES` eintragen, vor dem Rendern, und
+     `check` erneut; ohne Bestätigung bleibt der Schlüssel leer, der Render bleibt wie
+     bisher (`all` auf `github` und `azure`, `none` auf `git`), und der nächste Lauf
+     fragt wieder.
+   - **Exit-Code nicht 0** (jeder andere Fehler, etwa kein Remote oder ein Fehler von
+     `gh`) → die Meldung zeigen und die Prüfung als übersprungen ausweisen; der Lauf geht
+     weiter.
+   - **`result skipped gh-login`** → übersprungen, mit dem Hinweis `gh auth login`.
+   - **`result ok`** → nichts zu tun.
+   - **`result unknown`** (Azure ohne Branches `renovate/`) → keine Frage: Mit Freigabe im
+     Dashboard entstehen keine Branches. Der Bericht nennt, woran man Renovate im Web
+     erkennt, wie `/coding-kit:new-project` im Abschlussbericht.
+   - **`result mismatch ASPEKTE`** → je Aspekt fragen:
+     - `alerts=off`, `security-updates=…` → **angleichen** _(Default)_:
+       `sh <updates> apply <projekt>` — ein Schritt nach außen, die Antwort ist seine
+       Freigabe; es setzt die Schalter auf den Stand der Stufe und liest zurück —,
+       **Stufe ändern** oder **diesmal nicht**.
+     - `renovate=inactive` (Stufe `all`, Renovate läuft nicht) → die zwei möglichen
+       Gründe und den Weg zu den App-Einstellungen wie `/coding-kit:new-project` § 4f,
+       Renovate prüfen; dann **erneut prüfen**, **Stufe ändern** oder **diesmal nicht**.
+       Sind die Sicherheitsupdates dabei an, ist das der Übergang: kein Angebot, sie
+       abzuschalten, bis Renovate läuft; der Bericht nennt es.
+     - `renovate=active`, `onboarding` (eine andere Stufe als `all`, aber die
+       Renovate-App erfasst das Repo) → **angleichen** heißt hier: den Onboarding-PR
+       ungemergt schließen bzw. das Repo in den App-Einstellungen abwählen — die Schritte
+       nennen, das macht der Nutzer, nie das Kit; danach erneut prüfen. Sonst **Stufe
+       ändern** (etwa auf `all`) oder **diesmal nicht**.
+   - **Stufe ändern** — aus einer der Fragen oder ohne Anlass mit dem Argument
+     `Stufe <stufe>`: nur Stufen des Hosts; `DEPENDENCY_UPDATES` nach Bestätigung
+     ändern, vor dem Rendern. Schritt 4 bietet `renovate.json` dann als `new` (Wechsel auf
+     `all`) bzw. `removed` (Wechsel weg von `all`) an; nach Schritt 5 auf `github` `apply`
+     und `check`. Beim Wechsel weg von `all` vorher sagen: Erfasst die Renovate-App das
+     Repo, öffnet sie ohne `renovate.json` einen Onboarding-PR — das Repo deshalb in den
+     App-Einstellungen abwählen, einen solchen PR ungemergt schließen.
+   - **`.github/dependabot.yml`** im Projekt → der Bericht nennt sie; bei `all` mit dem
+     Hinweis, dass Dependabot und Renovate dann doppelte Pull Requests öffnen können.
+     Dependabot statt Renovate für alle Updates ist keine Stufe des Kits.
+   - **Berichtszeile** (jeder Lauf, auch `status`): Stufe und Zustand (`ok`, die
+     Abweichungen, unbekannt, übersprungen mit Grund, der Übergang); auf `github` bei
+     laufendem Renovate das Datum der letzten Dashboard-Änderung, die wartenden
+     Freigaben (`pending`) und die offenen Warnungen (`open-alerts`) — die beiden nur,
+     wenn mehr als null. Nennt die Zeile `renovate` `stale` (Dashboard oder Update-PRs
+     seit mehr als 30 Tagen unverändert): empfehlen, im Dashboard das Kästchen für einen
+     neuen Lauf anzuhaken; ändert es sich danach nicht, erfasst die App das Repo
+     vermutlich nicht mehr. Bei `none` steht dort nur die Stufe.
+
+   Jede Entscheidung ist eine Zeile im Protokoll des Laufs. Mit `status` nur berichten:
+   keine Frage, kein Eintrag, kein `apply`.
+
    **Erkennung** (jeder Lauf, nach den Antworten, vor dem Rendern): `sh <skript> detect
    <template> <projekt>` gleicht die Signale des Projekts mit den Modulen und dem
    Fragment-Katalog des aktuellen Templates ab (`MANIFEST.md` § Detection) — so kommt
@@ -375,11 +451,13 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
 3. **Template rendern:** `sh <skript> render <template>
    <projekt>/.claude/template-answers <tmp>/render`.
 4. **Mergen:** `sh <skript> merge <projekt> <tmp>/render <tmp>/out` — die Tabelle zeigen
-   (nur Zeilen, die nicht `identical` sind, dazu deren Anzahl), eine Warnung des Skripts
-   mit ihr (etwa: Projekt unterhalb der Wurzel seines Repos, dann fehlen die
-   `unignored`-Zeilen aus Schritt 5). Das fünfte Feld zählt die Hunks, die ein früherer
-   Lauf zurückgestellt hat: Der Merge bietet sie wieder an, und Schritt 5 zeigt dazu ihre
-   Einträge aus `.claude/template-base/<Ziel>.deferred` (je Hunk Datum, Grund und Hunk).
+   (nur Zeilen, die nicht `identical` sind, dazu deren Anzahl; nach einem Wechsel der
+   Abhängigkeits-Updates in Schritt 2 steht `renovate.json` dort als `new` bzw.
+   `removed`), eine Warnung des Skripts mit ihr (etwa: Projekt unterhalb der Wurzel
+   seines Repos, dann fehlen die `unignored`-Zeilen aus Schritt 5). Das fünfte Feld
+   zählt die Hunks, die ein früherer Lauf zurückgestellt hat: Der Merge bietet sie
+   wieder an, und Schritt 5 zeigt dazu ihre Einträge aus
+   `.claude/template-base/<Ziel>.deferred` (je Hunk Datum, Grund und Hunk).
    Bietet er einen davon nicht mehr an, hat das Template die Änderung zurückgenommen oder
    das Projekt sie übernommen; Schritt 9 räumt den Eintrag dann weg. Hat das Template die
    Stelle erneut geändert, bietet der Merge die neue Fassung an — den alten Eintrag dazu
@@ -526,6 +604,9 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      nur nennen, ohne Angebot.
    - `justfile none` → das Projekt hat keine justfile und wollte sie in diesem Schritt
      nicht: nur nennen; für die Checks gilt dann Schritt 11.
+
+   **Abhängigkeits-Updates nach einem Wechsel** (Schritt 2): auf `github` jetzt
+   `sh <updates> apply <projekt>` und `check`, Ausgang wie dort.
 
    Altes Dokumentmodell → jetzt A4, dann weiter mit Schritt 6.
 6. **Blöcke abgleichen — Fragmente im Slot.** Erst nach dem Kopieren aus Schritt 5, sonst
@@ -723,21 +804,23 @@ Einträge mit Datum und Grund aus `.claude/template-base/<Ziel>.deferred`; die E
 aus Schritt 2 als Bericht (einen fehlenden Slot, fehlende Module und Fragmente,
 Workspaces, offene Eigenschaften mit ihrem Wortlaut — ohne zu fragen —, Tools ohne
 Vorlage, Ablehnungen), den Repo-Schutz aus Schritt 2 (die Zeilen von `check` und was der
-Lauf anbieten würde, ohne zu fragen), die Zeilen aus `zones` (Schritt 6, nichts kopieren),
-`recipe-check` (Schritt 5, nichts einfügen) und `lock-check` (Schritt 11), ob
-`private/blocklist.txt` fehlt (Schritt 11, nichts anlegen), was Schritt 10 vorschlagen
-würde, und aus A5 Ordner und Zahl der Auto-Memory-Einträge, als Hinweis. Ohne
-`.claude/template-answers` prüft das Skript keine Module — das im Bericht sagen. Antworten
-für die Vorschau nur in `<tmp>` anlegen. Nichts im Projekt schreiben. Hat das Projekt das
-alte Dokumentmodell, das sagen und die Ausgabe von `migrate` (A4 Schritt 3)
-zusammengefasst zeigen. Zum Schluss die Frage nach dem Vergleich (Protokoll des Laufs,
-Punkt 5), ohne `<log>`.
+Lauf anbieten würde, ohne zu fragen), die Abhängigkeits-Updates aus Schritt 2 (die
+Berichtszeile und was der Lauf anbieten würde — ohne Frage, ohne Eintrag, ohne `apply`),
+die Zeilen aus `zones` (Schritt 6, nichts kopieren), `recipe-check` (Schritt 5, nichts
+einfügen) und `lock-check` (Schritt 11), ob `private/blocklist.txt` fehlt (Schritt 11,
+nichts anlegen), was Schritt 10 vorschlagen würde, und aus A5 Ordner und Zahl der
+Auto-Memory-Einträge, als Hinweis. Ohne `.claude/template-answers` prüft das Skript keine
+Module — das im Bericht sagen. Antworten für die Vorschau nur in `<tmp>` anlegen. Nichts
+im Projekt schreiben. Hat das Projekt das alte Dokumentmodell, das sagen und die Ausgabe
+von `migrate` (A4 Schritt 3) zusammengefasst zeigen. Zum Schluss die Frage nach dem
+Vergleich (Protokoll des Laufs, Punkt 5), ohne `<log>`.
 
 ### A3. Migration — Projekte ohne Snapshot oder Antworten
 
 Jede Migration ist ein eigener bestätigter Schritt, in dieser Reihenfolge: Antworten,
-Registry, Basis — so gilt die Registry schon beim ersten Merge. Danach die Erkennung aus
-A2 Schritt 2, dann A2 ab Schritt 3.
+Registry, Basis — so gilt die Registry schon beim ersten Merge. Danach aus A2 Schritt 2
+der Repo-Schutz, die Abhängigkeits-Updates (die Stufe hat Schritt 1 schon vorgeschlagen)
+und die Erkennung, dann A2 ab Schritt 3.
 
 1. **Antworten-Datei anlegen:** die Werte aus dem Projekt zurückgewinnen — Name (Repo
    bzw. Ordner), `OWNER` (für ein Projekt auf GitHub aus der `origin`-URL
@@ -747,7 +830,9 @@ A2 Schritt 2, dann A2 ab Schritt 3.
    Alt-Projekte mit einzeiliger Doku-Sprach-Angabe: deren Wert für die lebende Doku,
    übrige Dimensionen englisch), `LICENSE_SPDX` (aus den Lizenzdateien wie A2 Schritt 2,
    Lizenz), `MODULE` (justfile-Kopf, `mise.toml`, Modul-Dateien; im Zweifel fragen),
-   `VISIBILITY` und `HOST` wie A2 Schritt 2, `OPTIONAL` (Graphiti-Block vorhanden →
+   `VISIBILITY` und `HOST` wie A2 Schritt 2, `DEPENDENCY_UPDATES` wie A2 Schritt 2,
+   Abhängigkeits-Updates (der Vorschlag aus `renovate.json`, den Schaltern oder der
+   Vorauswahl), `OPTIONAL` (Graphiti-Block vorhanden →
    `graphiti`) und `FRAGMENTS` wie A2 Schritt 2; `YEAR` weglassen — keine gerenderte
    Datei braucht es (MANIFEST § Answers). Zeigen, bestätigen lassen, als
    `.claude/template-answers` schreiben (MANIFEST § Answers).
@@ -819,9 +904,9 @@ A2 Schritt 2, dann A2 ab Schritt 3.
    - Lokale Kopien von add-feature/prep-step/step-done/audit-code unter
      `.claude/skills/` löschen — **nur wenn** das coding-kit-Plugin installiert ist
      (`claude plugin list`); projektspezifische Skills immer behalten.
-   - Renovate (nur auf GitHub; bei `git` gibt es kein `renovate.json`):
-     `renovate.json` mit `"extends": ["github>OWNER/coding-kit"]` (OWNER zur Laufzeit);
-     die Freigabe der Renovate-App ist eine manuelle Nutzeraktion.
+   - Renovate: nur mit der Stufe `all` (Schritt 1); `renovate.json` kommt dann über den
+     Merge. Ob Renovate läuft, prüft A2 Schritt 2 (Abhängigkeits-Updates); die Freigabe
+     der Renovate-App bleibt ein Klick des Nutzers.
    - Tooling (`mise.toml`, justfile, `lefthook.yml`) kommt über den Merge; danach
      `mise install && mise lock && just setup && just check` (ohne justfile wie A2
      Schritt 11) und `sh <skript> lock-check <projekt>` (Auswertung wie `/choose-stack`
@@ -1051,8 +1136,8 @@ steps in a skill").
    bereits auf das Ziel): kein Repo anlegen, keinen Remote umbenennen — nur `HOST` auf
    das Ziel stellen (auf `github` dazu `OWNER` aus der `origin`-URL, auf `azure`
    `VISIBILITY=private` — bei `VISIBILITY=public` erst nach der Warnung aus Schritt 2,
-   ohne Zustimmung bleibt `HOST`) und die Dateien abgleichen wie unten unter
-   **Dateien**; dann weiter mit Schritt 5.
+   ohne Zustimmung bleibt `HOST`; die Stufe wie unten unter **Antworten**) und die
+   Dateien abgleichen wie unten unter **Dateien**; dann weiter mit Schritt 5.
 2. **Schritte zeigen** und bestätigen lassen — erst danach ausführen:
    - **Repo anlegen** (nicht bei Ziel `git`), immer **privat**, auch bei
      `VISIBILITY=public` — öffentlich wird es danach über `/coding-kit:go-public`. Auf
@@ -1072,7 +1157,10 @@ steps in a skill").
      origin <url>`); bei Ziel `git` gibt es keinen, bis der Nutzer selbst einen setzt
      (etwa ein Bare-Repo auf einem NAS).
    - **Antworten:** `HOST` auf das Ziel, auf `github` dazu `OWNER`, auf `azure`
-     `VISIBILITY=private`.
+     `VISIBILITY=private`. Bietet das Ziel die Stufe `DEPENDENCY_UPDATES` nicht
+     (`MANIFEST.md` § Hosts), vorher nach einer Stufe des Ziels fragen — Vorschlag: die
+     höchste, die nicht über der bisherigen liegt; auf `git` nur `none` —, sonst lehnt
+     der Render ab. Die Schalter des neuen Hosts prüft danach der Abgleich (A2 Schritt 2).
    - **Dateien:** A2 ab Schritt 3 mit den neuen Antworten — die Dateien des neuen Hosts
      kommen als `new` (je Datei bestätigt), die des alten als `removed` (Schritt 4, je
      Datei zum Entfernen angeboten).
@@ -1126,7 +1214,9 @@ Basis noch Settings noch Startdatei. G7 und G8 laufen nur mit `global`.
   angelegt** → nur G5.
 - **Werte:** `sh <skript> render-global <kit> <config>/coding-kit.env <tmp>/global` — die
   `key`-Zeilen zeigen, was gesetzt (`set`), bewusst leer (`empty`) oder noch nie
-  festgelegt ist (`missing`). Die env-Datei nicht ausgeben, die `key`-Zeilen von
+  festgelegt ist (`missing`): die drei Werte der Regeln (Antwortsprache, Erklär-Niveau,
+  Notiz) und die Vorauswahl der Abhängigkeits-Updates neuer Projekte
+  (`CODING_KIT_DEFAULT_UPDATES`). Die env-Datei nicht ausgeben, die `key`-Zeilen von
   `render-global` genügen — sie enthält auch Identitätswerte.
 - **Projekte-Ordner:** `sh <skript> synced-folder --config <config>/coding-kit.env`.
   Meldet er `synced <dienst> <ordner>`, kommt ein Hinweis in den Bericht, auch im Modus
@@ -1143,11 +1233,25 @@ Basis noch Settings noch Startdatei. G7 und G8 laufen nur mit `global`.
 
 ### G2. Werte ergänzen
 
-Fehlt einer der Werte (`missing`), den Skill `explain-level` mit `<config>/coding-kit.env`
-als Personal-Config starten; er fragt nur, was offen ist, und gibt den Pfad der Datei mit
-den Werten zurück — die echte oder, solange das Kopieren nicht freigegeben ist, eine in
-`<tmp>`. Danach `<tmp>/global` löschen und mit genau dieser Datei neu rendern. `empty`
-ist eine bewusste Wahl: nicht nachfragen. Werte nie selbst in die env-Datei schreiben.
+Fehlt einer der drei Werte der Regeln (`missing`), den Skill `explain-level` mit
+`<config>/coding-kit.env` als Personal-Config starten; er fragt nur, was offen ist, und
+gibt den Pfad der Datei mit den Werten zurück — die echte oder, solange das Kopieren nicht
+freigegeben ist, eine in `<tmp>`. Danach `<tmp>/global` löschen und mit genau dieser Datei
+neu rendern. `empty` ist eine bewusste Wahl: nicht nachfragen. Werte nie selbst in die
+env-Datei schreiben.
+
+**Vorauswahl der Abhängigkeits-Updates:** Fehlt `CODING_KIT_DEFAULT_UPDATES` (`missing`),
+einmal fragen, welche Stufe `/coding-kit:new-project` künftig vorschlagen soll — die vier
+Stufen je mit einem Satz wie dort in Schritt 2.2, dazu, dass der Git-Dienst eines
+Projekts sie begrenzen kann (dann gilt die höchste, die er bietet und die nicht darüber
+liegt) _(Default: `all`)_. Nach Freigabe `sh <skript> set-global <kit>
+<config>/coding-kit.env <tmp>/neu 'CODING_KIT_DEFAULT_UPDATES=<stufe>'`, dann
+`cp <tmp>/neu/coding-kit.env <config>/coding-kit.env`; das Skript schreibt den Kommentar
+der Kit-Regeln mit. Steht zugleich die Umbenennung der alten Commit-Adresse an (unten),
+beides in einem Aufruf: `set-global --rename-legacy` mit
+`'CODING_KIT_DEFAULT_UPDATES=<stufe>'` — ein zweiter Aufruf in denselben Ordner
+scheiterte, und er läse die env-Datei, bevor die erste Änderung kopiert ist. `empty` ist eine bewusste Wahl: nicht nachfragen. Im Modus `status`
+nur berichten.
 
 **Alte Commit-Adresse:** Meldet `render-global` eine Zeile `legacy` — die Adresse steht
 noch unter `CODING_KIT_GIT_NOREPLY_EMAIL` aus der Zeit vor den Schlüsseln je Host —,

@@ -64,7 +64,7 @@ merken — sie wird gestempelt und füllt `TEMPLATE_VERSION`.
    (`renovate.json`); auf GitHub bleiben die Warnungen an, auf Azure warnt nichts.
    Bietet der Host nur `none` (`git`), entfällt die Frage; der Plan nennt die Stufe. Sie
    steht danach als `DEPENDENCY_UPDATES` in den Antworten; wechseln lässt sie sich später mit
-   `/coding-kit:update-conventions` (beim Aufruf die gewünschte Stufe nennen). Die
+   `/coding-kit:update-conventions Stufe <stufe>`. Die
    Personal-Config schreibt dieser Skill nie. Wird aus dem Projekt in 4a doch eines auf
    `git` (kein `gh`-Login, Azure-Adresse abgelehnt), gilt `none`.
 3. **Name?** — direkt eingeben oder `/name-it` (nutzt die Short-Info und den Host).

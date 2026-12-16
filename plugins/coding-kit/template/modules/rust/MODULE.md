@@ -90,8 +90,8 @@ rules of this toolchain.
 
 ## Maintenance notes
 
-- The `rust` pin in `mise.toml` and `rust-version` in `Cargo.toml` move together. Renovate
-  raises only the pin, so raise `rust-version` by hand. A new Rust version can bring new
+- The `rust` pin in `mise.toml` and `rust-version` in `Cargo.toml` move together. Where
+  Renovate runs, it raises only the pin, so raise `rust-version` by hand. A new Rust version can bring new
   warnings; fixing them is part of the update. A published library that supports older
   Rust versions keeps a lower `rust-version` on purpose and adds a CI job with exactly
   that version.

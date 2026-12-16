@@ -18,6 +18,8 @@
   and `src/test-support/` out of `dist/` as long as application code imports nothing
   from them; look into `dist/` after `just build` (§10). The rules are in the `vitest`
   fragment.
-- **Lock file:** `pnpm-lock.yaml` (committed) pins exact versions; Renovate keeps the
-  dependencies fresh.
+- **Lock file:** `pnpm-lock.yaml` (committed) pins exact versions. With the dependency
+  update level `all` (`DEPENDENCY_UPDATES` in `.claude/template-answers`), Renovate keeps
+  the dependencies fresh; with any other level, raising them is a deliberate step of the
+  project.
 <!-- /fragment:ts-node -->

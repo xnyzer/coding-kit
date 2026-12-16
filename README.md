@@ -180,8 +180,8 @@ Jedes Projekt hat einen Git-Host. Er bestimmt, was das Kit bei Repo, CI und Reno
 
 | Git-Dienst | Host | Was das Kit übernimmt | Für die Blocklist, wenn privat |
 |---|---|---|---|
-| GitHub (`github.com`) | `github` | Repo und Einstellungen, Dateien für CI und Renovate | Organisationen, Konten, Repos |
-| Azure DevOps Services (`dev.azure.com`, `ssh.dev.azure.com`, `*.visualstudio.com`) | `azure` | Dateien für CI und Renovate; Repo und Pipeline legst du im Web an, siehe [Auf Azure DevOps](#auf-azure-devops) | Organisationen, Azure-Projekte, Repos |
+| GitHub (`github.com`) | `github` | Repo und Einstellungen, Dateien für CI, [Abhängigkeits-Updates](#abhängigkeits-updates) in allen vier Stufen | Organisationen, Konten, Repos |
+| Azure DevOps Services (`dev.azure.com`, `ssh.dev.azure.com`, `*.visualstudio.com`) | `azure` | Dateien für CI, Renovate mit der [Stufe `all`](#abhängigkeits-updates); Repo und Pipeline legst du im Web an, siehe [Auf Azure DevOps](#auf-azure-devops) | Organisationen, Azure-Projekte, Repos |
 | GitLab (`gitlab.com`) | `git` | nur Git | Gruppen, Untergruppen, Konten, Projekte |
 | Codeberg (`codeberg.org`, Forgejo) | `git` | nur Git | Organisationen, Konten, Repos |
 | Bitbucket (`bitbucket.org`) | `git` | nur Git | Workspaces, Repos |
@@ -279,8 +279,8 @@ im Web an, der Skill verbindet das Projekt über die Clone-Adresse.
 `template-sync.sh remote-check`: Zugangsdaten in der Adresse lehnt es ab, ohne den Server
 zu fragen; verbunden wird nur ein erreichbares, leeres Repo. Azure-Projekte sind immer
 privat — Azure DevOps legt keine öffentlichen Projekte mehr an. Das Projekt bekommt
-`azure-pipelines.yml`, die PR-Vorlage unter `.azuredevops/` und `renovate.json`, aber kein
-`.github/`.
+`azure-pipelines.yml`, die PR-Vorlage unter `.azuredevops/` und — mit der Stufe `all` der
+[Abhängigkeits-Updates](#abhängigkeits-updates) — `renovate.json`, aber kein `.github/`.
 
 **Private Namen sperren:** Organisation und Azure-Projekt heißen oft wie eine Firma oder
 ein Kunde. Das Template schreibt beide in keine Datei. Muss sie auch sonst keine Datei
@@ -295,8 +295,10 @@ im Projekt nennen, trag sie gleich nach dem Anlegen in die
   `/azure-pipelines.yml`). Sie läuft `just setup` und `just check` wie lokal, im Pool
   `Default` — also auf einem eigenen Agenten der Organisation. Für Microsoft-gehostete
   Agenten ändert man die Zeile `pool` in der Datei; die brauchen gekaufte Laufzeit.
-- **Renovate** läuft auf Azure nicht als App, sondern zentral in der Organisation über
-  ihre Repos; `renovate.json` im Projekt wirkt erst dann. Das Preset liegt auf GitHub —
+- **Renovate** (Stufe `all`) läuft auf Azure nicht als App, sondern zentral in der
+  Organisation über ihre Repos; `renovate.json` im Projekt wirkt erst dann. Ob es läuft,
+  sieht man im Web: ein Work Item „Dependency Dashboard" unter Boards, Pull Requests und
+  Branches `renovate/` unter Repos. Das Preset liegt auf GitHub —
   ein zentraler Lauf braucht für den Abruf einen GitHub-Token, sonst greift das
   Abruflimit von GitHub. Für das Anheben der Tools in `mise.lock` schaltet der Betreiber
   `mise` frei (`allowedUnsafeExecutions`) und nutzt ein Renovate-Image mit mise.
@@ -330,7 +332,7 @@ ist er gegenstandslos.
 | `/coding-kit:choose-stack` | – | Modul-Empfehlung für Neuanlage oder Nachrüsten/Wechsel EINES Moduls im Bestand (Empfehlung aus den Projektsignalen, Render und Drei-Wege-Merge, Diff + Bestätigung, Snapshot nachgezogen); baut die vom Modul deklarierten Standards-Fragmente komponierbar ein (an ihre Stelle aus dem Render, per Skript), Eigenschafts-Fragmente nachrüstbar auf Bestätigung; hält die Begleithandlungen, die einzelne Fragmente beim Einbau verlangen, samt `FRAGMENTS`-Eintrag und `keep`-Zeilen (referenziert von new-project, update-conventions, prep-step, step-done), die Regel, vor der Installation die Voraussetzungen des Moduls zu zeigen (`## Prerequisites`; referenziert von new-project), und die Regel zum Erzeugen und Prüfen der `mise.lock` mit Plattform-Einträgen (Prüfung per `template-sync.sh lock-check`; referenziert von new-project, update-conventions). |
 | `/coding-kit:define-requirements` | – | Interview → Ziele, Nicht-Ziele und Rahmenbedingungen im Überblick der Projekt-CLAUDE.md → je Kern-Feature eine Datei in `features/` (Status `BACKLOG`) mit empfohlener Reihenfolge; fragt die Eigenschafts-Trigger des Fragment-Katalogs ab. |
 | `/coding-kit:refine-requirements` | – | Zurück zur Spec: Diagnose mit drei Pfaden; arbeitet auf den Ziel-Abschnitten der CLAUDE.md, den Feature-Dateien und ADRs; teilt Features (`SUPERSEDED`), streicht sie (`DROPPED`), datiert Entscheidungen, plant die Reihenfolge um. |
-| `/coding-kit:update-conventions` | teils | Konventions-Sync Template → Projekte (nur abwärts), Update-Fenster aus dem CHANGELOG: managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot des Projekts (`scripts/template-sync.sh`) — Projektzusätze bleiben, Konflikte kommen mit Lösungsvorschlag, Listen wie die `.gitignore` behalten beide Seiten; eine Datei ohne Basis zieht er auf das Template um, ohne Projektinhalt zu verlieren (Zeilen-Nachweis per `template-sync.sh result-check`); eine Projektfassung, die Git ignoriert, wird nie übernommen oder überschrieben, und Dateien, die die neue `.gitignore` sichtbar machen würde, kommen vorher auf den Tisch; Diff + Bestätigung je Datei (einzelne Hunks einer Template-Änderung lassen sich mit Grund zurückstellen und kommen im nächsten Lauf wieder), je Standards-Fragment und je markierter seed-Zone (`section:NAME`; Zonen und Fragmente vergleicht und setzt das Skript ein, neue und gestrichene Zonen erkennt es an der Basis des letzten Syncs); Abweichungs-Registry mit den Arten `skip`, `keep`, `adapt` samt Revision; erkennt bei jedem Lauf, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt, und fragt nach Eigenschafts-Fragmenten, über die das Projekt noch nicht entschieden hat (dauerhafte Ablehnung als Rules-Zeile); meldet einen fehlenden Fragment-Slot in der `CODING-STANDARDS.md` und setzt ihn auf Wunsch wieder ein; prüft auf GitHub den Repo-Schutz (Rulesets für Standard-Branch und Release-Tags, unveränderliche Releases; `repo-protection.sh`), bietet ihn bis zur Entscheidung an (dauerhaft nein als Rules-Zeile `setting:repo-protection`), stellt ein abgeschaltetes Ruleset nach Rückfrage wieder her und hält den Block `repo-protection` der `CONTRIBUTING.md` passend dazu; ohne Argument nur das aktuelle Projekt, `alle` für alle, Modi `status` und `revise`; Migration für Projekte ohne Snapshot (erst die Registry, dann die Basis aus der Template-Historie) und für Altprojekte — deren alte Aufgabendateien löscht er erst, wenn ein Zeilen-Nachweis (`template-sync.sh migrate-check`) keinen Verlust mehr zeigt oder jeder gemeldete Bereich freigegeben ist; erkennt im Template entfernte/umbenannte Dateien (Rückbau/Umzug je Datei bestätigt); projektlokale Fragmente und Tools ohne Vorlage meldet er mit dem Angebot eines Übernahme-Vorschlags fürs Template (`propose-to-template`; mit Protokoll landen die Vorschläge zum Projekt, auch Fehler im Kit, in `private/template-migration/proposals.md` — die aus dem Abgleich der globalen Regeln bleiben im Chat); prüft die justfile per Skript auf die Pflicht-Rezepte und die Prüfungen in `check` und bietet an, Fehlendes aus der Vorlage einzufügen; prüft die `mise.lock` per Skript auf Plattform-Einträge für die CI und bietet `mise lock` an; bietet eine fehlende `private/blocklist.txt` an (nur Kommentare, die Namen trägt der Nutzer ein); markiert seinen Lauf für den Stop-Hook, der dann nur eine Notiz zeigt; führt je Lauf ein Protokoll in `private/template-migration/` des Projekts — den Kopfblock setzt `template-sync.sh log-start` bzw. `log-end`, jede Entscheidung steht mit Grund und Entscheider darin, auch bei einem abgebrochenen Lauf. Danach fragt er ohne Vorauswahl, ob `compare-template` das Projekt vollständig mit dem Template vergleichen soll — auch nach `status` und `revise`, bei `alle` einmal mit Auswahl der Projekte, nicht nach einem Abbruch und nicht bei `global` allein. Überträgt die Auto-Memory des Projekts auf diesem Rechner nach Freigabe in Graph oder `docs/notes.md` und löscht sie danach. Mit `global` gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`, Ersteinrichtung und Migration einer alten Kit-Kopie in `~/.claude/CLAUDE.md` inklusive) und bietet zwei Settings an (Auto-Memory aus, Transkripte 365 Tage), prüft, ob mise in jeder Shell aktiv ist, und bietet sonst die Zeile für das Ende der Startdatei an; liegt der Projekte-Ordner der Personal-Config in einem Sync-Ordner (OneDrive, Dropbox, auf dem Mac auch iCloud und andere Cloud-Dienste), weist er darauf hin; jeder andere Lauf prüft die Regeln einmal mit; eine selbst angelegte CLAUDE.md fasst er nie an. |
+| `/coding-kit:update-conventions` | teils | Konventions-Sync Template → Projekte (nur abwärts), Update-Fenster aus dem CHANGELOG: managed Dateien per Drei-Wege-Merge gegen den Basis-Snapshot des Projekts (`scripts/template-sync.sh`) — Projektzusätze bleiben, Konflikte kommen mit Lösungsvorschlag, Listen wie die `.gitignore` behalten beide Seiten; eine Datei ohne Basis zieht er auf das Template um, ohne Projektinhalt zu verlieren (Zeilen-Nachweis per `template-sync.sh result-check`); eine Projektfassung, die Git ignoriert, wird nie übernommen oder überschrieben, und Dateien, die die neue `.gitignore` sichtbar machen würde, kommen vorher auf den Tisch; Diff + Bestätigung je Datei (einzelne Hunks einer Template-Änderung lassen sich mit Grund zurückstellen und kommen im nächsten Lauf wieder), je Standards-Fragment und je markierter seed-Zone (`section:NAME`; Zonen und Fragmente vergleicht und setzt das Skript ein, neue und gestrichene Zonen erkennt es an der Basis des letzten Syncs); Abweichungs-Registry mit den Arten `skip`, `keep`, `adapt` samt Revision; erkennt bei jedem Lauf, wofür das Template inzwischen Module oder Fragmente hat und welche Tools es nicht kennt, und fragt nach Eigenschafts-Fragmenten, über die das Projekt noch nicht entschieden hat (dauerhafte Ablehnung als Rules-Zeile); meldet einen fehlenden Fragment-Slot in der `CODING-STANDARDS.md` und setzt ihn auf Wunsch wieder ein; prüft auf GitHub den Repo-Schutz (Rulesets für Standard-Branch und Release-Tags, unveränderliche Releases; `repo-protection.sh`), bietet ihn bis zur Entscheidung an (dauerhaft nein als Rules-Zeile `setting:repo-protection`), stellt ein abgeschaltetes Ruleset nach Rückfrage wieder her und hält den Block `repo-protection` der `CONTRIBUTING.md` passend dazu; prüft die Stufe der Abhängigkeits-Updates (Renovate, Dependabot-Schalter; `dependency-updates.sh`), schlägt Bestandsprojekten ohne Stufe eine vor und bietet bei Abweichungen Angleichen oder einen Wechsel an; ohne Argument nur das aktuelle Projekt, `alle` für alle, Modi `status` und `revise`; Migration für Projekte ohne Snapshot (erst die Registry, dann die Basis aus der Template-Historie) und für Altprojekte — deren alte Aufgabendateien löscht er erst, wenn ein Zeilen-Nachweis (`template-sync.sh migrate-check`) keinen Verlust mehr zeigt oder jeder gemeldete Bereich freigegeben ist; erkennt im Template entfernte/umbenannte Dateien (Rückbau/Umzug je Datei bestätigt); projektlokale Fragmente und Tools ohne Vorlage meldet er mit dem Angebot eines Übernahme-Vorschlags fürs Template (`propose-to-template`; mit Protokoll landen die Vorschläge zum Projekt, auch Fehler im Kit, in `private/template-migration/proposals.md` — die aus dem Abgleich der globalen Regeln bleiben im Chat); prüft die justfile per Skript auf die Pflicht-Rezepte und die Prüfungen in `check` und bietet an, Fehlendes aus der Vorlage einzufügen; prüft die `mise.lock` per Skript auf Plattform-Einträge für die CI und bietet `mise lock` an; bietet eine fehlende `private/blocklist.txt` an (nur Kommentare, die Namen trägt der Nutzer ein); markiert seinen Lauf für den Stop-Hook, der dann nur eine Notiz zeigt; führt je Lauf ein Protokoll in `private/template-migration/` des Projekts — den Kopfblock setzt `template-sync.sh log-start` bzw. `log-end`, jede Entscheidung steht mit Grund und Entscheider darin, auch bei einem abgebrochenen Lauf. Danach fragt er ohne Vorauswahl, ob `compare-template` das Projekt vollständig mit dem Template vergleichen soll — auch nach `status` und `revise`, bei `alle` einmal mit Auswahl der Projekte, nicht nach einem Abbruch und nicht bei `global` allein. Überträgt die Auto-Memory des Projekts auf diesem Rechner nach Freigabe in Graph oder `docs/notes.md` und löscht sie danach. Mit `global` gleicht er die globalen Kit-Regeln auf dem Rechner ab (`~/.claude/rules/coding-kit.md`, Ersteinrichtung und Migration einer alten Kit-Kopie in `~/.claude/CLAUDE.md` inklusive) und bietet zwei Settings an (Auto-Memory aus, Transkripte 365 Tage), prüft, ob mise in jeder Shell aktiv ist, und bietet sonst die Zeile für das Ende der Startdatei an; liegt der Projekte-Ordner der Personal-Config in einem Sync-Ordner (OneDrive, Dropbox, auf dem Mac auch iCloud und andere Cloud-Dienste), weist er darauf hin; jeder andere Lauf prüft die Regeln einmal mit; eine selbst angelegte CLAUDE.md fasst er nie an. |
 | `/coding-kit:explain-level` | – | Antwortsprache und Erklär-Niveau festlegen: kurzes Interview (Programmieren, Shell, Git, Frameworks, Projekt-Werkzeuge, Code mitlesen) → Vorschlag für Stufe (`einsteiger`, `junior`, `fortgeschritten`, `senior`) und Notiz mit dem Stufentext der Kit-Regeln; schreibt die Werte nach Freigabe in die Personal-Config. Wirksam, sobald `/coding-kit:update-conventions global` die globalen Regeln neu erzeugt; jederzeit erneut aufrufbar. |
 | `/coding-kit:check-upstreams` | teils | Watchliste externer Vorbild-Repos prüfen (`upstreams.json`), Neuerungen seit letztem Ref, Übernahme-Vorschläge. |
 | `/coding-kit:go-public` | ja | Projekt nachträglich public machen: blockierendes Preflight-Audit (Secrets in der vollen Historie, Privacy inkl. Commit-Metadaten, Lizenz, `private/`-Hygiene), Datei-Nachzug **vor** dem Umstellen (update-conventions mit Sichtbarkeits-Prämisse), dann Sichtbarkeitswechsel bzw. Repo-Anlage + Push nur nach laufbezogener Freigabe; danach den Repo-Schutz (Rulesets, unveränderliche Releases; gefragt im Nachzug, damit der Abschnitt dazu schon in der `CONTRIBUTING.md` steht); Abschluss-Check (CodeQL, Settings, Repo-Schutz). |
@@ -531,12 +533,13 @@ Abschnitt:
 
 | Aufruf | Wann | Was passiert |
 |--------|------|--------------|
-| `/coding-kit:update-conventions` | im Projekt, nach einem Plugin-Update | Projekt abgleichen (managed Dateien, Fragmente, seed-Zonen, Lock-Datei), die Auto-Memory des Projekts auf diesem Rechner in Graph oder `docs/notes.md` übertragen; danach einmal die globalen Kit-Regeln, sofern eingerichtet |
+| `/coding-kit:update-conventions` | im Projekt, nach einem Plugin-Update | Projekt abgleichen (managed Dateien, Fragmente, seed-Zonen, Lock-Datei, die [Abhängigkeits-Updates](#abhängigkeits-updates)), die Auto-Memory des Projekts auf diesem Rechner in Graph oder `docs/notes.md` übertragen; danach einmal die globalen Kit-Regeln, sofern eingerichtet |
 | `… <pfad>` oder `… <name>` | ein anderes Projekt | wie oben, für dieses Projekt |
 | `… alle` | alle Projekte auf einmal | Liste bestätigen, dann je Projekt; danach einmal die globalen Kit-Regeln |
 | `… global` | Ersteinrichtung der Kit-Regeln, nach einer Änderung der Werte, nach dem Hinweis beim Session-Start | nur die [globalen Kit-Regeln](#globale-kit-regeln) und die zwei empfohlenen Settings, auch außerhalb eines Projekts |
 | `… status` | vorher sehen, was käme | nur Bericht, schreibt nichts (auch nicht global) |
 | `… revise` | die Abweichungs-Registry aufräumen | nur die Registry-Revision, ohne globale Regeln |
+| `… Stufe <stufe>` | die [Abhängigkeits-Updates](#abhängigkeits-updates) wechseln | der Abgleich mit der neuen Stufe: `renovate.json` kommt oder geht, auf GitHub setzt er nach deiner Bestätigung die Dependabot-Schalter |
 | `… host` | das Projekt auf einen anderen Git-Host bringen — zwischen GitHub, Azure DevOps und „nur Git" | Repo privat anlegen (auf Azure im Web, der Skill prüft die Adresse), alten `origin` unter dem Namen des alten Hosts behalten, neuen setzen, `HOST` umstellen; dann der Abgleich, der die Dateien des neuen Hosts anbietet und die des alten zum Entfernen. Push nur auf deine Bitte; Issues, Secrets und das alte Repo bleiben Handarbeit |
 
 `global <ordner>` nimmt einen anderen Ordner als `~/.claude` — gedacht für Tests, das
@@ -597,9 +600,49 @@ Er liest nur, schreibt nichts und schweigt, wenn du die globalen Regeln nicht ei
 hast oder eine eigene Datei unter `~/.claude/rules/coding-kit.md` liegt. Abgelehnte
 Änderungen meldet er nicht erneut, erst die nächste Änderung des Kits oder der Werte.
 
+## Abhängigkeits-Updates
+
+Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben. Die Stufe steht als
+`DEPENDENCY_UPDATES` in `.claude/template-answers`:
+
+| Stufe | Was passiert | GitHub | Azure DevOps | nur Git |
+|---|---|---|---|---|
+| `none` | nichts; Updates machst du selbst | ja | ja | ja |
+| `alerts` | der Git-Dienst warnt vor bekannten Sicherheitslücken in den Abhängigkeiten | ja — Dependabot-Warnungen | – | – |
+| `security` | Warnungen und Pull Requests, die die Lücken schließen | ja — Dependabot-Sicherheitsupdates | – | – |
+| `all` | Renovate schlägt jedes Update vor, mit dem [Preset](#renovate-preset) des Kits (`renovate.json`) | ja — Renovate-App, die Warnungen bleiben an | ja, wenn die Organisation Renovate laufen lässt | – |
+
+**Renovate oder Dependabot:** Dependabot ist in GitHub eingebaut und kümmert sich in den
+Stufen `alerts` und `security` nur um Sicherheitslücken; die beiden Schalter setzt das
+Kit nach deiner Bestätigung selbst und liest sie danach zurück. Renovate schlägt bei
+`all` jedes Update vor, auch für die Werkzeuge in `mise.lock` und die GitHub Actions.
+Beide haben nie dieselbe Aufgabe: Bei `all` bleiben die Dependabot-Warnungen an, die
+Dependabot-Sicherheitsupdates gehen aus, sobald Renovate läuft. Dependabot statt Renovate
+für alle Updates ist keine Stufe des Kits.
+
+**Je Git-Dienst:** Auf GitHub braucht `all` die Renovate-App für das Repo — ein Klick in
+ihren Einstellungen, den das Kit nicht übernehmen kann; `/new-project` prüft nach dem
+ersten Push bis zu fünf Minuten, ob sie anläuft. Auf Azure DevOps gibt es `none` und
+`all`: Renovate läuft dort als Pipeline der Organisation, und Warnungen gibt es nicht —
+GitHub Advanced Security for Azure DevOps kostet extra, und das Kit kann es weder
+einschalten noch prüfen. Ohne Host (nur Git) gibt es nur `none`. Bietet ein Dienst eine
+gewünschte Stufe nicht, gilt die höchste darunter, nie eine höhere.
+
+**Vorauswahl und Wechsel:** `/new-project` fragt nach dem Git-Host die Stufe und schlägt
+`CODING_KIT_DEFAULT_UPDATES` aus der [Personal-Config](#personal-config) vor (ohne Eintrag
+`all`). Den Wert fragt der Installer ab, auf bestehenden Rechnern einmal
+`/coding-kit:update-conventions global`. Jeder Abgleich prüft die Stufe
+(`scripts/dependency-updates.sh`): Bestandsprojekten ohne Stufe schlägt er eine vor — mit
+`renovate.json` `all`, sonst nach den Dependabot-Schaltern —, und bei einer Abweichung
+bietet er an, anzugleichen, die Stufe zu ändern oder es diesmal zu lassen. Für einen
+Wechsel ohne Anlass rufst du `/coding-kit:update-conventions Stufe <stufe>` auf;
+`renovate.json` kommt oder geht dann mit dem Abgleich. Sein Bericht nennt die Stufe, bei Renovate das Datum der
+letzten Änderung im Dashboard, wartende Freigaben und offene Warnungen.
+
 ## Renovate-Preset
 
-`default.json` im Repo-Root ist ein Shareable Preset; Projekte binden es so an:
+`default.json` im Repo-Root ist ein Shareable Preset; Projekte mit der Stufe `all` der
+[Abhängigkeits-Updates](#abhängigkeits-updates) binden es so an:
 
 ```json
 { "extends": ["github>xnyzer/coding-kit"] }
@@ -608,7 +651,7 @@ hast oder eine eigene Datei unter `~/.claude/rules/coding-kit.md` liegt. Abgeleh
 Inhalt: `config:recommended` + Digest-Pinning für GitHub Actions + Label `dependencies` +
 die mise-Version der Azure-Pipeline + wöchentliches Anheben der Tools in `mise.lock`
 (`mise lock --bump`, automatisch gemergt bei grüner CI).
-Details und die (bewusst manuelle) App-Installation: [docs/renovate-preset.md](docs/renovate-preset.md).
+Details und die App-Installation, die dein Klick bleibt: [docs/renovate-preset.md](docs/renovate-preset.md).
 
 ## Globale Kit-Regeln
 
@@ -707,7 +750,7 @@ Laufzeit ermittelbar ist, plus Offline-Fallbacks:
 | `CODING_KIT_GITHUB_LOGIN` | GitHub-Login (Fallback; primär via `gh api user`) |
 | `CODING_KIT_GIT_AUTHOR_NAME` | Git-Autorname |
 | `CODING_KIT_DEFAULT_HOST` | Git-Host, den `/new-project` vorschlägt: `github`, `azure` oder `git`; leer = `github` |
-| `CODING_KIT_DEFAULT_UPDATES` | Stufe der Abhängigkeits-Updates, die `/new-project` vorschlägt: `none` (nichts), `alerts` (nur Warnungen), `security` (Warnungen und Sicherheits-PRs) oder `all` (alle Updates über Renovate); leer = `all`, wo der Git-Host es bietet, sonst `none`. Bietet der Host die Stufe nicht, gilt die höchste darunter |
+| `CODING_KIT_DEFAULT_UPDATES` | Stufe der [Abhängigkeits-Updates](#abhängigkeits-updates), die `/new-project` vorschlägt: `none` (nichts), `alerts` (nur Warnungen), `security` (Warnungen und Sicherheits-PRs) oder `all` (alle Updates über Renovate); leer = `all`, wo der Git-Host es bietet, sonst `none`. Bietet der Host die Stufe nicht, gilt die höchste darunter |
 | `CODING_KIT_EMAIL_GITHUB` | Commit-Adresse für GitHub-Projekte (Noreply); der frühere Schlüssel `CODING_KIT_GIT_NOREPLY_EMAIL` gilt bis zur Umbenennung weiter |
 | `CODING_KIT_EMAIL_AZURE` | Commit-Adresse für Azure-DevOps-Projekte (meist die Firmenadresse) |
 | `CODING_KIT_EMAIL_GIT` | Commit-Adresse für Projekte ohne Host |

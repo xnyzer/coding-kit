@@ -10,5 +10,7 @@
   via the `I` rules. Zero lint findings — warnings count as errors (§1).
 - **Tests: pytest** under `tests/`, mirroring the package structure; plain asserts,
   fixtures over setup methods.
-- **Lock file:** `uv.lock` (committed); Renovate keeps the dependencies fresh.
+- **Lock file:** `uv.lock` (committed). With the dependency update level `all`
+  (`DEPENDENCY_UPDATES` in `.claude/template-answers`), Renovate keeps the dependencies
+  fresh; with any other level, raising them is a deliberate step of the project.
 <!-- /fragment:python -->

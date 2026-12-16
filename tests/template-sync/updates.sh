@@ -416,6 +416,25 @@ run_updates_cases() {
   check "updates: a level the host does not offer ends with 1" dx_ends dx-badlevel 1 check "$TMP/dx-project"
   check "updates: the refusal of the answers is named" err_mentions dx-badlevel "not offered on HOST azure"
 
+  # --answers: the answers in a stand-in file (a skill prepares them in <tmp> until
+  # writing below .claude/ is approved).
+  dx_reset
+  dx_project all
+  printf 'MODULE=docs-only\nVISIBILITY=private\nHOST=github\nDEPENDENCY_UPDATES=security\n' \
+    > "$TMP/dx-standin.answers"
+  check "updates: check with --answers succeeds" \
+    dx_ends dx-standin 0 --answers "$TMP/dx-standin.answers" check "$TMP/dx-project"
+  check "updates: --answers gives the level" dx_has dx-standin level security answers
+  check "updates: --answers counts against the settings" \
+    dx_has dx-standin result mismatch security-updates=off
+  check "updates: apply with --answers succeeds" \
+    dx_ends dx-standin2 0 --answers "$TMP/dx-standin.answers" apply "$TMP/dx-project"
+  check "updates: apply with --answers sets the level of the stand-in" \
+    dx_has dx-standin2 enabled security-updates
+  check "updates: a missing stand-in ends with 1" \
+    dx_ends dx-standin3 1 --answers "$TMP/dx-no-such.answers" check "$TMP/dx-project"
+  check "updates: --answers without a file is a usage error" dx_ends dx-standin4 2 --answers
+
   # Wrong arguments: exit 2, gh never called.
   check "updates: no argument is a usage error" dx_ends dx-noargs 2
   check "updates: an unknown mode is a usage error" dx_ends dx-mode 2 fix "$TMP/dx-project"

@@ -40,7 +40,7 @@ own recipes and configs for the other packages as `keep`.
 
 | File | Policy |
 |------|--------|
-| `package.json` | seed (scripts/deps evolve with the project; Renovate updates versions) |
+| `package.json` | seed (scripts/deps evolve with the project; Renovate updates versions where it runs) |
 | `tsconfig.json`, `tsconfig.build.json` | managed |
 | `biome.json` | managed |
 | `vitest.config.ts` | managed |
@@ -49,7 +49,8 @@ own recipes and configs for the other packages as `keep`.
 ## Maintenance notes
 
 - Exact dependency versions in `package.json` and the `packageManager` pin are refreshed
-  by Renovate; the mise majors track the current LTS (bump deliberately on LTS change).
+  by Renovate where it runs (dependency update level `all`); the mise majors track the
+  current LTS (bump deliberately on LTS change).
 - `biome ci --error-on-warnings` enforces zero-warning policy; if a Biome major changes
   flags, `/update-conventions` carries the fix.
 - `biome.json` keeps Biome on code: `files.includes` excludes Markdown and YAML. Newer
@@ -65,7 +66,7 @@ own recipes and configs for the other packages as `keep`.
   apply it; `pnpm exec biome check --write --unsafe` does.
 - `biome.json` resolves its `$schema` from `node_modules/@biomejs/biome` instead of a
   versioned biomejs.dev URL — the schema then always matches the installed CLI and cannot
-  drift out of sync when Renovate bumps the dependency.
+  drift out of sync when the dependency is bumped (by Renovate or by hand).
 - The seed sources carry no quote-style override, so they must match Biome's defaults
   (double quotes). Any change to `files/**/*.ts` runs through `biome check --write` before
   it lands, otherwise a fresh project starts with a red `just check`.

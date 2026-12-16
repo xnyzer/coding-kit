@@ -2,10 +2,10 @@
 id: F-074
 title: Abhängigkeits-Updates je Projekt wählen und prüfen
 type: feature
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-16
 depends-on:
 superseded-by:
 ---
@@ -107,12 +107,15 @@ Geklärt per Doku und Probe:
   ungültigem Wert, Reihenfolge der Schlüssel), Gruppe `install` (Frage, Hinweis,
   ungültige Eingaben, Ende der Eingabe, Zeile samt Kommentar); Probeläufe des Installers
   mit und ohne GitHub gegen einen Stellvertreter-Ordner.
-- [ ] AC-2b — Gegeben ein Rechner, dessen Personal-Config den Schlüssel nicht hat, wenn
+- [x] AC-2b — Gegeben ein Rechner, dessen Personal-Config den Schlüssel nicht hat, wenn
   `/coding-kit:update-conventions global` läuft, dann meldet `render-global` ihn als
   `missing`, und der Skill fragt einmal nach der Vorauswahl (die vier Stufen, Vorauswahl
   `all`) und schreibt sie nach Freigabe über `set-global`. Negativfall: Ein bewusst leerer
   Wert (`empty`) gilt als Antwort, es kommt keine Frage; `status` fragt nicht und schreibt
-  nichts.
+  nichts. — belegt: `update-conventions global` gegen einen Stellvertreter-Ordner in einer
+  echten Sitzung mit dem Arbeitsstand: fehlender Schlüssel → eine Frage mit den vier
+  Stufen und Vorauswahl `all`; bewusst leerer Wert → keine Frage; Gruppe `global`
+  (`render-global` meldet `missing`, `empty`, `set`).
 - [x] AC-3 — Gegeben ein Projekt auf `github` mit angemeldetem `gh`, wenn das Prüfskript
   `check` läuft, dann nennt es zeilenweise: Repo, Stufe, ob Renovate aktiv ist (Dashboard
   von `renovate[bot]` mit Nummer und Datum der letzten Änderung, sonst Zahl der
@@ -167,25 +170,33 @@ Geklärt per Doku und Probe:
   nennt Stufe und Schalter; bei `none` kein Schalter und kein Warten; Ende vor
   „Ausführen?". Das Warten nach dem Push steht im Skill-Text; ein echter Lauf mit neuem
   Repo steht aus.
-- [ ] AC-8 — Gegeben ein Abgleich (A2 Schritt 2), wenn `DEPENDENCY_UPDATES` fehlt, dann
+- [x] AC-8 — Gegeben ein Abgleich (A2 Schritt 2), wenn `DEPENDENCY_UPDATES` fehlt, dann
   schlägt er einen Wert vor — `renovate.json` vorhanden → `all`; sonst nach den Schaltern
   (Sicherheitsupdates an → `security`, Warnungen an → `alerts`); sonst die Vorauswahl nach
   AC-2; auf `git` `none` — und trägt ihn nach Bestätigung ein, vor dem Rendern. Ebenso A3
   Schritt 1 bei der Migration. Negativfall: Ohne Bestätigung bleibt der Schlüssel leer,
-  der Render folgt AC-1 (wie bisher), und der nächste Lauf fragt wieder.
-- [ ] AC-9 — Gegeben `check` meldet `mismatch`, dann bietet der Abgleich je Abweichung an:
+  der Render folgt AC-1 (wie bisher), und der nächste Lauf fragt wieder. — belegt:
+  `status` an einem echten Projekt mit `renovate.json` ohne Stufe: Vorschlag `all`, das
+  Projekt danach unverändert; Skill-Text A2 Schritt 2 (Vorschlag auch, wenn `check`
+  scheitert) und A3 Schritte 1 und 4.
+- [x] AC-9 — Gegeben `check` meldet `mismatch`, dann bietet der Abgleich je Abweichung an:
   **angleichen** (Vorauswahl; Schalter per `apply`), **Stufe ändern** oder **diesmal
   nicht**. Ist bei `all` Renovate nicht aktiv: Gründe und Link wie AC-7, dazu **erneut
   prüfen**, **Stufe ändern** oder **diesmal nicht**. Will der Nutzer ohne Anlass die Stufe
   wechseln, sagt er es beim Aufruf; der Wechsel ändert die Antworten, der Render bietet
   `renovate.json` als `new` bzw. `removed` an (Schritt 4), danach `apply`. Jede
   Entscheidung kommt ins Protokoll des Laufs. Negativfall: `status` berichtet nur und
-  schreibt nichts, auch keinen Schalter.
-- [ ] AC-10 — Gegeben ein Abgleich oder `status`, dann steht im Bericht eine Zeile zur
+  schreibt nichts, auch keinen Schalter. — belegt: Abgleich an einem Klon ohne Remote mit
+  `Stufe none` beim Aufruf: Antwortzeile und `renovate.json` als `removed`, die Prüfung
+  übersprungen; `status` am echten Projekt nennt die Angebote ohne Frage und schreibt
+  nichts; Gruppe `updates` (`--answers` für den Stand in `<tmp>`).
+- [x] AC-10 — Gegeben ein Abgleich oder `status`, dann steht im Bericht eine Zeile zur
   Stufe: Stufe, Zustand, bei Renovate auf `github` Datum der letzten Dashboard-Änderung,
   wartende Freigaben und offene Warnungen (beide nur, wenn mehr als null). Negativfall:
-  Bei `none` steht dort nur die Stufe.
-- [ ] AC-11 — Gegeben die Doku, dann erklärt das README des Kits in einem Abschnitt die
+  Bei `none` steht dort nur die Stufe. — belegt: `status` am echten Projekt: Zeile zur
+  Stufe mit Zustand, Renovate, Warnungen und Sicherheitsupdates; Skill-Text A2 Schritt 2,
+  Berichtszeile.
+- [x] AC-11 — Gegeben die Doku, dann erklärt das README des Kits in einem Abschnitt die
   vier Stufen, Renovate gegenüber Dependabot (und dass nie beide dieselbe Aufgabe haben),
   was auf GitHub, Azure DevOps und „nur Git" geht, die Vorauswahl über
   `CODING_KIT_DEFAULT_UPDATES` und den Stufenwechsel über den Abgleich; der Abschnitt
@@ -194,7 +205,10 @@ Geklärt per Doku und Probe:
   Bedingung für `renovate.json` (§ Policies, Core-Tabelle) beschreiben den Vertrag;
   `docs/renovate-preset.md` ersetzt „bewusst nicht gescriptet" durch die Prüfung.
   Negativfall: `just check` scheitert, wenn MANIFEST und Template nicht zusammenpassen
-  (Validator kennt die neue Bedingung).
+  (Validator kennt die neue Bedingung). — belegt: README-Abschnitt
+  „Abhängigkeits-Updates“ mit Verweisen aus Renovate-Preset, Git-Diensten, Azure DevOps,
+  den Aufrufen von update-conventions und der Personal-Config; `docs/renovate-preset.md`;
+  MANIFEST (F-074a, F-074b); Validator und Gegenprobe aus F-074a.
 
 ### Randfälle
 
@@ -574,3 +588,49 @@ Repo-Angaben — mit dem normalen `gh`-Login.
   bleiben an" galt auch für Azure; Pausen und Zeitlimit der Schleife reichten nicht für
   zehn Prüfungen; eine gescheiterte Prüfung endete in „Renovate läuft noch nicht".
 - Ungetestet: das Warten nach dem Push in einem echten Lauf mit neuem Repo.
+
+### F-074d — fertig 2026-12-16
+
+**Umgesetzt:**
+- update-conventions, A2 Schritt 2: neuer Block „Abhängigkeits-Updates" —
+  `dependency-updates.sh check`, Vorschlag einer fehlenden Stufe (`renovate.json` →
+  `all`, sonst nach den Schaltern, sonst die Vorauswahl, auf `git` `none`), je Abweichung
+  angleichen (`apply`), Stufe ändern oder diesmal nicht, Hinweise zu EC-4 bis EC-8, eine
+  Berichtszeile; `status` berichtet nur. Neues Argument `Stufe <stufe>` für einen Wechsel
+  ohne Anlass; `renovate.json` kommt dann in Schritt 4 als `new` bzw. `removed`, `apply`
+  folgt nach Schritt 5.
+- A3 bezieht die Stufe in die Antworten ein und läuft die Prüfung mit; A6 fragt nach einer
+  Stufe des neuen Hosts (EC-9); G1/G2 fragen einmal nach `CODING_KIT_DEFAULT_UPDATES`.
+- explain-level zählt nur noch seine drei Werte.
+- `dependency-updates.sh --answers FILE` für den Stand in `<tmp>`.
+- Template: Die Standards-Fragmente von python und ts-node und `azure-pipelines.yml`
+  versprechen Renovate nur bei `all`; die `MODULE.md` entsprechend.
+- README-Abschnitt „Abhängigkeits-Updates" mit den Verweisen, `docs/renovate-preset.md`.
+
+**Entscheidungen:**
+- Der Wechsel ohne Anlass läuft über das Argument `Stufe <stufe>`, nicht über freien Text:
+  Ein einzelnes Wort ist ein Projektname, und `all` liegt einen Buchstaben neben `alle`.
+- Beim Wechsel weg von `all` warnt der Skill vorher vor dem Onboarding-PR, den die App
+  ohne `renovate.json` öffnet.
+- Die Beschreibung im Frontmatter von update-conventions bleibt, sie ist fast an der
+  Grenze von 1536 Zeichen.
+
+**Abweichung vom Plan:**
+- Dazugekommen: `--answers` im Prüfskript (fehlte seit F-074b, siehe Funde), das Argument
+  `Stufe <stufe>` und die Warnung vor dem Onboarding-PR.
+- Die Proben liefen nicht interaktiv (`claude -p --plugin-dir`, nur Lese-Werkzeuge und
+  `sh`): `global` gegen einen Stellvertreter-Ordner, `status` an einem echten Projekt,
+  der Abgleich an einem Klon ohne Remote. Ohne Probe, nur im Skill-Text: A3 und A6.
+
+**Funde:**
+- Vorhandene Lücke aus F-074b, behoben: `dependency-updates.sh` nahm kein `--answers`,
+  obwohl die Authoring-Doku es für Skripte verlangt, die Dateien unter `.claude/` lesen;
+  ein Abgleich hätte nach einem Stufenwechsel die alten Antworten geprüft. Mit Tests.
+- Vorhandene Lücke, mitbehoben: Eine Migration (A3) lief von A2 Schritt 2 nur die
+  Erkennung, ohne den Repo-Schutz; jetzt auch ihn und die Abhängigkeits-Updates.
+- Unabhängiges Review, fünf Befunde, alle am Text bestätigt und behoben: zwei
+  `set-global`-Aufrufe in denselben Ordner in G2 (jetzt einer mit `--rename-legacy`);
+  ein Fehler von `check` überging den Vorschlag der Stufe; die Stufe beim Aufruf war kein
+  Argument; die Migration ohne Prüfung; ein Satz in `docs/renovate-preset.md`, der Renovate
+  ohne Bedingung nannte.
+- Ein echter `new-project`-Lauf mit Warten nach dem Push steht weiter aus (F-074c).

@@ -110,7 +110,8 @@ Einordnung früh eindeutig (z. B. „beruflich seit Jahren, alles davon täglich
    Wert), den Wert mit dem Nutzer korrigieren und erneut aufrufen — nie die Datei selbst
    anpassen.
 2. Prüfen: `sh <skript> render-global <kit> <tmp>/neu/coding-kit.env <tmp>/probe` muss
-   durchlaufen; die drei `key`-Zeilen zeigen, was gesetzt ist.
+   durchlaufen; die `key`-Zeilen der drei Werte zeigen, was gesetzt ist (die Zeile zu
+   `CODING_KIT_DEFAULT_UPDATES` gehört nicht zu diesem Skill).
 3. Den Unterschied zeigen: `diff <env> <tmp>/neu/coding-kit.env` (fehlt die env-Datei,
    die neue Datei ganz). Der Diff enthält nur die Zeilen der drei Schlüssel; andere
    Zeilen der env-Datei nicht zitieren, sie können Identitätswerte enthalten.

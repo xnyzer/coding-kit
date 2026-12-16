@@ -4,11 +4,14 @@
 # its git host does. new-project and update-conventions call it. The host and the level
 # come from template-sync.sh updates, so the levels each host offers stay in one place.
 #
-#   sh dependency-updates.sh check PROJECT   reads only
-#   sh dependency-updates.sh apply PROJECT   sets the Dependabot settings of a GitHub
-#                                            repository to the level, then reads back
+#   sh dependency-updates.sh [--answers FILE] check PROJECT   reads only
+#   sh dependency-updates.sh [--answers FILE] apply PROJECT   sets the Dependabot
+#                                     settings of a GitHub repository to the level,
+#                                     then reads back
 #
-# PROJECT is the folder of the project. Lines, fields separated by tabs:
+# PROJECT is the folder of the project; --answers takes its answers from FILE instead of
+# PROJECT/.claude/template-answers (a skill prepares them there until it may write below
+# .claude/). Lines, fields separated by tabs:
 #   host NAME SOURCE         as template-sync.sh updates names them; SOURCE answers,
 #   level LEVEL SOURCE       remote or none for the host, answers or default for the level
 # then on github (gh finds the repository from the remote of PROJECT):
@@ -63,7 +66,7 @@
 set -u
 
 usage() {
-  printf 'usage: sh dependency-updates.sh check|apply PROJECT\n' >&2
+  printf 'usage: sh dependency-updates.sh [--answers FILE] check|apply PROJECT\n' >&2
   exit 2
 }
 
@@ -72,6 +75,12 @@ fail() {
   exit 1
 }
 
+answers=
+if [ "${1:-}" = --answers ]; then
+  [ $# -ge 2 ] || usage
+  answers=$2
+  shift 2
+fi
 [ $# -eq 2 ] || usage
 mode=$1
 project=$2
@@ -424,8 +433,11 @@ azure() {
   printf 'result\tunknown\n'
 }
 
-sh "$here/template-sync.sh" updates "$project" > "$tmp/level" 2> "$tmp/err" ||
-  fail "$(sed -n '1{s/^template-sync: //;p;}' "$tmp/err")"
+if [ -n "$answers" ]; then
+  sh "$here/template-sync.sh" updates --answers "$answers" "$project" > "$tmp/level" 2> "$tmp/err"
+else
+  sh "$here/template-sync.sh" updates "$project" > "$tmp/level" 2> "$tmp/err"
+fi || fail "$(sed -n '1{s/^template-sync: //;p;}' "$tmp/err")"
 host=$(awk -F '\t' '$1 == "host" { print $2 }' "$tmp/level")
 level=$(awk -F '\t' '$1 == "level" { print $2 }' "$tmp/level")
 [ -n "$host" ] && [ -n "$level" ] || fail "template-sync.sh updates named no host or level"

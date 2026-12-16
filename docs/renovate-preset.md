@@ -25,8 +25,9 @@ wird.
 
 ## Projekte anbinden
 
-In der `renovate.json` des Projekts (legt `/new-project` aus dem Template automatisch
-an):
+In der `renovate.json` des Projekts — das Template legt sie bei der Stufe `all` der
+Abhängigkeits-Updates an (README, Abschnitt „Abhängigkeits-Updates“), mit jeder anderen
+Stufe nicht:
 
 ```json
 {
@@ -43,8 +44,15 @@ fester Stand referenzieren (`github>xnyzer/coding-kit#<tag>`); Subpfad-Presets g
 
 Renovate läuft als GitHub-App. Die App wird **manuell vom Nutzer** installiert
 (GitHub → Settings → Integrations → [Renovate](https://github.com/apps/renovate) →
-gewünschte Repos freigeben) — das ist bewusst nicht gescriptet. Ohne installierte App
-bleibt die `renovate.json` wirkungslos (aber harmlos).
+gewünschte Repos freigeben) — mit einem normalen Token gibt es dafür keine Schnittstelle.
+Ohne installierte App bleibt die `renovate.json` wirkungslos (aber harmlos).
+
+Ob Renovate für ein Projekt läuft, prüft das Kit: `scripts/dependency-updates.sh check`
+erkennt das Dependency Dashboard oder Update-PRs von `renovate[bot]`, einen offenen
+Onboarding-PR und Updates, die im Dashboard auf Freigabe warten. `/new-project` prüft so
+nach dem ersten Push bis zu fünf Minuten, und jeder `/update-conventions` prüft wieder;
+läuft Renovate nicht, nennen beide die möglichen Gründe und den Weg zu den Einstellungen
+der App.
 
 Auf Azure DevOps gibt es die App nicht: Renovate läuft dort zentral in der Organisation
 (eine eigene Pipeline über die Repos), das Projekt bringt nur die `renovate.json` mit. Das
@@ -68,7 +76,8 @@ Workflows im Root, `mise.lock` — automatisch Update-PRs.
 **Versionen im Template sind Startwerte.** Was unter `plugins/coding-kit/template/` steht
 (Actions in den Workflows, Sprachen und Tools der Module, Abhängigkeiten in
 `package.json` …), bekommt ein neues Projekt beim Anlegen; danach entscheidet das
-Projekt mit seinem eigenen Renovate, ob es eine neuere Version übernimmt. Das Kit hebt
+Projekt, ob es eine neuere Version übernimmt — mit seinem eigenen Renovate (Stufe `all`)
+oder von Hand. Das Kit hebt
 diese Werte nur bewusst an, etwa wenn ein Modul überarbeitet und mit der neuen Version
 geprüft wird. Deshalb öffnet Renovate dafür keine PRs: Eine Regel in `renovate.json`
 führt die Updates im Dependency Dashboard unter „Pending Approval“, auf Branches mit dem
