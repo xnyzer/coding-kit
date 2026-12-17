@@ -15,7 +15,7 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
-## 3.23.0 — unveröffentlicht
+## 3.23.0 — 2026-12-17
 
 Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075).
 
