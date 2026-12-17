@@ -2,7 +2,7 @@
 id: F-075
 title: Seed-Zonen zurückstellen, platzieren und nach Themen teilen
 type: change
-status: PLANNED
+status: IN-PROGRESS
 size: L
 created: 2026-11-22
 done:
@@ -115,28 +115,36 @@ Arbeitsstand (2026-12-16, im Scratchpad):
   bei einer neuen Zone, die nicht eingesetzt wird, dass ihre Zeile dann fehlt.
   Negativfall: Trägt `claude-conventions` eine Override-Zeile, ist sie `override`, die
   vier sind `new`, und der Skill weist darauf hin, dass Einsetzen Zeilen verdoppelt.
-- [ ] AC-3 — Gegeben eine Seed-Datei, der eine Zone des Renders fehlt, wenn `snapshot
+- [x] AC-3 — Gegeben eine Seed-Datei, der eine Zone des Renders fehlt, wenn `snapshot
   --seeds` mit Name und Grund dieser Zone läuft, dann ist die Basis der Render wie bisher,
   und daneben steht ein Eintrag mit Datum, Grund und Name der Zone. Eine Zone, die schon
   zurückgestellt war, behält ihr Datum. Ein `snapshot` ohne den Namen lässt den Eintrag
   fallen. Dasselbe gilt mit `--snapshot` für die Kit-Regeln (Teil G). Negativfall: Ein
   Name ohne Zone im Render des Ziels, eine Zone, die in der Datei steht, ein leerer Grund
-  oder einer mit Tab oder Zeilenumbruch → Abbruch, bevor etwas geschrieben wird.
-- [ ] AC-4 — Gegeben ein Eintrag für eine Zone, die der Datei fehlt und die der Render hat,
+  oder einer mit Tab oder Zeilenumbruch → Abbruch, bevor etwas geschrieben wird. —
+  belegt: Gruppe `zones`, Fälle „snapshot --defer-zone …“ und „snapshot: deferred
+  again …“ (Basis gleich Render, Einträge, Datum bleibt, ohne Option fällt der Eintrag
+  weg, jede Ablehnung ohne Schreiben per Prüfsumme); Gruppe `global` (Kit-Regeln mit
+  `--snapshot`).
+- [x] AC-4 — Gegeben ein Eintrag für eine Zone, die der Datei fehlt und die der Render hat,
   wenn `zones` läuft, dann meldet es `deferred`, vor `new`, `unconfirmed`, `bare`,
   `unmarked` und `opted-out`. Eingesetzt wird die Zone nur mit ihrem Namen; steht ihr Text
   ohne Marker in der Datei, legt das Skript nur die Marker darum. Negativfall: Ohne
   Eintrag meldet `zones` wie heute; ein Eintrag für eine Zone, die in der Datei steht oder
-  die der Render nicht mehr hat, ändert keine Meldung.
+  die der Render nicht mehr hat, ändert keine Meldung. — belegt: Gruppe `zones`, Fälle
+  „deferred: …“ (Vorrang vor `new`, `unconfirmed`, `bare`, `unmarked` und `opted-out`, je
+  mit Gegenprobe ohne Eintrag; Einsetzen nur per Name; Text ohne Marker umschlossen;
+  veraltete Einträge; `--base` liest keine Einträge).
 - [ ] AC-5 — Gegeben eine Zone `new`, `unconfirmed`, `bare` oder `unmarked` in A2 Schritt
   7 oder in G3, dann bietet der Skill **einsetzen**, **diesmal nicht** (mit Grund) und
   **abwählen** an; „diesmal nicht" gibt Schritt 9 bzw. G6 als Name und Grund an
   `snapshot`. Bei `deferred` zeigt er Datum und Grund und bietet **einsetzen**, **weiter
   zurückstellen** und **abwählen** an. Negativfall: „abwählen" erzeugt keinen Eintrag; der
   nächste Lauf meldet die Zone als `opted-out`.
-- [ ] AC-6 — Gegeben Kit-Regeln mit einer zurückgestellten Zone und unverändertem Kit,
+- [x] AC-6 — Gegeben Kit-Regeln mit einer zurückgestellten Zone und unverändertem Kit,
   wenn eine Session startet, dann kommt kein Hinweis. Negativfall: Ändert sich das Kit,
-  kommt der Hinweis wie heute.
+  kommt der Hinweis wie heute. — belegt: Gruppe `hook`, Fälle „a deferred kit zone is not
+  reported“ und „a kit change next to a deferred zone is reported“.
 - [ ] AC-7 — Gegeben eine neue Zone ohne Vorgänger-Zone in der Datei, wenn `zones` sie
   einsetzt, dann steht sie vor der ersten Überschrift, die ihr im Render außerhalb aller
   Zonen folgt und wörtlich in der Datei außerhalb aller Zonen und des Slots steht;
@@ -358,3 +366,44 @@ wie im Abgleich bisher.
 `snapshot --defer-zone` und `zones --at`, die Datei `<Ziel>.deferred-zones` unter
 `.claude/template-base/`, der Zustand `deferred`, vier Zonen und die Tabelle der
 Abhängigkeiten im MANIFEST.
+
+## Verlauf
+
+### F-075a — fertig 2026-12-17
+
+**Umgesetzt:**
+- `template-sync.sh snapshot --defer-zone NAME GRUND`, beliebig oft: stellt eine Zone
+  zurück, die der Datei fehlt. Die Basis bleibt der Render; daneben steht
+  `<Ziel>.deferred-zones` mit einem Eintrag je Zone (`## <Datum> — <Grund>`, dann
+  `section:<Name>`). Eine erneut zurückgestellte Zone behält ihr Datum, ein Snapshot ohne
+  die Option lässt den Eintrag fallen. Alle Prüfungen laufen, bevor etwas geschrieben
+  wird.
+- `zones` liest die Einträge aus dem Snapshot-Ordner, auch mit `--snapshot` für die
+  Kit-Regeln, mit `--base` nicht; so rechnet `compare` weiter ohne Rückstellungen. Eine
+  fehlende Zone mit Eintrag meldet es als `deferred`, vor jedem anderen Zustand, und legt
+  den Eintrag nach `.zones/section/<Name>.deferred`. Eingesetzt wird sie nur mit ihrem
+  Namen; steht ihr Text ohne Marker da, legt das Skript nur die Marker darum.
+- Die Prüfungen von Grund und Blockname liegen in gemeinsamen Funktionen, die `defer`,
+  `zones` und `--defer-zone` nutzen.
+- MANIFEST § Base snapshot und § Seed sections, Kopf-Doku und Aufruf-Hilfe des Skripts,
+  Version 3.23.0 mit CHANGELOG-Eintrag; Tests in den Gruppen `zones`, `global` und
+  `hook`.
+
+**Entscheidungen:**
+- 2026-12-17 — In einer Datei ganz ohne Zonen-Marker lässt sich eine zurückgestellte Zone
+  nur einsetzen, wo ihr Text wörtlich steht. Sonst lehnt `zones` mit dem Hinweis ab,
+  zuerst die Marker zu setzen (A3 Schritt 4). Ohne diese Grenze hinge der Template-Text
+  am Dateiende (EC-4).
+
+**Abweichung vom Plan:** `snapshot` gibt zusätzlich je zurückgestellter Zone eine Zeile mit
+Name und Datum aus, damit der Skill das gültige Datum zeigen kann.
+
+**Funde:**
+- Unabhängiges Review, zwei Befunde, beide am Code bestätigt und behoben: Die Tests „vor
+  bare“ und „vor unmarked“ prüften nur den Vorrang vor `opted-out`; jetzt gibt es eigene
+  Fälle mit einer Basis ohne die Zone und Gegenprobe. Die Meldung beim Einsetzen einer
+  zurückgestellten Zone in einer Datei ohne Marker zählte `deferred` zu den einsetzbaren
+  Zuständen; jetzt hat dieser Fall eine eigene Meldung.
+- Gegenprobe mit zwei eingebauten Fehlern (Zustand `deferred` abgeschaltet, Datum nicht
+  übernommen): beide entdeckt.
+- Keine vorhandenen Fehler im berührten Code.

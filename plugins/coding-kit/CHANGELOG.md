@@ -15,6 +15,19 @@ hier.
   Template-Reihe und lesen nur „project-template bis 0.16.0"; Aufgaben-Nummern des
   Templates heißen dort `TPL-NNN`.
 
+## 3.23.0 — unveröffentlicht
+
+Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075).
+
+- **Zonen zurückstellen (`template-sync.sh`):** `snapshot --defer-zone NAME GRUND` stellt
+  eine Zone zurück, die der Datei fehlt. Die Basis bleibt der Render; neben ihr hält
+  `<Ziel>.deferred-zones` je Zone Datum und Grund, und eine erneut zurückgestellte Zone
+  behält ihr Datum. `zones` meldet die Zone danach als `deferred` statt als abgewählt und
+  setzt sie nur mit ihrem Namen ein; steht ihr Text noch ohne Marker da, legt es nur die
+  Marker darum. Ein Snapshot ohne die Option lässt den Eintrag fallen. Das gilt auch für
+  die Kit-Regeln (`--snapshot`): Der Hinweis beim Session-Start bleibt still, weil die
+  Basis der Render bleibt. Der Vergleich (`compare`) rechnet weiter ohne Rückstellungen.
+
 ## 3.22.0 — 2026-12-16
 
 Jedes Projekt wählt, wie seine Abhängigkeiten aktuell bleiben (F-074).

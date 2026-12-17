@@ -274,6 +274,142 @@ run_zones_cases() {
   refute "snapshot --seeds: seed base gone" test -e "$TMP/zq2/.claude/template-base/DOC.md.seed"
   refute "--seeds is no option of zones" ts zones --seeds "$TMP/zq" "$TMP/zq.seeds" "$TMP/zqx"
 
+  # --- deferred zones: snapshot --defer-zone (F-075a) ---------------------------------
+  zd_today=$(date +%Y-%m-%d)
+  zd_tab=$(printf '\t')
+  zd_base=$TMP/zd/.claude/template-base
+  put zd.seeds/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\n<!-- section:b -->\nB\n<!-- /section:b -->\n<!-- section:c -->\nC\n<!-- /section:c -->\n'
+  put zd/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\nmine\nC\nend\n'
+  put zd.seeds/NOM.md '<!-- section:n1 -->\nN1\n<!-- /section:n1 -->\n'
+  put zd/NOM.md 'written by hand\n'
+  put zd.seeds/WRAP.md '<!-- section:w1 -->\nW1\n<!-- /section:w1 -->\n'
+  put zd/WRAP.md 'intro\nW1\n'
+  check "deferred: zones before the deferral runs" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd0" > "$TMP/zd0.tsv"'
+  check "deferred: without a base the missing zone is unconfirmed" zone_is zd0 section b unconfirmed
+  check "snapshot --defer-zone runs" \
+    eval 'ts snapshot --seeds --defer-zone b "later b" --defer-zone c "later c" \
+      --defer-zone n1 "later n1" --defer-zone w1 "later w1" \
+      "$TMP/zd" "$TMP/zd.seeds" DOC.md NOM.md WRAP.md > "$TMP/zd1.tsv"'
+  check "snapshot --defer-zone: line per zone" \
+    grep -qxF "DOC.md${zd_tab}deferred-zone${zd_tab}b${zd_tab}$zd_today" "$TMP/zd1.tsv"
+  check "snapshot --defer-zone: the base line stays" grep -qxF "DOC.md${zd_tab}set" "$TMP/zd1.tsv"
+  check "snapshot --defer-zone: the base stays the render" \
+    cmp -s "$zd_base/DOC.md.seed" "$TMP/zd.seeds/DOC.md"
+  check "snapshot --defer-zone: an entry per zone, in the order given" \
+    file_is zd/.claude/template-base/DOC.md.deferred-zones \
+    "## $zd_today — later b\nsection:b\n## $zd_today — later c\nsection:c\n"
+  check "snapshot --defer-zone: each target its own zones" \
+    file_is zd/.claude/template-base/NOM.md.deferred-zones "## $zd_today — later n1\nsection:n1\n"
+  check "zones with deferred zones runs" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd2" > "$TMP/zd2.tsv"'
+  check "deferred: a missing zone with an entry is deferred" zone_is zd2 section b deferred "+1 -0"
+  check "deferred: before opted-out, its text standing" zone_is zd2 section c deferred
+  check "deferred: before opted-out, in a file without markers" zone_is zd2 section n1 deferred
+  check "deferred: the zone in the file stays identical" zone_is zd2 section a identical -
+  check "deferred: the entry for the skill" file_is zd2/.zones/section/b.deferred \
+    "## $zd_today — later b\nsection:b\n"
+  check "deferred: nothing applied without a name" only_block_files zd2
+  check "deferred zones applied by name" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd3" b c w1 > /dev/null'
+  check "deferred: inserted behind its predecessor, its standing text wrapped" file_is zd3/DOC.md \
+    'head\n<!-- section:a -->\nA\n<!-- /section:a -->\n\n<!-- section:b -->\nB\n<!-- /section:b -->\nmine\n<!-- section:c -->\nC\n<!-- /section:c -->\nend\n'
+  check "deferred: a file without markers gets markers around the standing text" \
+    file_is zd3/WRAP.md 'intro\n<!-- section:w1 -->\nW1\n<!-- /section:w1 -->\n'
+  refute "deferred: a file without markers and without the text waits for the markers" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd4" n1 2> "$TMP/zd4.err"'
+  check "deferred: the refusal asks for the markers" grep -q 'set the markers first' "$TMP/zd4.err"
+  put zd.base/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\n<!-- section:b -->\nB\n<!-- /section:b -->\n<!-- section:c -->\nC\n<!-- /section:c -->\n'
+  check "deferred: zones --base runs" \
+    eval 'ts zones --base "$TMP/zd.base" "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd5" > "$TMP/zd5.tsv"'
+  check "deferred: a --base reads no entries" zone_is zd5 section b opted-out
+
+  # Deferred again: the date of the earlier entry stays, the reason is the new one; a
+  # zone not deferred again loses its entry.
+  sed "s/^## $zd_today/## 2026-01-02/" "$zd_base/DOC.md.deferred-zones" > "$TMP/zd.dz" \
+    && mv "$TMP/zd.dz" "$zd_base/DOC.md.deferred-zones"
+  check "snapshot: deferred again runs" \
+    eval 'ts snapshot --seeds --defer-zone b "new reason" "$TMP/zd" "$TMP/zd.seeds" DOC.md > "$TMP/zd6.tsv"'
+  check "snapshot: deferred again keeps the date" \
+    grep -qxF "DOC.md${zd_tab}deferred-zone${zd_tab}b${zd_tab}2026-01-02" "$TMP/zd6.tsv"
+  check "snapshot: deferred again, the new reason, the other entry gone" \
+    file_is zd/.claude/template-base/DOC.md.deferred-zones '## 2026-01-02 — new reason\nsection:b\n'
+
+  # Stale entries: a zone that stands in the file again, one the render no longer has.
+  printf '## 2026-01-03 — back\nsection:a\n## 2026-01-04 — dropped\nsection:zz\n## 2026-01-02 — new reason\nsection:b\n' \
+    > "$zd_base/DOC.md.deferred-zones"
+  check "deferred: zones with stale entries runs" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd7" > "$TMP/zd7.tsv"'
+  check "deferred: a zone in the file ignores its entry" zone_is zd7 section a identical -
+  check "deferred: an entry the render lacks gives no line" no_zone zd7 zz
+  check "deferred: the valid entry still counts" zone_is zd7 section b deferred
+
+  # An entry also wins over new (the base lacks the zone) and unconfirmed (no base).
+  put zdn/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\n'
+  put zdn/.claude/template-base/DOC.md.seed '<!-- section:a -->\nA\n<!-- /section:a -->\n'
+  put zdn/.claude/template-base/DOC.md.deferred-zones '## 2026-01-02 — later\nsection:b\n'
+  put zdu/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\n'
+  put zdu/.claude/template-base/DOC.md.deferred-zones '## 2026-01-02 — later\nsection:b\n'
+  check "deferred: zones on a base without the zone runs" \
+    eval 'ts zones "$TMP/zdn" "$TMP/zd.seeds" "$TMP/zdno" > "$TMP/zdn.tsv"'
+  check "deferred: before new" zone_is zdn section b deferred
+  check "deferred: zones without a seed base runs" \
+    eval 'ts zones "$TMP/zdu" "$TMP/zd.seeds" "$TMP/zduo" > "$TMP/zdu.tsv"'
+  check "deferred: before unconfirmed" zone_is zdu section b deferred
+
+  # Bases without the zones: without an entry c is bare and n1 unmarked, with one deferred.
+  put zdb/DOC.md 'head\n<!-- section:a -->\nA\n<!-- /section:a -->\nmine\nC\nend\n'
+  put zdb/.claude/template-base/DOC.md.seed '<!-- section:a -->\nA\n<!-- /section:a -->\n'
+  put zdb/NOM.md 'written by hand\n'
+  put zdb/.claude/template-base/NOM.md.seed 'no zones yet\n'
+  check "deferred: zones on bases without the zones runs" \
+    eval 'ts zones "$TMP/zdb" "$TMP/zd.seeds" "$TMP/zdbo" > "$TMP/zdb.tsv"'
+  check "deferred: without an entry the standing text is bare" zone_is zdb section c bare
+  check "deferred: without an entry the file without markers is unmarked" \
+    zone_is zdb section n1 unmarked
+  put zdb/.claude/template-base/DOC.md.deferred-zones '## 2026-01-02 — later\nsection:c\n'
+  put zdb/.claude/template-base/NOM.md.deferred-zones '## 2026-01-02 — later\nsection:n1\n'
+  check "deferred: zones on bases without the zones, with entries, runs" \
+    eval 'ts zones "$TMP/zdb" "$TMP/zd.seeds" "$TMP/zdbo2" > "$TMP/zdb2.tsv"'
+  check "deferred: before bare" zone_is zdb2 section c deferred
+  check "deferred: before unmarked" zone_is zdb2 section n1 deferred
+
+  # Refused before anything is written.
+  zd_sum=$(cat "$zd_base"/* | cksum)
+  refute "snapshot --defer-zone: a zone the project holds" \
+    ts snapshot --seeds --defer-zone a r "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a zone no target renders" \
+    ts snapshot --seeds --defer-zone zz r "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a zone of a target not named" \
+    ts snapshot --seeds --defer-zone n1 r "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: an empty reason" \
+    ts snapshot --seeds --defer-zone b '' "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a blank reason" \
+    ts snapshot --seeds --defer-zone b '  ' "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a reason with a tab" \
+    ts snapshot --seeds --defer-zone b "$(printf 'a\tb')" "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a reason with a line break" \
+    ts snapshot --seeds --defer-zone b "$(printf 'a\nb')" "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a zone named twice" \
+    ts snapshot --seeds --defer-zone b r --defer-zone b s "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: an invalid name" \
+    ts snapshot --seeds --defer-zone B r "$TMP/zd" "$TMP/zd.seeds" DOC.md
+  refute "snapshot --defer-zone: a missing reason" \
+    ts snapshot --seeds --defer-zone b
+  check "snapshot --defer-zone: nothing written when refused" \
+    eval '[ "$(cat "$zd_base"/* | cksum)" = "$zd_sum" ]'
+  refute "--defer-zone is no option of zones" \
+    ts zones --defer-zone b r "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd8"
+
+  # Without the option the entries go, and the zone counts as opted out.
+  check "snapshot without --defer-zone runs" \
+    eval 'ts snapshot --seeds "$TMP/zd" "$TMP/zd.seeds" DOC.md > /dev/null'
+  refute "snapshot without --defer-zone: the entries are gone" \
+    test -e "$zd_base/DOC.md.deferred-zones"
+  check "deferred: zones after the entries are gone runs" \
+    eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd9" > "$TMP/zd9.tsv"'
+  check "deferred: without its entry the zone is opted out" zone_is zd9 section b opted-out
+
   # --- broken markers in the render ---------------------------------------------------
   put zx.seeds/A.md '<!-- section:a -->\nx\n'
   mkdir -p "$TMP/zx"

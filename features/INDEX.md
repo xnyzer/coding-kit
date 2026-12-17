@@ -79,7 +79,7 @@ Stand 2026-12-16.
 | [F-053](F-053-gitlab-als-git-host.md) | GitLab als Git-Host | BACKLOG |  |
 | [F-054](F-054-forgejo-als-git-host.md) | Forgejo als Git-Host | BACKLOG |  |
 | [F-063](F-063-projekt-als-fork-eines-github-repos.md) | Neues Projekt als Fork eines GitHub-Repos anlegen | BACKLOG |  |
-| [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen zurückstellen, platzieren und nach Themen teilen | PLANNED |  |
+| [F-075](F-075-seed-zonen-bei-der-migration.md) | Seed-Zonen zurückstellen, platzieren und nach Themen teilen | IN-PROGRESS |  |
 | [F-076](F-076-monorepos-unterstuetzen.md) | Monorepos mit mehreren Paketen und Sprachen unterstützen | BACKLOG |  |
 | [F-077](F-077-eigene-lizenzpolitik-im-vertrag.md) | Eigene Lizenzpolitik eines Projekts im Vertrag vorsehen | BACKLOG |  |
 | [F-079](F-079-widersprueche-zu-globalen-regeln.md) | Widersprüche zu den globalen Kit-Regeln erkennen | BACKLOG |  |

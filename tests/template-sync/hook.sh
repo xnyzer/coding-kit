@@ -368,6 +368,20 @@ run_hook_cases() {
   hook h-dec
   check "hook: a declined or local change is not reported again" silent h-dec
 
+  # A kit zone deferred at the sync: the base stays the render, so nothing to report.
+  check "hook setup: synced rules, a kit zone deferred" synced h-def 'CODING_KIT_EXPLAIN_LEVEL=junior'
+  edit_rules h-def.cfg '$0 == "<!-- section:global-workflow -->" { skip = 1 } !skip { print } $0 == "<!-- /section:global-workflow -->" { skip = 0 }'
+  check "hook setup: the zone deferred at the sync" \
+    ts snapshot --snapshot "$TMP/h-def.data/global-base" --defer-zone global-workflow 'not yet' \
+    "$TMP/h-def.cfg" "$TMP/h-def.render" "$G"
+  hook h-def
+  check "hook: a deferred kit zone is not reported" silent h-def
+  # A kit change after the deferral is reported as before (EC-10).
+  awk '{ sub(/Direkt und präzise\./, "Direkt."); print }' "$TMP/h-def.data/global-base/$G.base" \
+    > "$TMP/h-def.base.tmp" && mv "$TMP/h-def.base.tmp" "$TMP/h-def.data/global-base/$G.base"
+  hook h-def
+  check "hook: a kit change next to a deferred zone is reported" says h-def 'changed since the last sync'
+
   # An older kit text in the base stands in for a kit update since the last sync.
   check "hook setup: synced rules, kit changed" synced h-kit 'CODING_KIT_EXPLAIN_LEVEL=junior'
   awk '{ sub(/Direkt und präzise\./, "Direkt."); print }' "$TMP/h-kit.data/global-base/$G.base" \

@@ -389,6 +389,20 @@ run_global_cases() {
     eval 'ts zones --snapshot "$TMP/gzw.base" "$TMP/gzw" "$TMP/ga" "$TMP/gzwo2" > "$TMP/gzw2.tsv"'
   check "zones: the inserted kit zone is identical" all_zones gzw2 identical
 
+  # A kit zone deferred at the sync: the base stays the render, zones reports it deferred.
+  copy_rules ga gzd
+  edit_rules gzd '$0 == "<!-- section:global-workflow -->" { skip = 1 } !skip { print } $0 == "<!-- /section:global-workflow -->" { skip = 0 }'
+  check "snapshot --snapshot defers a kit zone" \
+    eval 'ts snapshot --snapshot "$TMP/gzd.base" --defer-zone global-workflow "not yet" \
+      "$TMP/gzd" "$TMP/ga" "$G" > "$TMP/gzd1.tsv"'
+  check "deferred kit zone: the base is the render" cmp -s "$TMP/gzd.base/$G.base" "$TMP/ga/$G"
+  check "deferred kit zone: its entry next to the base" \
+    grep -qxF 'section:global-workflow' "$TMP/gzd.base/$G.deferred-zones"
+  check "zones: a deferred kit zone runs" \
+    eval 'ts zones --snapshot "$TMP/gzd.base" "$TMP/gzd" "$TMP/ga" "$TMP/gzdo" > "$TMP/gzd.tsv"'
+  check "zones: a deferred kit zone is deferred" zone_is gzd section global-workflow deferred
+  check "zones: a deferred kit zone, the others identical" zone_is gzd section global-git identical -
+
   copy_rules ga gzv
   check "zones: a changed value shows as a differing zone" \
     eval 'ts zones "$TMP/gzv" "$TMP/gl" "$TMP/gzvo" > "$TMP/gzv.tsv" 2> "$TMP/gzv.err"'

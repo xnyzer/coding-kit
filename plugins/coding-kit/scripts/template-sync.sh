@@ -118,7 +118,8 @@
 #       TARGET into OUT; a hunk that cannot be taken out of the rendered version because
 #       it borders a change of the project; a deferral after which the next merge would
 #       not give back the result.
-#   snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT RENDER TARGET…
+#   snapshot [--seeds] [--deferred OUT] [--snapshot DIR] [--defer-zone NAME REASON]…
+#            PROJECT RENDER TARGET…
 #       Sets the base of each TARGET to its rendered version and drops the target's
 #       deferred hunks (<target>.deferred); a TARGET that RENDER lacks loses both.
 #       With --deferred, a TARGET that defer prepared in OUT gets that base and its
@@ -126,6 +127,15 @@
 #       is neither rendered nor has a base is refused before anything is written. With
 #       --seeds the TARGETs are seed files (RENDER from render --seeds): their base is
 #       <target>.seed, which only zones reads; a TARGET with a managed base is refused.
+#       --defer-zone (any number of times) defers the section zone NAME, which the
+#       rendered version of a TARGET has and the project's copy lacks: the base stays
+#       the rendered version, and <target>.deferred-zones next to it gets an entry per
+#       zone — a line "## <date> — <reason>", then "section:<name>"; a zone the file
+#       already held keeps its date. zones then reports the zone deferred. Every TARGET
+#       without such a zone loses that file. Line per zone: <target> deferred-zone
+#       <name> <date>. Refused before anything is written: a NAME no TARGET renders as a
+#       zone, a zone the project's copy holds (a marker of it stands there), a NAME
+#       given twice, an empty REASON or one with a tab or line break.
 #   base-from-history KIT VERSION OUT
 #       Exports the template of VERSION from the git history of a coding-kit checkout
 #       into OUT/template (missing or empty OUT): the newest template commit with that
@@ -141,31 +151,37 @@
 #       section:NAME zones of the seed files and the fragment:NAME blocks in the
 #       module:coding-standards slot. The base of a target is <target>.base of the
 #       snapshot, else <target>.seed (snapshot --seeds), or DIR/<target> with --base.
+#       The zones snapshot --defer-zone deferred are in <target>.deferred-zones of the
+#       snapshot; with --base none are.
 #       Line per block: <target> <section|fragment> <name> <state> <+a -d>, states:
 #       identical, differs, override (an override line in the project's block; the count
-#       is what the template changed since the base), new (a fragment only SEEDS has, or
-#       a zone neither the project nor its base has), opted-out (a zone the base has and
-#       the project lost: the user removed its markers), bare (a zone the base lacks
-#       whose content stands verbatim in the file outside every zone and the slot),
-#       unconfirmed (a zone the project lacks while the file has no base to tell new
-#       from opted-out), removed (a zone the project and its base have and SEEDS no
-#       longer has), unmarked (the file has no zone markers or no slot at all), local
-#       (only the project has it, or a removed zone with an override line), no-file
-#       (the project deleted the file: it has a base, or the block is a fragment),
-#       new-file (a seed file the project lacks and has no base for: the template added
-#       it), broken (unbalanced, nested or duplicate markers), skipped (skip row). A block
-#       that neither side has gets no line. OUT/<target> is the project file with every
-#       differing, new and removed block applied — only the NAMEs given, if any; for a
-#       new-file it is the whole rendered file;
-#       opted-out, bare and unconfirmed zones only when named. A differing block is
-#       replaced, a removed zone is deleted with its content; a bare zone, and an
-#       opted-out one whose content still stands, gets its markers around that text;
-#       a new zone goes behind its nearest predecessor of the render order in the file,
-#       without one before its nearest successor, without both to the end; a new
-#       fragment goes behind its nearest predecessor in the slot (without one to the
-#       slot's start) and replaces the template's placeholder text in a slot without
-#       fragments; any other text there stays.
-#       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs.
+#       is what the template changed since the base), deferred (a zone the project lacks
+#       with an entry in <target>.deferred-zones — before every other state of a missing
+#       zone), new (a fragment only SEEDS has, or a zone neither the project nor its
+#       base has), opted-out (a zone the base has and the project lost: the user removed
+#       its markers), bare (a zone the base lacks whose content stands verbatim in the
+#       file outside every zone and the slot), unconfirmed (a zone the project lacks
+#       while the file has no base to tell new from opted-out), removed (a zone the
+#       project and its base have and SEEDS no longer has), unmarked (the file has no
+#       zone markers or no slot at all), local (only the project has it, or a removed
+#       zone with an override line), no-file (the project deleted the file: it has a
+#       base, or the block is a fragment), new-file (a seed file the project lacks and
+#       has no base for: the template added it), broken (unbalanced, nested or duplicate
+#       markers), skipped (skip row). A block that neither side has gets no line.
+#       OUT/<target> is the project file with every differing, new and removed block
+#       applied — only the NAMEs given, if any; for a new-file it is the whole rendered
+#       file; opted-out, bare, unconfirmed and deferred zones only when named, a
+#       deferred one in a file without zone markers only where its content stands (like
+#       an unmarked one). A differing block is replaced, a removed zone is deleted with
+#       its content; a bare zone, and an opted-out or deferred one whose content still
+#       stands, gets its markers around that text; a new zone goes behind its nearest
+#       predecessor of the render order in the file, without one before its nearest
+#       successor, without both to the end; a new fragment goes behind its nearest
+#       predecessor in the slot (without one to the slot's start) and replaces the
+#       template's placeholder text in a slot without fragments; any other text there
+#       stays.
+#       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs,
+#       OUT/.zones/section/<name>.deferred the entry of a deferred zone.
 #   compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE
 #           PROJECT OUT
 #       The whole distance of PROJECT to the current template, whatever its history:
@@ -618,6 +634,8 @@
 set -eu
 
 TAB=$(printf '\t')
+NL='
+'
 SNAP_DIR=.claude/template-base
 REGISTRY=.claude/convention-overrides.md
 ANSWERS_FILE=.claude/template-answers
@@ -649,6 +667,8 @@ default_opts() {
   REGISTRY_OPT=
   SNAPSHOT_OPT=
   DEFERRED_OPT=
+  # Lines "<name><TAB><reason>", one per --defer-zone.
+  DEFER_ZONES=
   INDEX_OPT=
   SECTIONS_OPT=Intake,Plan,History
   RENAME_LEGACY=0
@@ -667,6 +687,22 @@ die() {
   exit 1
 }
 
+# The name of a section zone or fragment: lowercase letters, digits and hyphens.
+check_block_name() {  # NAME
+  case $1 in
+    '' | *[!a-z0-9-]*) die "invalid block name '$1' — pass each name as an argument of its own" ;;
+  esac
+}
+
+# The reason of a deferral: one line of text, without tabs, not blank.
+check_reason() {  # REASON
+  case $1 in
+    *[[:cntrl:]]*) die "the reason must be one line of text, without tabs" ;;
+    *[![:space:]]*) ;;
+    *) die "a reason is required" ;;
+  esac
+}
+
 usage() {
   cat >&2 << 'EOF'
 usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
@@ -678,7 +714,8 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh result-check PROJECT RENDER OUT TARGET
        sh template-sync.sh hunks PROJECT OUT TARGET
        sh template-sync.sh defer [--base DIR] [--snapshot DIR] PROJECT RENDER OUT TARGET REASON N...
-       sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR] PROJECT RENDER TARGET...
+       sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR]
+                                    [--defer-zone NAME REASON]... PROJECT RENDER TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
        sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
        sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE PROJECT OUT
@@ -1525,6 +1562,7 @@ parse_opts() {  # COMMAND ARGS…
       --run-log | --previous) po_for=compare po_n=2 ;;
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
       --deferred) po_for=snapshot po_n=2 ;;
+      --defer-zone) po_for=snapshot po_n=3 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
       --rename-legacy) po_for=set-global po_n=1 ;;
       --config) po_for=synced-folder po_n=2 ;;
@@ -1562,6 +1600,14 @@ parse_opts() {  # COMMAND ARGS…
       --deferred)
         [ -d "$2" ] || die "merge directory not found: $2"
         DEFERRED_OPT=$2
+        ;;
+      --defer-zone)
+        check_block_name "$2"
+        check_reason "$3"
+        case "$NL$DEFER_ZONES" in
+          *"$NL$2$TAB"*) die "zone $2 is deferred twice" ;;
+        esac
+        DEFER_ZONES="$DEFER_ZONES$2$TAB$3$NL"
         ;;
       --index)
         [ -f "$2" ] || die "index file not found: $2"
@@ -2205,11 +2251,7 @@ defer() {
     || die "$df_t: no base — hunks are deferred against a base, not in a two-way merge"
   [ ! -e "$OUT/.deferred/$df_t.base" ] \
     || die "$df_t: already deferred in $OUT — merge into a fresh directory to choose again"
-  case $df_reason in
-    *[[:cntrl:]]*) die "the reason must be one line of text, without tabs" ;;
-    *[![:space:]]*) ;;
-    *) die "a reason is required" ;;
-  esac
+  check_reason "$df_reason"
   setup_work
   ALGORITHM=$(merge_algorithm)
   hunk_files "$df_t"
@@ -2302,6 +2344,26 @@ snapshot() {
         || die "'$sn_t' has a prepared base in $DEFERRED_OPT without its entries"
     fi
   done
+  # A deferred zone belongs to the first TARGET whose rendered version has it, and the
+  # project's copy must lack it. Lines "<target><TAB><name><TAB><reason>".
+  sn_owned=
+  while IFS="$TAB" read -r sn_z sn_reason; do
+    [ -n "$sn_z" ] || continue
+    sn_owner=
+    for sn_t in "$@"; do
+      if [ -f "$RENDER/$sn_t" ] && has_zone "$RENDER/$sn_t" "$sn_z"; then
+        sn_owner=$sn_t
+        break
+      fi
+    done
+    [ -n "$sn_owner" ] || die "no TARGET renders a zone $sn_z — only a zone of the template can be deferred"
+    if [ -f "$P/$sn_owner" ] && has_zone "$P/$sn_owner" "$sn_z"; then
+      die "$sn_owner holds the zone $sn_z — only a zone the project lacks can be deferred"
+    fi
+    sn_owned="$sn_owned$sn_owner$TAB$sn_z$TAB$sn_reason$NL"
+  done << EOF
+$DEFER_ZONES
+EOF
   for sn_t in "$@"; do
     sn_base=$SNAP_PATH/$sn_t$sn_suffix
     # Deferred hunks belong to a managed base; seed bases have none.
@@ -2322,7 +2384,44 @@ snapshot() {
       if [ "$SEEDS" = 0 ]; then rm -f "$sn_entries"; fi
       printf '%s\tremoved\n' "$sn_t"
     fi
+    deferred_zones "$sn_t" "$sn_owned"
   done
+}
+
+# The zones deferred for TARGET (lines "<target><TAB><name><TAB><reason>" in OWNED) →
+# <target>.deferred-zones of the snapshot: a line "## <date> — <reason>", then
+# "section:<name>" per zone; a zone the file already held keeps its date. Without such a
+# zone the file goes. Line per zone: <target> deferred-zone <name> <date>.
+deferred_zones() {  # TARGET OWNED
+  dz_file=$SNAP_PATH/$1.deferred-zones
+  dz_new=
+  dz_lines=
+  while IFS="$TAB" read -r dz_t dz_z dz_reason; do
+    [ "$dz_t" = "$1" ] || continue
+    dz_date=$(zone_date "$dz_file" "$dz_z")
+    [ -n "$dz_date" ] || dz_date=$(date +%Y-%m-%d)
+    dz_new="$dz_new## $dz_date — $dz_reason${NL}section:$dz_z$NL"
+    dz_lines="$dz_lines$1${TAB}deferred-zone$TAB$dz_z$TAB$dz_date$NL"
+  done << EOF
+$2
+EOF
+  if [ -z "$dz_new" ]; then
+    rm -f "$dz_file"
+    return 0
+  fi
+  printf '%s' "$dz_new" > "$dz_file"
+  printf '%s' "$dz_lines"
+}
+
+# The date of the entry of zone NAME in a deferred-zones FILE; nothing when there is none.
+zone_date() {  # FILE NAME
+  [ -f "$1" ] || return 0
+  awk -v z="section:$2" '/^## / { d = $2 } $0 == z { print d; exit }' "$1"
+}
+
+# Whether FILE has a marker of section zone NAME on a line of its own.
+has_zone() {  # FILE NAME
+  grep -q -E "^[[:space:]]*<!--[[:space:]]*/?section:$2[[:space:]]*-->[[:space:]]*\$" "$1"
 }
 
 # Version recorded at COMMIT: plugin.json from 1.0.0 on, template/VERSION before.
@@ -2459,7 +2558,12 @@ zones_one() {  # TARGET SKIP
     # A seed file's base (snapshot --seeds); --base names its files without a suffix.
     if [ -z "$BASE_DIR" ] && [ -f "$SNAP_PATH/$1.seed" ]; then zo_b=$SNAP_PATH/$1.seed; fi
   fi
-  awk -v target="$1" -v skip="$2" -v rf="$SEEDS/$1" -v pf="$zo_p" -v bf="$zo_b" \
+  # Zones snapshot --defer-zone deferred belong to the snapshot; a --base has none.
+  zo_dz=
+  if [ -z "$BASE_DIR" ] && [ -f "$SNAP_PATH/$1.deferred-zones" ]; then
+    zo_dz=$SNAP_PATH/$1.deferred-zones
+  fi
+  awk -v target="$1" -v skip="$2" -v rf="$SEEDS/$1" -v pf="$zo_p" -v bf="$zo_b" -v dzf="$zo_dz" \
     -v zdir="$ZDIR" -v sel="$ZSEL" -v empty="$WORK/empty" -v applied="$WORK/applied" \
     -v o="$WORK/zone.out" -v open="$SLOT_OPEN" -v shut="$SLOT_CLOSE" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
@@ -2584,6 +2688,15 @@ zones_one() {  # TARGET SKIP
       # Without a base a missing zone cannot tell new from opted-out.
       hasb = (bf != "")
       if (hasb) { load(bf, "b"); scan("b") }
+      # Deferred zones: name → the head line of its entry.
+      if (dzf != "") {
+        while ((getline dl < dzf) > 0) {
+          sub(/\r$/, "", dl)
+          if (dl ~ /^## /) dh = dl
+          else if (dl ~ /^section:/) DZ[substr(dl, 9)] = dh
+        }
+        close(dzf)
+      }
 
       for (i = 1; i <= NB["r"]; i++) {
         k = K["r", i]; n = NM["r", i]
@@ -2611,6 +2724,13 @@ zones_one() {  # TARGET SKIP
         else if (j && same("r", i, "p", j)) st = "identical"
         else if (j) { st = "differs"; dump("r", i, tf); dump("p", j, pf2); from = pf2; to = tf }
         else if (k == "fragment") { st = "new"; dump("r", i, tf); from = empty; to = tf }
+        # A zone deferred at the last sync comes back with its entry, before any other
+        # state of a missing zone; where its text still stands, taking it only wraps it.
+        else if (n in DZ) {
+          st = "deferred"; dump("r", i, tf); from = empty; to = tf; TX[i] = find_text(i)
+          df = zdir "/" k "/" n ".deferred"
+          print DZ[n] > df; print "section:" n > df; close(df)
+        }
         # A zone the base has was opted out of, also when its text stayed (TX: where it
         # stands, so taking it back only wraps it). Text of another missing zone that
         # stands unmarked is bare: wrapping it beats inserting it a second time.
@@ -2626,9 +2746,12 @@ zones_one() {  # TARGET SKIP
           newfile = 1; napplied++
           print n >> applied
         }
-        # Opted-out, unconfirmed and bare zones only when named: the user decides.
+        # Opted-out, unconfirmed, bare and deferred zones only when named: the user
+        # decides. A file without zone markers gets a deferred zone only where its text
+        # stands, like an unmarked one: anything else waits for the markers.
         if (((st == "differs" || st == "new") && (sel == "" || named)) ||
-          ((st == "opted-out" || st == "unconfirmed" || st == "bare") && named)) {
+          ((st == "opted-out" || st == "unconfirmed" || st == "bare") && named) ||
+          (st == "deferred" && named && (HS["p"] || TX[i]))) {
           AP[i] = 1; napplied++
           print n >> applied
         }
@@ -2764,9 +2887,7 @@ zones() {
   check_out_dir "$OUT"
   ZSEL=
   for zs_name in "$@"; do
-    case $zs_name in
-      '' | *[!a-z0-9-]*) die "invalid block name '$zs_name' — pass each name as an argument of its own" ;;
-    esac
+    check_block_name "$zs_name"
     ZSEL="$ZSEL $zs_name"
   done
   if [ -n "$ZSEL" ]; then ZSEL="$ZSEL "; fi
@@ -2774,6 +2895,7 @@ zones() {
   load_registry
   : > "$WORK/empty"
   : > "$WORK/applied"
+  : > "$WORK/deferred"
   ZDIR=$OUT/.zones
   mkdir -p "$ZDIR/section" "$ZDIR/fragment"
   zone_targets > "$WORK/zone-targets"
@@ -2793,13 +2915,18 @@ zones() {
         zn_stat=$(diffstat "$zn_from" "$zn_to")
         if [ "$zn_stat" = "+0 -0" ]; then zn_stat=-; fi
       fi
+      if [ "$zn_s" = deferred ]; then printf '%s\n' "$zn_n" >> "$WORK/deferred"; fi
       printf '%s\t%s\t%s\t%s\t%s\n' "$zn_tt" "$zn_k" "$zn_n" "$zn_s" "$zn_stat"
     done < "$WORK/zone.tsv"
   done < "$WORK/zone-targets"
   # Word splitting of the name list is intended.
   for zs_name in $ZSEL; do
-    grep -qxF -- "$zs_name" "$WORK/applied" \
-      || die "$zs_name: no block of that name to apply (differs, new, new-file, removed, opted-out, bare, unconfirmed)"
+    grep -qxF -- "$zs_name" "$WORK/applied" && continue
+    # A named deferred zone stays out only in a file without zone markers.
+    if grep -qxF -- "$zs_name" "$WORK/deferred"; then
+      die "$zs_name: deferred in a file without zone markers and its text is not there — set the markers first, then apply it"
+    fi
+    die "$zs_name: no block of that name to apply (differs, new, new-file, removed, opted-out, bare, unconfirmed, deferred)"
   done
 }
 

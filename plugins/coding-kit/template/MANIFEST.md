@@ -217,6 +217,12 @@ folder, git applies nested `.gitignore` and `.gitattributes` files.
   `<target>.seed` (`template-sync.sh snapshot --seeds`). Only the zone sync reads it — it
   tells a zone the template added since then from one the project opted out of;
   `status`, `merge` and the `/step-done` backstop read `.base` and `.deferred` files only.
+- **Deferred zones:** `/update-conventions` can hold back a zone the file lacks
+  (`template-sync.sh snapshot --defer-zone`). The base stays the render;
+  `<target>.deferred-zones` next to it holds one entry per zone — a line
+  `## <date> — <reason>`, then `section:<name>` — and `zones` reports the zone
+  `deferred` until a later sync takes it, defers it again (the date stays) or opts it
+  out. A snapshot that does not defer the zone drops its entry.
 - **Merge:** `/update-conventions` merges each target three-way (`git merge-file`: base,
   project, current template): project additions stay, template changes arrive, only
   overlapping changes conflict. Line ends, a missing final newline and the content of the
@@ -678,6 +684,10 @@ of updates; an override line inside a zone protects it (§ Markers). The plugin'
   template, or by an optional block the answers switched on since): offered and inserted
   behind its nearest predecessor of the render order that the file has, without one
   before its nearest successor, without both at the end of the file.
+- **Deferred zone** — not in the file, with an entry in `<target>.deferred-zones` (§ Base
+  snapshot): offered again with the date and reason of its deferral — before every other
+  state of a missing zone. Taking it back only wraps its text where that still stands; in
+  a file without zone markers it waits for the markers otherwise.
 - **Opted-out zone** — in the seed base, not in the file (also when the file lost all its
   markers): listed only; taken back only on request. Without a seed base (projects
   synced before seed bases existed) a missing zone is asked about once.
