@@ -113,6 +113,9 @@ CORE_POLICY_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|[^|]*\|([^|]*)\|", re
 UNION_MARKER_RE = re.compile(r"^[ \t]*#[ \t]*template:union[ \t]*$", re.MULTILINE)
 SEED_ROW_RE = re.compile(r"^\|\s*`(core/[^`]+)`\s*\|(.*)\|[ \t]*$", re.MULTILINE)
 SECTION_NAME_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
+# A row of the zone dependency table in MANIFEST § Seed sections: `zone` | `target`, ….
+ZONE_DEP_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|(.*)\|[ \t]*$", re.MULTILINE)
+TARGET_NAME_RE = re.compile(r"`([^`]+)`")
 OPTIONAL_USED_RE = re.compile(r"template:optional:NAME[^\n]*?\(used:([^)]*)\)")
 # template:optional markers in both forms of MANIFEST § Markers: a whole marker line
 # (OPTIONAL_LINE_RE below, OPTIONAL_HASH_LINE_RE), a marker with a valid name anywhere in
@@ -677,6 +680,29 @@ def check_union_markers(text: str, findings: list[str]) -> None:
                 f"{display_path(path)}: '# template:union' belongs only in core files "
                 "with the policy union"
             )
+
+
+def check_zone_dependencies(text: str, targets: set[str], findings: list[str]) -> None:
+    """The dependency table of MANIFEST § Seed sections names inventory zones and
+    core-managed targets only."""
+    section = manifest_section(text, "Seed sections") or ""
+    zones = {
+        name
+        for _, names in SEED_ROW_RE.findall(section)
+        for name in SECTION_NAME_RE.findall(names)
+    }
+    where = display_path(MANIFEST_PATH)
+    for zone, depends in ZONE_DEP_ROW_RE.findall(section):
+        if zone not in zones:
+            findings.append(f"{where}: zone dependency for '{zone}', which is no seed section")
+        names = TARGET_NAME_RE.findall(depends)
+        if not names:
+            findings.append(f"{where}: zone dependency for '{zone}' names no target")
+        for name in names:
+            if name not in targets:
+                findings.append(
+                    f"{where}: zone '{zone}' depends on '{name}', which is no core-managed target"
+                )
 
 
 def check_seed_inventory(text: str, sources: set[str], findings: list[str]) -> None:
@@ -1279,6 +1305,7 @@ def check_template_contract(findings: list[str]) -> None:
     check_core_table(rows, findings)
     check_union_markers(text, findings)
     check_seed_inventory(text, {source for source, _ in rows}, findings)
+    check_zone_dependencies(text, {core_target(s, t) for s, t in rows}, findings)
     check_removed_table(text, {core_target(s, t) for s, t in rows}, findings)
     check_optional_blocks(text, skills, findings)
     check_plugin_paths(skills, findings)

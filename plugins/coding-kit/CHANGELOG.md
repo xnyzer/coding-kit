@@ -36,6 +36,28 @@ Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075)
   genannte Zeile oder verschiebt eine vorhandene dorthin, etwa bei übersetzten
   Überschriften, die die Regel nicht findet. `zones` schreibt sein Ergebnis erst, wenn
   alle Prüfungen bestanden sind; eine Ablehnung lässt den Ausgabeordner leer.
+- **choose-license:** zieht die Lizenz in der Projekt-CLAUDE.md über die neue Zone
+  `claude-license` nach; ihr Diff zeigt nur noch die Lizenz. Fehlt die Zone, weil
+  `claude-conventions` im Projekt noch ungeteilt ist, verweist der Skill auf den Abgleich.
+  Behoben: Ohne Antworten-Datei rief der Skill für die Projekt-CLAUDE.md den Abgleich der
+  Zonen ohne Render auf, den das Skript ablehnt; jetzt weist er nur auf die Lizenzzeile
+  hin.
+
+### Template
+
+- **`claude-conventions` nach Themen geteilt:** Die Zone behält die Überschrift
+  „Conventions“ und den Languages-Block; Git, Lizenz, Toolchain und Secrets stehen jetzt
+  in eigenen Zonen (`claude-git`, `claude-license`, `claude-toolchain`,
+  `claude-privacy`). So lässt sich jedes Thema einzeln übernehmen, zurückstellen, abwählen
+  oder per Override schützen — etwa die Lizenzzeile in einem Projekt mit eigener
+  Lizenzpolitik. Der Text bleibt derselbe. Beim nächsten Abgleich ist `claude-conventions`
+  geändert (sie wird kürzer), und die vier neuen Zonen kommen direkt dahinter; zusammen
+  übernommen steht derselbe Text an derselben Stelle wie vorher, mit je einer Leerzeile
+  zwischen den Zonen.
+- **Abhängige Zonen:** MANIFEST § Seed sections nennt jetzt, welche Zonen von welchen
+  Dateien abhängen: `claude-license` von `license-policy.txt` und
+  `scripts/license-check.sh`, `claude-toolchain` und `readme-getting-started` von
+  `mise.toml`, `justfile` und `lefthook.yml`.
 
 ## 3.22.0 — 2026-12-16
 

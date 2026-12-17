@@ -710,11 +710,21 @@ This manifest defines the contract and the inventory:
 
 | Seed file | Sections |
 |-----------|----------|
-| `core/CLAUDE.md` | `claude-graphiti` (inside the `template:optional:graphiti` block), `claude-startup`, `claude-conventions`, `claude-workflow` |
+| `core/CLAUDE.md` | `claude-graphiti` (inside the `template:optional:graphiti` block), `claude-startup`, `claude-conventions`, `claude-git`, `claude-license`, `claude-toolchain`, `claude-privacy`, `claude-workflow` |
 | `core/features/INDEX.md` | `index-head` |
 | `core/README.md` | `readme-getting-started` |
 | `core/.claude/convention-overrides.md` | `overrides-head` |
 | `core/docs/notes.md` | `notes-head` |
+
+A zone can describe what only some managed targets bring. While one of them stays out of
+a sync — not taken this time, a `skip` row, or missing in the project —,
+`/update-conventions` offers the zone with that note and recommends deferring it:
+
+| Zone | Depends on |
+|------|------------|
+| `claude-license` | `license-policy.txt`, `scripts/license-check.sh` |
+| `claude-toolchain` | `mise.toml`, `justfile`, `lefthook.yml` |
+| `readme-getting-started` | `mise.toml`, `justfile`, `lefthook.yml` |
 
 ## Version stamp
 

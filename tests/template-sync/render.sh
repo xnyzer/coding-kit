@@ -20,6 +20,29 @@ lines_in_order() {
   done
 }
 
+# conventions_zones FILE — the conventions of the project CLAUDE.md are five zones back to
+# back behind claude-startup, each with its topic, the commit address in claude-git.
+conventions_zones() {
+  awk '
+    function name(t) { sub(/^<!-- \/?section:/, "", t); sub(/ -->$/, "", t); return t }
+    /^<!-- section:[a-z-]+ -->$/ {
+      z = name($0); order = order " " z; adjacent[z] = (NR == closed + 1); inz = z
+      next
+    }
+    /^<!-- \/section:[a-z-]+ -->$/ { closed = NR; inz = ""; next }
+    inz != "" && first[inz] == "" && $0 != "" { first[inz] = $0 }
+    inz == "claude-git" && index($0, "Commit email") { email = 1 }
+    END {
+      ok = order ~ / claude-startup claude-conventions claude-git claude-license claude-toolchain claude-privacy claude-workflow$/
+      ok = ok && first["claude-conventions"] == "## Conventions" && first["claude-git"] ~ /^- Git:/
+      ok = ok && first["claude-license"] ~ /^- License:/ && first["claude-toolchain"] ~ /^- Toolchain:/
+      ok = ok && first["claude-privacy"] ~ /^- Secrets/ && email
+      ok = ok && adjacent["claude-git"] && adjacent["claude-license"]
+      ok = ok && adjacent["claude-toolchain"] && adjacent["claude-privacy"]
+      exit !ok
+    }' "$TMP/$1"
+}
+
 # two_blank_lines FILE — FILE has two empty lines in a row somewhere.
 two_blank_lines() {
   awk 'prev == "" && $0 == "" && NR > 1 { found = 1 } { prev = $0 } END { exit !found }' "$TMP/$1"
@@ -442,6 +465,7 @@ run_render_cases() {
   refute "host github: no target keeps the .tmpl suffix" tmpl_left hgh
   check "host github: noreply rule kept" contains hgh/CONTRIBUTING.md 'users.noreply.github.com'
   refute "host github: no block markers left" grep -rq template:optional "$TMP/hgh"
+  check "host github: the conventions in five zones" conventions_zones hgh/CLAUDE.md
 
   # .tmpl: a source next to its suffixed twin has the same target — the render stops
   cp -R "$TEMPLATE" "$TMP/tpl-dup"
@@ -551,6 +575,7 @@ run_render_cases() {
   check "host git: no placeholder left" no_placeholders hgit
   check "host git: bare Go module" grep -qx 'module demo-app' "$TMP/hgit/go.mod"
   refute "host git: no block markers left" grep -rq template:optional "$TMP/hgit"
+  check "host git: the conventions in five zones" conventions_zones hgit/CLAUDE.md
   refute "host git: no GitHub noreply rule" grep -rqF 'users.noreply.github.com' \
     "$TMP/hgit/CONTRIBUTING.md" "$TMP/hgit/CODING-STANDARDS.md" "$TMP/hgit/CLAUDE.md" \
     "$TMP/hgit/HOW-TO-CODE-WITH-CLAUDE.md"
@@ -577,6 +602,7 @@ run_render_cases() {
   check "host azure: no placeholder left" no_placeholders haz
   check "host azure: bare Go module" grep -qx 'module demo-app' "$TMP/haz/go.mod"
   refute "host azure: no block markers left" grep -rq template:optional "$TMP/haz"
+  check "host azure: the conventions in five zones" conventions_zones haz/CLAUDE.md
   refute "host azure: no GitHub noreply rule" grep -rqF 'users.noreply.github.com' \
     "$TMP/haz/CONTRIBUTING.md" "$TMP/haz/CODING-STANDARDS.md" "$TMP/haz/CLAUDE.md" \
     "$TMP/haz/HOW-TO-CODE-WITH-CLAUDE.md"

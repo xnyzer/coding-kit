@@ -103,11 +103,14 @@ Arbeitsstand (2026-12-16, im Scratchpad):
 
 ### Abnahmekriterien
 
-- [ ] AC-1 — Gegeben der Render der Projekt-CLAUDE.md für jeden Host, dann stehen hinter
+- [x] AC-1 — Gegeben der Render der Projekt-CLAUDE.md für jeden Host, dann stehen hinter
   `claude-startup` die fünf Zonen der Tabelle oben in dieser Reihenfolge, und ohne ihre
   Marker-Zeilen ist der Text gleich dem bisherigen Inhalt von `claude-conventions`. Das
   Inventar in MANIFEST § Seed sections nennt sie. Negativfall: Fehlt eine Zone im Inventar
-  oder nennt es eine, die die Datei nicht hat, meldet `just check` das.
+  oder nennt es eine, die die Datei nicht hat, meldet `just check` das. — belegt: Gruppe
+  `render`, Fälle „host github/git/azure: the conventions in five zones“; der Diff des
+  Templates enthält nur Marker-Zeilen; Gegenprobe des Validators an einer Kopie des Repos
+  (eine fehlende und eine überzählige Zone im Inventar gemeldet).
 - [ ] AC-2 — Gegeben ein Projekt mit Seed-Basis und `claude-conventions` in der bisherigen
   Template-Fassung, wenn `zones` läuft, dann ist `claude-conventions` `differs` und die
   vier anderen sind `new`; mit allen übernommen stehen sie hinter `claude-conventions` in
@@ -462,3 +465,47 @@ bisherigen Ablehnungen.
 - AC-8 bleibt offen, bis F-075d den Skill-Teil baut (Stelle zeigen, auf Ansage anbieten).
   Der Skript-Teil ist in der Gruppe `zones` belegt.
 - Keine vorhandenen Fehler im berührten Code.
+
+### F-075c — fertig 2026-12-17
+
+**Umgesetzt:**
+- `core/CLAUDE.md`: Die Konventionen stehen in fünf Zonen hintereinander,
+  `claude-conventions` (Überschrift und Languages-Block), `claude-git`, `claude-license`,
+  `claude-toolchain` und `claude-privacy`. Dazugekommen sind nur Marker-Zeilen, der Text
+  ist unverändert.
+- MANIFEST § Seed sections: Das Inventar nennt die neuen Zonen. Eine Tabelle nennt, welche
+  Zone von welchen Dateien abhängt (`claude-license`, `claude-toolchain`,
+  `readme-getting-started`). Der Validator prüft, dass jede Zone darin im Inventar und
+  jede Datei unter den Core-Dateien steht.
+- choose-license, Schritt 4, arbeitet mit `claude-license` (über `/add-skill`).
+- CHANGELOG mit `### Template`; Tests in den Gruppen `render` (fünf Zonen je Host) und
+  `zones` (Teilung gegen eine Basis der alten Fassung, mit Override-Zeile, abgewählte alte
+  Zone).
+
+**Entscheidungen:**
+- 2026-12-17 — Übernimmt ein bestehendes Projekt die Teilung, stehen zwischen den fünf
+  Zonen Leerzeilen, die ein frisches Projekt nicht hat: `zones` setzt wie bisher vor jede
+  eingesetzte Zone eine Leerzeile. Der Text ist derselbe; Markdown und der Vergleich mit
+  dem Template zählen Leerzeilen nicht, deshalb bleibt die Logik für Leerzeilen, wie sie
+  ist.
+
+**Abweichung vom Plan:** keine.
+
+**Funde:**
+- Unabhängiges Review, vier Befunde, alle am Text bestätigt und behoben:
+  - Der Verweis von choose-license auf die Teilung galt auch für eine abgewählte oder
+    zurückgestellte `claude-license`.
+  - Der Override-Fall prüfte nur eine der vier neuen Zonen.
+  - Das Update-Fenster verschwieg die Leerzeilen.
+  - Vorhandener Fehler: Ohne Antworten-Datei rief choose-license den Zonenabgleich ohne
+    Render auf.
+- Gegenproben: Die neue Render-Prüfung lehnt die alte Fassung des Templates ab. Der
+  Validator meldet an einer Kopie des Repos eine unbekannte Zone und Datei, eine Zeile ohne
+  Datei sowie eine fehlende und eine überzählige Zone im Inventar.
+- Belegt, noch nicht abgehakt:
+  - Der Skript-Teil von AC-2 (Gruppe `zones`, Fälle „split: …“).
+  - Der Validator-Teil von AC-9 (die Gegenprobe oben).
+  - Der Text von AC-12.
+  - EC-6 (Fall „split: the new zones behind claude-startup“).
+
+  Den Skill-Teil und den Probelauf bringt F-075d.

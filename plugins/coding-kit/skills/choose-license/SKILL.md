@@ -93,14 +93,18 @@ in ein Temp-Verzeichnis `<tmp>`, ins Projekt kommt nur Bestätigtes.
    - **README:** den Abschnitt `## License` aus `<tmp>/seeds/README.md` übernehmen (Diff
      zeigen, bestätigen) — er liegt in keiner Zone, `/update-conventions` zieht ihn nie
      nach.
-   - **Projekt-CLAUDE.md:** Die Lizenz steht dort in der Zone `claude-conventions`.
-     `sh <skript> zones <projekt> <tmp>/seeds <tmp>/zones` zeigt sie. Bei `differs` den
-     Diff der Zone zeigen (`<tmp>/zones/.zones/section/claude-conventions.project` →
-     `.template`; er kann auch andere Änderungen des Templates enthalten) und nach
-     Bestätigung `sh <skript> zones <projekt> <tmp>/seeds <tmp>/zones-ok
-     claude-conventions` laufen lassen und `<tmp>/zones-ok/CLAUDE.md` übernehmen — nie
-     von Hand einsetzen. Andere Zonen gehören zu `/update-conventions`. Schützt eine
-     Override-Zeile die Zone oder fehlt sie, nur auf die Lizenzzeile hinweisen.
+   - **Projekt-CLAUDE.md:** Die Lizenz steht dort in der Zone `claude-license`. Ohne
+     Antworten-Datei gibt es keinen Render (Schritt 2): dann nur auf die Lizenzzeile
+     hinweisen. Sonst zeigt `sh <skript> zones <projekt> <tmp>/seeds <tmp>/zones` die
+     Zone. Bei `differs` den Diff zeigen
+     (`<tmp>/zones/.zones/section/claude-license.project` → `.template`) und nach
+     Bestätigung `sh <skript> zones <projekt> <tmp>/seeds <tmp>/zones-ok claude-license`
+     laufen lassen und `<tmp>/zones-ok/CLAUDE.md` übernehmen — nie von Hand einsetzen.
+     Andere Zonen gehören zu `/update-conventions`. Ist `claude-license` `new` oder
+     `unconfirmed`, weil `claude-conventions` im Projekt noch ungeteilt ist, auf die
+     Lizenzzeile dort hinweisen und für die Teilung auf `/coding-kit:update-conventions`
+     verweisen. Schützt eine Override-Zeile die Zone, oder ist sie abgewählt oder
+     zurückgestellt, nur auf die Lizenzzeile hinweisen.
 5. **Paketangaben**, wenn es eine `pyproject.toml`, `package.json` oder `Cargo.toml` gibt
    (in den TOML-Dateien unter `[project]` bzw. `[package]`):
    - `license` bekommt den SPDX-Ausdruck, genau wie in den Antworten; fehlt das Feld,

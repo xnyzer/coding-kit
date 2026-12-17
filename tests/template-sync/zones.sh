@@ -541,6 +541,57 @@ run_zones_cases() {
   check "fresh docs-only: registry head listed" zone_is zr1 section overrides-head identical
   check "fresh docs-only: no graphiti zone without graphiti" no_zone zr1 claude-graphiti
   check "fresh docs-only: nothing written" only_block_files zro
+
+  # The split of claude-conventions (F-075c): a project synced with the single zone of
+  # before — the zones of today joined, as the template had them.
+  zs_old() {  # FROM TO
+    awk '
+      /^<!-- \/section:claude-conventions -->$/ { next }
+      /^<!-- \/?section:claude-(git|license|toolchain) -->$/ { next }
+      /^<!-- section:claude-privacy -->$/ { next }
+      /^<!-- \/section:claude-privacy -->$/ { print "<!-- /section:claude-conventions -->"; next }
+      { print }' "$1" > "$2"
+  }
+  # no_blank FILE — FILE without its empty lines, for comparing text.
+  no_blank() { grep -v '^$' "$1"; }
+  mkdir -p "$TMP/zsp/.claude/template-base"
+  zs_old "$TMP/zr.seeds/CLAUDE.md" "$TMP/zsp/CLAUDE.md"
+  cp "$TMP/zsp/CLAUDE.md" "$TMP/zsp/.claude/template-base/CLAUDE.md.seed"
+  check "split: zones on the single conventions zone runs" \
+    eval 'ts zones "$TMP/zsp" "$TMP/zr.seeds" "$TMP/zspo" > "$TMP/zsp.tsv"'
+  check "split: the conventions zone differs" zone_is zsp section claude-conventions differs
+  for zs_z in claude-git claude-license claude-toolchain claude-privacy; do
+    check "split: $zs_z is new" zone_is zsp section "$zs_z" new
+  done
+  check "split: all taken, the same text as a fresh project" eval \
+    '[ "$(no_blank "$TMP/zspo/CLAUDE.md")" = "$(no_blank "$TMP/zr.seeds/CLAUDE.md")" ]'
+  # An override line keeps the single zone; the new zones would repeat its lines.
+  mkdir -p "$TMP/zso/.claude/template-base"
+  awk '{ print } $0 == "<!-- section:claude-conventions -->" { print "<!-- override: own -->" }' \
+    "$TMP/zsp/CLAUDE.md" > "$TMP/zso/CLAUDE.md"
+  cp "$TMP/zsp/CLAUDE.md" "$TMP/zso/.claude/template-base/CLAUDE.md.seed"
+  check "split: an overridden conventions zone runs" \
+    eval 'ts zones "$TMP/zso" "$TMP/zr.seeds" "$TMP/zsoo" > "$TMP/zso.tsv"'
+  check "split: the overridden zone stays protected" zone_is zso section claude-conventions override
+  for zs_z in claude-git claude-license claude-toolchain claude-privacy; do
+    check "split, overridden: $zs_z still comes" zone_is zso section "$zs_z" new
+  done
+  # Opted out of the single zone: the new zones go behind claude-startup.
+  mkdir -p "$TMP/zsx/.claude/template-base"
+  awk '$0 == "<!-- section:claude-conventions -->" { skip = 1 } !skip { print }
+    $0 == "<!-- /section:claude-conventions -->" { skip = 0 }' "$TMP/zsp/CLAUDE.md" > "$TMP/zsx/CLAUDE.md"
+  cp "$TMP/zsp/CLAUDE.md" "$TMP/zsx/.claude/template-base/CLAUDE.md.seed"
+  check "split: an opted-out conventions zone runs" \
+    eval 'ts zones "$TMP/zsx" "$TMP/zr.seeds" "$TMP/zsxo" > "$TMP/zsx.tsv"'
+  check "split: the single zone stays opted out" zone_is zsx section claude-conventions opted-out
+  check "split: the new zones behind claude-startup, in render order" eval 'awk "
+    /^<!-- \/section:claude-startup -->\$/ { s = NR }
+    /^<!-- section:claude-git -->\$/ { g = NR }
+    /^<!-- section:claude-license -->\$/ { l = NR }
+    /^<!-- section:claude-toolchain -->\$/ { t = NR }
+    /^<!-- section:claude-privacy -->\$/ { p = NR }
+    /^<!-- section:claude-workflow -->\$/ { w = NR }
+    END { exit !(s && s < g && g < l && l < t && t < p && p < w) }" "$TMP/zsxo/CLAUDE.md"'
   render zg docs-only private --seeds OPTIONAL=graphiti
   render zg.seeds docs-only private --seeds OPTIONAL=graphiti
   check "zones with graphiti" eval 'ts zones "$TMP/zg" "$TMP/zg.seeds" "$TMP/zgo" > "$TMP/zg1.tsv"'

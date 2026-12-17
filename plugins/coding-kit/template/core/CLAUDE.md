@@ -65,6 +65,8 @@ Project notes — knowledge with no other place in the repo: @docs/notes.md
   - Code comments & docstrings: **{{LANG_COMMENTS}}**
   - Commit-message prose: **{{LANG_COMMITS}}**
   - README & public docs: **{{LANG_README}}**
+<!-- /section:claude-conventions -->
+<!-- section:claude-git -->
 - Git: **Conventional Commits** (tokens English), prose in {{LANG_COMMITS}},
   imperative mood; body ends with
 <!-- template:optional:host-github -->
@@ -81,15 +83,21 @@ Project notes — knowledge with no other place in the repo: @docs/notes.md
   this project, **never a private one** (verify `git config user.email`). **Never
   auto-commit — ask first.**
 <!-- /template:optional:host-git -->
+<!-- /section:claude-git -->
+<!-- section:claude-license -->
 - License: **{{LICENSE_SPDX}}**; dependencies must be permissive-licensed (no GPL, AGPL
   or LGPL; MPL is fine) — deviations only as a conscious decision, recorded with its
   reason in `license-policy.txt`.
+<!-- /section:claude-license -->
+<!-- section:claude-toolchain -->
 - Toolchain: **mise + just + lefthook** are mandatory; all checks run via **`just check`**
   and it must be green before any commit.
+<!-- /section:claude-toolchain -->
+<!-- section:claude-privacy -->
 - Secrets and private material never enter the tree; operational internals go to
   `private/` (gitignored). Living docs stay free of private info (names, customers, local
   paths, IPs) — the project must remain publishable at any time.
-<!-- /section:claude-conventions -->
+<!-- /section:claude-privacy -->
 
 <!-- section:claude-workflow -->
 ## Workflow & skills
