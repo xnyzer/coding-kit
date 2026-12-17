@@ -27,6 +27,15 @@ Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075)
   Marker darum. Ein Snapshot ohne die Option lässt den Eintrag fallen. Das gilt auch für
   die Kit-Regeln (`--snapshot`): Der Hinweis beim Session-Start bleibt still, weil die
   Basis der Render bleibt. Der Vergleich (`compare`) rechnet weiter ohne Rückstellungen.
+- **Zonen platzieren (`template-sync.sh zones`):** Eine neue Zone kommt hinter die Zone,
+  die ihr im Template vorausgeht, nur noch, wenn keine Überschrift der Datei dazwischen
+  liegt; sonst vor die erste Überschrift oder Zone, die ihr im Template folgt und in der
+  Datei steht. `claude-graphiti` landet so direkt unter dem Titel statt mitten in „Status
+  & where to start“, und eine fehlende `claude-startup` am Ende dieses Abschnitts statt
+  hinter `claude-graphiti`. Mit `--at NAME ZEILE` setzt das Skript eine Zone vor eine
+  genannte Zeile oder verschiebt eine vorhandene dorthin, etwa bei übersetzten
+  Überschriften, die die Regel nicht findet. `zones` schreibt sein Ergebnis erst, wenn
+  alle Prüfungen bestanden sind; eine Ablehnung lässt den Ausgabeordner leer.
 
 ## 3.22.0 — 2026-12-16
 

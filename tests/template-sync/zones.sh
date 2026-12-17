@@ -410,6 +410,123 @@ run_zones_cases() {
     eval 'ts zones "$TMP/zd" "$TMP/zd.seeds" "$TMP/zd9" > "$TMP/zd9.tsv"'
   check "deferred: without its entry the zone is opted out" zone_is zd9 section b opted-out
 
+  # --- placement: the nearest neighbour, headings and --at (F-075b) -------------------
+  ZH1='<!-- section:hz1 -->\nH1Z\n<!-- /section:hz1 -->'
+  ZH2='<!-- section:hz2 -->\nH2Z\n<!-- /section:hz2 -->'
+  ZH3='<!-- section:hz3 -->\nH3Z\n<!-- /section:hz3 -->'
+  put zh.seeds/DOC.md "# Title\n$ZH1\n\n## Overview\ntext\n\n## Status\n$ZH2\n$ZH3\n"
+  # Lines: 1 title, 3 Overview, 6 Status, 8–10 the zone hz2, 11 mine.
+  put zh/DOC.md "# Title\n\n## Overview\nown\n\n## Status\nstate\n$ZH2\nmine\n"
+  put zh/.claude/template-base/DOC.md.seed "$ZH2\n"
+  check "placement: zones runs" eval 'ts zones "$TMP/zh" "$TMP/zh.seeds" "$TMP/zh1" > "$TMP/zh1.tsv"'
+  check "placement: before the heading that follows, behind the zone that precedes" \
+    file_is zh1/DOC.md "# Title\n\n$ZH1\n\n## Overview\nown\n\n## Status\nstate\n$ZH2\n\n$ZH3\nmine\n"
+  # Several new zones: a heading the file has between two of them keeps them apart. A zone
+  # of the project's own gives the file its markers.
+  ZMINE='<!-- section:mine -->\nM\n<!-- /section:mine -->'
+  put zh2/DOC.md "# Title\n$ZMINE\n\n## Overview\nown\n\n## Status\nstate\n"
+  put zh2/.claude/template-base/DOC.md.seed 'x\n'
+  check "placement: several new zones run" \
+    eval 'ts zones "$TMP/zh2" "$TMP/zh.seeds" "$TMP/zh2o" > /dev/null'
+  check "placement: a heading between keeps a zone from following its predecessor" \
+    file_is zh2o/DOC.md "# Title\n$ZMINE\n\n$ZH1\n\n## Overview\nown\n\n## Status\nstate\n\n$ZH2\n\n$ZH3\n"
+  # Translated headings: the rule finds none and falls back to the next zone.
+  put zh3/DOC.md "# Titel\n\n## Überblick\nown\n\n## Stand\n$ZH2\n"
+  put zh3/.claude/template-base/DOC.md.seed "$ZH2\n"
+  check "placement: translated headings run" \
+    eval 'ts zones "$TMP/zh3" "$TMP/zh.seeds" "$TMP/zh3o" > /dev/null'
+  check "placement: without a heading of the render before the next zone" \
+    file_is zh3o/DOC.md "# Titel\n\n## Überblick\nown\n\n## Stand\n\n$ZH1\n\n$ZH2\n\n$ZH3\n"
+  # A heading inside a zone or in fenced code is no anchor.
+  put zh4/DOC.md "# T\n<!-- section:loc -->\n## Overview\n<!-- /section:loc -->\n\`\`\`\n## Status\n\`\`\`\n$ZH3\n"
+  put zh4/.claude/template-base/DOC.md.seed "$ZH3\n"
+  check "placement: headings in a zone and in code run" \
+    eval 'ts zones "$TMP/zh4" "$TMP/zh.seeds" "$TMP/zh4o" > /dev/null'
+  check "placement: headings in a zone or in fenced code do not count" \
+    file_is zh4o/DOC.md "# T\n<!-- section:loc -->\n## Overview\n<!-- /section:loc -->\n\`\`\`\n## Status\n\`\`\`\n\n$ZH1\n\n$ZH2\n\n$ZH3\n"
+
+  # --at: a new zone, two zones before the same line (in render order), a zone that moves.
+  check "--at: two zones before one line run" \
+    eval 'ts zones --at hz3 11 --at hz1 11 "$TMP/zh" "$TMP/zh.seeds" "$TMP/zh7" > /dev/null'
+  check "--at: zones before the line given, in render order" \
+    file_is zh7/DOC.md "# Title\n\n## Overview\nown\n\n## Status\nstate\n$ZH2\n\n$ZH1\n\n$ZH3\n\nmine\n"
+  check "--at: a moving zone runs" \
+    eval 'ts zones --at hz2 3 "$TMP/zh" "$TMP/zh.seeds" "$TMP/zh8" hz1 > "$TMP/zh8.tsv"'
+  check "--at: the zone moves, nothing else changes but the named zone" \
+    file_is zh8/DOC.md "# Title\n\n$ZH1\n\n$ZH2\n\n## Overview\nown\n\n## Status\nstate\nmine\n"
+  cp -R "$TMP/zh" "$TMP/zh9"
+  put zh9/DOC.md "# Title\n\n## Overview\nown\n\n## Status\nstate\n<!-- section:hz2 -->\nOLD\n<!-- /section:hz2 -->\nmine\n"
+  check "--at: a differing zone that moves runs" \
+    eval 'ts zones --at hz2 12 "$TMP/zh9" "$TMP/zh.seeds" "$TMP/zh9o" > /dev/null'
+  check "--at: it moves with the template content, its successor follows it" \
+    file_is zh9o/DOC.md "# Title\n\n$ZH1\n\n## Overview\nown\n\n## Status\nstate\nmine\n\n$ZH2\n\n$ZH3\n"
+  put zh10/DOC.md '# Title\n\n## Overview\n<!-- section:own -->\nOWN\n<!-- /section:own -->\n'
+  cp "$TMP/zh.seeds/DOC.md" "$TMP/zh10.base"
+  mkdir -p "$TMP/zh10/.claude/template-base" && mv "$TMP/zh10.base" "$TMP/zh10/.claude/template-base/DOC.md.seed"
+  check "--at: a zone of the project's own runs" \
+    eval 'ts zones --at own 1 "$TMP/zh10" "$TMP/zh.seeds" "$TMP/zh10o" > /dev/null'
+  check "--at: a zone of the project's own moves" \
+    file_is zh10o/DOC.md '<!-- section:own -->\nOWN\n<!-- /section:own -->\n\n# Title\n\n## Overview\n'
+  put zh11/DOC.md '# Title\nH1Z\n\n## Overview\n'
+  put zh11/.claude/template-base/DOC.md.seed 'x\n'
+  check "--at: a bare zone runs" \
+    eval 'ts zones --at hz1 1 "$TMP/zh11" "$TMP/zh.seeds" "$TMP/zh11o" hz1 > /dev/null'
+  check "--at: a bare zone moves with its text" \
+    file_is zh11o/DOC.md "$ZH1\n\n# Title\n\n## Overview\n"
+
+  # Refused, and nothing written.
+  zh_refused() {  # DESCRIPTION OUT ARGS… — zones refuses and OUT does not exist
+    zr_desc=$1 zr_out=$2
+    shift 2
+    refute "$zr_desc" ts zones "$@" "$TMP/zh" "$TMP/zh.seeds" "$TMP/$zr_out"
+    refute "$zr_desc: nothing written" test -e "$TMP/$zr_out"
+  }
+  zh_refused "--at: a line inside a zone" zhr1 --at hz1 9
+  zh_refused "--at: a line behind the end" zhr2 --at hz1 13
+  zh_refused "--at: line 0" zhr3 --at hz1 0
+  zh_refused "--at: a zone placed twice" zhr4 --at hz1 3 --at hz1 4
+  zh_refused "--at: a name without a zone" zhr5 --at nope 3
+  zh_refused "--at: a missing zone this run does not apply" zhr6 --at hz1 3 hz3
+  zh_refused "zones: an unknown name" zhr7 nope
+  refute "--at: the reasons are told apart" \
+    eval 'ts zones --at nope 3 "$TMP/zh" "$TMP/zh.seeds" "$TMP/zhr8" 2>&1 | grep -q "name it"'
+  check "--at: an unapplied zone is to be named" \
+    eval 'ts zones --at hz1 3 "$TMP/zh" "$TMP/zh.seeds" "$TMP/zhr9" hz3 2>&1 | grep -q "name it, too"'
+  cp -R "$TMP/zh" "$TMP/zh12"
+  printf '<!-- module:coding-standards -->\nslot text\n<!-- /module:coding-standards -->\n' >> "$TMP/zh12/DOC.md"
+  refute "--at: a line inside the slot" \
+    ts zones --at hz1 13 "$TMP/zh12" "$TMP/zh.seeds" "$TMP/zhr10"
+  check "--at: before the slot is fine" \
+    eval 'ts zones --at hz1 12 "$TMP/zh12" "$TMP/zh.seeds" "$TMP/zhr11" > /dev/null'
+  cp -R "$TMP/zh" "$TMP/zh13"
+  printf '<!-- section:brk -->\n' >> "$TMP/zh13/DOC.md"
+  refute "--at: a file with broken markers" \
+    ts zones --at hz1 3 "$TMP/zh13" "$TMP/zh.seeds" "$TMP/zhr12"
+  refute "--at: a fragment" ts zones --at mod 1 "$TMP/zp" "$TMP/zp.seeds" "$TMP/zhr13"
+  refute "--at: a file the project lacks" ts zones --at gone 1 "$TMP/zp" "$TMP/zp.seeds" "$TMP/zhr14"
+  refute "--at is no option of snapshot" ts snapshot --seeds --at hz1 3 "$TMP/zh" "$TMP/zh.seeds" DOC.md
+  refute "--at: a zone this run removes" ts zones --at old 1 "$TMP/zq" "$TMP/zq.seeds" "$TMP/zhr15"
+  refute "--at: a zone this run removes, nothing written" test -e "$TMP/zhr15"
+  refute "--at: a file with a skip row" ts zones --at sk 1 "$TMP/zp" "$TMP/zp.seeds" "$TMP/zhr16"
+  refute "--at: a line inside text that gets its markers in place" \
+    ts zones --at s1 6 "$TMP/zw" "$TMP/zw.seeds" "$TMP/zhr17" s2
+  check "--at: before text that gets its markers in place is fine" \
+    eval 'ts zones --at s1 5 "$TMP/zw" "$TMP/zw.seeds" "$TMP/zhr18" s2 > /dev/null'
+  check "--at: a zone before wrapped text keeps the markers apart" file_is zhr18/A.md \
+    'mine\n\n<!-- section:s1 -->\nS1\n<!-- /section:s1 -->\n\n<!-- section:s2 -->\nT1\nT2\n<!-- /section:s2 -->\nend\n'
+  # A zone placed before the slot whose placeholder gives way to new fragments.
+  put zhs.seeds/X.md "<!-- section:sa -->\nSA\n<!-- /section:sa -->\n$S\n<!-- fragment:fa -->\nFA\n<!-- /fragment:fa -->\n$E\n"
+  put zhs/X.md "<!-- section:own2 -->\nO\n<!-- /section:own2 -->\ntext\n$S\n_No stack module instantiated._\n$E\n"
+  check "--at: before a slot whose placeholder gives way runs" \
+    eval 'ts zones --at own2 5 "$TMP/zhs" "$TMP/zhs.seeds" "$TMP/zhso" > /dev/null'
+  check "--at: the zone stands before the slot, the fragment replaces the placeholder" \
+    file_is zhso/X.md "text\n\n<!-- section:own2 -->\nO\n<!-- /section:own2 -->\n\n$S\n<!-- fragment:fa -->\nFA\n<!-- /fragment:fa -->\n$E\n"
+  # The zone a new one would go before moves: the new one goes along.
+  check "--at: a moving successor runs" \
+    eval 'ts zones --at hz2 1 "$TMP/zh3" "$TMP/zh.seeds" "$TMP/zh3m" > /dev/null'
+  check "--at: new zones follow the zones they anchor on" \
+    file_is zh3m/DOC.md "$ZH1\n\n$ZH2\n\n$ZH3\n\n# Titel\n\n## Überblick\nown\n\n## Stand\n"
+
   # --- broken markers in the render ---------------------------------------------------
   put zx.seeds/A.md '<!-- section:a -->\nx\n'
   mkdir -p "$TMP/zx"
@@ -440,6 +557,22 @@ run_zones_cases() {
   check "zones after inserting the graphiti zone" \
     eval 'ts zones "$TMP/zgp" "$TMP/zg.seeds" "$TMP/zgn2" > "$TMP/zgn2.tsv"'
   check "graphiti inserted: its zone is identical" zone_is zgn2 section claude-graphiti identical -
+  # Graphiti and the startup zone both missing, as in a migration: each lands where the
+  # template has it — graphiti under the title, startup at the end of its section.
+  mkdir -p "$TMP/zgm"
+  awk '/^<!-- section:(claude-graphiti|claude-startup) -->$/ { skip = 1 } !skip { print }
+    /^<!-- \/section:(claude-graphiti|claude-startup) -->$/ { skip = 0 }' \
+    "$TMP/zg/CLAUDE.md" > "$TMP/zgm/CLAUDE.md"
+  check "two missing zones of a real render run" \
+    eval 'ts zones "$TMP/zgm" "$TMP/zg.seeds" "$TMP/zgmo" claude-graphiti claude-startup > /dev/null'
+  check "real render: graphiti under the title, startup at the end of its section" eval 'awk "
+    /^# / && !t { t = NR }
+    /^<!-- section:claude-graphiti -->\$/ { g = NR }
+    /^## Overview\$/ { o = NR }
+    /^## Status & where to start\$/ { s = NR }
+    /^<!-- section:claude-startup -->\$/ { u = NR }
+    /^<!-- section:claude-conventions -->\$/ { c = NR }
+    END { exit !(t && t < g && g < o && s < u && u < c) }" "$TMP/zgmo/CLAUDE.md"'
   # The head zone of features/INDEX.md opted out by deleting its markers, without a seed
   # base, next to a zone of the project's own: its text stands, so it is bare.
   mkdir -p "$TMP/zph/features"

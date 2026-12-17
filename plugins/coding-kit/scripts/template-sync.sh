@@ -146,7 +146,8 @@
 #       Refused: a KIT that is no git checkout (the message names the clone command
 #       with the homepage of the plugin.json next to this script), a version that is
 #       not in the history (in a shallow clone the message names git fetch --unshallow).
-#   zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME…]
+#   zones [--base DIR] [--registry FILE] [--snapshot DIR] [--at NAME LINE]… PROJECT SEEDS
+#         OUT [NAME…]
 #       Compares the marked blocks of PROJECT with SEEDS (a render with --seeds): the
 #       section:NAME zones of the seed files and the fragment:NAME blocks in the
 #       module:coding-standards slot. The base of a target is <target>.base of the
@@ -174,12 +175,23 @@
 #       deferred one in a file without zone markers only where its content stands (like
 #       an unmarked one). A differing block is replaced, a removed zone is deleted with
 #       its content; a bare zone, and an opted-out or deferred one whose content still
-#       stands, gets its markers around that text; a new zone goes behind its nearest
-#       predecessor of the render order in the file, without one before its nearest
-#       successor, without both to the end; a new fragment goes behind its nearest
-#       predecessor in the slot (without one to the slot's start) and replaces the
-#       template's placeholder text in a slot without fragments; any other text there
-#       stays.
+#       stands, gets its markers around that text; a new zone goes behind the nearest
+#       zone before it in the render that the file has (or that arrives with it; one
+#       that --at moves takes it along), unless a heading the file has lies between
+#       them; else before the first heading or zone that follows it in the render and
+#       stands in the file; else to the end — headings count outside every block and
+#       fenced code; a new fragment goes behind its nearest predecessor in the slot
+#       (without one to the slot's start) and replaces the template's placeholder text
+#       in a slot without fragments; any other text there stays. --at NAME LINE (any
+#       number of times) puts the section zone NAME before line LINE of the project's
+#       copy, one behind the last line meaning the end: a zone this run inserts goes
+#       there instead (a bare one with its text), a zone of the file moves there — as it
+#       stands, or with the content this run applies. Refused: a LINE inside a block,
+#       the slot or text that gets its markers in place, or behind the end; a file with
+#       broken markers, a skip row or without a copy in the project; a fragment; a NAME
+#       given twice; a NAME no render or project file has as a section zone; a missing
+#       zone this run does not apply; a zone this run removes. A refusal writes nothing,
+#       OUT included.
 #       OUT/.zones/<kind>/<name>.<project|template|base> hold the blocks for the diffs,
 #       OUT/.zones/section/<name>.deferred the entry of a deferred zone.
 #   compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE
@@ -669,6 +681,8 @@ default_opts() {
   DEFERRED_OPT=
   # Lines "<name><TAB><reason>", one per --defer-zone.
   DEFER_ZONES=
+  # " <name>=<line>" per --at.
+  ZONE_AT=
   INDEX_OPT=
   SECTIONS_OPT=Intake,Plan,History
   RENAME_LEGACY=0
@@ -717,7 +731,8 @@ usage: sh template-sync.sh render [--seeds] TEMPLATE ANSWERS OUT
        sh template-sync.sh snapshot [--seeds] [--deferred OUT] [--snapshot DIR]
                                     [--defer-zone NAME REASON]... PROJECT RENDER TARGET...
        sh template-sync.sh base-from-history KIT VERSION OUT
-       sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR] PROJECT SEEDS OUT [NAME...]
+       sh template-sync.sh zones [--base DIR] [--registry FILE] [--snapshot DIR]
+                                 [--at NAME LINE]... PROJECT SEEDS OUT [NAME...]
        sh template-sync.sh compare [--answers FILE] [--registry FILE] [--run-log LOG] [--previous FILE] TEMPLATE PROJECT OUT
        sh template-sync.sh lock-check PROJECT
        sh template-sync.sh recipe-check [--answers FILE] TEMPLATE PROJECT
@@ -1563,6 +1578,7 @@ parse_opts() {  # COMMAND ARGS…
       --snapshot) po_for='status changed merge snapshot zones defer' po_n=2 ;;
       --deferred) po_for=snapshot po_n=2 ;;
       --defer-zone) po_for=snapshot po_n=3 ;;
+      --at) po_for=zones po_n=3 ;;
       --index | --sections) po_for=migrate po_n=2 ;;
       --rename-legacy) po_for=set-global po_n=1 ;;
       --config) po_for=synced-folder po_n=2 ;;
@@ -1608,6 +1624,16 @@ parse_opts() {  # COMMAND ARGS…
           *"$NL$2$TAB"*) die "zone $2 is deferred twice" ;;
         esac
         DEFER_ZONES="$DEFER_ZONES$2$TAB$3$NL"
+        ;;
+      --at)
+        check_block_name "$2"
+        case $3 in
+          '' | *[!0-9]* | 0*) die "invalid line '$3' for zone $2 — a line number from 1" ;;
+        esac
+        case "$ZONE_AT " in
+          *" $2="*) die "zone $2 is placed twice" ;;
+        esac
+        ZONE_AT="$ZONE_AT $2=$3"
         ;;
       --index)
         [ -f "$2" ] || die "index file not found: $2"
@@ -2565,6 +2591,7 @@ zones_one() {  # TARGET SKIP
   fi
   awk -v target="$1" -v skip="$2" -v rf="$SEEDS/$1" -v pf="$zo_p" -v bf="$zo_b" -v dzf="$zo_dz" \
     -v zdir="$ZDIR" -v sel="$ZSEL" -v empty="$WORK/empty" -v applied="$WORK/applied" \
+    -v atopt="$ZONE_AT" -v known="$WORK/known" -v placed="$WORK/placed" -v errf="$WORK/zone.err" \
     -v o="$WORK/zone.out" -v open="$SLOT_OPEN" -v shut="$SLOT_CLOSE" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     function load(f, s,   l, n) {
@@ -2653,6 +2680,114 @@ zones_one() {  # TARGET SKIP
     function emit(i,   x) {
       for (x = BO["r", i]; x <= BC["r", i]; x++) print L["r", x] > o
     }
+    # Project block j, moved by --at, with its markers → the result: as it stands, or with
+    # the content of render block REPL when this run applies the template there.
+    function emit_moved(j,   x, r) {
+      x = BO["p", j]
+      if (!(x in REPL)) {
+        for (; x <= BC["p", j]; x++) print L["p", x] > o
+        return
+      }
+      r = REPL[x]
+      print L["p", x] > o
+      for (x = BO["r", r] + 1; x < BC["r", r]; x++) print L["r", x] > o
+      print L["p", BC["p", j]] > o
+    }
+    # An entry of a placement group: a render block i, or "m" and a project block that moves.
+    function put(d) {
+      if (d ~ /^m/) emit_moved(substr(d, 2) + 0)
+      else emit(d)
+    }
+    # D goes before project line l; a line behind the last means the end of the file.
+    function place(d, l) {
+      if (l > N["p"]) GE[++GEN] = d
+      else GB[l, ++GBN[l]] = d
+    }
+    # The blocks placed before project line i, each followed by a blank line.
+    function group(i,   m) {
+      for (m = 1; m <= GBN[i]; m++) {
+        if (m == 1 && i > 1 && L["p", i - 1] !~ /^[ \t]*$/) print "" > o
+        put(GB[i, m]); print "" > o
+      }
+    }
+    # The blocks placed behind project line i: fragments open the slot, a zone follows a
+    # blank line.
+    function after(i,   m) {
+      for (m = 1; m <= GN[i]; m++) {
+        if (i == SO["p"]) { emit(G[i, m]); print "" > o }
+        else { print "" > o; emit(G[i, m]) }
+      }
+    }
+    # Leaves out project lines from to e, which a removed or moved block held: blocks
+    # placed before or behind one of them come here. Returns the last line left out.
+    function skip_to(from, e,   x) {
+      for (x = from; x <= e; x++) {
+        if (x > from) group(x)
+        after(x)
+      }
+      return e
+    }
+    # A Markdown heading (one to six # and a space) → the line without the spaces around
+    # it; anything else → "".
+    function heading(t) {
+      t = trim(t)
+      if (t !~ /^#+([ \t]|$)/) return ""
+      match(t, /^#+/)
+      return (RLENGTH <= 6) ? t : ""
+    }
+    # FC[s, x] for every line of side s inside a fenced code block, the fences included.
+    function fences(s,   x, inf) {
+      inf = 0
+      for (x = 1; x <= N[s]; x++) {
+        if (L[s, x] ~ /^[ \t]*(```|~~~)/) { FC[s, x] = 1; inf = !inf; continue }
+        if (inf) FC[s, x] = 1
+      }
+    }
+    # Zone y of the render as the anchor of a new zone, when the file has it intact:
+    # behind it (WHERE "after") or before it — or along to the line --at moves it to.
+    # Sets at and al; 1 when it anchors.
+    function anchor_zone(y, where,   b) {
+      if (K["r", y] != "section" || !(("p", "section", NM["r", y]) in ID)) return 0
+      b = ID["p", "section", NM["r", y]]
+      if (BR["p", b]) return 0
+      if (NM["r", y] in AT_L) { at = "before"; al = AT_L[NM["r", y]] }
+      else if (where == "after") { at = "after"; al = BC["p", b] }
+      else { at = "before"; al = BO["p", b] }
+      return 1
+    }
+    # Backward from render block i to the nearest zone or heading of the render that the
+    # file has, or a zone that arrives with it: a zone anchors the new one, a heading
+    # leaves at empty for the forward search.
+    function seek_back(i,   x, y) {
+      for (x = BO["r", i] - 1; x >= 1; x--) {
+        if ((x in RH) && (RH[x] in PH)) return
+        if (!(x in RCLOSE)) continue
+        y = RCLOSE[x]
+        x = BO["r", y]
+        if (anchor_zone(y, "after")) return
+        if (K["r", y] == "section" && !(("p", "section", NM["r", y]) in ID) && AP[y]) {
+          at = AT[y]; al = AL[y]
+          return
+        }
+      }
+    }
+    # Forward from render block i to the first heading or zone of the render that the
+    # file has: the new zone goes before it.
+    function seek_forward(i,   x, y) {
+      for (x = BC["r", i] + 1; x <= N["r"]; x++) {
+        if ((x in RH) && (RH[x] in PH)) { at = "before"; al = PH[RH[x]]; return }
+        if (!(x in ROPEN)) continue
+        y = ROPEN[x]
+        x = BC["r", y]
+        if (anchor_zone(y, "before")) return
+      }
+    }
+    # Refuses the run for this file with MSG; zones names the file.
+    function refuse(msg) {
+      print msg > errf
+      close(errf)
+      exit 8
+    }
     # First project line where the content of render block i stands verbatim outside
     # every block and the slot and outside text found before (TK); 0 when nowhere. A block
     # without a non-blank line is never searched. Found lines are taken.
@@ -2696,6 +2831,28 @@ zones_one() {  # TARGET SKIP
           else if (dl ~ /^section:/) DZ[substr(dl, 9)] = dh
         }
         close(dzf)
+      }
+      # --at for a zone of this file: AT_L[name] is the project line to place it before
+      # (one behind the last: the end). Checked before anything is written.
+      nat = split(atopt, AA, " ")
+      for (x = 1; x <= nat; x++) {
+        c = index(AA[x], "="); an = substr(AA[x], 1, c - 1); aline = substr(AA[x], c + 1) + 0
+        if ((("r", "fragment", an) in ID) || (("p", "fragment", an) in ID))
+          refuse(an ": --at places section zones, not fragments")
+        if (!((("r", "section", an) in ID) || (("p", "section", an) in ID))) continue
+        print an >> known; close(known)
+        if (skip == 1) refuse(an ": the file has a skip row — zones leaves it alone")
+        if (!hasp) refuse(an ": the project has no copy of the file to place the zone in")
+        if (SB["p"]) refuse(an ": the standards slot is never closed")
+        if (aline > N["p"] + 1) refuse(an ": line " aline " is behind the end of the file")
+        for (j = 1; j <= NB["p"]; j++) {
+          if (BR["p", j]) refuse(an ": unbalanced, nested or duplicate markers in the file")
+          if (BO["p", j] < aline && aline <= BC["p", j])
+            refuse(an ": line " aline " is inside the " K["p", j] " " NM["p", j])
+        }
+        if (SO["p"] && SO["p"] < aline && aline <= SC["p"])
+          refuse(an ": line " aline " is inside the standards slot")
+        AT_L[an] = aline
       }
 
       for (i = 1; i <= NB["r"]; i++) {
@@ -2776,6 +2933,8 @@ zones_one() {  # TARGET SKIP
         print target, k, n, st, from, to
       }
       close(applied)
+      # A zone of the file that --at moves rewrites the file as well.
+      for (an in AT_L) if (("p", "section", an) in ID) napplied++
       if (!napplied) exit 0
       if (newfile) {
         printf "" > o
@@ -2784,39 +2943,62 @@ zones_one() {  # TARGET SKIP
         exit 0
       }
 
-      # Differing blocks are replaced in place. A new zone goes behind its nearest
-      # predecessor in the render order that is in the file (or arrives with it), without
-      # one before its nearest successor in the file, without both to the end. A new
-      # fragment goes behind its nearest predecessor in the render order that is in the
-      # slot (or arrives with it), without one to the start of the slot.
+      # Differing blocks are replaced in place. A new zone goes behind the nearest zone
+      # before it in the render that is in the file (or arrives with it), unless a heading
+      # the file has lies between; else before the first heading or zone that follows it
+      # in the render and stands in the file; else to the end. --at puts a zone before the
+      # line it names, moving a zone of the file there. A new fragment goes behind its
+      # nearest predecessor in the render order that is in the slot (or arrives with it),
+      # without one to the start of the slot.
+      # Headings: RH (render line → text) outside blocks and fenced code; PH (text → first
+      # project line) outside blocks, the slot, zone text found unmarked and fenced code.
+      fences("r"); fences("p")
+      for (x = 1; x <= NB["r"]; x++) {
+        ROPEN[BO["r", x]] = x; RCLOSE[BC["r", x]] = x
+        for (y = BO["r", x]; y <= BC["r", x]; y++) RB[y] = 1
+      }
+      for (x = 1; x <= N["r"]; x++)
+        if (!(x in RB) && !FC["r", x] && (h = heading(L["r", x])) != "") RH[x] = h
+      for (x = N["p"]; x >= 1; x--)
+        if (!(x in TK) && !FC["p", x] && (h = heading(L["p", x])) != "") PH[h] = x
       for (i = 1; i <= NB["r"]; i++) {
-        if (!AP[i]) continue
         k = K["r", i]; n = NM["r", i]
+        # --at moves a zone of the file: as it stands, or with the content applied below.
+        if (k == "section" && (n in AT_L) && (("p", k, n) in ID)) {
+          j = ID["p", k, n]
+          MV[BO["p", j]] = j; place("m" j, AT_L[n])
+          print n >> placed
+        }
+        if (!AP[i]) continue
         if (("p", k, n) in ID) { REPL[BO["p", ID["p", k, n]]] = i; continue }
-        # A zone whose text stands unmarked only gets its markers around that text.
+        # A zone whose text stands unmarked only gets its markers around that text: where
+        # it stands, or with --at together with that text at the line given.
         if (TX[i]) {
-          WO[TX[i]] = i; WC[TX[i] + BC["r", i] - BO["r", i] - 2] = i
-          AT[i] = "after"; AL[i] = TX[i] + BC["r", i] - BO["r", i] - 2
+          e = TX[i] + BC["r", i] - BO["r", i] - 2
+          if (n in AT_L) {
+            SK[TX[i]] = e
+            AT[i] = "before"; AL[i] = AT_L[n]; place(i, AT_L[n])
+            print n >> placed
+            continue
+          }
+          for (an in AT_L)
+            if (TX[i] < AT_L[an] && AT_L[an] <= e)
+              refuse(an ": line " AT_L[an] " is inside the text that gets the markers of " n)
+          WO[TX[i]] = i; WC[e] = i
+          AT[i] = "after"; AL[i] = e
           continue
         }
         if (k == "section") {
           at = ""
-          for (x = i - 1; x >= 1 && at == ""; x--) {
-            if (K["r", x] != "section") continue
-            if (("p", "section", NM["r", x]) in ID) {
-              y = ID["p", "section", NM["r", x]]
-              if (!BR["p", y]) { at = "after"; al = BC["p", y] }
-            } else if (AP[x]) { at = AT[x]; al = AL[x] }
-          }
-          for (x = i + 1; x <= NB["r"] && at == ""; x++) {
-            if (K["r", x] != "section" || !(("p", "section", NM["r", x]) in ID)) continue
-            y = ID["p", "section", NM["r", x]]
-            if (!BR["p", y]) { at = "before"; al = BO["p", y] }
+          if (n in AT_L) { at = "before"; al = AT_L[n]; print n >> placed }
+          else {
+            seek_back(i)
+            if (at == "") seek_forward(i)
           }
           if (at == "") { at = "end"; al = N["p"] }
           AT[i] = at; AL[i] = al
           if (at == "after") G[al, ++GN[al]] = i
-          else if (at == "before") GB[al, ++GBN[al]] = i
+          else if (at == "before") place(i, al)
           else GE[++GEN] = i
           continue
         }
@@ -2831,11 +3013,21 @@ zones_one() {  # TARGET SKIP
         ANC[i] = anchor
         G[anchor, ++GN[anchor]] = i
       }
+      # --at moves a zone only the file has as well; one this run removes is refused.
+      for (j = 1; j <= NB["p"]; j++) {
+        n = NM["p", j]
+        if (K["p", j] != "section" || !(n in AT_L) || (("r", "section", n) in ID)) continue
+        if (BO["p", j] in RM) refuse(n ": this run removes the zone — it cannot be placed")
+        MV[BO["p", j]] = j; place("m" j, AT_L[n])
+        print n >> placed
+      }
+      close(placed)
       # A slot that holds no fragment yet: the new ones replace the text the template puts
       # there.
       placeholder = only_placeholder(SO["p"] + 1, SC["p"] - 1)
       printf "" > o
       for (i = 1; i <= N["p"]; i++) {
+        group(i)
         if (placeholder && i == SO["p"] && GN[i]) {
           print L["p", i] > o
           for (m = 1; m <= GN[i]; m++) { if (m > 1) print "" > o; emit(G[i, m]) }
@@ -2843,16 +3035,15 @@ zones_one() {  # TARGET SKIP
           print L["p", i] > o
           continue
         }
-        for (m = 1; m <= GBN[i]; m++) {
-          if (m == 1 && i > 1 && L["p", i - 1] !~ /^[ \t]*$/) print "" > o
-          emit(GB[i, m]); print "" > o
-        }
-        if (i in RM) {
-          # Removing a zone between blank lines (or at the start) takes one of them along.
-          e = BC["p", RM[i]]
+        # A zone that is removed or moved away, or zone text that moves with --at, leaves
+        # its lines; between blank lines (or at the start) it takes one of them along.
+        if ((i in RM) || (i in MV) || (i in SK)) {
+          if (i in RM) e = BC["p", RM[i]]
+          else if (i in MV) e = BC["p", MV[i]]
+          else e = SK[i]
           if (e < N["p"] && L["p", e + 1] ~ /^[ \t]*$/ &&
             (i == 1 || L["p", i - 1] ~ /^[ \t]*$/)) e++
-          i = e
+          i = skip_to(i, e)
           continue
         }
         if (i in REPL) {
@@ -2864,14 +3055,11 @@ zones_one() {  # TARGET SKIP
         if (i in WO) print L["r", BO["r", WO[i]]] > o
         print L["p", i] > o
         if (i in WC) print L["r", BC["r", WC[i]]] > o
-        for (m = 1; m <= GN[i]; m++) {
-          if (i == SO["p"]) { emit(G[i, m]); print "" > o }
-          else { print "" > o; emit(G[i, m]) }
-        }
+        after(i)
       }
       for (m = 1; m <= GEN; m++) {
         if (m > 1 || L["p", N["p"]] !~ /^[ \t]*$/) print "" > o
-        emit(GE[m])
+        put(GE[m])
       }
       close(o)
     }'
@@ -2896,18 +3084,28 @@ zones() {
   : > "$WORK/empty"
   : > "$WORK/applied"
   : > "$WORK/deferred"
-  ZDIR=$OUT/.zones
+  : > "$WORK/placed"
+  : > "$WORK/known"
+  # Everything goes to $WORK/zout first and reaches OUT only when the run succeeds: a
+  # refusal leaves OUT as it was.
+  ZDIR=$WORK/zout/.zones
   mkdir -p "$ZDIR/section" "$ZDIR/fragment"
+  : > "$WORK/lines"
   zone_targets > "$WORK/zone-targets"
   while IFS= read -r zn_t; do
     zn_skip=0
     if [ "$(kind_of "$zn_t")" = skip ]; then zn_skip=1; fi
-    rm -f "$WORK/zone.out"
-    zones_one "$zn_t" "$zn_skip" > "$WORK/zone.tsv" \
-      || die "$SEEDS/$zn_t: unbalanced, nested or duplicate section or fragment markers"
+    rm -f "$WORK/zone.out" "$WORK/zone.err"
+    zn_rc=0
+    zones_one "$zn_t" "$zn_skip" > "$WORK/zone.tsv" || zn_rc=$?
+    case $zn_rc in
+      0) ;;
+      8) die "$zn_t: $(cat "$WORK/zone.err")" ;;
+      *) die "$SEEDS/$zn_t: unbalanced, nested or duplicate section or fragment markers" ;;
+    esac
     if [ -f "$WORK/zone.out" ]; then
-      mkdir -p "$(dirname "$OUT/$zn_t")"
-      mv "$WORK/zone.out" "$OUT/$zn_t"
+      mkdir -p "$(dirname "$WORK/zout/$zn_t")"
+      mv "$WORK/zone.out" "$WORK/zout/$zn_t"
     fi
     while IFS="$TAB" read -r zn_tt zn_k zn_n zn_s zn_from zn_to; do
       zn_stat=-
@@ -2916,7 +3114,7 @@ zones() {
         if [ "$zn_stat" = "+0 -0" ]; then zn_stat=-; fi
       fi
       if [ "$zn_s" = deferred ]; then printf '%s\n' "$zn_n" >> "$WORK/deferred"; fi
-      printf '%s\t%s\t%s\t%s\t%s\n' "$zn_tt" "$zn_k" "$zn_n" "$zn_s" "$zn_stat"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$zn_tt" "$zn_k" "$zn_n" "$zn_s" "$zn_stat" >> "$WORK/lines"
     done < "$WORK/zone.tsv"
   done < "$WORK/zone-targets"
   # Word splitting of the name list is intended.
@@ -2928,6 +3126,16 @@ zones() {
     fi
     die "$zs_name: no block of that name to apply (differs, new, new-file, removed, opted-out, bare, unconfirmed, deferred)"
   done
+  for zs_at in $ZONE_AT; do
+    zs_name=${zs_at%%=*}
+    grep -qxF -- "$zs_name" "$WORK/known" \
+      || die "$zs_name: no section zone of that name in the render or the project"
+    grep -qxF -- "$zs_name" "$WORK/placed" \
+      || die "$zs_name: --at places a zone that stands in the file or that this run applies — name it, too"
+  done
+  mkdir -p "$OUT"
+  cp -R "$WORK/zout/." "$OUT/"
+  cat "$WORK/lines"
 }
 
 # --- compare: the whole distance to the current template ---------------------------

@@ -145,13 +145,17 @@ Arbeitsstand (2026-12-16, im Scratchpad):
   wenn eine Session startet, dann kommt kein Hinweis. Negativfall: Ändert sich das Kit,
   kommt der Hinweis wie heute. — belegt: Gruppe `hook`, Fälle „a deferred kit zone is not
   reported“ und „a kit change next to a deferred zone is reported“.
-- [ ] AC-7 — Gegeben eine neue Zone ohne Vorgänger-Zone in der Datei, wenn `zones` sie
+- [x] AC-7 — Gegeben eine neue Zone ohne Vorgänger-Zone in der Datei, wenn `zones` sie
   einsetzt, dann steht sie vor der ersten Überschrift, die ihr im Render außerhalb aller
   Zonen folgt und wörtlich in der Datei außerhalb aller Zonen und des Slots steht;
   `claude-graphiti` steht so vor „## Overview". Ohne eine solche Überschrift steht sie wie
   heute vor der nächsten Nachfolger-Zone, ohne beides am Ende. Negativfall: Mit
   Vorgänger-Zone steht sie wie heute dahinter; eine Überschrift innerhalb einer Zone zählt
-  nicht.
+  nicht. — präzisiert 2026-12-17 (Verlauf F-075b): Eine Vorgänger-Zone zählt nur, wenn
+  keine Überschrift der Datei dazwischen liegt; nach vorn zählt die erste Überschrift oder
+  Zone. — belegt: Gruppe `zones`, Fälle „placement: …“ (Überschrift als Anker, Vorgänger,
+  mehrere neue Zonen, übersetzte Überschriften, Überschrift in Zone oder Code) und „real
+  render: graphiti under the title, startup at the end of its section“.
 - [ ] AC-8 — Gegeben eine Zeile der Datei außerhalb aller Zonen und des Slots (oder das
   Dateiende), wenn `zones` mit Name und dieser Stelle läuft, dann steht die Zone im
   Ergebnis vor dieser Zeile: eine neu eingesetzte ebenso wie eine vorhandene, die damit
@@ -406,4 +410,55 @@ Name und Datum aus, damit der Skill das gültige Datum zeigen kann.
   Zuständen; jetzt hat dieser Fall eine eigene Meldung.
 - Gegenprobe mit zwei eingebauten Fehlern (Zustand `deferred` abgeschaltet, Datum nicht
   übernommen): beide entdeckt.
+- Keine vorhandenen Fehler im berührten Code.
+
+### F-075b — fertig 2026-12-17
+
+**Umgesetzt:**
+- `zones` setzt eine neue Zone nach ihrem nächsten Nachbarn im Render:
+  - hinter die nächste Zone davor, die die Datei hat oder die mit eingesetzt wird,
+    solange keine Überschrift der Datei dazwischen liegt;
+  - sonst vor die erste Überschrift oder Zone, die ihr folgt und in der Datei steht;
+  - sonst ans Ende.
+
+  Überschriften zählen außerhalb von Zonen, Slot und Code-Blöcken. Rückwärts- und
+  Vorwärtssuche sind eigene Funktionen.
+- `zones --at NAME ZEILE`, beliebig oft: setzt eine Zone, die der Lauf einsetzt, vor die
+  genannte Zeile, oder verschiebt eine Zone der Datei dorthin, unverändert oder mit der in
+  diesem Lauf übernommenen Fassung. Zonen, deren Anker verschoben wird, gehen mit.
+  Abgelehnt wird, bevor etwas geschrieben wird; die Liste steht in der Kopf-Doku.
+- `zones` schreibt Ergebnis und Zeilen erst, wenn alle Prüfungen bestanden sind; eine
+  Ablehnung lässt OUT leer.
+- MANIFEST § Seed sections, Kopf-Doku und Aufruf-Hilfe, CHANGELOG; Tests in der Gruppe
+  `zones`, darunter ein echter Render der Projekt-CLAUDE.md, dem `claude-graphiti` und
+  `claude-startup` fehlen.
+
+**Entscheidungen:**
+- 2026-12-17 — Es zählt der nächste Nachbar (Entscheidung des Nutzers): Eine
+  Vorgänger-Zone zählt nur, wenn keine Überschrift der Datei zwischen ihr und der neuen
+  Zone liegt; nach vorn gilt die erste Überschrift oder Zone, die folgt. Nach dem Wortlaut
+  von AC-7 wäre eine fehlende `claude-startup` hinter eine mit eingesetzte
+  `claude-graphiti` unter den Titel geraten. AC-7 ist entsprechend präzisiert.
+- 2026-12-17 — `--at` sagt nur, wohin. Welche Zonen übernommen werden, bestimmen wie
+  bisher die Namen; eine fehlende Zone, die der Lauf nicht einsetzt, lehnt `--at` mit der
+  Bitte ab, sie zu nennen.
+
+**Abweichung vom Plan:** `zones` schreibt zuerst in seinen Arbeitsordner und erst am Ende
+nach OUT, damit eine Ablehnung ohne Ausgabe bleibt (AC-8). Das gilt auch für die
+bisherigen Ablehnungen.
+
+**Funde:**
+- Unabhängiges Review, sieben Befunde.
+  - Vier Fehler, am Code bestätigt und mit Tests behoben: Eine vor den Slot gesetzte Zone
+    ging verloren, wenn neue Fragmente den Platzhalter ersetzten. `--at` mitten in Text,
+    der an Ort und Stelle Marker bekommt, ergab verschachtelte Marker (jetzt abgelehnt).
+    `--at` änderte eine Datei mit `skip`-Zeile (jetzt abgelehnt). Die Vorwärtssuche nahm
+    eine neue Zone nicht mit, wenn ihr Nachfolger verschoben wird.
+  - Zwei Lesbarkeitsbefunde behoben: eigene Namen für die Option in awk; die Suchen als
+    Funktionen statt sechs Ebenen Verschachtelung.
+  - Einer verworfen: Die Abweichung von AC-7 ist die Entscheidung des Nutzers.
+- Gegenprobe: vier eingebaute Fehler in der Platzierung und je einer zu den vier
+  Korrekturen, alle entdeckt.
+- AC-8 bleibt offen, bis F-075d den Skill-Teil baut (Stelle zeigen, auf Ansage anbieten).
+  Der Skript-Teil ist in der Gruppe `zones` belegt.
 - Keine vorhandenen Fehler im berührten Code.

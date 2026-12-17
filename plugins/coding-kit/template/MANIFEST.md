@@ -682,8 +682,12 @@ of updates; an override line inside a zone protects it (§ Markers). The plugin'
 
 - **New zone** — in the render, neither in the file nor in its seed base (added by the
   template, or by an optional block the answers switched on since): offered and inserted
-  behind its nearest predecessor of the render order that the file has, without one
-  before its nearest successor, without both at the end of the file.
+  behind the nearest zone before it in the render that the file has, unless a heading the
+  file has lies between them; else before the first heading or zone that follows it in
+  the render and stands in the file; else at the end of the file — headings count outside
+  every zone and fenced code. On request the script puts it before a line the user names
+  instead — and moves a zone the file already has the same way (`zones --at`); the skill
+  never moves zones by hand.
 - **Deferred zone** — not in the file, with an entry in `<target>.deferred-zones` (§ Base
   snapshot): offered again with the date and reason of its deferral — before every other
   state of a missing zone. Taking it back only wraps its text where that still stands; in
