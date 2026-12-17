@@ -26,6 +26,9 @@ Alarm und übersieht dafür echte Lücken, an denen die CI scheitert.
   - Im Eintrag fehlt die Plattform der CI → ebenfalls nur `stale` statt `ci-gap`.
   - Das Tool fehlt ganz in der `mise.lock` → keine Zeile. `mise install --locked` bricht
     dann ab.
+  - Im Abgleich eines Downstream-Projekts mit 3.23.0 bot der Skill bei `stale` an,
+    `mise install && mise lock` auszuführen; die Meldung blieb. Sie kommt in jedem Abgleich
+    wieder und legt nahe, den Eintrag zu entfernen — das bräche die CI.
 - **Soll:** Ein Tool aus einer Versionsdatei wird geprüft wie eines aus `[tools]`:
   `complete`, `gaps`, `ci-gap` oder `unlocked`. `stale` heißt wieder nur, dass das Projekt
   das Tool nicht mehr nutzt.
@@ -47,3 +50,5 @@ und auf dem Lesen der Versionsdateien aufbauen kann.
 - Welche Versionsdateien mise je Tool liest und in welcher Reihenfolge.
 - Wie der Abgleich mit der Einstellung umgeht, wenn sie nur in der globalen Konfiguration
   des Rechners steht: Die CI kennt sie dann nicht.
+- Ob Versionsdateien, die mise auch ohne die Einstellung liest (etwa `.tool-versions`),
+  dasselbe brauchen.
