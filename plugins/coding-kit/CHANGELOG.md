@@ -42,6 +42,22 @@ Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075)
   Behoben: Ohne Antworten-Datei rief der Skill für die Projekt-CLAUDE.md den Abgleich der
   Zonen ohne Render auf, den das Skript ablehnt; jetzt weist er nur auf die Lizenzzeile
   hin.
+- **update-conventions:** Jede Zone, die der Datei fehlt, bekommt neben „einsetzen“ und
+  „abwählen“ ein echtes „diesmal nicht“ mit Grund — auch eine neue Zone und in den
+  Kit-Regeln. Der nächste Lauf bietet sie mit Datum und Grund wieder an: einsetzen,
+  weiter zurückstellen oder abwählen. Der Skill zeigt, wo eine Zone landet, und setzt sie
+  auf Ansage über das Skript an eine andere Stelle; ebenso verschiebt er eine vorhandene.
+  Die Teilung von `claude-conventions` bietet er als einen Schritt an. Hängt eine Zone an
+  Dateien, die in diesem Lauf nicht kommen, sagt er das und empfiehlt „diesmal nicht“.
+  Steht in der Datei schon ein eigener Languages-Block, auch in einer anderen Sprache,
+  bietet er an, ihn zu entfernen, statt ihn zu verdoppeln. Für Dateien ohne Marker
+  beschreibt A3 Schritt 4 den Ablauf in vier Schritten: Marker als reine Wrapper,
+  `zones` erneut, Template-Inhalt übernehmen, eigene Zeilen als Projekttext dahinter.
+- **compare-template:** Der Agent `deviation-analyst` liest zurückgestellte Zonen als
+  Rückstellung mit Datum und Grund, wie zurückgestellte Hunks. Behoben: Bei einem
+  unveränderten Fund ohne Grund prüfte er nur neue Protokolle; jetzt auch die
+  Rückstellungen, so dass ein später zurückgestellter Hunk oder eine später
+  zurückgestellte Zone ihren Grund bekommt.
 
 ### Template
 
@@ -54,6 +70,9 @@ Seed-Zonen lassen sich zurückstellen, platzieren und nach Themen teilen (F-075)
   geändert (sie wird kürzer), und die vier neuen Zonen kommen direkt dahinter; zusammen
   übernommen steht derselbe Text an derselben Stelle wie vorher, mit je einer Leerzeile
   zwischen den Zonen.
+- **Zurückgestellte Zonen:** Stellt ein Abgleich eine Zone zurück, steht neben ihrer
+  Basis in `.claude/template-base/` eine Datei `<Ziel>.deferred-zones` mit Datum, Grund
+  und Name. Sie ist erzeugt wie die übrigen Basen; nie von Hand ändern.
 - **Abhängige Zonen:** MANIFEST § Seed sections nennt jetzt, welche Zonen von welchen
   Dateien abhängen: `claude-license` von `license-policy.txt` und
   `scripts/license-check.sh`, `claude-toolchain` und `readme-getting-started` von

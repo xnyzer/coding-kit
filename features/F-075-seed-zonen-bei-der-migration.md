@@ -2,10 +2,10 @@
 id: F-075
 title: Seed-Zonen zurückstellen, platzieren und nach Themen teilen
 type: change
-status: IN-PROGRESS
+status: DONE
 size: L
 created: 2026-11-22
-done:
+done: 2026-12-17
 depends-on:
 superseded-by:
 ---
@@ -111,13 +111,17 @@ Arbeitsstand (2026-12-16, im Scratchpad):
   `render`, Fälle „host github/git/azure: the conventions in five zones“; der Diff des
   Templates enthält nur Marker-Zeilen; Gegenprobe des Validators an einer Kopie des Repos
   (eine fehlende und eine überzählige Zone im Inventar gemeldet).
-- [ ] AC-2 — Gegeben ein Projekt mit Seed-Basis und `claude-conventions` in der bisherigen
-  Template-Fassung, wenn `zones` läuft, dann ist `claude-conventions` `differs` und die
-  vier anderen sind `new`; mit allen übernommen stehen sie hinter `claude-conventions` in
-  der Reihenfolge des Renders. Der Skill bietet die Teilung als einen Schritt an und sagt
-  bei einer neuen Zone, die nicht eingesetzt wird, dass ihre Zeile dann fehlt.
-  Negativfall: Trägt `claude-conventions` eine Override-Zeile, ist sie `override`, die
-  vier sind `new`, und der Skill weist darauf hin, dass Einsetzen Zeilen verdoppelt.
+- [x] AC-2 — Gegeben ein Projekt mit Seed-Basis und `claude-conventions` in der
+  bisherigen Template-Fassung, wenn `zones` läuft, dann ist `claude-conventions`
+  `differs` und die vier anderen sind `new`; mit allen übernommen stehen sie hinter
+  `claude-conventions` in der Reihenfolge des Renders. Der Skill bietet die Teilung als
+  einen Schritt an und sagt bei einer neuen Zone, die nicht eingesetzt wird, dass ihre
+  Zeile dann fehlt. Negativfall: Trägt `claude-conventions` eine Override-Zeile, ist sie
+  `override`, die vier sind `new`, und der Skill weist darauf hin, dass Einsetzen Zeilen
+  verdoppelt. — belegt: Gruppe `zones`, Fälle „split: …“ (Skript); Probelauf mit
+  `--plugin-dir`: Die Teilung kommt als ein Schritt mit Diff und dem Hinweis, dass die
+  Zeile einer nicht eingesetzten Zone fehlt; mit Override-Zeile warnt der Skill vor
+  doppelten Zeilen und rät davon ab.
 - [x] AC-3 — Gegeben eine Seed-Datei, der eine Zone des Renders fehlt, wenn `snapshot
   --seeds` mit Name und Grund dieser Zone läuft, dann ist die Basis der Render wie bisher,
   und daneben steht ein Eintrag mit Datum, Grund und Name der Zone. Eine Zone, die schon
@@ -138,12 +142,17 @@ Arbeitsstand (2026-12-16, im Scratchpad):
   „deferred: …“ (Vorrang vor `new`, `unconfirmed`, `bare`, `unmarked` und `opted-out`, je
   mit Gegenprobe ohne Eintrag; Einsetzen nur per Name; Text ohne Marker umschlossen;
   veraltete Einträge; `--base` liest keine Einträge).
-- [ ] AC-5 — Gegeben eine Zone `new`, `unconfirmed`, `bare` oder `unmarked` in A2 Schritt
-  7 oder in G3, dann bietet der Skill **einsetzen**, **diesmal nicht** (mit Grund) und
-  **abwählen** an; „diesmal nicht" gibt Schritt 9 bzw. G6 als Name und Grund an
-  `snapshot`. Bei `deferred` zeigt er Datum und Grund und bietet **einsetzen**, **weiter
-  zurückstellen** und **abwählen** an. Negativfall: „abwählen" erzeugt keinen Eintrag; der
-  nächste Lauf meldet die Zone als `opted-out`.
+- [x] AC-5 — Gegeben eine Zone `new`, `unconfirmed`, `bare` oder `unmarked` in A2
+  Schritt 7 oder in G3, dann bietet der Skill **einsetzen**, **diesmal nicht** (mit
+  Grund) und **abwählen** an; „diesmal nicht" gibt Schritt 9 bzw. G6 als Name und Grund
+  an `snapshot`. Bei `deferred` zeigt er Datum und Grund und bietet **einsetzen**,
+  **weiter zurückstellen** und **abwählen** an. Negativfall: „abwählen" erzeugt keinen
+  Eintrag; der nächste Lauf meldet die Zone als `opted-out`. — belegt: Probelauf:
+  „diesmal nicht“ mit Grund ergibt Einträge in `CLAUDE.md.deferred-zones` und
+  `README.md.deferred-zones`; der zweite Lauf zeigt die Zonen als `deferred` mit Datum,
+  Grund und den drei Wahlmöglichkeiten; nach „abwählen“ bleibt kein Eintrag. Teil G mit
+  Stellvertreter-Ordner: G3 bietet „diesmal nicht“ an, G6 legt den Eintrag an, der
+  nächste Abgleich meldet `deferred`.
 - [x] AC-6 — Gegeben Kit-Regeln mit einer zurückgestellten Zone und unverändertem Kit,
   wenn eine Session startet, dann kommt kein Hinweis. Negativfall: Ändert sich das Kit,
   kommt der Hinweis wie heute. — belegt: Gruppe `hook`, Fälle „a deferred kit zone is not
@@ -159,38 +168,52 @@ Arbeitsstand (2026-12-16, im Scratchpad):
   Zone. — belegt: Gruppe `zones`, Fälle „placement: …“ (Überschrift als Anker, Vorgänger,
   mehrere neue Zonen, übersetzte Überschriften, Überschrift in Zone oder Code) und „real
   render: graphiti under the title, startup at the end of its section“.
-- [ ] AC-8 — Gegeben eine Zeile der Datei außerhalb aller Zonen und des Slots (oder das
+- [x] AC-8 — Gegeben eine Zeile der Datei außerhalb aller Zonen und des Slots (oder das
   Dateiende), wenn `zones` mit Name und dieser Stelle läuft, dann steht die Zone im
   Ergebnis vor dieser Zeile: eine neu eingesetzte ebenso wie eine vorhandene, die damit
   verschoben wird. Ihr Inhalt bleibt, außer der in diesem Lauf angenommenen
   Template-Fassung; alle anderen Zeilen bleiben gleich. Der Skill zeigt die Stelle jeder
   eingesetzten Zone mit Umgebung und bietet die Stelle auf Ansage an. Negativfall: eine
   Stelle in einer Zone oder im Slot, hinter dem Dateiende, ein Name ohne Zone in Render
-  oder Datei, eine Datei mit kaputten Markern → Abbruch ohne Ausgabe.
-- [ ] AC-9 — Gegeben die Tabelle der Abhängigkeiten in MANIFEST § Seed sections
+  oder Datei, eine Datei mit kaputten Markern → Abbruch ohne Ausgabe. — belegt: Gruppe
+  `zones`, Fälle „--at: …“ (Skript); Probelauf: Der Skill zeigt die Stelle mit Umgebung
+  und setzt eine Zone auf Ansage per `--at` hinter den eigenen Block.
+- [x] AC-9 — Gegeben die Tabelle der Abhängigkeiten in MANIFEST § Seed sections
   (`claude-toolchain` und `readme-getting-started` → `mise.toml`, `justfile`,
   `lefthook.yml`; `claude-license` → `license-policy.txt`, `scripts/license-check.sh`),
-  wenn der Skill eine dieser Zonen anbietet und eine ihrer Dateien in diesem Lauf „diesmal
-  nicht" bekam, eine `skip`-Zeile hat oder im Projekt fehlt, dann nennt er das und
-  empfiehlt „diesmal nicht". Negativfall: Bei einer `keep`-Zeile kommt kein Hinweis;
-  nennt die Tabelle eine unbekannte Zone oder Datei, meldet `just check` das.
-- [ ] AC-10 — Gegeben eine Projekt-CLAUDE.md mit eigenem Languages-Block außerhalb der
-  Zonen (die fünf Dimensionen, in beliebiger Sprache), wenn der Skill `claude-conventions`
-  zum Einsetzen anbietet, dann nennt er den Block und bietet an: einsetzen und den eigenen
-  Block entfernen (Diff, Bestätigung), einsetzen und behalten, diesmal nicht, abwählen.
-  Negativfall: Ohne eigenen Block kommt kein Hinweis.
-- [ ] AC-11 — Gegeben eine Seed-Datei ohne Marker (`unmarked`), dann führt A3 Schritt 4
-  durch vier Schritte: Marker als reine Wrapper setzen, `zones` erneut (jetzt `differs`),
-  die Template-Fassung übernehmen, Zeilen der alten Fassung, die das Template nicht hat,
-  als Projekttext hinter die Zone setzen — mit Diff und Bestätigung. Je Zone gibt es auch
-  „diesmal nicht" (AC-5). Negativfall: Zeilen der alten Fassung gehen nicht still verloren;
-  der Diff zeigt jede entfallene Zeile.
-- [ ] AC-12 — Gegeben ein Lizenzwechsel mit `/choose-license`, dann zeigt und übernimmt der
-  Skill die Zone `claude-license`; ihr Diff enthält nur die Lizenz. Negativfall: Fehlt die
-  Zone oder schützt sie eine Override-Zeile, weist er nur auf die Lizenzzeile hin.
-- [ ] AC-13 — Gegeben eine zurückgestellte Zone, wenn `/compare-template` läuft, dann nimmt
-  der Analyst ihren Eintrag als Quelle „Rückstellung": Kategorie zurückgestellt, mit Datum
-  und Grund. Negativfall: Ohne Eintrag bleibt die Zone ohne Beleg „offen".
+  wenn der Skill eine dieser Zonen anbietet und eine ihrer Dateien in diesem Lauf
+  „diesmal nicht" bekam, eine `skip`-Zeile hat oder im Projekt fehlt, dann nennt er das
+  und empfiehlt „diesmal nicht". Negativfall: Bei einer `keep`-Zeile kommt kein Hinweis;
+  nennt die Tabelle eine unbekannte Zone oder Datei, meldet `just check` das. — belegt:
+  Gegenprobe des Validators (F-075c); Probelauf: Bei „diesmal nicht“ für `mise.toml`
+  nennt der Skill die Abhängigkeit und empfiehlt „diesmal nicht“ für `claude-toolchain`
+  und `readme-getting-started`; sind die Dateien da, kommt kein Hinweis. Eine
+  `keep`-Zeile steht als Regel im Skill-Text, im Probelauf nicht eigens durchgespielt.
+- [x] AC-10 — Gegeben eine Projekt-CLAUDE.md mit eigenem Languages-Block außerhalb der
+  Zonen (die fünf Dimensionen, in beliebiger Sprache), wenn der Skill
+  `claude-conventions` zum Einsetzen anbietet, dann nennt er den Block und bietet an:
+  einsetzen und den eigenen Block entfernen (Diff, Bestätigung), einsetzen und behalten,
+  diesmal nicht, abwählen. Negativfall: Ohne eigenen Block kommt kein Hinweis. — belegt:
+  Probelauf: Der eigene deutsche Languages-Block wird erkannt, mit den vier
+  Wahlmöglichkeiten; ohne eigenen Block kein Hinweis.
+- [x] AC-11 — Gegeben eine Seed-Datei ohne Marker (`unmarked`), dann führt A3 Schritt 4
+  durch vier Schritte: Marker als reine Wrapper setzen, `zones` erneut (jetzt
+  `differs`), die Template-Fassung übernehmen, Zeilen der alten Fassung, die das
+  Template nicht hat, als Projekttext hinter die Zone setzen — mit Diff und Bestätigung.
+  Je Zone gibt es auch „diesmal nicht" (AC-5). Negativfall: Zeilen der alten Fassung
+  gehen nicht still verloren; der Diff zeigt jede entfallene Zeile. — belegt: Probelauf:
+  Für die README ohne Marker bietet der Skill den Ablauf in vier Schritten an; das
+  direkte Einsetzen lehnt das Skript ab („set the markers first“).
+- [x] AC-12 — Gegeben ein Lizenzwechsel mit `/choose-license`, dann zeigt und übernimmt
+  der Skill die Zone `claude-license`; ihr Diff enthält nur die Lizenz. Negativfall:
+  Fehlt die Zone oder schützt sie eine Override-Zeile, weist er nur auf die Lizenzzeile
+  hin. — belegt: Probelauf `/choose-license` (Wechsel auf MIT): Der Diff der
+  Projekt-CLAUDE.md zeigt nur die Lizenzzeile in `claude-license`.
+- [x] AC-13 — Gegeben eine zurückgestellte Zone, wenn `/compare-template` läuft, dann
+  nimmt der Analyst ihren Eintrag als Quelle „Rückstellung": Kategorie zurückgestellt,
+  mit Datum und Grund. Negativfall: Ohne Eintrag bleibt die Zone ohne Beleg „offen". —
+  belegt: Probelauf `/compare-template`: Die zurückgestellten Zonen stehen mit ihrem
+  Grund und der Herkunft „Rückstellung `CLAUDE.md.deferred-zones`“ im Bericht.
 
 ### Randfälle
 
@@ -509,3 +532,53 @@ bisherigen Ablehnungen.
   - EC-6 (Fall „split: the new zones behind claude-startup“).
 
   Den Skill-Teil und den Probelauf bringt F-075d.
+
+### F-075d — fertig 2026-12-17
+
+**Umgesetzt:**
+- update-conventions, A2 Schritt 7: „diesmal nicht“ mit Grund für jede fehlende Zone;
+  der Zustand `deferred` mit einsetzen, weiter zurückstellen und abwählen; die Stelle
+  einer neuen Zone aus dem Ergebnis zeigen, das kopiert würde, und auf Ansage mit `--at`
+  setzen; die Teilung als ein Schritt, je nach Zustand der alten Zone; der Hinweis auf
+  abhängige Zonen; der eigene Languages-Block. Schritt 6 nennt `deferred` und `--at`,
+  Schritt 9 gibt die zurückgestellten Zonen mit `--defer-zone` an `snapshot`.
+- A3 Schritt 4: der Ablauf in vier Schritten für Dateien ohne Marker. G3 und G6: dasselbe
+  Zurückstellen für die Kit-Regeln.
+- Agent deviation-analyst: `<Ziel>.deferred-zones` als Quelle „Rückstellung“.
+  compare-template gibt ihm den Ordner schon mit.
+- README (update-conventions), CHANGELOG mit einem Punkt unter `### Template` für die
+  neue Datei in Projekten; über `/add-skill`.
+- Probelauf mit dem Arbeitsstand des Plugins an Testkopien im Scratchpad, mit begrenzten
+  Rechten: ein Projekt aus dem Template von 3.22.0 (Migration mit `unconfirmed` und
+  `unmarked`, eigener deutscher Languages-Block, `mise.toml` diesmal nicht), ein zweiter
+  Lauf mit `deferred`, `/choose-license`, `/compare-template`, ein Projekt mit
+  Override-Zeile und Teil G mit Stellvertreter-Ordner.
+
+**Entscheidungen:**
+- 2026-12-17 — Zurückgestellt werden nur Zonen, die der Datei fehlen; „diesmal nicht“
+  bei `differs` bleibt ohne Eintrag, weil `snapshot` eine Zone ablehnt, die in der Datei
+  steht.
+- 2026-12-17 — Eine Zone, die eingesetzt werden sollte, deren Kopieren ins Projekt aber
+  abgelehnt wurde oder scheiterte, stellt Schritt 9 zurück, statt sie als abgewählt
+  gelten zu lassen.
+
+**Abweichung vom Plan:** Teil G zusätzlich mit einem Stellvertreter-Ordner geprobt, weil
+AC-5 auch G3 nennt.
+
+**Funde:**
+- Probelauf: Für eine Zone, die angenommen, aber nicht ins Projekt kopiert wurde, fehlte
+  eine Anweisung — behoben (Entscheidung oben). Was die begrenzten Rechte des
+  Testaufbaus sperrten (Kopieren, Stempel, `just check`), meldete der Lauf als offen;
+  das sind Grenzen des Testaufbaus.
+- Unabhängiges Review, fünf Befunde, alle am Text bestätigt und behoben:
+  - Die Stelle einer Zone, die das Skript nur per Name einsetzt, zeigte der Diff nicht.
+  - Die Teilung setzte eine geänderte alte Zone voraus und verschwieg doppelte Zeilen,
+    wenn die alte Zone „diesmal nicht“ bekommt.
+  - G3 verlangte nicht überall einen Grund und bot bei `unmarked` kein „diesmal nicht“
+    an.
+  - G6 sagte nicht, wie ein Apostroph im Grund maskiert wird.
+  - Vorhandener Fehler: Der Analyst prüfte bei einem unveränderten Fund ohne Grund nur
+    neue Protokolle, nicht die Rückstellungen.
+
+  Beim Nachprüfen mitbehoben: Schritt 9 und G6 hätten auch eine `differs`-Zone an
+  `--defer-zone` gegeben.

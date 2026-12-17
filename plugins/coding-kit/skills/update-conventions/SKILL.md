@@ -621,11 +621,13 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    selbst Blöcke herausschneiden, einsetzen, entfernen oder abschreiben.
    **Übernehmen:** Das Ergebnis `<tmp>/zones/<Ziel>` enthält alle Blöcke mit `differs`,
    `new` und `removed`, bei `new-file` die ganze Datei aus dem Render. Sind genau diese
-   angenommen, es ins Projekt kopieren; sonst
-   `zones` mit den Namen der angenommenen Blöcke in ein frisches `<tmp>/zones-ok` laufen
-   lassen und dieses Ergebnis kopieren — immer so, wenn eine `opted-out`-, `bare`- oder
-   `unconfirmed`-Zone hinein soll, denn die setzt das Skript nur per Name ein. Je
-   Fragment-Zeile:
+   angenommen, es ins Projekt kopieren; sonst `zones` mit den Namen der angenommenen
+   Blöcke in ein frisches `<tmp>/zones-ok` laufen lassen und dieses Ergebnis kopieren —
+   immer so, wenn eine `opted-out`-, `bare`-, `unconfirmed`- oder `deferred`-Zone hinein
+   soll, denn die setzt das Skript nur per Name ein. Soll eine Zone an eine andere
+   Stelle (Schritt 7), kommt je Zone `--at <Name> <Zeile>` vor `<projekt>` dazu, ebenso
+   in ein frisches Verzeichnis. Lehnt `zones` ab, schreibt es nichts: die Meldung
+   zeigen, nichts kopieren. Je Fragment-Zeile:
    - `differs` → Diff zeigen; **übernehmen** / **diesmal nicht**.
    - `new` → das `MODULE.md` deklariert es inzwischen, oder es kam aus der Erkennung
      (Schritt 2) nach `FRAGMENTS`: den Inhalt (`.template`) zeigen und Anhängen anbieten.
@@ -672,26 +674,79 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    seine Anforderung enthielt, wird sonst von keinem Skill je eingeholt.
 7. **seed-Zonen** (Zeilen `section` aus dem `zones`-Lauf von Schritt 6, übernommen wie
    dort). **Nie die ganze Datei ersetzen oder neu anlegen** — das Ergebnis des Skripts
-   ändert nur die Zonen; einzige Ausnahme ist `new-file`. Je Zeile:
+   ändert nur die Zonen; einzige Ausnahme ist `new-file`. Für alle Zeilen gilt:
+   - **Zurückstellen:** Eine Zone, die der Datei fehlt (`new`, `unconfirmed`, `bare`,
+     `unmarked`, `deferred`), kann **diesmal nicht** bekommen. Dazu einen Grund in einer
+     Zeile erfragen — ohne private Angaben, er landet versioniert neben der Basis.
+     Schritt 9 gibt Name und Grund an `snapshot`; der nächste Lauf meldet die Zone als
+     `deferred` und bietet sie wieder an. Abgewählt (Opt-out) ist sie erst, wenn der
+     Nutzer das sagt.
+   - **Stelle:** Für jede Zone, die neu in die Datei kommt, die Stelle mit Umgebung zeigen —
+     aus dem Ergebnis, das kopiert würde: `git diff --no-index -U3 <projekt>/<Ziel>
+     <erg>/<Ziel>`, wobei `<erg>` `<tmp>/zones` ist oder, für Zonen, die das Skript nur
+     per Name einsetzt (`unconfirmed`, `deferred`, `bare`, `opted-out`), ein Lauf mit
+     ihren Namen in ein frisches Verzeichnis (Schritt 6). Passt sie nicht —
+     etwa bei übersetzten Überschriften, die die Regel des Skripts nicht findet —, nennt
+     der Nutzer die Zeile oder Überschrift, vor die die Zone soll. Ihre Zeilennummer in
+     der Projektdatei ermitteln (`grep -n`) und `zones` mit `--at <Name> <Zeile>` laufen
+     lassen (Schritt 6); ebenso lässt sich eine vorhandene Zone verschieben, die an
+     falscher Stelle steht. Nie von Hand einsetzen oder verschieben.
+   - **Abhängige Zonen:** Die Tabelle in MANIFEST § Seed sections nennt, welche Zonen von
+     welchen Dateien abhängen (etwa `claude-toolchain` von `mise.toml`, `justfile` und
+     `lefthook.yml`). Bietet der Skill eine dieser Zonen an und hat eine ihrer Dateien in
+     diesem Lauf „diesmal nicht“ bekommen, eine `skip`-Zeile oder fehlt sie im Projekt:
+     das dazusagen und **diesmal nicht** empfehlen — die Zone beschriebe sonst etwas, das
+     das Projekt noch nicht hat. Eine `keep`-Zeile ist kein Grund dafür. Die Entscheidung
+     bleibt beim Nutzer.
+   - **Teilung:** Nennt das Update-Fenster eine Teilung — eine Zone gibt Zeilen an neue
+     Zonen ab, wie `claude-conventions` an `claude-git`, `claude-license`,
+     `claude-toolchain` und `claude-privacy` — und meldet `zones` die neuen als `new`
+     (bzw. `unconfirmed`), die alte Zone und die neuen zusammen als **einen** Schritt
+     anbieten. Je neue Zone bleiben einsetzen, diesmal nicht und Opt-out. Was dazu zu
+     sagen ist, hängt am Zustand der alten Zone:
+     - `differs`: ihren Diff und die Inhalte der neuen zeigen — zusammen übernommen steht
+       derselbe Text da, mit je einer Leerzeile zwischen den Zonen. Wird eine neue Zone
+       nicht eingesetzt, fehlt ihre Zeile, weil die alte Zone sie dann nicht mehr hat.
+       Bleibt die alte Zone dagegen „diesmal nicht“ und kommen neue Zonen hinein, stehen
+       deren Zeilen doppelt da.
+     - `override`: Die neuen Zonen wiederholen Zeilen, die in der geschützten Zone schon
+       stehen; empfohlen: nicht einsetzen (Opt-out) oder die Override-Zeile entfernen.
+     - `opted-out` oder fehlend: die neuen wie jede neue Zone anbieten.
+   - **Eigener Languages-Block:** Kommt `claude-conventions` neu in die Datei und steht
+     außerhalb aller Zonen schon eine Liste der fünf Sprach-Dimensionen (lebende Doku,
+     CLAUDE.md, Kommentare, Commits, README) — in welcher Sprache auch immer —, sie nennen
+     und anbieten: **einsetzen und den eigenen Block entfernen** (Projekttext: Claude
+     entfernt ihn nach Diff und Bestätigung), **einsetzen und behalten** (die Sprachen
+     stehen dann doppelt), **diesmal nicht** oder **abwählen**. Weichen die Werte des
+     eigenen Blocks von den Antworten (`LANG_*`) ab, das dazusagen.
+
+   Je Zeile:
    - `differs` → Diff zeigen; **übernehmen** / **diesmal nicht**.
    - `new` → Datei und Basis kennen die Zone nicht: Das Template hat sie neu, oder ein
      eingeschalteter Optional-Block bringt sie (z. B. `claude-graphiti` nach Schritt 2).
      Den Inhalt (`.template`) zeigen, mit dem Grund aus dem Update-Fenster; das Skript
-     setzt sie hinter ihren nächsten Vorgänger aus dem Render. **einsetzen** / **nicht
-     einsetzen (Opt-out)** — ein „diesmal nicht" gibt es nicht: Schritt 9 setzt den
-     Render als Basis, eine nicht eingesetzte Zone gilt danach als abgewählt.
-   - `opted-out` → die Basis kennt die Zone, ihr Markerpaar fehlt = **dauerhafter
-     Opt-out**: nur auflisten, mit dem Angebot, sie zurückzuholen (Lauf mit dem Namen,
-     Schritt 6; steht ihr Text noch da, legt das Skript nur die Marker darum); nie
-     ungefragt.
+     setzt sie nach ihrem nächsten Nachbarn im Render (MANIFEST § Seed sections).
+     **einsetzen** / **diesmal nicht** / **nicht einsetzen (Opt-out)**.
+   - `deferred` → ein früherer Lauf hat die Zone zurückgestellt: Datum und Grund aus
+     `<tmp>/zones/.zones/section/<Name>.deferred` zeigen, dazu den Inhalt (`.template`).
+     **einsetzen** (Lauf mit dem Namen; steht ihr Text noch ohne Marker da, legt das
+     Skript nur die Marker darum) / **weiter zurückstellen** (das Datum bleibt, der Grund
+     darf neu sein) / **abwählen** (Opt-out: Schritt 9 gibt sie nicht mehr an, der
+     nächste Lauf meldet sie als `opted-out`). In einer Datei ganz ohne Marker setzt das
+     Skript sie nur ein, wo ihr Text dasteht; sonst zuerst die Marker nach A3 Schritt 4.
+   - `opted-out` → die Basis kennt die Zone, ihr Markerpaar fehlt, und kein Eintrag stellt
+     sie zurück = **dauerhafter Opt-out**: nur auflisten, mit dem Angebot, sie
+     zurückzuholen (Lauf mit dem Namen, Schritt 6; steht ihr Text noch da, legt das
+     Skript nur die Marker darum); nie ungefragt.
    - `bare` → die Basis kennt die Zone nicht, ihr Text steht aber wörtlich ohne Marker in
      der Datei (Markerpaar gelöscht, Text behalten — oder eine Datei aus der Zeit vor den
      Zonen): **Marker setzen** (Lauf mit dem Namen; das Skript legt die Marker um den
-     vorhandenen Text) / **so lassen** (Opt-out).
+     vorhandenen Text) / **diesmal nicht** / **so lassen** (Opt-out).
    - `unconfirmed` → die Datei hat noch keine Seed-Basis (Projekt aus der Zeit davor,
      Migration): Ob die Zone neu ist oder abgewählt wurde, lässt sich nicht sagen. Einmal
-     fragen: **einsetzen** (Lauf mit dem Namen) / **abgewählt lassen**. Ab Schritt 9 hat
-     die Datei eine Basis; die Frage kommt nicht wieder.
+     fragen: **einsetzen** (Lauf mit dem Namen) / **diesmal nicht** / **abgewählt
+     lassen**. Ab Schritt 9 hat die Datei eine Basis; die Frage kommt nicht wieder, eine
+     zurückgestellte Zone aber als `deferred`.
    - `removed` → das Template hat die Zone gestrichen (Datei und Basis haben sie): den
      Inhalt (`.project`) mit dem Grund aus dem Update-Fenster zeigen; **entfernen** (das
      Skript nimmt die Zone samt Inhalt heraus) / **behalten** (bleibt als Projekttext,
@@ -701,8 +756,8 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
      eine Zählung, hat das Template die Zone seit dem letzten Sync geändert: den Diff
      `.base` → `.template` **zur Info** zeigen; übernommen wird von Hand.
    - `unmarked` → der Datei fehlen alle Markerpaare, und der Text der Zone steht nicht
-     wörtlich darin (Projekt vor dem Zonen-Vertrag, Text inzwischen geändert): die
-     Marker-Migration aus A3 Schritt 4 anbieten.
+     wörtlich darin (Projekt vor dem Zonen-Vertrag, Text inzwischen geändert): den Ablauf
+     aus A3 Schritt 4 anbieten; je Zone geht auch **diesmal nicht** oder Opt-out.
    - `local` → weder Render noch Basis kennen die Zone (eine eigene Zone des Projekts),
      oder eine gestrichene Zone trägt eine Override-Zeile: melden, nicht anfassen. Ohne
      Seed-Basis landet hier auch `claude-graphiti`, wenn `OPTIONAL` kein `graphiti`
@@ -737,12 +792,19 @@ Skill schreibt es ohne eigene Frage. Es hält fest, was der Lauf getan hat und w
    Einträge als `<Ziel>.deferred`; jedes andere verliert einen alten Eintrag.
    `removed`-Ziele verlieren Basis und Einträge über denselben Aufruf. Ein „diesmal
    nicht"-Ziel behält beides, wie es ist.
-   **Seed-Basen:** `sh <skript> snapshot
-   --seeds <projekt> <tmp>/seeds <Ziele…>` für jede seed-Datei mit `section`-Zeilen aus
-   Schritt 7 außer `no-file`, nicht angelegten `new-file`-Dateien (mit Basis hielte der
-   nächste Lauf sie für gelöscht) und `skipped` — immer, auch wenn Zonen abgelehnt
-   wurden: Die Basis hält fest, was angeboten wurde; `differs` bietet der nächste Lauf
-   ohnehin wieder an.
+   **Seed-Basen:** `sh <skript> snapshot --seeds <projekt> <tmp>/seeds <Ziele…>` für
+   jede seed-Datei mit `section`-Zeilen aus Schritt 7 außer `no-file`, nicht angelegten
+   `new-file`-Dateien (mit Basis hielte der nächste Lauf sie für gelöscht) und `skipped`
+   — immer, auch wenn Zonen abgelehnt wurden: Die Basis hält fest, was angeboten wurde;
+   `differs` bietet der nächste Lauf ohnehin wieder an. Je Zone, die der Datei fehlt und
+   in Schritt 7 **diesmal nicht** oder **weiter zurückstellen** bekam, kommt
+   `--defer-zone <Name> '<Grund>'` vor `<projekt>` dazu (ein Apostroph im Grund wird
+   `'\''`); eine zurückgestellte Zone behält ihr Datum. Ohne die Option fällt ein
+   früherer Eintrag weg — die Zone gilt dann als abgewählt. Eine Zone, die warten soll,
+   braucht den Eintrag deshalb in jedem Lauf. Ebenso zurückstellen, mit einem Grund wie
+   „eingesetzt, aber noch nicht im Projekt“: eine Zone, die eingesetzt werden sollte,
+   aber nicht in die Datei kam, weil das Kopieren abgelehnt wurde oder scheiterte —
+   sonst gälte sie im nächsten Lauf als abgewählt.
 10. **Registry-Revision** (jeder Lauf; Modus `revise` macht nur diesen Schritt):
     `sh <skript> status <projekt>` und die Files-Tabelle der
     `.claude/convention-overrides.md` nebeneinanderlegen. Im Modus `revise` laufen vorher
@@ -917,11 +979,24 @@ und die Erkennung, dann A2 ab Schritt 3.
      werden nicht übersetzt, Struktur-Überschriften auf Wunsch.
    - **section-Marker:** fehlen seed-Dateien die `section:NAME`-Markerpaare: Zonen, deren
      Text wörtlich dasteht, meldet `zones` als `bare` — die Marker setzt das Skript (A2
-     Schritt 7). Für die übrigen (`unmarked`; den Template-Inhalt jeder Zone liefert
-     `<tmp>/zones/.zones/section/<Name>.template`) je Datei anbieten, die Marker aus dem
-     MANIFEST-Inventar um die wiedererkennbaren Zonen zu setzen — jeder Marker allein auf
-     seiner Zeile, reine Wrapper, Inhalt unverändert; nicht Wiederauffindbares auslassen
-     (Opt-out).
+     Schritt 7). Für die übrigen (`unmarked`) je Datei dieser Ablauf, je Zone bestätigt:
+     1. **Marker als reine Wrapper:** die Marker aus dem MANIFEST-Inventar um den
+        Abschnitt des Projekts legen, der der Zone entspricht (ihren Template-Inhalt
+        zeigt `<tmp>/zones/.zones/section/<Name>.template`) — jeder Marker allein auf
+        seiner Zeile, der Inhalt unverändert; den Diff zeigen. Nicht Wiederauffindbares
+        auslassen.
+     2. **`zones` erneut** in ein frisches Verzeichnis: Die Zone ist jetzt `differs`.
+     3. **Template-Inhalt übernehmen** wie in A2 Schritt 7 (Diff `.project` →
+        `.template`).
+     4. **Projektzeilen behalten:** Zeilen der alten Fassung, die das Template nicht hat
+        und die das Projekt behalten will, setzt Claude als Projekttext hinter die Zone —
+        Diff zeigen, bestätigen. Jede Zeile, die entfällt, steht im Diff; nichts geht
+        still verloren.
+
+     Eine Zone, die jetzt nicht hinein soll: **diesmal nicht** (A2 Schritte 7 und 9; der
+     nächste Lauf meldet sie als `deferred`) oder Opt-out. Kommt `claude-conventions` neu
+     hinein, statt einen Abschnitt des Projekts zu umschließen, gilt der Punkt **Eigener
+     Languages-Block** aus A2 Schritt 7.
 
 ### A4. Dokumentmodell migrieren — Projekte vor 2.0.0
 
@@ -1269,14 +1344,19 @@ für GitHub weiter. `CODING_KIT_GITHUB_LOGIN` bleibt, wie er ist.
   (G5) und nach Freigabe nach `<config>/rules/coding-kit.md` kopieren (den Ordner `rules/`
   bei Bedarf anlegen).
 - **Vorhanden:** `sh <skript> zones --snapshot <basis> <config> <tmp>/global <tmp>/gzones`
-  (`<basis>` wie G1). Je Zeile (Ziel `rules/coding-kit.md`, Art `section`):
+  (`<basis>` wie G1). **diesmal nicht** für eine Zone, die der Datei fehlt, heißt hier
+  wie in A2 Schritt 7: einen Grund in einer Zeile erfragen; G6 stellt die Zone damit
+  zurück, und der nächste Abgleich meldet sie als `deferred`. Je Zeile (Ziel `rules/coding-kit.md`, Art `section`):
   - `differs` → Diff `<tmp>/gzones/.zones/section/<Name>.project` → `.template` zeigen,
     mit dem Grund, wenn er erkennbar ist (neue Kit-Fassung laut CHANGELOG oder geänderter
     Wert); **übernehmen** / **diesmal nicht**.
   - `new` → eine Kit-Zone, die die Basis nicht kennt (neue Kit-Fassung): Inhalt
     `<tmp>/gzones/.zones/section/<Name>.template` mit dem Grund aus dem CHANGELOG zeigen;
-    **einsetzen** / **nicht einsetzen (Opt-out)** — G6 setzt danach den Render als Basis,
-    eine nicht eingesetzte Zone gilt dann als abgewählt.
+    **einsetzen** / **diesmal nicht** / **nicht einsetzen (Opt-out)** — G6 setzt danach
+    den Render als Basis, eine Zone ohne Rückstellung gilt dann als abgewählt.
+  - `deferred` → ein früherer Abgleich hat die Zone zurückgestellt: Datum und Grund aus
+    `<tmp>/gzones/.zones/section/<Name>.deferred` und den Inhalt zeigen; **einsetzen**
+    (Lauf mit dem Namen) / **weiter zurückstellen** (das Datum bleibt) / **abwählen**.
   - `override` → der Nutzer hat die Zone geschützt: nur auflisten; steht statt `-` eine
     Zählung, hat sich die Kit-Zone seit dem letzten Abgleich geändert — den Diff `.base`
     → `.template` zur Info zeigen.
@@ -1284,17 +1364,22 @@ für GitHub weiter. `CODING_KIT_GITHUB_LOGIN` bleibt, wie er ist.
     (auch wenn alle Marker fehlen): nur auflisten, mit dem Angebot, sie zurückzuholen
     (Lauf mit dem Namen; steht ihr Text noch da, setzt das Skript nur die Marker).
   - `bare` → die Basis kennt die Zone nicht, ihr Text steht wörtlich ohne Marker in der
-    Datei: **Marker setzen** (Lauf mit dem Namen) / **so lassen** (Opt-out).
+    Datei: **Marker setzen** (Lauf mit dem Namen) / **diesmal nicht** / **so lassen**
+    (Opt-out).
   - `unconfirmed` → es gibt keine Basis (G6 lief nie, oder der Datenordner des Plugins
-    ist neu): einmal fragen — **einsetzen** (Lauf mit dem Namen) / **abgewählt lassen**.
+    ist neu): einmal fragen — **einsetzen** (Lauf mit dem Namen) / **diesmal nicht** /
+    **abgewählt lassen**.
   - `removed` → das Kit hat die Zone gestrichen: Inhalt `.project` mit dem Grund aus dem
     CHANGELOG zeigen; **entfernen** (das Skript nimmt die Zone samt Inhalt heraus) /
     **behalten** (bleibt als eigener Text, ab dem nächsten Abgleich `local`).
   - `local` → eine Zone, die weder Kit-Datei noch Basis kennen, oder eine gestrichene
     mit Override-Zeile: melden, nicht anfassen.
   - `unmarked` → die Datei hat keine Zonen mehr, und weder Basis noch wörtlicher Text
-    helfen weiter: mit Kennung hat der Nutzer alle abgewählt (nur melden), ohne Kennung
-    ist sie fremd (G1).
+    helfen weiter. Ohne Kennung ist sie fremd (G1). Mit Kennung hat der Nutzer die Marker
+    entfernt oder die Datei umgeschrieben: **Marker setzen** wie in A3 Schritt 4 (reine
+    Wrapper um die wiedererkennbaren Abschnitte, dann `zones` erneut) / **diesmal nicht**
+    (einsetzen lässt sich eine Zone in eine Datei ohne Marker erst, wenn die Marker
+    stehen) / **abgewählt lassen** (nur melden).
   - `broken` → melden und die Reparatur von Hand anbieten; `identical` nur zählen.
     `no-file`, `new-file` und `skipped` kommen hier nicht vor: Der Abgleich läuft nur,
     wenn die Regeldatei existiert, und der Config-Ordner hat keine Registry.
@@ -1302,8 +1387,8 @@ für GitHub weiter. `CODING_KIT_GITHUB_LOGIN` bleibt, wie er ist.
   **Übernehmen** wie in A2 Schritt 6: Sind genau die Zonen mit `differs`, `new` und
   `removed` angenommen, `<tmp>/gzones/rules/coding-kit.md` nach
   `<config>/rules/coding-kit.md` kopieren; sonst `zones` mit den Namen der angenommenen
-  Zonen in ein frisches `<tmp>/gzones-ok` laufen lassen (`opted-out`, `bare` und
-  `unconfirmed` nur so) und dieses Ergebnis kopieren. Nie selbst Zonen einsetzen, entfernen oder
+  Zonen in ein frisches `<tmp>/gzones-ok` laufen lassen (`opted-out`, `bare`,
+  `unconfirmed` und `deferred` nur so) und dieses Ergebnis kopieren. Nie selbst Zonen einsetzen, entfernen oder
   abschreiben.
 - Ist eine Zone `differs`, weil der Nutzer sie auf dem Rechner geändert hat, und nützt
   die Änderung allen: anbieten, sie dem Kit vorzuschlagen (`propose-to-template`, Art
@@ -1341,9 +1426,12 @@ globale Regel).
 
 Nach dem Dialog — auch wenn der Nutzer Änderungen abgelehnt hat — und nur, wenn die
 Kit-Regeln jetzt eingerichtet sind: `sh <skript> snapshot --snapshot <basis> <config>
-<tmp>/global rules/coding-kit.md`. Der Hinweis beim Session-Start vergleicht den Render
-mit dieser Basis; abgelehnte Änderungen meldet er erst wieder, wenn sich Kit oder Werte
-erneut ändern. Danach sagen, dass die neuen Regeln ab der nächsten Session gelten.
+<tmp>/global rules/coding-kit.md`, mit `--defer-zone <Name> '<Grund>'` vor `<config>` je
+fehlende Zone, die in G3 **diesmal nicht** oder **weiter zurückstellen** bekam (ein
+Apostroph im Grund wird `'\''`; ohne die Option fällt ein früherer Eintrag weg). Der
+Hinweis beim Session-Start vergleicht den Render mit dieser Basis; abgelehnte und
+zurückgestellte Änderungen meldet er erst wieder, wenn sich Kit oder Werte erneut
+ändern. Danach sagen, dass die neuen Regeln ab der nächsten Session gelten.
 
 Die Basis gehört dem **laufenden** Plugin: nur `<basis>` aus § 0 bzw. G1, nie der
 Datenordner einer anderen Plugin-Quelle — etwa des installierten Plugins, wenn diese

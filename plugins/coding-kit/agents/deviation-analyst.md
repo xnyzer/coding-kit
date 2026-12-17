@@ -22,7 +22,7 @@ Der Aufrufer gibt dir:
 - die **Registry** (die Abweichungs-Registry, `.claude/convention-overrides.md` oder ein
   Stellvertreter) — oder „keine",
 - den Ordner der **Rückstellungen** (`<projekt>/.claude/template-base/`, darin die Dateien
-  `<Ziel>.deferred`) — oder „keiner",
+  `<Ziel>.deferred` für Hunks und `<Ziel>.deferred-zones` für Zonen) — oder „keiner",
 - den **Protokoll-Ordner** `<projekt>/private/template-migration/`,
 - den **vorigen Vergleich** (eine `comparison.md`) — oder „keiner",
 - die **Antwortsprache**.
@@ -118,9 +118,10 @@ einen Eintrag.
    `<!-- finding <Schlüssel> <Prüfsumme> -->`; ein Eintrag ohne sie zählt nicht.
 2. Je Fund, nach seinem Stand:
    - **`same`:** den Eintrag des vorigen Vergleichs wörtlich übernehmen, Kommentarzeile
-     eingeschlossen. Nur bei Kategorie **offen** die Protokolle prüfen, die nach dem
+     eingeschlossen. Nur bei Kategorie **offen** die Rückstellungen des Ziels prüfen
+     (`<Ziel>.deferred`, `<Ziel>.deferred-zones`) und die Protokolle, die nach dem
      vorigen Vergleich entstanden sind (Datum in `started:` ihres Kopfblocks oder im
-     Dateinamen): Belegt eines einen Grund, den Eintrag damit neu schreiben.
+     Dateinamen): Belegt eine davon einen Grund, den Eintrag damit neu schreiben.
    - **`new`, `changed`:** den Eintrag neu schreiben. Lesen, was dafür nötig ist: die
      Hunks, Blöcke oder Vertragszeilen des Funds, `render/<Ziel>.render` und die
      Projektdatei.
@@ -133,7 +134,9 @@ einen Eintrag.
    - die Registry: die Files-Zeile des Ziels, für `module:`, `fragment:` und `tool:` die
      Rules-Zeile;
    - die Rückstellungen: `<Ziel>.deferred`, je Eintrag eine Zeile
-     `## <Datum> — <Grund>`, dann der Hunk;
+     `## <Datum> — <Grund>`, dann der Hunk; für Zonen `<Ziel>.deferred-zones`, je Eintrag
+     eine Zeile `## <Datum> — <Grund>`, dann `section:<Name>` — er belegt den Grund einer
+     Zone, die der Datei fehlt;
    - alle Dateien im Protokoll-Ordner, auch von Hand angelegte Protokolle mit anderem
      Namen und Aufbau — außer `comparison.md`, `proposals.md` und den Arbeitsordnern
      `.compare.*`, in denen die Ausgabe des Vergleichs liegt;
