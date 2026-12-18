@@ -46,7 +46,7 @@ with its reasons. A `done` date never lies before `created`.
 
 ## Recommended order
 
-Stand 2026-12-17.
+Stand 2026-12-18.
 
 1. **[F-107](F-107-projekt-anhand-des-vergleichs-angleichen.md)** — Angleichen anhand des Vergleichs; nach [F-092](F-092-projekt-mit-template-vergleichen.md) und ersten Vergleichen an echten Projekten, nach [F-075](F-075-seed-zonen-bei-der-migration.md), das Zonen zurückstellbar und nach Themen geteilt macht.
 2. **[F-076](F-076-monorepos-unterstuetzen.md)** — Monorepos: drei von fünf migrierten Projekten sind Workspaces.
@@ -59,16 +59,17 @@ Stand 2026-12-17.
 9. **[F-090](F-090-ci-lauf-nach-dem-push-melden.md)** — klein, gut zwischendurch: damit ein roter CI-Lauf nicht tagelang unbemerkt bleibt.
 10. **[F-123](F-123-regel-fuer-erzeugte-dateien.md)** — klein, gut zwischendurch: damit Bot-PRs nicht an erzeugten Dateien scheitern; wie [F-090](F-090-ci-lauf-nach-dem-push-melden.md) gegen unbemerkt rote CI.
 11. **[F-124](F-124-plattformliste-lock-datei-kit-repo.md)** — klein, gut zwischendurch: damit die Lock-Prüfung im Kit-Repo vollständig läuft und ihr Befund nicht wieder als neuer Fund auftaucht.
-12. **[F-126](F-126-gepackte-programme-vor-release-starten.md)** — damit ein kaputtes Archiv nie in ein unveränderliches Release gelangt.
-13. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
-14. **[F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) → [F-128](F-128-bekannte-lock-luecken-kennzeichnen.md) → [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Lock-Prüfung (Versionsdateien, dann bekannte Lücken), dann die Versionen, dann die Gates.
-15. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
-16. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
-17. **[F-122](F-122-dependabot-versionsupdates.md)** — Dependabot statt Renovate für alle Updates; baut auf den Stufen aus [F-074](F-074-renovate-laufend-pruefen.md) auf, ohne akuten Bedarf.
-18. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
-19. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
-20. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
-21. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
+12. **[F-129](F-129-shell-skripte-mit-shellcheck-pruefen.md)** — klein, gut zwischendurch: damit Fehler in Skripten vor dem Commit auffallen und Projekte keine eigenen Ausnahmen für Kit-Skripte pflegen.
+13. **[F-126](F-126-gepackte-programme-vor-release-starten.md)** — damit ein kaputtes Archiv nie in ein unveränderliches Release gelangt.
+14. **[F-079](F-079-widersprueche-zu-globalen-regeln.md) → [F-082](F-082-bedienung-update-conventions.md) → [F-083](F-083-stabile-standards-nummern.md)** — Regel-Konsistenz und Bedienung des Abgleichs.
+15. **[F-121](F-121-lock-pruefung-tools-aus-versionsdateien.md) → [F-128](F-128-bekannte-lock-luecken-kennzeichnen.md) → [F-084](F-084-tool-versionen-gegen-mise-abgleichen.md) → [F-085](F-085-gates-in-bestandscodebasen-einfuehren.md)** — Werkzeug-Stand von Bestandsprojekten: erst die Lock-Prüfung (Versionsdateien, dann bekannte Lücken), dann die Versionen, dann die Gates.
+16. **[F-086](F-086-sprach-matrix-konsequent-anwenden.md)** — Sprach-Matrix; eine Umgehung gibt es.
+17. **[F-087](F-087-sicherheitsluecken-lokal-pruefen.md)** — lokale Sicherheitsprüfung, nach [F-074](F-074-renovate-laufend-pruefen.md).
+18. **[F-122](F-122-dependabot-versionsupdates.md)** — Dependabot statt Renovate für alle Updates; baut auf den Stufen aus [F-074](F-074-renovate-laufend-pruefen.md) auf, ohne akuten Bedarf.
+19. **[F-112](F-112-tests-gegen-dienste-python-go-rust.md)** — Tests gegen echte Dienste in python, go und rust trennen; nach [F-087](F-087-sicherheitsluecken-lokal-pruefen.md), das mit `just audit` ebenfalls ein Rezept für alle Module einführt; beide brauchen dieselbe Form im Vertrag.
+20. **[F-110](F-110-os-pakete-von-images-pruefen.md)** — Scan der OS-Pakete im Container-Image; nach [F-089](F-089-regeln-fuer-unit-und-integrationstests.md), das ebenfalls das Fragment `docker` ändert, und mit Blick auf die Scanner-Wahl in [F-087](F-087-sicherheitsluecken-lokal-pruefen.md).
+21. **[F-113](F-113-fragment-prisma-fuer-prisma-orm-8.md)** — Fragment `prisma` für Prisma ORM 8; erst, wenn Prisma ORM 8 stabil erschienen ist, damit die Prüfung nicht gegen einen Release-Kandidaten läuft.
+22. **[F-046](F-046-verbrauchsanalyse-des-kits-und.md)** — ganz am Ende, nach allen Features: misst den Endstand über verschiedene Projekte; erst dann kommt die Empfehlung zu Modell, Effort und Kosten in die README.
 
 ## All features
 
@@ -104,6 +105,7 @@ Stand 2026-12-17.
 | [F-126](F-126-gepackte-programme-vor-release-starten.md) | Gepackte Programme vor dem Veröffentlichen starten und prüfen | BACKLOG |  |
 | [F-127](F-127-fragment-rust-fuzz-und-release-absaetze.md) | Fuzzing- und Release-Absätze im Fragment rust verallgemeinern | BACKLOG |  |
 | [F-128](F-128-bekannte-lock-luecken-kennzeichnen.md) | Bekannte Lock-Lücken eines Moduls im Vergleich kennzeichnen | BACKLOG |  |
+| [F-129](F-129-shell-skripte-mit-shellcheck-pruefen.md) | Shell-Skripte des Projekts in just check mit shellcheck prüfen | BACKLOG |  |
 
 ### Closed
 
@@ -212,4 +214,4 @@ Stand 2026-12-17.
 | [F-035](F-035-repo-uebergreifende-uebergabe-statt.md) | Repo-übergreifende Übergabe statt Parallelarbeit | SUPERSEDED → F-039 |  |
 <!-- /features-index -->
 
-next-feature: F-129
+next-feature: F-130
